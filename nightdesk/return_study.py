@@ -11,6 +11,23 @@ MIN_POOLED_ISSUERS = 2
 COHORT_KEYS = ("eps_basis", "eps_adjustment_policy", "estimate_method", "market_window", "price_basis")
 
 
+def surprise_threshold(value):
+    if value is None:
+        return None
+    threshold = Decimal(value)
+    if not threshold.is_finite() or threshold <= 0:
+        raise ValueError("EPS surprise threshold must be a positive finite percentage")
+    return threshold
+
+
+def scenario_bucket(actual, reference, threshold):
+    if threshold is None:
+        return "beat" if actual > reference else "meet_or_miss"
+    if reference <= 0:
+        raise ValueError("A percentage surprise requires a positive EPS reference")
+    return "at_least_threshold" if (actual - reference) * 100 >= reference * threshold else "below_threshold"
+
+
 def comparison_cohort(result):
     cohort = result.get("study_cohort") or {}
     if not result.get("benchmark") or any(not cohort.get(key) for key in COHORT_KEYS):
@@ -45,7 +62,7 @@ def event(result):
                      ("adjusted_eps", "after_close", "benchmark_after_close")),
         "benchmark": result.get("benchmark"),
         "cohort": cohort,
-        "beat": actual > reference,
+        "actual_eps": actual, "reference_eps": reference,
         "return": Decimal(metrics.get("return_vs_benchmark_unrounded_pp", metrics["return_vs_benchmark_pp"])),
         "sha256": result["input_sha256"],
     }, []
@@ -77,7 +94,7 @@ def eligible_events(results):
     return events, excluded
 
 
-def ranges_before(events, ticker, quarter, benchmark, cohort, cutoff):
+def ranges_before(events, ticker, quarter, benchmark, cohort, cutoff, threshold=None):
     comparable = []
     excluded_counts = {"target_event": 0, "different_benchmark": 0,
                        "different_eps_adjustment_policy": 0, "different_comparability_metadata": 0,
@@ -101,20 +118,23 @@ def ranges_before(events, ticker, quarter, benchmark, cohort, cutoff):
     pooled = summarize([e["return"] for e in peers]) if len(peer_issuers) >= MIN_POOLED_ISSUERS else {
         "n": len(peers), "range_pp": None, "median_pp": None,
     }
+    keys = ("beat", "meet_or_miss") if threshold is None else ("at_least_threshold", "below_threshold")
+    buckets = {key: [] for key in keys}
+    for record in history:
+        bucket = scenario_bucket(record["actual_eps"], record["reference_eps"], threshold)
+        buckets[bucket].append(record["return"])
     return {
         "excluded_candidate_counts": excluded_counts,
         "training_inputs": [e["sha256"] for e in sorted(history, key=lambda e: e["cutoff"])],
         "pooled_training_inputs": [e["sha256"] for e in sorted(peers, key=lambda e: (e["cutoff"], e["ticker"]))],
         "pooled_baseline": {**pooled, "issuers": peer_issuers},
         "baseline": summarize([e["return"] for e in history]),
-        "scenarios": {
-            "beat": summarize([e["return"] for e in history if e["beat"]]),
-            "meet_or_miss": summarize([e["return"] for e in history if not e["beat"]]),
-        },
+        "scenarios": {key: summarize(values) for key, values in buckets.items()},
     }
 
 
-def scenario_preview(setup, results):
+def scenario_preview(setup, results, *, threshold_pct=None):
+    threshold = surprise_threshold(threshold_pct)
     cutoff = timestamp(setup["cutoff"])
     if timestamp(setup["as_of"]) != cutoff:
         raise ValueError("Scenario input must be the cutoff-stage snapshot")
@@ -129,21 +149,23 @@ def scenario_preview(setup, results):
         "cutoff": cutoff.isoformat(), "target_input_sha256": setup["input_sha256"],
         "benchmark": setup["benchmark"], "study_cohort": cohort,
         "eps_reference": reference, "minimum_comparables": MIN_HISTORY,
+        "surprise_threshold_pct": str(threshold) if threshold is not None else None,
         "minimum_peer_issuers": MIN_POOLED_ISSUERS,
         "nominal_interval_pct": NOMINAL_INTERVAL_PCT,
         **ranges_before(events, setup["ticker"], setup["quarter"],
-                        setup["benchmark"], cohort, cutoff),
+                        setup["benchmark"], cohort, cutoff, threshold),
     }
 
 
-def validate(results):
+def validate(results, *, threshold_pct=None):
+    threshold = surprise_threshold(threshold_pct)
     events, excluded = eligible_events(results)
     folds = []
     for current in sorted(events, key=lambda row: (row["cutoff"], row["ticker"])):
         ranges = ranges_before(events, current["ticker"], current["quarter"],
-                               current["benchmark"], current["cohort"], current["cutoff"])
+                               current["benchmark"], current["cohort"], current["cutoff"], threshold)
         actual = current["return"]
-        realized = "beat" if current["beat"] else "meet_or_miss"
+        realized = scenario_bucket(current["actual_eps"], current["reference_eps"], threshold)
         fold = {
             "ticker": current["ticker"], "quarter": current["quarter"],
             "cutoff": current["cutoff"].isoformat(), "input_sha256": current["sha256"],
@@ -161,7 +183,8 @@ def validate(results):
         "conditional": sum(f["scenarios"][f["realized_scenario"]]["range_pp"] is not None for f in folds),
         "pooled_baseline": sum(f["pooled_baseline"]["range_pp"] is not None for f in folds),
     }
-    return {"input_cases": len(results), "eligible_cases": len(events), "excluded_input_cases": excluded,
+    return {"surprise_threshold_pct": str(threshold) if threshold is not None else None,
+            "input_cases": len(results), "eligible_cases": len(events), "excluded_input_cases": excluded,
             "minimum_comparables": MIN_HISTORY, "available_folds": availability, "paired_folds": len(paired),
             "nominal_interval_pct": NOMINAL_INTERVAL_PCT, "scores": score_folds(paired, ("baseline", "conditional")),
             "pooled_comparison": {

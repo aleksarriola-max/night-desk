@@ -172,3 +172,21 @@ def test_interval_score_penalizes_misses_and_reports_availability():
     result = validate([case(i) for i in range(17)])
     assert result["available_folds"] == {"baseline": 9, "conditional": 1, "pooled_baseline": 0}
     assert result["paired_folds"] == 1
+
+
+def test_threshold_uses_exact_surprise_before_rounding():
+    from nightdesk.return_study import scenario_preview
+
+    exact, below, target = case(0), case(1), case(2)
+    exact["observations"]["adjusted_eps"]["value"] = "2.20"
+    below["observations"]["adjusted_eps"]["value"] = "2.19999"
+    setup = {**target, "as_of": target["cutoff"]}
+    preview = scenario_preview(setup, [exact, below], threshold_pct="10")
+    assert preview["surprise_threshold_pct"] == "10"
+    assert {k: v["n"] for k, v in preview["scenarios"].items()} == {
+        "at_least_threshold": 1, "below_threshold": 1,
+    }
+    validation = validate([exact, below, target], threshold_pct="10")
+    assert [f["realized_scenario"] for f in validation["folds"][:2]] == [
+        "at_least_threshold", "below_threshold",
+    ]

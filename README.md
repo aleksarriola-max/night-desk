@@ -409,3 +409,13 @@ Archil observed the packet after the actual release or if the issuer,
 quarter, benchmark or study cohort differs. It reports whether the observed
 relative return landed in the selected sealed range when a range was
 available. The optional disk check matches both archived objects by bytes.
+
+### Test a specified EPS-surprise threshold
+
+Use `--minimum-surprise-pct 10` with `return-scenarios` and `return-study`
+to compare returns after adjusted EPS beats a positive estimate by at
+least 10% with returns below that threshold. The comparison uses the
+source EPS values directly, so a surprise of exactly 10% qualifies.
+Ranges still require the same minimum comparable history. To record that
+rule in a prospective seal, include `"surprise_threshold_pct": "10"` in
+the target input. Reconciliation uses the rule stored in the seal.

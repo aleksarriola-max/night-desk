@@ -335,7 +335,7 @@ def cmd_return_study(a):
     from .replay import replay
     from .return_study import validate
 
-    print(json.dumps(validate([replay(case) for case in a.cases]), indent=2))
+    print(json.dumps(validate([replay(case) for case in a.cases], threshold_pct=a.minimum_surprise_pct), indent=2))
 
 
 def cmd_transcript_check(a):
@@ -380,7 +380,8 @@ def cmd_return_scenarios(a):
 
     raw = pathlib.Path(a.target).read_bytes()
     cutoff = json.loads(raw.decode("utf-8-sig"))["cutoff"]
-    result = scenario_preview(evaluate(raw, cutoff), [replay(case) for case in a.history])
+    result = scenario_preview(evaluate(raw, cutoff), [replay(case) for case in a.history],
+                              threshold_pct=a.minimum_surprise_pct)
     print(json.dumps(result, indent=2))
 
 
@@ -418,6 +419,7 @@ def main():
     s.set_defaults(f=cmd_replay)
     s = sp.add_parser("return-study", help="compare conditional and historical return ranges walk-forward")
     s.add_argument("cases", nargs="+", help="paths to comparable replay cases")
+    s.add_argument("--minimum-surprise-pct", help="partition outcomes at this positive EPS surprise percentage")
     s.set_defaults(f=cmd_return_study)
     s = sp.add_parser("transcript-check", help="verify a locator in a PDF transcript you are authorized to use")
     s.add_argument("pdf", help="local transcript PDF")
@@ -431,6 +433,7 @@ def main():
     s = sp.add_parser("return-scenarios", help="show cutoff-stage conditional ranges from prior cases only")
     s.add_argument("target", help="case being evaluated")
     s.add_argument("history", nargs="*", help="zero or more prior replay cases")
+    s.add_argument("--minimum-surprise-pct", help="partition outcomes at this positive EPS surprise percentage")
     s.set_defaults(f=cmd_return_scenarios)
     s = sp.add_parser("seal-scenarios", help="capture an upcoming earnings scenario with the Archil execution clock")
     s.add_argument("target", help="dated pre-release estimate and scheduled release JSON")

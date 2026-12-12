@@ -49,7 +49,7 @@ def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing():
     actual_raw = encode(case)
     target = {
         "ticker": case["ticker"], "quarter": case["quarter"], "benchmark": case["benchmark"],
-        "study_cohort": case["study_cohort"],
+        "study_cohort": case["study_cohort"], "surprise_threshold_pct": "10",
         "scheduled_release": {"at": "2026-02-25T16:20:00-05:00", "url": "https://example.org/calendar"},
         "eps_reference": {
             "available": "2026-02-25T20:57:00Z", "value": "1.61", "unit": "USD/share",
@@ -71,7 +71,7 @@ def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing():
     assert result["checked_on_archil"] is True
     assert result["sealed_eps_reference"]["value"] == "1.61"
     assert result["reported_adjusted_eps"]["value"] == "1.62"
-    assert result["realized_scenario"] == "beat"
+    assert result["realized_scenario"] == "below_threshold"
     assert result["observed_equity_return_pct"] == "-5.46"
     assert result["interval_covered"] is None
 

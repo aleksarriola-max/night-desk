@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from .replay import replay, timestamp
-from .return_study import scenario_preview
+from .return_study import scenario_bucket, scenario_preview, surprise_threshold
 
 
 def encode(document):
@@ -34,10 +34,10 @@ def prepare(raw, history, now):
     if now >= timestamp(release["at"]):
         raise ValueError("The scheduled release has already started")
     value = Decimal(reference["value"])
-    if (not value.is_finite() or reference["unit"] != "USD/share"
+    if (not value.is_finite() or value <= 0 or reference["unit"] != "USD/share"
             or reference["basis"] != "issuer-adjusted-diluted"
             or target["study_cohort"].get("eps_basis") != reference["basis"]):
-        raise ValueError("The EPS estimate must be finite, diluted and adjusted, in USD per share")
+        raise ValueError("The EPS estimate must be positive, finite, diluted and adjusted, in USD per share")
     cutoff = now.isoformat()
     setup = {
         "ticker": target["ticker"], "quarter": target["quarter"], "benchmark": target["benchmark"],
@@ -46,7 +46,8 @@ def prepare(raw, history, now):
         "input_sha256": hashlib.sha256(raw).hexdigest(),
     }
     return {"schema": 1, "scheduled_release": release,
-            "scenario": scenario_preview(setup, [replay(path) for path in history])}
+            "scenario": scenario_preview(setup, [replay(path) for path in history],
+                                         threshold_pct=target.get("surprise_threshold_pct"))}
 
 
 def seal(disk, target, history):
@@ -119,7 +120,8 @@ def reconcile(receipt, outcome_raw, disk=None):
     if actual.get("basis") != reference["basis"] or actual["unit"] != reference["unit"]:
         raise ValueError("Reported EPS and the sealed estimate use different bases or units")
     actual_value, reference_value = Decimal(actual["value"]), Decimal(reference["value"])
-    realized = "beat" if actual_value > reference_value else "meet_or_miss"
+    threshold = surprise_threshold(scenario.get("surprise_threshold_pct"))
+    realized = scenario_bucket(actual_value, reference_value, threshold)
     interval = scenario["scenarios"][realized]["range_pp"]
     covered = None
     if interval is not None:
@@ -131,6 +133,7 @@ def reconcile(receipt, outcome_raw, disk=None):
         "observed_by_archil": proof["observed_by_archil"], "actual_release": release,
         "outcome_input_sha256": completed["input_sha256"],
         "sealed_eps_reference": reference, "reported_adjusted_eps": actual,
+        "surprise_threshold_pct": scenario.get("surprise_threshold_pct"),
         "realized_scenario": realized, "sealed_range_pp": interval, "interval_covered": covered,
         "market_window": completed["market_window"], "benchmark": completed["benchmark"],
         "observed_equity_return_pct": completed["metrics"]["close_to_close_return_pct"],
