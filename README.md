@@ -7,6 +7,31 @@ It watches a list of public companies and tells you only **what changed**: new S
 
 > Built for the Archil Holiday Hackathon (Dec 3–14, 2026). `#ArchilHolidayHack` · `@archildata`
 
+## Review the hackathon demo
+
+The demo follows NVIDIA Q3 FY2027 from the earnings cutoff through the reported
+results, market close and publisher call evidence. The review bundle also has
+19 historical cases, the walk-forward scores and the two Micron scenarios
+captured before its upcoming release.
+
+- [Exact source revision for the review bundle](https://github.com/aleksarriola-max/night-desk/tree/5e22392f55fab0844c2a92ce5a2da526686088d4)
+- [GitHub Actions verification](https://github.com/aleksarriola-max/night-desk/actions/runs/48989575126)
+- [Download the review bundle](https://github.com/aleksarriola-max/night-desk/actions/runs/48989575126/artifacts/16622489584) with a GitHub sign-in. Extract it and open `review.html` to browse offline.
+
+To rebuild the replay pages from the linked revision without Archil credentials,
+install the repository requirements and run the local builder.
+
+```bash
+python -m pip install -r requirements.txt
+python scripts/build_replays.py out/replay --local
+```
+
+Open `out/replay/compare.html` for the local comparison. The CI bundle adds
+verified source receipts, the two real seals restored from Archil, and a
+file manifest. From the project directory, check an extracted bundle with
+`python scripts/replay_bundle.py verify path/to/extracted-bundle`.
+
+
 ```
 $ nightdesk run --site
 # Night Desk brief — 2026-12-11
