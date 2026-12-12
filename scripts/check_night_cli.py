@@ -1,8 +1,11 @@
 """Exercise the public night-shift CLI against live sources in an Archil prefix."""
 import hashlib
 import json
+import os
+import shlex
 import sys
 import uuid
+from datetime import datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -148,6 +151,51 @@ def earnings_hashes(disk):
     return {key: hashlib.sha256(disk.get_object(key)).hexdigest() for key in sorted(keys)}
 
 
+def verify_historical_micron_release(disk):
+    """Use a synthetic seal and a real SEC exhibit within the isolated test disk."""
+    from nightdesk.scenario_capture import encode, micron_release_from_archive, prepare, reconcile
+
+    accession = "0000723125-23-000018"
+    filing = f"https://www.sec.gov/Archives/edgar/data/723125/000072312523000018/mu-20230328.htm"
+    program = (
+        "from nd_filings import archive_earnings_exhibits; "
+        f"archive_earnings_exhibits('MU', {{'acc': {accession!r}, 'filed': '2023-03-28', 'url': {filing!r}}})"
+    )
+    command = f"PYTHONPATH={archil_io.PYLIB}:{archil_io.APP} python3 -c {shlex.quote(program)}"
+    result = disk.exec(command, stream=True, timeout_seconds=90,
+                       env={"SEC_UA": "NightDesk verification " + os.environ["SEC_CONTACT"]}).wait()
+    if result.exit_code:
+        raise RuntimeError(f"Could not archive historical Micron exhibit: {result.stderr}")
+
+    case = json.loads((ROOT / "examples/mu-fy23q2.json").read_bytes())
+    reference = case["observations"]["adjusted_eps_reference"]
+    prior = case["sources"][reference["source"]]
+    observed = datetime.fromisoformat(case["cutoff"]) - timedelta(seconds=30)
+    target = {
+        "ticker": case["ticker"], "quarter": case["quarter"], "benchmark": case["benchmark"],
+        "study_cohort": case["study_cohort"],
+        "scheduled_release": {"at": case["cutoff"], "url": "https://example.org/synthetic-rehearsal"},
+        "eps_reference": {**reference, **prior},
+    }
+    packet = prepare(encode(target), [], observed)
+    digest = hashlib.sha256(encode(packet)).hexdigest()
+    body = {"schema": 1, "packet": packet, "input_path": f"replays/scenario-inputs/{digest}.json",
+            "proof": {"payload_sha256": digest, "observed_by_archil": observed.isoformat()}}
+    path = f"replays/scenario-seals/{hashlib.sha256(encode(body)).hexdigest()}.json"
+    disk.put_object(path, encode(body), "application/json")
+    disk.put_object(body["input_path"], encode(packet), "application/json")
+    receipt = {**body, "archive_path": path}
+
+    raw = micron_release_from_archive(receipt, accession, disk)
+    outcome = reconcile(receipt, raw, disk=disk, release_only=True)
+    assert outcome["status"] == "market_not_evaluated"
+    assert outcome["actual_release"]["url"] == case["sources"]["release"]["url"]
+    assert outcome["reported_adjusted_eps"]["value"] == case["observations"]["adjusted_eps"]["value"]
+    assert outcome["eps_surprise_usd_per_share"] == "-1.29" and outcome["checked_on_archil"]
+    print("Archived Micron exhibit: reconciled adjusted EPS of -1.91, release only (synthetic seal).")
+    return {"synthetic_seal": True, "real_sec_exhibit": True, "outcome": outcome}
+
+
 def verify_archived_evidence(backing):
     """Verify synthetic evidence and query historical EPS versions in Archil."""
     disk = IsolatedDisk(backing)
@@ -189,7 +237,8 @@ def verify_archived_evidence(backing):
         "earnings/TEST/history.jsonl:L1", "earnings/TEST/history.jsonl:L2",
     ]
     return {"fact_conflict": {"intact": intact["fact_conflicts"], "altered": tampered["fact_conflicts"]},
-            "eps_cutoff": {"before": before, "after": after}}
+            "eps_cutoff": {"before": before, "after": after},
+            "micron_release": verify_historical_micron_release(disk)}
 
 
 def main():
