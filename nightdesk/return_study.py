@@ -129,6 +129,7 @@ def scenario_preview(setup, results):
         "cutoff": cutoff.isoformat(), "target_input_sha256": setup["input_sha256"],
         "benchmark": setup["benchmark"], "study_cohort": cohort,
         "eps_reference": reference, "minimum_comparables": MIN_HISTORY,
+        "minimum_peer_issuers": MIN_POOLED_ISSUERS,
         "nominal_interval_pct": NOMINAL_INTERVAL_PCT,
         **ranges_before(events, setup["ticker"], setup["quarter"],
                         setup["benchmark"], cohort, cutoff),

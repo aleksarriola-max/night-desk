@@ -62,12 +62,26 @@ def write_replay_site(results, outdir, history=None):
 def render_scenarios(data):
     if data is None:
         return ""
+    baseline = data["baseline"]
+    pooled = data["pooled_baseline"]
     rows = []
-    for key, name in (("beat", "EPS beats the estimate"), ("meet_or_miss", "EPS meets or misses the estimate")):
-        scenario = data["scenarios"][key]
-        interval = scenario["range_pp"]
+    for name, sample in (
+        ("EPS beats the estimate", data["scenarios"]["beat"]),
+        ("EPS meets or misses the estimate", data["scenarios"]["meet_or_miss"]),
+        ("Company history", baseline),
+        ("Peer history", pooled),
+    ):
+        interval = sample["range_pp"]
         span = f"{float(interval[0]):+.2f} to {float(interval[1]):+.2f} pp" if interval else "Insufficient comparable events"
-        rows.append(f'<li><strong>{name}</strong><br>{span} · {scenario["n"]} comparable events</li>')
+        count = sample["n"]
+        rows.append(f'<tr><th scope="row">{name}</th><td>{count}</td><td>{span}</td></tr>')
+    issuer_count = len(pooled["issuers"])
+    if issuer_count:
+        issuer_label = "issuer" if issuer_count == 1 else "issuers"
+        names = ", ".join(map(escape, pooled["issuers"]))
+        peer_scope = f"Peer history includes {issuer_count} {issuer_label} ({names})."
+    else:
+        peer_scope = "No peer issuers met the comparison rules."
     benchmark = escape(data["benchmark"])
     excluded = ""
     for reason, message in (
@@ -92,8 +106,11 @@ def render_scenarios(data):
         excluded += f"<h3>Excluded historical events</h3><ul>{''.join(items)}</ul>"
     return (f'<section class="research"><h2>Pre-release scenarios</h2>'
             f'<p>Middle 50% of historical returns relative to {benchmark}. '
-            f'At least {data["minimum_comparables"]} comparable events are required per scenario.</p>'
-            f'<ul>{"".join(rows)}</ul>{excluded}<p><a href="pre-release-scenarios.json">Scenario inputs and counts (JSON)</a></p></section>')
+            f'Each range requires at least {data["minimum_comparables"]} comparable events.</p>'
+            '<table><thead><tr><th scope="col">Scenario or reference</th><th scope="col">Events</th>'
+            f'<th scope="col">Historical range</th></tr></thead><tbody>{"".join(rows)}</tbody></table>'
+            f'<p>{peer_scope} A peer range requires at least {data["minimum_peer_issuers"]} distinct issuers.</p>'
+            f'{excluded}<p><a href="pre-release-scenarios.json">Scenario inputs and counts (JSON)</a></p></section>')
 
 
 def render_phase(data, phase, timeline, scenarios=None):

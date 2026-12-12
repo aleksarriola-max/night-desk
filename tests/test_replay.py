@@ -256,3 +256,17 @@ def test_before_open_window_uses_the_release_days_regular_close():
     }
     release = timestamp("2026-11-18T08:00:00-05:00")
     assert validate_market_window(window, {}, release) == 1
+
+
+def test_q4_replay_shows_why_two_real_peer_events_yield_no_range(tmp_path):
+    from nightdesk.replay_site import build_replay_site
+
+    target = CASE.with_name("nvda-fy26q4.json")
+    history = [CASE.with_name(name) for name in (
+        "nvda-fy26q2.json", "nvda-fy26q3.json", "amd-fy25q3.json", "avgo-fy25q3.json",
+    )]
+    html = build_replay_site(target, tmp_path, history).read_text(encoding="utf-8")
+    assert '>Peer history</th><td>2</td><td>Insufficient comparable events' in html
+    assert "Peer history includes 2 issuers (AMD, AVGO)." in html
+    assert "Each range requires at least 8 comparable events." in html
+    assert "A peer range requires at least 2 distinct issuers." in html
