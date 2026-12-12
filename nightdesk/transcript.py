@@ -1,16 +1,24 @@
-"""Reproducible page-level evidence receipts for user-supplied transcripts."""
+"""Verify page-level evidence in authorized publisher transcripts."""
 import hashlib
 import io
+import json
 import re
+from datetime import datetime, timezone
 from importlib.metadata import version
 from pathlib import Path
 from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from .archil_io import store_transcript_receipt
 from .replay import timestamp
 
 
 def transcript_receipt(pdf, source, available_at, page, evidence):
     """Check a locator against the supplied document without redistributing its text."""
+    return receipt_from_bytes(Path(pdf).read_bytes(), source, available_at, page, evidence)
+
+
+def receipt_from_bytes(raw, source, available_at, page, evidence):
     from pypdf import PdfReader
 
     url = urlsplit(source)
@@ -19,7 +27,6 @@ def transcript_receipt(pdf, source, available_at, page, evidence):
     if page < 1:
         raise ValueError("Transcript page is 1-based")
     available = timestamp(available_at)
-    raw = Path(pdf).read_bytes()
     reader = PdfReader(io.BytesIO(raw))
     if page > len(reader.pages):
         raise ValueError(f"Transcript has only {len(reader.pages)} pages")
@@ -37,3 +44,100 @@ def transcript_receipt(pdf, source, available_at, page, evidence):
         "matched_text_sha256": hashlib.sha256(normalized.encode()).hexdigest(),
         "extractor": f"pypdf/{version('pypdf')}",
     }
+
+
+MAX_PDF_BYTES = 12_000_000
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def download(url, hostname, prefix):
+    parts = urlsplit(url)
+    if (parts.scheme != "https" or parts.netloc != hostname or not parts.path.startswith(prefix)
+            or not parts.path.lower().endswith(".pdf") or parts.query or parts.fragment):
+        raise ValueError("Transcript URL is outside the configured publisher path")
+    if hostname == "investor.nvidia.com":
+        # The issuer redirects these files to its designated public CDN.
+        url = parts._replace(netloc="s201.q4cdn.com", path="/141608511" + parts.path).geturl()
+    req = Request(url, headers={"User-Agent": "NightDesk verification/1.0", "Accept": "application/pdf"})
+    with build_opener(NoRedirect()).open(req, timeout=30) as response:
+        raw = response.read(MAX_PDF_BYTES + 1)
+    if len(raw) > MAX_PDF_BYTES or not raw.startswith(b"%PDF-"):
+        raise ValueError("Source did not return a PDF within the size limit")
+    return raw
+
+
+PUBLISHERS = {
+    "AMD": {"d1io3yog0oux5.cloudfront.net": r"/_[a-f0-9]+/amd/db/[0-9]+/[0-9]+/webcast_transcript/"},
+    "MU": {"s25.q4cdn.com": r"/621799436/files/(?:doc_financials|doc_events)/"},
+    "NVDA": {
+        "s201.q4cdn.com": r"/141608511/files/(?:doc_financials|content_files)/",
+        "investor.nvidia.com": r"/files/content_files/",
+    },
+}
+
+
+def publisher_target(ticker, source):
+    parts = urlsplit(source)
+    pattern = PUBLISHERS.get(ticker, {}).get(parts.netloc)
+    prefix = re.match(pattern, parts.path) if pattern else None
+    if not prefix or any(segment in (".", "..") for segment in parts.path.split("/")):
+        raise ValueError("Transcript source is outside the issuer's configured publisher paths")
+    if not re.fullmatch(r"/[A-Za-z0-9._/+()-]+", parts.path):
+        raise ValueError("Transcript source path has unsupported characters")
+    if parts.scheme != "https" or not parts.path.lower().endswith(".pdf") or parts.query or parts.fragment:
+        raise ValueError("Transcript source must be a direct HTTPS PDF")
+    return source, parts.netloc, prefix.group()
+
+
+def read_plan(path):
+    rows = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 50:
+        raise ValueError("Provide a plan with 1 to 50 transcript locators")
+    fields = {"ticker", "fiscal_quarter", "source", "available_at", "page", "evidence"}
+    now = datetime.now(timezone.utc)
+    for index, row in enumerate(rows, 1):
+        if (not isinstance(row, dict) or row.keys() != fields
+                or any(not isinstance(row[key], str) for key in fields - {"page"})
+                or type(row["page"]) is not int or row["page"] < 1
+                or not row["evidence"].strip()
+                or not re.fullmatch(r"[0-9]{4}Q[1-4]", row["fiscal_quarter"])):
+            raise ValueError(f"Invalid transcript locator at row {index}")
+        publisher_target(row["ticker"], row["source"])
+        if timestamp(row["available_at"]) > now:
+            raise ValueError(f"Transcript availability is in the future at row {index}")
+    return rows
+
+
+def refresh_transcripts(disk, rows):
+    """Recheck each locator and save verified receipts. Isolate errors to their source or locator."""
+    downloads = {}
+    results = []
+    for index, row in enumerate(rows, 1):
+        ticker, quarter, source = row["ticker"], row["fiscal_quarter"], row["source"]
+        result = {"row": index, "ticker": ticker, "fiscal_quarter": quarter,
+                  "source": source, "page": row["page"]}
+        if source not in downloads:
+            try:
+                downloads[source] = download(*publisher_target(ticker, source))
+            except (OSError, ValueError) as exc:
+                downloads[source] = type(exc).__name__
+        raw = downloads[source]
+        if isinstance(raw, str):
+            results.append({**result, "status": "failed", "stage": "download", "error": raw})
+            continue
+        try:
+            receipt = receipt_from_bytes(raw, source, row["available_at"], row["page"], row["evidence"])
+        except Exception as exc:
+            results.append({**result, "status": "failed", "stage": "verify", "error": type(exc).__name__})
+            continue
+        try:
+            archive_path = store_transcript_receipt(disk, ticker, quarter, receipt)
+        except Exception as exc:
+            results.append({**result, "status": "failed", "stage": "archive", "error": type(exc).__name__})
+            continue
+        results.append({**result, "status": "verified", "archive_path": archive_path})
+    return results

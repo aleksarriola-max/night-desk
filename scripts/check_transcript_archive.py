@@ -9,6 +9,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from nightdesk import archil_io
+from nightdesk.transcript import refresh_transcripts
+from check_transcripts import EVIDENCE
 
 PACKET_CHECK = """
 import json
@@ -42,6 +44,17 @@ def main():
         receipt = row["receipt"]
         expected[key] = archil_io.store_transcript_receipt(scratch, ticker, quarter, receipt)
         assert archil_io.store_transcript_receipt(scratch, ticker, quarter, receipt) == expected[key]
+    key = "amd_2024_q3_call"
+    row = verified[key]
+    receipt = row["receipt"]
+    locator = {"ticker": row["ticker"], "fiscal_quarter": row["document_fiscal_quarter"],
+               "source": receipt["source"], "available_at": receipt["available_at"],
+               "page": receipt["page"], "evidence": EVIDENCE[key][-1]}
+    refreshed, missing = refresh_transcripts(
+        scratch, [locator, {**locator, "page": 1_000_000}]
+    )
+    assert refreshed["status"] == "verified" and refreshed["archive_path"] == expected[key], refreshed
+    assert missing["status"] == "failed" and missing["stage"] == "verify", missing
     scratch.put_object("watchlist.json", json.dumps({"tickers": tickers}).encode(), "application/json")
 
     payload = io.BytesIO()

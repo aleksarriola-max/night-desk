@@ -147,6 +147,16 @@ def cmd_run(a):
             a.as_of = dt.date.fromisoformat(a.as_of).isoformat()
         except ValueError as exc:
             raise SystemExit("--as-of requires a valid calendar date (YYYY-MM-DD)") from exc
+    transcript_rows = None
+    if getattr(a, "transcript_plan", None):
+        from .transcript import read_plan, refresh_transcripts
+
+        if a.as_of or a.dry:
+            raise SystemExit("--transcript-plan requires a live run")
+        try:
+            transcript_rows = read_plan(a.transcript_plan)
+        except (OSError, ValueError) as exc:
+            raise SystemExit(str(exc)) from exc
     A.load_env()
     disk_name = a.disk or os.environ.get("ND_DISK", A.DEFAULT_DISK)
     if a.as_of and disk_name == A.DEFAULT_DISK:
@@ -167,6 +177,14 @@ def cmd_run(a):
         outcomes[source] = [] if skipped else pexec_retry(d, f"fetch-{source}", args, a.shards, a.as_of)
         timings[source] = {"skipped": bool(skipped), "seconds": round(time.monotonic() - start, 3)}
         source_failures[source] = {} if skipped else stage_coverage(expected, outcomes[source])
+
+    transcript_results = None
+    if transcript_rows is not None:
+        start = time.monotonic()
+        transcript_results = refresh_transcripts(d, transcript_rows)
+        timings["transcripts"] = {"seconds": round(time.monotonic() - start, 3),
+                                  "attempted": len(transcript_results),
+                                  "confirmed": sum(row["status"] == "verified" for row in transcript_results)}
 
     failed = {}
     for source, failures in source_failures.items():
@@ -215,6 +233,9 @@ def cmd_run(a):
               "tickers_confirmed_for_attempted_sources": len(expected) - len(failed),
               "verified_changes": None, "published": None,
               "publication_withheld": over_budget, "dry_run": bool(a.dry)}
+
+    if transcript_results is not None:
+        report["transcript_results"] = transcript_results
 
     def save_report():
         report["seconds"] = round(time.monotonic() - t0, 3)
@@ -501,6 +522,20 @@ def cmd_transcript_check(a):
     print(json.dumps(receipt, indent=2))
 
 
+def cmd_transcript_refresh(a):
+    from .transcript import read_plan, refresh_transcripts
+
+    try:
+        rows = read_plan(a.plan)
+    except (OSError, ValueError) as exc:
+        raise SystemExit(str(exc)) from exc
+    disk = A.connect(a.disk, create=False)
+    results = refresh_transcripts(disk, rows)
+    print(json.dumps(results, indent=2))
+    if any(row["status"] == "failed" for row in results):
+        raise SystemExit(1)
+
+
 def cmd_compare_replays(a):
     from .replay_site import write_replay_comparison
 
@@ -601,6 +636,7 @@ def main():
     s = sp.add_parser("run", help="run the whole night shift")
     s.add_argument("--watchlist"); s.add_argument("--shards", type=int, default=4)
     s.add_argument("--as-of", help="YYYY-MM-DD: replay the world as of that date (filings only)")
+    s.add_argument("--transcript-plan", help="verify and archive authorized publisher locators during the live run")
     s.add_argument("--lookback", type=int, default=45); s.add_argument("--no-earnings", action="store_true"); s.add_argument("--no-insiders", action="store_true")
     s.add_argument("--seed-estimates", type=int, metavar="DAYS", help="with --as-of: seed consensus snapshots from Yahoo's own trend table N days back (labeled backfill)")
     s.add_argument("--dry", action="store_true", help="fetch and verify without publishing a brief")
@@ -639,6 +675,9 @@ def main():
     s.add_argument("--register-ticker", dest="ticker", help="store the receipt for this ticker on Archil")
     s.add_argument("--fiscal-quarter", dest="quarter", help="fiscal quarter label such as 2027Q3")
     s.set_defaults(f=cmd_transcript_check)
+    s = sp.add_parser("transcript-refresh", help="verify a planned set of authorized publisher PDF locators")
+    s.add_argument("plan", help="JSON array of transcript locators")
+    s.set_defaults(f=cmd_transcript_refresh)
     s = sp.add_parser("return-scenarios", help="show cutoff-stage conditional ranges from prior cases only")
     s.add_argument("target", help="case being evaluated")
     s.add_argument("history", nargs="*", help="zero or more prior replay cases")

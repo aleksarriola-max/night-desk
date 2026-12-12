@@ -132,7 +132,7 @@ def run_diagnostics(report):
         publication = "No new brief was published."
     rows = []
     labels = {"filings": "SEC filings", "earnings": "Earnings data", "insiders": "Insider filings",
-              "publish": "Verification and publication"}
+              "transcripts": "Publisher transcript locators", "publish": "Verification and publication"}
     for stage, label in labels.items():
         details = report["stages"].get(stage)
         if details is None:
@@ -142,6 +142,8 @@ def run_diagnostics(report):
         if stage == "publish":
             status = {"confirmed": "Completed", "confirmed_from_archil": "Confirmed from Archil"}.get(
                 details.get("status"), "Unconfirmed")
+        elif stage == "transcripts":
+            status = f'{details["confirmed"]} of {details["attempted"]} locators verified'
         elif details["skipped"]:
             status, duration = "Skipped", "—"
         else:

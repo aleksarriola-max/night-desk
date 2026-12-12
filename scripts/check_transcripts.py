@@ -4,14 +4,11 @@ import json
 import sys
 import tempfile
 from pathlib import Path
-from urllib.parse import urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from nightdesk.transcript import transcript_receipt
+from nightdesk.transcript import download, transcript_receipt
 
-MAX_PDF_BYTES = 12_000_000
 EVIDENCE = {
     "amd_2024_q3_call": ("amd-fy24q3.json", "current_call", "d1io3yog0oux5.cloudfront.net",
                          "/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8900/webcast_transcript/",
@@ -46,27 +43,6 @@ EVIDENCE = {
 
 # A prior-call source refers to a different fiscal quarter than its replay.
 QUARTER_OVERRIDES = {"prior_call": "2027Q2"}
-
-
-class NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None
-
-
-def download(url, hostname, prefix):
-    parts = urlsplit(url)
-    if (parts.scheme != "https" or parts.netloc != hostname or not parts.path.startswith(prefix)
-            or not parts.path.lower().endswith(".pdf") or parts.query or parts.fragment):
-        raise ValueError("Transcript URL is outside the configured publisher path")
-    if hostname == "investor.nvidia.com":
-        # The issuer redirects these files to its designated public CDN.
-        url = parts._replace(netloc="s201.q4cdn.com", path="/141608511" + parts.path).geturl()
-    req = Request(url, headers={"User-Agent": "NightDesk verification/1.0", "Accept": "application/pdf"})
-    with build_opener(NoRedirect()).open(req, timeout=30) as response:
-        raw = response.read(MAX_PDF_BYTES + 1)
-    if len(raw) > MAX_PDF_BYTES or not raw.startswith(b"%PDF-"):
-        raise ValueError("Source did not return a PDF within the size limit")
-    return raw
 
 
 def main():

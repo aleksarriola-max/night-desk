@@ -293,3 +293,29 @@ Antes de enviar, abre desde una sesión anónima el repositorio y el video
 de YouTube. Guarda el enlace de la publicación en X como comprobante
 de entrega. El video narrado ya se preparó localmente y su publicación
 sigue pendiente de autorización.
+
+
+## Actualizar transcripciones autorizadas
+
+Usa un archivo JSON con un arreglo de 1 a 50 localizadores. Cada objeto debe
+incluir `ticker` (AMD, MU o NVDA), `fiscal_quarter` (por ejemplo `2027Q3`),
+`source` (PDF público de relaciones con inversionistas), `available_at`
+(fecha de disponibilidad sustentada con zona horaria), `page` (entero desde
+1) y `evidence` (texto exacto de esa página cuyo uso está autorizado).
+Conserva el respaldo de la fecha de disponibilidad. Durante el procesamiento
+se comprueba que no sea futura.
+
+```sh
+nightdesk --disk NOMBRE transcript-refresh plan.json
+nightdesk --disk NOMBRE run --transcript-plan plan.json
+nightdesk --disk NOMBRE packet NVDA
+```
+
+La primera operación se puede reintentar de forma independiente y devuelve
+código 1 si falla algún localizador. La segunda agrega el resultado por
+localizador a `out/run-report.json` y deja que la publicación utilice sus
+controles habituales de cobertura de filings, EPS e insiders. Cada documento
+se descarga una vez por lote. En Archil se guarda el recibo direccionado por
+su hash. Repetir el mismo plan con los mismos bytes y versión del extractor
+conserva la clave. El plan queda local. El recibo conserva hashes y el enlace
+de página. El plan identifica los documentos y las páginas a verificar.
