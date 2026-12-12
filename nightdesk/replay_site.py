@@ -107,22 +107,31 @@ def write_replay_site(results, outdir, history=None):
     return outdir / PHASES[0][0]
 
 
-def scenario_table(samples):
+def unavailable_range(count, minimum):
+    if count < minimum:
+        return f'Insufficient comparable events<br><span>{count} of {minimum} required</span>'
+    return 'Insufficient distinct peer issuers'
+
+
+def scenario_table(samples, minimum):
     rows = []
     for name, sample in samples:
         interval = sample["range_pp"]
-        span = f"{float(interval[0]):+.2f} to {float(interval[1]):+.2f} pp" if interval else "Insufficient comparable events"
+        count = sample["n"]
+        stock_count = sample.get("stock_n", 0)
+        span = f"{float(interval[0]):+.2f} to {float(interval[1]):+.2f} pp" if interval else unavailable_range(count, minimum)
         stock = sample.get("stock_range_pct")
-        stock_span = f"{float(stock[0]):+.2f}% to {float(stock[1]):+.2f}%" if stock else "Insufficient comparable events"
-        if sample.get("stock_n"):
+        stock_span = f"{float(stock[0]):+.2f}% to {float(stock[1]):+.2f}%" if stock else unavailable_range(stock_count, minimum)
+        if stock_count:
             directions = sample["stock_directions"]
             counts = " / ".join(f"{label} {directions[key]}" for key, label in (
                 ("up", "Up"), ("flat", "Flat"), ("down", "Down"),
             ))
             stock_span += f'<br><span class="muted">{counts}</span>'
-        count = sample["n"]
+        if stock_count != count:
+            stock_span += f'<br><span>{stock_count} with stock returns</span>'
         rows.append(f'<tr><th scope="row">{escape(name)}</th><td>{count}</td><td>{span}</td><td>{stock_span}</td></tr>')
-    return ('<table><thead><tr><th scope="col">Scenario or reference</th><th scope="col">Events</th>'
+    return ('<table><thead><tr><th scope="col">Scenario or reference</th><th scope="col">Relative events</th>'
             '<th scope="col">Relative range</th><th scope="col">Stock range</th></tr></thead>'
             f'<tbody>{"".join(rows)}</tbody></table>')
 
@@ -131,19 +140,20 @@ def render_scenarios(data, alternatives=()):
     if data is None:
         return ""
     pooled = data["pooled_baseline"]
+    minimum = data["minimum_comparables"]
     table = scenario_table((
         ("EPS beats the estimate", data["scenarios"]["beat"]),
         ("EPS meets or misses the estimate", data["scenarios"]["meet_or_miss"]),
         ("Company history", data["baseline"]),
         ("Peer history", pooled),
-    ))
+    ), minimum)
     thresholds = []
     for alternative in alternatives:
         threshold = alternative["surprise_threshold_pct"]
         table_at_threshold = scenario_table((
             (f"At least +{threshold}%", alternative["scenarios"]["at_least_threshold"]),
             (f"Below +{threshold}%", alternative["scenarios"]["below_threshold"]),
-        ))
+        ), alternative["minimum_comparables"])
         thresholds.append(
             f'<details><summary>EPS surprise of at least +{escape(threshold)}%</summary>{table_at_threshold}</details>'
         )

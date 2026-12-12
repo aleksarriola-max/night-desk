@@ -327,9 +327,20 @@ def test_q4_replay_shows_why_two_real_peer_events_yield_no_range(tmp_path):
     )]
     html = build_replay_site(target, tmp_path, history).read_text(encoding="utf-8")
     assert '>Peer history</th><td>2</td><td>Insufficient comparable events' in html
+    assert "2 of 8 required" in html
     assert "Peer history includes 2 issuers (AMD, AVGO)." in html
     assert "Each range requires at least 8 comparable events." in html
     assert "A peer range requires at least 2 distinct issuers." in html
+
+
+def test_scenario_table_distinguishes_peer_diversity_and_missing_stock_returns():
+    from nightdesk.replay_site import scenario_table
+
+    sample = {"n": 10, "range_pp": None, "stock_n": 7, "stock_range_pct": None,
+              "stock_directions": {"up": 3, "flat": 1, "down": 3}}
+    html = scenario_table((("Peer history", sample),), 8)
+    assert ">Insufficient distinct peer issuers</td>" in html
+    assert "7 of 8 required" in html and "7 with stock returns" in html
 
 
 def test_market_receipt_checks_intervening_sessions_and_holidays():
