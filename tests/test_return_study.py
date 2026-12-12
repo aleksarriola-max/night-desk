@@ -221,3 +221,28 @@ def test_direction_counts_use_exact_zero_and_keep_small_signed_moves():
 
     values = [Decimal(value) for value in ("0", "-0.00001", "0.00001")]
     assert direction_counts(values) == {"up": 1, "flat": 1, "down": 1}
+
+def test_loss_and_breakeven_references_support_directional_but_not_percentage_buckets():
+    import pytest
+
+    from nightdesk.return_study import scenario_preview
+
+    rows = [case(i) for i in range(12)]
+    for row, reference in zip(rows[:2], ("-2", "0"), strict=True):
+        row["observations"]["adjusted_eps_reference"]["value"] = reference
+        del row["metrics"]["adjusted_eps_vs_estimate_pct"]
+    direction = validate(rows)
+    assert direction["eligible_cases"] == 12
+    assert [fold["realized_scenario"] for fold in direction["folds"][:2]] == ["beat", "beat"]
+    percent = validate(rows, threshold_pct=10)
+    assert percent["eligible_cases"] == 10
+    assert [row["reasons"] for row in percent["excluded_input_cases"]] == [
+        ["nonpositive_eps_reference_for_percentage_threshold"],
+        ["nonpositive_eps_reference_for_percentage_threshold"],
+    ]
+    assert "case-0" in direction["folds"][-1]["training_inputs"]
+    assert "case-0" not in percent["folds"][-1]["training_inputs"]
+    setup = {**rows[0], "as_of": rows[0]["cutoff"]}
+    assert scenario_preview(setup, [])["eps_reference"]["value"] == "-2"
+    with pytest.raises(ValueError, match="positive EPS reference"):
+        scenario_preview(setup, [], threshold_pct=10)

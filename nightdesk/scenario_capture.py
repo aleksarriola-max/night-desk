@@ -35,10 +35,10 @@ def prepare(raw, history, now):
     if now >= timestamp(release["at"]):
         raise ValueError("The scheduled release has already started")
     value = Decimal(reference["value"])
-    if (not value.is_finite() or value <= 0 or reference["unit"] != "USD/share"
+    if (not value.is_finite() or reference["unit"] != "USD/share"
             or reference["basis"] != "issuer-adjusted-diluted"
             or target["study_cohort"].get("eps_basis") != reference["basis"]):
-        raise ValueError("The EPS estimate must be positive, finite, diluted and adjusted, in USD per share")
+        raise ValueError("The EPS estimate must be finite, diluted and adjusted, in USD per share")
     cutoff = now.isoformat()
     setup = {
         "ticker": target["ticker"], "quarter": target["quarter"], "benchmark": target["benchmark"],

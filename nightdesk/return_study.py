@@ -44,7 +44,9 @@ def event(result):
     comparison = "adjusted_eps_vs_study_reference_pct" if "study_eps_reference" in rows else "adjusted_eps_vs_estimate_pct"
     if reference_row is None:
         reasons.append("missing_pre_release_eps_reference")
-    elif comparison not in metrics:
+    elif "adjusted_eps" not in rows or (
+        Decimal(reference_row["value"]) > 0 and comparison not in metrics
+    ):
         reasons.append("unavailable_adjusted_eps_comparison")
     if "return_vs_benchmark_pp" not in metrics:
         reasons.append("unavailable_relative_return")
@@ -95,7 +97,7 @@ def summarize_returns(records, minimum_issuers=1):
             "stock_median_pct": equity["median_pp"], "stock_directions": direction_counts(stock_returns)}
 
 
-def eligible_events(results):
+def eligible_events(results, *, threshold=None):
     events, excluded, ids = [], [], set()
     for result in results:
         identity = (result["ticker"], result["quarter"])
@@ -103,6 +105,9 @@ def eligible_events(results):
             raise ValueError("Provide one version per issuer and quarter")
         ids.add(identity)
         captured, reasons = event(result)
+        if captured is not None and threshold is not None and captured["reference_eps"] <= 0:
+            captured = None
+            reasons = ["nonpositive_eps_reference_for_percentage_threshold"]
         if captured is not None:
             events.append(captured)
         else:
@@ -159,7 +164,9 @@ def scenario_preview(setup, results, *, threshold_pct=None):
     reference = setup["observations"].get("study_eps_reference") or setup["observations"].get("adjusted_eps_reference")
     if cohort is None or reference is None:
         raise ValueError("A comparable estimate available by the cutoff is required")
-    events, excluded = eligible_events(results)
+    if threshold is not None and Decimal(reference["value"]) <= 0:
+        raise ValueError("A percentage surprise requires a positive EPS reference")
+    events, excluded = eligible_events(results, threshold=threshold)
     return {
         "excluded_input_cases": excluded,
         "ticker": setup["ticker"], "quarter": setup["quarter"],
@@ -176,7 +183,7 @@ def scenario_preview(setup, results, *, threshold_pct=None):
 
 def validate(results, *, threshold_pct=None):
     threshold = surprise_threshold(threshold_pct)
-    events, excluded = eligible_events(results)
+    events, excluded = eligible_events(results, threshold=threshold)
     folds = []
     for current in sorted(events, key=lambda row: (row["cutoff"], row["ticker"])):
         ranges = ranges_before(events, current["ticker"], current["quarter"],

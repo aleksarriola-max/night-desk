@@ -1,5 +1,6 @@
 """Static research brief for each visible phase of a historical replay."""
 import json
+from decimal import Decimal
 from html import escape
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -52,7 +53,8 @@ def write_replay_site(results, outdir, history=None):
     if history is not None:
         prior = [replay(path) for path in history]
         scenarios = scenario_preview(results[0], prior)
-        alternatives = [scenario_preview(results[0], prior, threshold_pct=pct) for pct in (5, 10, 20)]
+        if Decimal(scenarios["eps_reference"]["value"]) > 0:
+            alternatives = [scenario_preview(results[0], prior, threshold_pct=pct) for pct in (5, 10, 20)]
         (outdir / "pre-release-scenarios.json").write_text(
             json.dumps({**scenarios, "threshold_alternatives": alternatives}, indent=2) + "\n",
             encoding="utf-8",
@@ -108,6 +110,11 @@ def render_scenarios(data, alternatives=()):
             f'<details><summary>EPS surprise of at least +{escape(threshold)}%</summary>{table_at_threshold}</details>'
         )
     threshold_panel = '<h3>Other surprise thresholds</h3>' + "".join(thresholds) if thresholds else ""
+    if Decimal(data["eps_reference"]["value"]) <= 0:
+        threshold_panel = "<p>Percentage thresholds require a positive EPS reference.</p>"
+    elif any(item["reasons"] == ["nonpositive_eps_reference_for_percentage_threshold"]
+             for alternative in alternatives for item in alternative["excluded_input_cases"]):
+        threshold_panel += "<p>Percentage thresholds omit earlier events with zero or negative EPS references.</p>"
     issuer_count = len(pooled["issuers"])
     if issuer_count:
         issuer_label = "issuer" if issuer_count == 1 else "issuers"
