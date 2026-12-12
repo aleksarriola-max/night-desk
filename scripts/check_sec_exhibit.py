@@ -31,6 +31,8 @@ def acceptance(manifest):
 
 period = sys.argv[1]
 accession, filing_date, description = {
+    'mu-fy25q4': ('0000723125-25-000024', '2025-09-23', 'fourth quarter'),
+    'mu-fy26q1': ('0000723125-25-000044', '2025-12-17', 'first quarter'),
     'mu-fy26q2': ('0000723125-26-000004', '2026-03-18', 'second quarter'),
     'mu-fy26q3': ('0000723125-26-000013', '2026-06-24', 'third quarter'),
     'mu-fy26q4': ('0000723125-26-000018', '2026-09-30', 'fourth quarter'),
@@ -48,6 +50,8 @@ ticker, cik = {
     'avgo-fy25q3': ('AVGO', '1730168'),
     'mu-fy26q4': ('MU', '723125'),
     'mu-fy26q3': ('MU', '723125'),
+    'mu-fy25q4': ('MU', '723125'),
+    'mu-fy26q1': ('MU', '723125'),
     'mu-fy26q2': ('MU', '723125'),
 }.get(period, ('NVDA', '1045810'))
 base = f'https://www.sec.gov/Archives/edgar/data/{cik}/' + accession.replace('-', '')
@@ -58,7 +62,7 @@ with TemporaryDirectory() as root:
     nd_filings.archive_earnings_exhibits(ticker, entry)
     manifest = nd_common.jload(nd_common.p('corpus', ticker, 'exhibits', accession + '.json'))
     fiscal_year = '26' if period in ('fy26q2', 'fy26q3', 'q4') else '27'
-    filename = {'AMD': 'q32025991.htm', 'AVGO': 'avgo-08032025x8kxex99.htm', 'MU': f'a2026q{period[-1]}ex991-pressrelease.htm'}.get(
+    filename = {'AMD': 'q32025991.htm', 'AVGO': 'avgo-08032025x8kxex99.htm', 'MU': f'a20{period[-4:]}ex991-pressrelease.htm'}.get(
         ticker, f'{period[-2:]}fy{fiscal_year}pr.htm')
     release = next(row for row in manifest['exhibits'] if row['url'] == f'{base}/{filename}')
     text = Path(nd_common.p(release['path'])).read_bytes()
@@ -92,12 +96,14 @@ with TemporaryDirectory() as root:
         }
     guidance = None
     if ticker == 'MU':
-        quarter = int(period[-1])
-        prior_acc, prior_filed, gaap_income, adjusted_income = {
-            2: ('0000723125-25-000044', '2025-12-17', '13.79', '14.02'),
-            3: ('0000723125-26-000004', '2026-03-18', '28.24', '28.86'),
-            4: ('0000723125-26-000013', '2026-06-24', '37.70', '38.40'),
-        }[quarter]
+        year, quarter = period[-4:-2], period[-1]
+        prior_acc, prior_filed, prior_period, gaap_income, adjusted_income = {
+            '25q4': ('0000723125-25-000019', '2025-06-25', '2025q3', '3.20', '3.47'),
+            '26q1': ('0000723125-25-000024', '2025-09-23', '2025q4', '5.24', '5.48'),
+            '26q2': ('0000723125-25-000044', '2025-12-17', '2026q1', '13.79', '14.02'),
+            '26q3': ('0000723125-26-000004', '2026-03-18', '2026q2', '28.24', '28.86'),
+            '26q4': ('0000723125-26-000013', '2026-06-24', '2026q3', '37.70', '38.40'),
+        }[period[-4:]]
         patterns = {
             'revenue': (r'Revenue of \$([0-9]+\.[0-9]+) billion versus \$[0-9]+\.[0-9]+ billion for the prior quarter', 1),
             'gaap_eps': (rf'^.?GAAP net income of \${re.escape(gaap_income)} billion, or \$([0-9]+\.[0-9]+) per diluted share', 1),
@@ -109,7 +115,7 @@ with TemporaryDirectory() as root:
             'acc': prior_acc, 'filed': prior_filed, 'url': f'{prior_base}/{prior_filename}',
         })
         prior = nd_common.jload(nd_common.p('corpus', ticker, 'exhibits', prior_acc + '.json'))
-        exhibit = next(row for row in prior['exhibits'] if row['url'].endswith(f'a2026q{quarter - 1}ex991-pressrelease.htm'))
+        exhibit = next(row for row in prior['exhibits'] if row['url'].endswith(f'a{prior_period}ex991-pressrelease.htm'))
         prior_bytes = Path(nd_common.p(exhibit['path'])).read_bytes()
         # Read the column layout from the issuer's original HTML table.
         from bs4 import BeautifulSoup
@@ -117,7 +123,7 @@ with TemporaryDirectory() as root:
         html = BeautifulSoup(nd_filings.get(exhibit['url']), 'html.parser')
         guidance_rows = []
         for table in html.find_all('table'):
-            if f'FQ{quarter}-26' not in table.get_text(' ', strip=True):
+            if f'FQ{quarter}-{year}' not in table.get_text(' ', strip=True):
                 continue
             rows = [[cell.get_text(' ', strip=True) for cell in tr.find_all(['td', 'th'], recursive=False)]
                     for tr in table.find_all('tr')]
@@ -209,7 +215,7 @@ def main():
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     checks = {}
-    for period in ("mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "amd-fy25q3", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
+    for period in ("mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "amd-fy25q3", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
         result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
                            stream=True, timeout_seconds=150).wait()
         if result.exit_code:

@@ -86,10 +86,10 @@ def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing():
 def test_micron_has_opposite_moves_after_large_guidance_beats():
     examples = Path(__file__).resolve().parents[1] / "examples"
     target = (examples / "upcoming/mu-fy27q1.json").read_bytes()
-    history = sorted(examples.glob("mu-fy26q*.json"))
+    history = sorted(examples.glob("mu-fy??q?.json"))
     now = datetime.fromisoformat("2026-12-12T08:30:00-05:00")
     scenarios = prepare(target, history, now)["scenario"]["scenarios"]
     high = scenarios["at_least_threshold"]
-    assert high["stock_directions"] == {"up": 1, "flat": 0, "down": 1}
+    assert high["stock_directions"] == {"up": 2, "flat": 0, "down": 2}
     assert high["stock_range_pct"] is None
     assert scenarios["below_threshold"]["stock_n"] == 1

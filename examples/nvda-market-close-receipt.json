@@ -1,12 +1,12 @@
 {
   "equity_source": "https://chartexchange.com/symbol/nasdaq-nvda/historical/",
-  "equity_body_sha256": "c273d2390dbf0ceecb21a729a2ad7652896244d0c2b196de0279b296d775486c",
+  "equity_body_sha256": "cd26f014801e8c4862dc294986cde67607fb3ab7fedd84ea3559182df8b48520",
   "peer_equity_source": "https://chartexchange.com/symbol/nasdaq-amd/historical/",
-  "peer_equity_body_sha256": "9dc8e4fd607882fb1a02e2afd81e8c23ebf2100530a95faf312ab5a428ccd2d9",
+  "peer_equity_body_sha256": "fc6d434fe631c4fde0de1bdd62594b36dee007766a4caafd17229b81845beeb3",
   "second_peer_equity_source": "https://chartexchange.com/symbol/nasdaq-avgo/historical/",
-  "second_peer_equity_body_sha256": "438f8eb044076d859e24bcbe090a6dfcb5dde2c3b7b0213c1e34ec274b1e2f1c",
+  "second_peer_equity_body_sha256": "25b6494e28c5bf1dfa6046ac042c4c75be4621ab9fc95fd343cd250f3c7b4ab4",
   "micron_equity_source": "https://chartexchange.com/symbol/nasdaq-mu/historical/",
-  "micron_equity_body_sha256": "461bb295d34b98030d4b18faf22674a0861f709f18e68fd3b4c1c303aebc20ac",
+  "micron_equity_body_sha256": "043b15bacc6e546f52f0682843e10f8807bf8797a3987fde2fdbd2eb4e103fec",
   "index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2025-08-27&coed=2026-11-18",
   "index_body_sha256": "7c73f2b3f234ca1ffd3a5f3f0a5cb75825b8f76170e049c64a0b7a44ee98a9d8",
   "windows": {
@@ -168,6 +168,46 @@
         "close_to_close_return_pct": "9.41",
         "benchmark_return_pct": "-0.03",
         "return_vs_benchmark_pp": "9.44"
+      }
+    },
+    "mu-fy25q4": {
+      "case": "mu-fy25q4",
+      "input_sha256": "1d0fce942d6da6e638ea9e1100fdb0a4311aa88acfb6bc722add42ec30a6987b",
+      "dates": [
+        "2025-09-23",
+        "2025-09-24"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "166.41",
+        "after_close": "161.71",
+        "benchmark_before_close": "22573.470",
+        "benchmark_after_close": "22497.860"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "-2.82",
+        "benchmark_return_pct": "-0.33",
+        "return_vs_benchmark_pp": "-2.49"
+      }
+    },
+    "mu-fy26q1": {
+      "case": "mu-fy26q1",
+      "input_sha256": "4c037e3f64ca0602cdd9a550eaf4b17711e02b6c17310671b16cbc0e9645aee7",
+      "dates": [
+        "2025-12-17",
+        "2025-12-18"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "225.52",
+        "after_close": "248.55",
+        "benchmark_before_close": "22693.320",
+        "benchmark_after_close": "23006.360"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "10.21",
+        "benchmark_return_pct": "1.38",
+        "return_vs_benchmark_pp": "8.83"
       }
     },
     "mu-fy26q2": {
