@@ -109,7 +109,7 @@ with TemporaryDirectory() as root:
     if period == 'amd-fy24q3':
         patterns = {
             'revenue': (r'announced revenue for the third quarter of 2024 of \$([0-9.]+) billion', 1),
-            'gaap_eps': (r'net income was \$771 million and diluted earnings per share was \$([0-9]+\.[0-9]+)', 1),
+            'gaap_eps': (r'net income of \$771 million and diluted earnings per share of \$([0-9]+\.[0-9]+)', 1),
             'adjusted_eps': (r'net income was \$1\.5 billion and diluted earnings per share was \$([0-9]+\.[0-9]+)', 1),
         }
     if ticker == 'AVGO':
