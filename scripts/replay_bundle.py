@@ -128,8 +128,27 @@ def sealed_scenarios_section(root):
                                             result["stock_interval_covered"], "%")
             relative_result = outcome_interval("Relative return", result["sealed_range_pp"],
                                                result["interval_covered"], "percentage points")
-            result_line = (f'<br>Reported EPS {eps} {unit}. Stock {actual:+.2f}%, '
-                           f'{relative:+.2f} percentage points versus the benchmark. {stock_result} {relative_result} '
+            delta = Decimal(result["eps_surprise_usd_per_share"])
+            surprise = f'{delta:+.2f} {unit} versus the sealed reference'
+            if result["eps_surprise_pct"] is not None:
+                surprise += f' ({Decimal(result["eps_surprise_pct"]):+.2f}%)'
+            outcomes = {
+                "beat": "Above reference", "meet_or_miss": "At or below reference",
+                "at_least_threshold": f"At least +{threshold}%", "below_threshold": f"Below +{threshold}%",
+            }
+            realized = escape(outcomes[result["realized_scenario"]])
+            window = result["market_window"]
+            before = escape(window["before_close"][:10])
+            after = escape(window["after_close"][:10])
+            benchmark = escape(result["benchmark"])
+            release_url = result["actual_release"]["url"]
+            parts = urlsplit(release_url)
+            release_link = (f'<a href="{escape(release_url)}">Open the official release</a>. '
+                            if parts.scheme == "https" and parts.hostname else "")
+            result_line = (f'<br>Reported EPS {eps} {unit}. Surprise {surprise}. Outcome: {realized}.<br>'
+                           f'From {before} close to {after} close, stock {actual:+.2f}%. '
+                           f'Relative to {benchmark}: {relative:+.2f} percentage points. '
+                           f'{stock_result} {relative_result}<br>{release_link}'
                            f'<a href="{escape(outcome.name)}">Open the outcome receipt</a>.')
         rows.append(f'<li><strong>{escape(title)}</strong><br>{escape(condition)} ({reference_label}). '
                     f'{int(sample["stock_n"])} comparable events. {spread}{counts}<br>'

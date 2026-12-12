@@ -75,6 +75,8 @@ def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing(tmp_path)
     assert result["checked_on_archil"] is True
     assert result["sealed_eps_reference"]["value"] == "1.61"
     assert result["reported_adjusted_eps"]["value"] == "1.62"
+    assert result["eps_surprise_usd_per_share"] == "0.01"
+    assert float(result["eps_surprise_pct"]) == pytest.approx(0.621118)
     assert result["realized_scenario"] == "below_threshold"
     assert result["observed_equity_return_pct"] == "-5.46"
     assert result["interval_covered"] is None
@@ -100,7 +102,11 @@ def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing(tmp_path)
         verify_bundle_outcomes(tmp_path, {})
     html = sealed_scenarios_section(tmp_path)
     assert "1.61 USD/share" in html
-    assert "Reported EPS 1.62 USD/share. Stock -5.46%" in html
+    assert "Reported EPS 1.62 USD/share. Surprise +0.01 USD/share versus the sealed reference (+0.62%)" in html
+    assert "From 2026-02-25 close to 2026-02-26 close, stock -5.46%" in html
+    assert "Relative to Nasdaq Composite" in html
+    assert "Outcome: Below +10%" in html
+    assert "Open the official release" in html
     assert "Stock return interval unavailable for the realized scenario." in html
     result["sealed_stock_range_pct"] = ["-6.00", "-4.00"]
     result["stock_interval_covered"] = True

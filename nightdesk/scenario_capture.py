@@ -143,6 +143,8 @@ def reconcile(receipt, outcome_raw, disk=None):
     if actual.get("basis") != reference["basis"] or actual["unit"] != reference["unit"]:
         raise ValueError("Reported EPS and the sealed estimate use different bases or units")
     actual_value, reference_value = Decimal(actual["value"]), Decimal(reference["value"])
+    difference = actual_value - reference_value
+    surprise_pct = difference / reference_value * 100 if reference_value > 0 else None
     threshold = surprise_threshold(scenario.get("surprise_threshold_pct"))
     realized = scenario_bucket(actual_value, reference_value, threshold)
     sample = scenario["scenarios"][realized]
@@ -163,6 +165,8 @@ def reconcile(receipt, outcome_raw, disk=None):
         "observed_by_archil": proof["observed_by_archil"], "actual_release": release,
         "outcome_input_sha256": completed["input_sha256"],
         "sealed_eps_reference": reference, "reported_adjusted_eps": actual,
+        "eps_surprise_usd_per_share": str(difference),
+        "eps_surprise_pct": str(surprise_pct) if surprise_pct is not None else None,
         "surprise_threshold_pct": scenario.get("surprise_threshold_pct"),
         "realized_scenario": realized, "sealed_range_pp": interval, "interval_covered": covered,
         "market_window": completed["market_window"], "benchmark": completed["benchmark"],
