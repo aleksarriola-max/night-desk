@@ -109,12 +109,17 @@ def run_replay(disk, digest):
     engine_key = f"replays/engines/{sha256(engine).hexdigest()}.py"
     case_key = f"replays/cases/{digest}.json"
     disk.put_object(engine_key, engine, "text/x-python")
-    process = disk.exec(
-        f"python3 /mnt/archil/{engine_key} /mnt/archil/{case_key} {digest}",
-        timeout_seconds=60,
-    )
+    command = f"python3 /mnt/archil/{engine_key} /mnt/archil/{case_key} {digest}"
+    process = disk.exec(command, timeout_seconds=60)
     if process.exit_code:
-        raise ValueError("Archil could not replay the pinned case")
+        detail = (getattr(process, "stderr", "") or "").strip()
+        if "No such file or directory" in detail:
+            # The object API may acknowledge a put before a fresh mount sees it.
+            time.sleep(1)
+            process = disk.exec(command, timeout_seconds=60)
+        if process.exit_code:
+            detail = (getattr(process, "stderr", "") or "").strip()[-450:]
+            raise ValueError(f"Archil could not replay the pinned case (exit {process.exit_code}): {detail}")
     results = json.loads(process.stdout)
     if len(results) not in (3, 4) or any(row.get("input_sha256") != digest for row in results):
         raise ValueError("Archil returned an incomplete or mismatched replay")
