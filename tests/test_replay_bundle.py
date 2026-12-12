@@ -74,6 +74,20 @@ def test_evidence_coverage_rejects_missing_and_stale_case_receipts(tmp_path):
     coverage = verify_evidence_coverage(tmp_path)["coverage"]
     assert coverage["market"] == {"verified": 1, "status": "complete"}
     assert coverage["sec"] == {"verified": 0, "status": "unavailable"}
+    assert coverage["transcript"]["status"] == "unavailable"
+    pages = {"sample": {**row, "source_key": "current_call"}}
+    (tmp_path / "transcript-receipts.json").write_text(json.dumps(pages), encoding="utf-8")
+    (tmp_path / "transcript-archive-receipt.json").write_text(
+        json.dumps({"verified_receipts": 1, "paths": {"sample": "archive/path"}}), encoding="utf-8",
+    )
+    assert verify_evidence_coverage(tmp_path)["coverage"]["transcript"] == {
+        "verified": 1, "status": "complete", "cases": {"case-one": ["current_call"]},
+    }
+    pages["sample"]["input_sha256"] = "stale"
+    (tmp_path / "transcript-receipts.json").write_text(json.dumps(pages), encoding="utf-8")
+    with pytest.raises(ValueError, match="Transcript receipt is unexpected or stale"):
+        verify_evidence_coverage(tmp_path)
+    (tmp_path / "transcript-receipts.json").unlink()
     market.write_text('{"windows": {}}', encoding="utf-8")
     with pytest.raises(ValueError, match="market.*case-one"):
         verify_evidence_coverage(tmp_path)

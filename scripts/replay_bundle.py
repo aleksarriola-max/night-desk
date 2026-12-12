@@ -60,6 +60,27 @@ def verify_evidence_coverage(root):
         if mismatched:
             raise ValueError(f"{name}: missing, unexpected or stale receipts for " + ", ".join(mismatched))
         coverage[name] = {"verified": len(captured), "status": "complete"}
+    transcript_path = root / "transcript-receipts.json"
+    transcript_roles = {}
+    if transcript_path.is_file():
+        receipts = json.loads(transcript_path.read_bytes())
+        archive = json.loads((root / "transcript-archive-receipt.json").read_bytes())
+        if set(receipts) != set(archive["paths"]) or len(receipts) != archive["verified_receipts"]:
+            raise ValueError("Transcript publisher and Archil receipts differ")
+        for row in receipts.values():
+            case = row["case"]
+            if case not in expected or row["input_sha256"] != expected[case]:
+                raise ValueError(f"Transcript receipt is unexpected or stale for {case}")
+            roles = transcript_roles.setdefault(case, [])
+            if row["source_key"] in roles:
+                raise ValueError(f"Duplicate transcript role for {case}")
+            roles.append(row["source_key"])
+    count = len(transcript_roles)
+    coverage["transcript"] = {
+        "verified": count,
+        "status": "complete" if count == len(expected) else "partial" if count else "unavailable",
+        "cases": {case: sorted(transcript_roles.get(case, ())) for case in sorted(expected)},
+    }
     return {"case_count": len(expected), "coverage": coverage}
 
 
@@ -147,7 +168,10 @@ def write_review_page(root):
                        + '</ul><p><a href="research-checks.json">Checkpoint rules and evidence</a></p>')
     coverage_link = ""
     if (root / "evidence-coverage.json").is_file():
-        coverage_link = '<p><a href="evidence-coverage.json">Evidence coverage by case inventory</a></p>'
+        coverage = json.loads((root / "evidence-coverage.json").read_bytes())
+        transcripts = coverage["coverage"]["transcript"]["verified"]
+        coverage_link = (f'<p>Publisher transcript pages checked for {transcripts} of {count} cases. '
+                         '<a href="evidence-coverage.json">Evidence coverage by case inventory</a></p>')
     receipts = (
         ("sec-exhibit-receipt.json", "SEC figures and disclosure lines"),
         ("consensus-receipts.json", "Pre-release EPS estimates and timestamps"),

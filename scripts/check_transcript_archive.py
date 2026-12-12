@@ -37,7 +37,7 @@ def main():
     quarters = {"q1_call": "2027Q1", "q1_qa": "2027Q1", "prior_call": "2027Q2", "current_call": "2027Q3"}
     expected = {}
     for key, quarter in quarters.items():
-        receipt = verified[key]
+        receipt = verified[key]["receipt"]
         expected[key] = archil_io.store_transcript_receipt(scratch, "NVDA", quarter, receipt)
         assert archil_io.store_transcript_receipt(scratch, "NVDA", quarter, receipt) == expected[key]
 
@@ -57,7 +57,7 @@ def main():
     assert packet["ok"] and len(packet["transcript_receipts"]) == len(expected)
     for key, quarter in quarters.items():
         record = records[expected[key]]
-        assert record["receipt"] == verified[key]
+        assert record["receipt"] == verified[key]["receipt"]
         assert record["fiscal_quarter"] == quarter
     print(json.dumps({"ticker": "NVDA", "verified_receipts": len(records), "paths": expected}, indent=2))
 

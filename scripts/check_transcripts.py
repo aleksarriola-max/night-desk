@@ -1,4 +1,5 @@
 """Check pinned NVIDIA transcript receipts against fresh publisher downloads."""
+import hashlib
 import json
 import sys
 import tempfile
@@ -46,14 +47,20 @@ def main():
     verified = {}
     with tempfile.TemporaryDirectory() as temp:
         for key, (filename, source_key, hostname, prefix, excerpt) in EVIDENCE.items():
-            case = json.loads((ROOT / "examples" / filename).read_text(encoding="utf-8-sig"))
+            raw = (ROOT / "examples" / filename).read_bytes()
+            case = json.loads(raw.decode("utf-8-sig"))
             expected = case["sources"][source_key]["receipt"]
             pdf = Path(temp) / f"{key}.pdf"
             pdf.write_bytes(download(expected["source"], hostname, prefix))
             actual = transcript_receipt(pdf, expected["source"], expected["available_at"], expected["page"], excerpt)
             if actual != expected:
                 raise SystemExit(f"Publisher transcript or extraction receipt changed for {key}")
-            verified[key] = actual
+            verified[key] = {
+                "case": Path(filename).stem,
+                "input_sha256": hashlib.sha256(raw).hexdigest(),
+                "source_key": source_key,
+                "receipt": actual,
+            }
     print(json.dumps(verified, indent=2))
 
 
