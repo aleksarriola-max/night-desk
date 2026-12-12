@@ -232,3 +232,62 @@ def test_evidence_carries_a_line_preview_for_the_page():
     r = G.night()
     assert all(e.get("preview") for c in r["claims"] for e in c["evidence"] if e["path"].endswith(".txt"))
     assert any("Item 2.02" in e["preview"] for c in r["claims"] for e in c["evidence"])
+
+
+# ---------------------------------------------------------------- Form 4 insiders
+import nd_insider as I
+
+F4 = """<?xml version="1.0"?><ownershipDocument><issuer><issuerTradingSymbol>ZZZ</issuerTradingSymbol></issuer>
+<reportingOwner><reportingOwnerId><rptOwnerName>Jane Roe</rptOwnerName></reportingOwnerId>
+<reportingOwnerRelationship><isDirector>1</isDirector><isOfficer>1</isOfficer><officerTitle>CFO</officerTitle></reportingOwnerRelationship></reportingOwner>
+<nonDerivativeTable>
+<nonDerivativeTransaction><securityTitle><value>Common Stock</value></securityTitle><transactionDate><value>2026-12-03</value></transactionDate>
+<transactionCoding><transactionCode>P</transactionCode></transactionCoding>
+<transactionAmounts><transactionShares><value>2000</value></transactionShares><transactionPricePerShare><value>75.5</value></transactionPricePerShare><transactionAcquiredDisposedCode><value>A</value></transactionAcquiredDisposedCode></transactionAmounts>
+<postTransactionAmounts><sharesOwnedFollowingTransaction><value>9000</value></sharesOwnedFollowingTransaction></postTransactionAmounts></nonDerivativeTransaction>
+<nonDerivativeTransaction><securityTitle><value>Common Stock</value></securityTitle><transactionDate><value>2026-12-03</value></transactionDate>
+<transactionCoding><transactionCode>S</transactionCode></transactionCoding>
+<transactionAmounts><transactionShares><value>500</value></transactionShares><transactionPricePerShare><value>80</value></transactionPricePerShare><transactionAcquiredDisposedCode><value>D</value></transactionAcquiredDisposedCode></transactionAmounts>
+<postTransactionAmounts><sharesOwnedFollowingTransaction><value>8500</value></sharesOwnedFollowingTransaction></postTransactionAmounts></nonDerivativeTransaction>
+</nonDerivativeTable></ownershipDocument>"""
+
+
+def put_form4(t, acc, filed, xml=F4):
+    parsed = I.parse_form4(xml)
+    text = I.doc_text(acc, filed, parsed)
+    path = p("corpus", t, "insider", f"{acc}.txt")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    open(path, "w").write(text)
+    jl_append(p("corpus", t, "insider", "index.jsonl"), [{"acc": acc, "filed": filed, "sha256": sha(text), "lines": text.count("\n"),
+              "url": "u", "buy_usd": round(sum(I.buy_value(x) for x in parsed["tx"]), 2), "fetched": "x"}])
+    return path
+
+
+def test_form4_parse_and_roundtrip():
+    x = I.parse_form4(F4)
+    assert x["issuer"] == "ZZZ" and len(x["tx"]) == 2 and "Jane Roe (Director/CFO)" in x["tx"][0]["who"]
+    assert I.buy_value(x["tx"][0]) == 151000.0 and I.buy_value(x["tx"][1]) == 0  # sale is never a buy
+    back = I.parse_tx_line(I.tx_line(x["tx"][0]))
+    assert back["shares"] == 2000 and back["price"] == 75.5 and back["code"] == "P"
+
+
+def test_insider_buy_claim_verified_and_tamper_dropped(fresh_disk):
+    watch("ZZZ"); put_form4("ZZZ", "0001-26-000001", "2026-12-04")
+    r = G.night(day="2026-12-05", no_write=True)
+    ins = [c for c in r["claims"] if c["kind"] == "insider_buy"]
+    assert len(ins) == 1 and "$151,000" in ins[0]["text"] and "Jane Roe" in ins[0]["text"] and r["dropped"] == []
+    # tamper: bump the price in the immutable evidence file -> verifier must drop the claim, not soften it
+    path = p("corpus", "ZZZ", "insider", "0001-26-000001.txt")
+    open(path, "w").write(open(path).read().replace("@ 75.5", "@ 750"))
+    r2 = G.Verifier().verify(ins)
+    assert r2[0] == [] and r2[1][0]["kind"] == "insider_buy"
+
+
+def test_small_buys_ignored(fresh_disk):
+    watch("ZZZ"); put_form4("ZZZ", "0001-26-000002", "2026-12-04", F4.replace(">2000<", ">100<"))
+    assert not [c for c in G.night(day="2026-12-05", no_write=True)["claims"] if c["kind"] == "insider_buy"]
+
+
+def test_coverage_gap_is_stated_in_brief(fresh_disk):
+    watch("ZZZ"); jsave(p("coverage.json"), {"failed": {"ZZZ": "Timeout"}})
+    assert "COVERAGE GAP" in G.night(day="2026-12-05", no_write=True)["brief"]

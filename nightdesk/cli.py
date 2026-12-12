@@ -22,6 +22,29 @@ def errs_of(outs):
     return [e for o in outs for e in o.get("errors", [])] + [{"error": o.get("error") or o.get("stderr_tail") or o.get("stdout_tail")} for o in outs if o.get("error") or (not o.get("ok", True) and not o.get("errors"))]
 
 
+FAIL_BUDGET = 0.25  # more than this share of tickers failing means the brief would be misleading: fail the run loudly
+
+
+def failed_tickers(outs):
+    return {e["ticker"]: e["error"] for o in outs for e in o.get("errors", []) if e.get("ticker")}
+
+
+def pexec_retry(d, stage, extra, n, today=None):
+    """Run a stage across shards; failed tickers get one patient second chance in a single microVM."""
+    outs = pexec(d, stage + " --shard {i}/{n}" + extra, n, today)
+    bad = failed_tickers(outs)
+    if bad:
+        time.sleep(20)
+        outs.append(A.run_remote(d, f"{stage} --shard 0/1 --tickers {','.join(sorted(bad))}{extra}", today=today))
+        retry = outs[-1]
+        still = failed_tickers([retry])
+        for o in outs[:-1]:  # drop errors that the retry resolved
+            o["errors"] = [e for e in o.get("errors", []) if e.get("ticker") in still or not e.get("ticker")]
+        if not retry.get("ok", True) and not retry.get("errors"):
+            retry["errors"] = [{"ticker": t, "error": "retry failed"} for t in bad]
+    return outs
+
+
 def prepare(d, watchlist=None, today=None):
     A.deploy(d)
     if not d.object_exists(".pylib/yfinance/__init__.py"):
@@ -46,11 +69,16 @@ def cmd_run(a):
     d = A.connect(a.disk)
     prepare(d, a.watchlist, a.as_of)
     extra = (f" --as-of {a.as_of}" if a.as_of else "") + f" --lookback {a.lookback}"
-    f_out = pexec(d, "fetch-filings --shard {i}/{n}" + extra, a.shards, a.as_of)
+    f_out = pexec_retry(d, "fetch-filings", extra, a.shards, a.as_of)
     new = sum(len(r["new"]) for o in f_out for r in o.get("results", []))
     seed = f" --backfill-days {a.seed_estimates}" if a.seed_estimates else ""
-    e_out = [] if a.no_earnings else pexec(d, "fetch-earnings --shard {i}/{n}" + seed, a.shards, a.as_of)
-    errs = errs_of(f_out) + errs_of(e_out)
+    e_out = [] if a.no_earnings else pexec_retry(d, "fetch-earnings", seed, a.shards, a.as_of)
+    i_out = [] if a.no_insiders else pexec_retry(d, "fetch-insiders", extra, a.shards, a.as_of)
+    errs = errs_of(f_out) + errs_of(e_out) + errs_of(i_out)
+    failed = {**failed_tickers(f_out), **failed_tickers(e_out), **failed_tickers(i_out)}
+    cov = json.dumps({"failed": failed}, sort_keys=True, indent=1)
+    if (A.read(d, "coverage.json") or "") != cov:  # only write on change: a quiet night leaves the disk byte-identical
+        d.put_object("coverage.json", cov.encode())
     n_out = A.run_remote(d, "night" + (f" --day {a.as_of}" if a.as_of else "") + (" --no-write" if a.dry else ""), today=a.as_of)
     if not n_out.get("ok", True) or "brief" not in n_out:
         print("night stage failed:", json.dumps(n_out)[:1200]); sys.exit(1)
@@ -60,9 +88,14 @@ def cmd_run(a):
     print(f"--- fetched {new} new filing(s) · {len(errs)} fetch error(s) · {n_out['changes']} verified change(s) · wrote={n_out['wrote']} · {time.time()-t0:.1f}s")
     for e in errs:
         print("  fetch error:", e)
+    n_ins = sum(len(r["new"]) for o in i_out for r in o.get("results", []))
+    print(f"--- insiders: {n_ins} new Form 4 file(s) read · coverage: {n_out['tickers'] - len(failed)}/{n_out['tickers']} tickers fully refreshed")
     if a.site:
         from . import site
         print("site:", site.build(d, OUT / "site", n_out))
+    if len(failed) > FAIL_BUDGET * max(1, n_out["tickers"]):
+        print(f"FAILURE BUDGET EXCEEDED: {len(failed)}/{n_out['tickers']} tickers failed (budget {FAIL_BUDGET:.0%}).", file=sys.stderr)
+        sys.exit(3)
 
 
 def cmd_brief(a):
@@ -116,7 +149,7 @@ def main():
     s = sp.add_parser("run", help="run the whole night shift")
     s.add_argument("--watchlist"); s.add_argument("--shards", type=int, default=4)
     s.add_argument("--as-of", help="YYYY-MM-DD: replay the world as of that date (filings only)")
-    s.add_argument("--lookback", type=int, default=45); s.add_argument("--no-earnings", action="store_true")
+    s.add_argument("--lookback", type=int, default=45); s.add_argument("--no-earnings", action="store_true"); s.add_argument("--no-insiders", action="store_true")
     s.add_argument("--seed-estimates", type=int, metavar="DAYS", help="with --as-of: seed consensus snapshots from Yahoo's own trend table N days back (labeled backfill)")
     s.add_argument("--dry", action="store_true", help="compute + verify but write nothing")
     s.add_argument("--site", action="store_true", help="also build the static brief site"); s.set_defaults(f=cmd_run)

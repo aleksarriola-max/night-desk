@@ -3,7 +3,7 @@
 Each subcommand prints one JSON object as its last stdout line. Secrets (SEC contact) arrive only as env of a streamed exec."""
 import argparse, datetime as dt, json, sys, time, traceback
 from nd_common import *
-import nd_filings as F, nd_earnings as E, nd_engine as G
+import nd_filings as F, nd_earnings as E, nd_engine as G, nd_insider as I
 
 
 def shard(names, spec, only=None):
@@ -52,6 +52,18 @@ def cmd_fetch_earnings(a):
     print(json.dumps({"ok": not errs, "shard": a.shard, "results": res, "errors": errs}))
 
 
+def cmd_fetch_insiders(a):
+    wl = jload(p("watchlist.json"), {"tickers": {}})["tickers"]
+    as_of = dt.date.fromisoformat(a.as_of) if a.as_of else today()
+    res, errs = [], []
+    for t in shard(wl, a.shard, a.tickers):
+        try:
+            res.append(I.fetch_one(t, wl[t], as_of, min(a.lookback, 30), a.max_new))
+        except Exception as e:
+            errs.append({"ticker": t, "error": f"{type(e).__name__}: {str(e)[:160]}"})
+    print(json.dumps({"ok": not errs, "shard": a.shard, "results": res, "errors": errs}))
+
+
 def cmd_night(a):
     r = G.night(day=a.day, no_write=a.no_write)
     print(json.dumps(r))
@@ -65,7 +77,7 @@ def main():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
     s = sp.add_parser("init"); s.add_argument("--tickers", required=True); s.set_defaults(f=cmd_init)
-    for name, f in (("fetch-filings", cmd_fetch_filings), ("fetch-earnings", cmd_fetch_earnings)):
+    for name, f in (("fetch-filings", cmd_fetch_filings), ("fetch-earnings", cmd_fetch_earnings), ("fetch-insiders", cmd_fetch_insiders)):
         s = sp.add_parser(name); s.add_argument("--shard", default="0/1"); s.add_argument("--tickers")
         s.add_argument("--as-of"); s.add_argument("--lookback", type=int, default=45); s.add_argument("--max-new", type=int, default=40)
         s.add_argument("--backfill-days", type=int, default=0)

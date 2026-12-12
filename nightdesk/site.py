@@ -9,8 +9,8 @@ import nd_engine as G  # noqa: E402  (single source of truth for priorities and 
 esc = html.escape
 LABEL = {"restatement": ("RESTATEMENT?", "alert"), "filing_high": ("8-K · HIGH SIGNAL", "alert"), "risk_change": ("RISK LANGUAGE", "warm"),
          "new_print": ("EARNINGS PRINT", "gold"), "estimate_revision": ("CONSENSUS MOVE", "gold"), "date_change": ("DATE MOVE", "gold"),
-         "new_filing": ("FILING", "cool"), "filing_batch": ("ROUTINE 8-Ks", "cool")}
-GROUP = {"restatement": "filings", "filing_high": "filings", "risk_change": "filings", "new_filing": "filings", "filing_batch": "filings",
+         "new_filing": ("FILING", "cool"), "filing_batch": ("ROUTINE 8-Ks", "cool"), "insider_buy": ("INSIDER BUY", "warm")}
+GROUP = {"restatement": "filings", "filing_high": "filings", "risk_change": "filings", "new_filing": "filings", "filing_batch": "filings", "insider_buy": "insiders",
          "new_print": "earnings", "estimate_revision": "earnings", "date_change": "earnings"}
 
 
@@ -144,7 +144,7 @@ def build_html(res, last_brief=None):
         title=f"Night Desk — {esc(day)}", day=esc(day), head=head, sub=esc(sub), run=esc(res["run_ts"]), tickers=res["tickers"], nver=nver, ndrop=len(dropped), dropcls=('bad' if dropped else ''),
         changes="".join(chg_html), setups="".join(set_html) or '<p class="muted">No company reports within 30 days.</p>',
         drops=(f'<ul class="drops">{drop_html}</ul>' if dropped else '<p class="muted">Nothing was dropped.</p>'), limits=limits,
-        chips="" if not n else '<div class="chips" role="group" aria-label="Filter"><button class="chip on" data-f="all">All</button><button class="chip" data-f="filings">Filings</button><button class="chip" data-f="earnings">Earnings</button></div>')
+        chips="" if not n else '<div class="chips" role="group" aria-label="Filter"><button class="chip on" data-f="all">All</button><button class="chip" data-f="filings">Filings</button><button class="chip" data-f="earnings">Earnings</button><button class="chip" data-f="insiders">Insiders</button></div>')
 
 
 def build(d, outdir, res=None, brief_file=None):

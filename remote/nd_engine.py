@@ -4,10 +4,11 @@ import datetime as dt, difflib, json, os, re, sqlite3, shutil
 from nd_common import *
 import nd_filings as F
 import nd_earnings as E
+import nd_insider as I
 
 SETUP_WINDOW_DAYS = 30
 FIRST_RUN_WINDOW_DAYS = 7
-PRIORITY = {"restatement": 0, "filing_high": 1, "risk_change": 2, "new_print": 3, "estimate_revision": 4, "date_change": 5, "new_filing": 6, "filing_batch": 7}
+PRIORITY = {"restatement": 0, "filing_high": 1, "insider_buy": 2, "risk_change": 3, "new_print": 4, "estimate_revision": 5, "date_change": 6, "new_filing": 7, "filing_batch": 8}
 
 
 # ============================================================ evidence + claims
@@ -228,9 +229,29 @@ def build_change_claims(t, name, state, tdy):
             evidence.append(ev(rel(pf), find_line(pf, lambda l: '"avg"' in l)[0]))
             data.update({"our_snap": rel(pf), "our_est": mine, "our_sur": sp2})
         claims.append(mk("new_print", t, text, evidence, data, {"hist": [t, ln]}))
-    if seen_dates:
-        pass
+    claims += build_insider_claims(t, ts, tdy)
     return claims, notes
+
+
+def build_insider_claims(t, ts, tdy):
+    """Open-market purchases (code P) of >= MIN_BUY_USD, one claim per Form 4. Evidence = the transaction lines themselves."""
+    out, done = [], set(ts.get("insider_briefed", []))
+    for acc, (ln_idx, r) in sorted(I.load_index(t).items(), key=lambda kv: kv[1][1]["filed"]):
+        if acc in done or r["buy_usd"] < I.MIN_BUY_USD:
+            continue
+        rel_ = f"corpus/{t}/insider/{acc}.txt"
+        lines = [(n, I.parse_tx_line(l)) for n, l in ((i, read_line(p(rel_), i)) for i in range(2, r["lines"] + 1))]
+        buys = [(n, x) for n, x in lines if x and I.buy_value(x) > 0]
+        if not buys:
+            continue
+        tot = sum(I.buy_value(x) for _, x in buys); shares = sum(x["shares"] for _, x in buys)
+        who = buys[0][1]["who"]
+        text = (f"{t} insider open-market purchase: {who} bought {shares:,.0f} shares for about ${tot:,.0f} "
+                f"(average ${tot/shares:,.2f}) on {buys[0][1]['date']}, reported on a Form 4 filed {r['filed']}.")
+        ev_ = evs(f"corpus/{t}/insider/index.jsonl", [ln_idx]) + evs(rel_, [n for n, _ in buys])
+        ev_[-1]["file_sha256"] = r["sha256"]
+        out.append(mk("insider_buy", t, text, ev_, {"acc": acc, "filed": r["filed"], "sha256": r["sha256"], "lines": [n for n, _ in buys], "usd": round(tot, 2), "shares": shares}, {"insider": [t, acc]}))
+    return out
 
 
 def build_setup_claims(t, name, tdy):
@@ -337,6 +358,16 @@ class Verifier:
             ln = c["evidence"][-1]["line"]
             if d["anchor"] and d["anchor"] != (self.line(c["evidence"][-1]["path"], ln) or "")[:100]:
                 return "filing anchor line differs"
+        elif k == "insider_buy":
+            rel_ = f"corpus/{t}/insider/{d['acc']}.txt"
+            xs = [I.parse_tx_line(self.line(rel_, n)) for n in d["lines"]]
+            if not xs or any(x is None or I.buy_value(x) <= 0 for x in xs):
+                return "evidence lines are not open-market purchases"
+            if abs(sum(I.buy_value(x) for x in xs) - d["usd"]) > 0.01 or abs(sum(x["shares"] for x in xs) - d["shares"]) > 1e-6 or d["usd"] < I.MIN_BUY_USD:
+                return "purchase value does not re-derive from the transaction lines"
+            ix = I.load_index(t).get(d["acc"])
+            if not ix or ix[1]["sha256"] != d["sha256"] or ix[1]["filed"] != d["filed"]:
+                return "insider index differs from claim"
         elif k == "filing_batch":
             idx = F.load_index(t)
             for acc in d["accs"]:
@@ -405,7 +436,7 @@ class Verifier:
 
 # ============================================================ brief
 LIMITS = [
-    "Filings covered: 8-K, 10-K, 10-Q (and amendments) from SEC EDGAR; Form 4, proxy and exhibits are not read. Diffs cannot see what a filing omits or text inside images/exhibits.",
+    "Filings covered: 8-K, 10-K, 10-Q (and amendments) from SEC EDGAR; proxy statements and exhibits are not read. Form 4 insider filings are read only to surface open-market purchases of $100k or more (sales are not surfaced: plans and tax withholding make them mostly noise). Diffs cannot see what a filing omits or text inside images/exhibits.",
     "Restatement flags compare XBRL values for the same period across filings: they include legitimate reclassifications and are candidates, not conclusions.",
     f"Consensus, dates and reported EPS come from {E.SRC}; it can be wrong, stale or blocked. Revision history before our first snapshot is Yahoo's own trend table.",
     "Surprise ranges are descriptive statistics over at most 8 quarters (thin). Percent surprises are unreliable when estimates are near zero or change sign (e.g. fair-value accounting) and no range is shown then.",
@@ -418,7 +449,7 @@ def render_brief(day, run_ts, n_tickers, names, changes, setups, dropped, notes,
     if changes:
         from collections import Counter
         lab = {"restatement": "restatement candidates", "filing_high": "high-signal 8-Ks", "risk_change": "risk-language rewrites", "new_print": "earnings prints",
-               "estimate_revision": "consensus revisions", "date_change": "earnings-date moves", "new_filing": "new filings", "filing_batch": "batched routine 8-Ks"}
+               "estimate_revision": "consensus revisions", "date_change": "earnings-date moves", "new_filing": "new filings", "filing_batch": "batched routine 8-Ks", "insider_buy": "insider open-market purchases"}
         cnt = Counter(c["kind"] for c in changes)
         L += ["**At a glance:** " + " · ".join(f"{cnt[k]} {lab[k]}" for k in PRIORITY if cnt.get(k)) + ".", ""]
     L += ["## What changed", ""]
@@ -446,7 +477,12 @@ def render_brief(day, run_ts, n_tickers, names, changes, setups, dropped, notes,
     L += [f"- Verified {len(changes) + len(setups)} claims; dropped {len(dropped)}."] + [f"- DROPPED {d['ticker']} {d['kind']}: {d['reason']}" for d in dropped]
     if notes.get("risk_compared"):
         L += [f"- Item 1A language compared for {notes['risk_compared']} periodic filing(s); {notes['risk_unchanged']} unchanged."]
-    L += [f"- {x}" for x in notes.get("extra", [])] + [""]
+    L += [f"- {x}" for x in notes.get("extra", [])]
+    if notes.get("failed"):
+        L += [f"- COVERAGE GAP: {len(notes['failed'])} of {n_tickers} tickers could not be fully refreshed tonight ({', '.join(sorted(notes['failed']))}); their sections show the last good data. Silence about them is not a result."]
+    else:
+        L += [f"- Coverage: all {n_tickers} tickers refreshed."]
+    L += [""]
     if limits:
         L += ["## Sources and honest limits", ""] + [f"- {x}" for x in LIMITS] + [""]
         L += ["Setup rules: (1) conservative if n>=6, beat rate >=75%, median surprise >=+3% and consensus not cut; (2) high if the last two prints missed or beat rate <=40%, and consensus not raised; (3) otherwise mixed. Range = consensus moved by the company's own surprise IQR."]
@@ -460,12 +496,15 @@ def first_run_baseline(state, tdy):
     for t in watchlist():
         ts = state["tickers"].setdefault(t, {})
         if ts.get("baselined"):
+            if "insider_briefed" not in ts:  # disk predates the insider module: old Form 4s are history, not news
+                ts["insider_briefed"] = sorted(a for a, (_, r) in I.load_index(t).items() if r["filed"] < cut)
             continue
         idx = F.load_index(t)
         ts["briefed"] = sorted(a for a, (_, r) in idx.items() if r["filed"] < cut)
         snaps = E.snapshots(t)
         ts["snap"] = os.path.basename(snaps[0][0]) if snaps else None  # first snapshot is the baseline, not a change
         ts["hist"] = max([ln for ln, r in E.history_rows(t) if r["d"] < cut], default=0)
+        ts["insider_briefed"] = sorted(a for a, (_, r) in I.load_index(t).items() if r["filed"] < cut)
         ts["baselined"] = True
 
 
@@ -477,6 +516,8 @@ def apply_marks(state, claims):
             ts.setdefault("briefed", []).append(m["briefed"][1])
         if "briefed_many" in m:
             ts.setdefault("briefed", []).extend(m["briefed_many"][1])
+        if "insider" in m:
+            ts.setdefault("insider_briefed", []).append(m["insider"][1])
         if "snap" in m:
             ts["snap"] = m["snap"][1]
         if "hist" in m:
@@ -518,6 +559,8 @@ def night(day=None, no_write=False):
     ok_changes, d1 = V.verify(changes)
     ok_setups, d2 = V.verify(setups)
     dropped = d1 + d2
+    cov = jload(p("coverage.json"), {"failed": {}})
+    notes["failed"] = cov.get("failed", {})
     brief = render_brief(day, run_ts, len(wl), names, ok_changes, ok_setups, dropped, notes)
     res = {"ok": True, "date": day, "run_ts": run_ts, "tickers": len(wl), "names": names, "changes": len(ok_changes), "setups": len(ok_setups),
            "dropped": dropped, "wrote": False, "brief": brief, "claims": ok_changes + ok_setups, "notes": notes,
@@ -553,7 +596,7 @@ def night(day=None, no_write=False):
         old = jload(p("state.json"))
         if old is None or any(not (old.get("tickers", {}).get(t) or {}).get("baselined") for t in wl):
             jsave(p("state.json"), state)
-    jl_append(p("runs.jsonl"), [{"ts": run_ts, "changes": len(ok_changes), "setups": len(ok_setups), "dropped": len(dropped), "wrote": res["wrote"]}])
+    jl_append(p("runs.jsonl"), [{"ts": run_ts, "changes": len(ok_changes), "setups": len(ok_setups), "dropped": len(dropped), "wrote": res["wrote"], "failed": sorted(notes["failed"]), "tickers": len(wl)}])
     return res
 
 
