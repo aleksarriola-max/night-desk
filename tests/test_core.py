@@ -1,0 +1,234 @@
+import json, os
+import pytest
+from helpers import *
+from nd_common import p, jl_read, jload, jl_append
+import nd_earnings as E, nd_filings as F, nd_engine as G
+
+
+# ---------------------------------------------------------------- pure logic
+def rows(vals):
+    return [{"d": f"2026-0{i+1}-01", "est": e, "rep": r} for i, (e, r) in enumerate(vals)]
+
+
+def test_stats_basic():
+    st = E.stats(rows([(1, 1.1), (1, 1.05), (1, 0.98), (1, 1.1), (1, 1.2), (1, 1.0), (1, 1.04), (1, 1.07)]))
+    assert st["n"] == 8 and st["beats"] == 6 and st["misses"] == 1 and st["meets"] == 1 and st["flags"] == []
+    assert st["median"] == 6.0
+
+
+def test_stats_flags_near_zero_and_sign():
+    st = E.stats(rows([(0.01, 0.5), (1, 1.1), (1, 1.1), (1, 1.1), (1, 1.1), (1, 1.1)]))
+    assert "near_zero_estimates" in st["flags"]
+    st = E.stats(rows([(-1, -0.5), (1, 1.1), (1, 1.1), (1, 1.1), (1, 1.1), (1, 1.1)]))
+    assert "sign_changes" in st["flags"]
+    assert E.expectation_range(1.0, st) is None  # no silly range
+
+
+def test_range_is_consensus_moved_by_own_iqr():
+    st = E.stats(rows([(1, 1.10), (1, 1.05), (1, 1.02), (1, 1.08), (1, 1.04), (1, 1.06), (1, 1.03), (1, 1.07)]))
+    lo, hi = E.expectation_range(2.0, st)
+    assert lo < 2.0 * (1 + st["q1"] / 100) + 1e-6 and hi > lo and abs(lo - (2 + 2 * st["q1"] / 100)) < 1e-3
+
+
+def test_verdict_rules():
+    cons = E.stats(rows([(1, 1.1)] * 7 + [(1, 1.2)]))
+    assert E.setup_verdict(cons, "flat")[0] == "conservative"
+    assert E.setup_verdict(cons, "down")[0] != "conservative"  # cut consensus blocks Rule 1
+    high = E.stats(rows([(1, 1.1)] * 5 + [(1, 0.9), (1, 0.8)]))  # latest two (by date) are the misses? dates ascend -> last rows newest
+    assert E.setup_verdict(high, "down")[0] == "high"
+    bad = E.stats(rows([(0.01, 0.5)] * 6))
+    assert E.setup_verdict(bad, "up")[0] == "unreliable"
+
+
+def test_revision_dir_needs_both_windows():
+    assert E.revision_dir({"current": 0.97, "30d": 1.0, "90d": 1.0})[0] == "down"
+    assert E.revision_dir({"current": 1.05, "30d": 1.0, "90d": 1.0})[0] == "up"
+    assert E.revision_dir({"current": 1.05, "30d": 1.0, "90d": 1.05})[0] == "flat"
+    assert E.revision_dir(None)[0] == "unknown"
+
+
+def test_split_adjustment_is_not_a_restatement():
+    assert F._split_like(10.0) and F._split_like(0.1) and not F._split_like(1.3)
+    watch("AAA")
+    base = {"c": "EarningsPerShareDiluted", "u": "USD/shares", "s": "2024-01-01", "e": "2024-06-30", "fp": "Q2", "fy": 2024, "form": "10-Q"}
+    jl_append(p("corpus", "AAA", "facts.jsonl"), [{**base, "v": 10.0, "a": "A1", "filed": "2024-08-01"}, {**base, "v": 1.0, "a": "A2", "filed": "2024-11-01"}])
+    assert F.restatements("AAA") == []
+    base["u"], base["c"] = "USD", "StockholdersEquity"
+    jl_append(p("corpus", "AAA", "facts.jsonl"), [{**base, "v": 100.0, "a": "B1", "filed": "2024-08-01"}, {**base, "v": 170.0, "a": "B2", "filed": "2024-11-01"}])
+    r = F.restatements("AAA")
+    assert len(r) == 1 and round(r[0]["rel"], 2) == 0.70
+
+
+def test_risk_diff_added_removed_modified():
+    base = "we depend on key suppliers and a small number of large customers whose loss would harm our results of operations"
+    alpha = "regulatory changes in several jurisdictions could increase our compliance costs and limit how we may operate"
+    zulu = "a cyberattack on our systems could disrupt service interrupt operations and expose confidential customer data"
+    old = ["Item 1A.", "Risk Factors", alpha, "completely different retired paragraph about legacy product lines that no longer matter to investors at all", base + " today", "Item 1B."]
+    new = ["Item 1A.", "Risk Factors", alpha, base + " going forward", zulu, "Item 1B."]
+    po, pn = p("old.txt"), p("new.txt")
+    open(po, "w").write("\n".join(old)); open(pn, "w").write("\n".join(new))
+    d = G.risk_diff(pn, po)
+    assert len(d["added"]) == 1 and len(d["removed"]) == 1 and len(d["modified"]) == 1
+
+
+def test_fmt_refs_ranges():
+    e = lambda l: {"path": "a/b.jsonl", "line": l}
+    assert G.fmt_refs([e(1), e(2), e(3), e(7)]) == "[a/b.jsonl:L1-L3,L7]"
+
+
+# ---------------------------------------------------------------- engine on a synthetic disk
+def setup_basic():
+    watch("AAA")
+    filing("AAA", "0001-26-000001", "8-K", "2026-12-10", "2.02,9.01")
+
+
+def test_new_filing_claim_verified_and_written():
+    setup_basic()
+    r = G.night()
+    assert r["changes"] == 1 and r["wrote"] and r["dropped"] == []
+    assert "8-K on 2026-12-10" in r["brief"] and "[corpus/AAA/index.jsonl:L1]" in r["brief"]
+    assert os.path.exists(p("notebook", "AAA.md")) and os.path.exists(p("index.sqlite"))
+
+
+def test_idempotent_second_run_touches_nothing():
+    setup_basic()
+    G.night()
+    before = tree_hash()
+    r = G.night()
+    assert r["changes"] == 0 and not r["wrote"] and "**No changes.**" in r["brief"]
+    assert tree_hash() == before
+
+
+def test_first_run_baseline_hides_old_filings():
+    watch("AAA")
+    filing("AAA", "0001-26-000001", "8-K", "2026-10-01", "5.02")  # old: baseline, silent
+    filing("AAA", "0001-26-000002", "8-K", "2026-12-09", "5.02")
+    r = G.night()
+    assert r["changes"] == 1 and "2026-12-09" in r["brief"] and "2026-10-01" not in r["brief"]
+    assert "High-signal item: 5.02" in r["brief"]
+
+
+def test_tamper_filing_is_caught_and_dropped():
+    setup_basic()
+    G.night()
+    assert G.verify_all()["ok"]
+    path = p("corpus", "AAA", "filings", "0001-26-000001.txt")
+    s = open(path).read().replace("body text", "BODY TEXT EDITED")
+    open(path, "w").write(s)
+    v = G.verify_all()
+    assert not v["ok"] and "immutable filing modified" in v["dropped"][0]["reason"]
+
+
+def test_tamper_evidence_line_is_caught():
+    setup_basic()
+    G.night()
+    ip = p("corpus", "AAA", "index.jsonl")
+    open(ip, "w").write(open(ip).read().replace("2026-12-10", "2026-12-11"))
+    v = G.verify_all()
+    assert not v["ok"]
+
+
+def test_forged_claim_data_does_not_rederive():
+    setup_basic()
+    G.night()
+    c = [c for _, c in jl_read(p("briefs", "claims.jsonl"))][0]
+    c["data"]["form"] = "10-K"  # lie about the filing type, evidence lines untouched
+    ok, dropped = G.Verifier().verify([c])
+    assert dropped and "does not" in dropped[0]["reason"] or "differs" in dropped[0]["reason"]
+
+
+def test_routine_8ks_are_batched():
+    watch("AAA")
+    for i in range(5):
+        filing("AAA", f"0001-26-00000{i}", "8-K", f"2026-12-0{i+5}", "7.01,8.01")
+    r = G.night()
+    assert r["changes"] == 1 and "5 routine 8-Ks" in r["brief"]
+    assert G.verify_all()["ok"]
+
+
+def test_estimate_revision_claim_once():
+    watch("AAA")
+    snapshot("AAA", "2026-12-04T10:00:00Z", 1.00)
+    G.night()  # baseline: first snapshot is not a change
+    snapshot("AAA", "2026-12-11T10:00:00Z", 1.10)
+    r = G.night()
+    assert r["changes"] == 1 and "moved from 1.00 to 1.10 (+10.0%)" in r["brief"]
+    assert G.night()["changes"] == 0
+    assert G.verify_all()["ok"]
+
+
+def test_date_change_claim():
+    watch("AAA")
+    snapshot("AAA", "2026-12-04T10:00:00Z", 1.0, nxt="2026-12-16")
+    G.night()
+    snapshot("AAA", "2026-12-11T10:00:00Z", 1.0, nxt="2026-12-18")
+    r = G.night()
+    assert "date changed from 2026-12-16 to 2026-12-18" in r["brief"]
+
+
+def test_new_print_uses_our_own_snapshot_ledger():
+    watch("AAA")
+    snapshot("AAA", "2026-12-05T10:00:00Z", 1.00, nxt="2026-12-09")
+    G.night()
+    history("AAA", [("2026-12-09", 1.05, 1.20)])
+    r = G.night()
+    assert r["changes"] == 1
+    assert "reported EPS 1.20 on 2026-12-09 versus Yahoo consensus 1.05" in r["brief"]
+    assert "Our own snapshot of 2026-12-05T10:00:00Z had consensus at 1.00" in r["brief"] and "+20.0% versus our file" in r["brief"]
+    assert G.verify_all()["ok"]
+
+
+def test_setup_section_with_range_and_verdict():
+    watch("AAA")
+    history("AAA", [(f"2026-0{i}-15", 1.0, 1.05 + i * 0.01) for i in range(1, 9) if i < 10])
+    snapshot("AAA", "2026-12-10T10:00:00Z", 2.0, nxt="2026-12-15", trend={"current": 2.0, "7d": 2.0, "30d": 2.0, "60d": 2.0, "90d": 2.0})
+    r = G.night()
+    b = r["brief"]
+    assert "## Earnings setups" in b and "AAA reports 2026-12-15 (in 4 days)" in b
+    assert "Realistic EPS range around consensus" in b and "not a forecast" in b
+    assert "**Setup:** Rule 1" in b
+    assert r["dropped"] == [] and not r["wrote"]  # setups alone never write files (nothing changed)
+
+
+def test_dropped_claim_is_never_softened():
+    setup_basic()
+    os.remove(p("corpus", "AAA", "filings", "0001-26-000001.txt"))  # evidence vanishes
+    r = G.night()
+    assert r["changes"] == 0 and len(r["dropped"]) == 1 and "No changes" in r["brief"] and "DROPPED" in r["brief"]
+
+
+def test_rounding_noise_is_not_a_revision_but_drift_accumulates():
+    watch("AAA")
+    snapshot("AAA", "2026-12-04T10:00:00Z", 3.45000)
+    G.night()
+    snapshot("AAA", "2026-12-05T10:00:00Z", 3.45002)  # noise
+    assert G.night()["changes"] == 0
+    snapshot("AAA", "2026-12-06T10:00:00Z", 3.52)  # drift vs the last BRIEFED baseline now exceeds the threshold
+    r = G.night()
+    assert r["changes"] == 1 and "moved from 3.45 to 3.52 (+2.0%)" in r["brief"]
+
+
+def test_percent_not_shown_on_near_zero_or_sign_flip():
+    assert E.pct_text(-0.08, -0.09).startswith("percent not meaningful")
+    assert E.pct_text(3.7, -0.2).startswith("percent not meaningful")
+    assert E.pct_text(2.0, 2.2) == "+10.0%"
+
+
+def test_seeded_estimate_is_labeled_as_yahoo_backfill():
+    watch("AAA")
+    snapshot("AAA", "2026-12-04T10:00:00Z", 1.00)
+    p0 = p("earnings", "AAA", "snapshots")
+    f = os.path.join(p0, os.listdir(p0)[0])
+    s = jload(f); s["source"] = "test; backfill from Yahoo eps_trend (7d ago)"
+    from nd_common import jsave
+    jsave(f, s)
+    G.night()
+    snapshot("AAA", "2026-12-11T10:00:00Z", 1.20)
+    assert "Yahoo's own 7/30/90-day-ago figure used to seed the trail" in G.night()["brief"]
+
+
+def test_evidence_carries_a_line_preview_for_the_page():
+    setup_basic()
+    r = G.night()
+    assert all(e.get("preview") for c in r["claims"] for e in c["evidence"] if e["path"].endswith(".txt"))
+    assert any("Item 2.02" in e["preview"] for c in r["claims"] for e in c["evidence"])
