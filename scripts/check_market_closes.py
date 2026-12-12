@@ -1,4 +1,5 @@
 """Independently cross-check both NVDA event windows against dated close tables."""
+import argparse
 import csv
 import hashlib
 import io
@@ -40,11 +41,7 @@ def rounded(value):
     return str(value.quantize(Decimal("0.01")))
 
 
-def main():
-    equity_raw, index_raw = download(EQUITY_URL), download(INDEX_URL)
-    equity = equity_closes(equity_raw)
-    index = {row["observation_date"]: row["NASDAQCOM"]
-             for row in csv.DictReader(io.StringIO(index_raw.decode("utf-8-sig")))}
+def receipts(equity, index):
     windows = {}
     for period in ("q2", "q3"):
         case = replay(ROOT / "examples" / f"nvda-fy27{period}.json")
@@ -71,9 +68,37 @@ def main():
             "source_rows": {key: str(value) for key, value in values.items()},
             "metrics": actual,
         }
+    return windows
+
+
+def verify_saved(path):
+    captured = json.loads(path.read_text(encoding="utf-8-sig"))
+    equity, index = {}, {}
+    for period in ("q2", "q3"):
+        row = captured["windows"][period]
+        before, after = row["dates"]
+        equity.update({before: row["source_rows"]["before_close"], after: row["source_rows"]["after_close"]})
+        index.update({before: row["source_rows"]["benchmark_before_close"],
+                      after: row["source_rows"]["benchmark_after_close"]})
+    if receipts(equity, index) != captured["windows"]:
+        raise ValueError("Saved market receipt does not re-derive")
+    return captured
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--receipt", type=Path, help="recompute from an independently captured JSON receipt")
+    args = parser.parse_args()
+    if args.receipt:
+        print(json.dumps(verify_saved(args.receipt), indent=2))
+        return
+    equity_raw, index_raw = download(EQUITY_URL), download(INDEX_URL)
+    equity = equity_closes(equity_raw)
+    index = {row["observation_date"]: row["NASDAQCOM"]
+             for row in csv.DictReader(io.StringIO(index_raw.decode("utf-8-sig")))}
     print(json.dumps({"equity_source": EQUITY_URL, "equity_body_sha256": hashlib.sha256(equity_raw).hexdigest(),
                       "index_source": INDEX_URL, "index_body_sha256": hashlib.sha256(index_raw).hexdigest(),
-                      "windows": windows}, indent=2))
+                      "windows": receipts(equity, index)}, indent=2))
 
 
 if __name__ == "__main__":

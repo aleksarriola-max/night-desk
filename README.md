@@ -375,6 +375,7 @@ and failures per source. A missing shard response counts as incomplete
 coverage for each ticker without a confirmed result. Explicitly skipped
 sources remain visible in the report.
 
-The CI bundle's `market-close-receipt.json` cross-checks the four NVDA
-closing prices with ChartExchange and the matching Nasdaq Composite closes
-with FRED. It recomputes both returns and their difference from those rows.
+The CI bundle's `market-close-receipt.json` contains four NVDA closes captured
+from ChartExchange and four Nasdaq Composite closes captured from FRED. CI
+recomputes the returns from the pinned rows. Run
+`python scripts/check_market_closes.py` to repeat the live source check.

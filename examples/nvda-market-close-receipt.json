@@ -1,0 +1,42 @@
+{
+  "equity_source": "https://chartexchange.com/symbol/nasdaq-nvda/historical/",
+  "equity_body_sha256": "c1c6df1ffc695e2e64c7b2a1accc6fe85bb08ef4d5a895782b9c3f28dfdba290",
+  "index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2026-08-26&coed=2026-11-18",
+  "index_body_sha256": "61090ccdec031b93f800b1981f226198483fcaa9e686daca63cd3fb933332602",
+  "windows": {
+    "q2": {
+      "dates": [
+        "2026-08-26",
+        "2026-08-27"
+      ],
+      "source_rows": {
+        "before_close": "209.66",
+        "after_close": "227.98",
+        "benchmark_before_close": "26130.200",
+        "benchmark_after_close": "26541.350"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "8.74",
+        "benchmark_return_pct": "1.57",
+        "return_vs_benchmark_pp": "7.16"
+      }
+    },
+    "q3": {
+      "dates": [
+        "2026-11-17",
+        "2026-11-18"
+      ],
+      "source_rows": {
+        "before_close": "155.46",
+        "after_close": "150.96",
+        "benchmark_before_close": "24328.380",
+        "benchmark_after_close": "24429.880"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "-2.89",
+        "benchmark_return_pct": "0.42",
+        "return_vs_benchmark_pp": "-3.31"
+      }
+    }
+  }
+}
