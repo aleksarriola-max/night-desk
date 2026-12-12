@@ -197,6 +197,49 @@ workflow, mediante una corrida con evento `schedule` y un log que confirme
 la ejecución en Archil.
 [Historial del turno nocturno](https://github.com/aleksarriola-max/night-desk/actions/workflows/nightly.yml)
 
+### Evaluar los dos sellos prospectivos de Micron
+
+Ejecuta desde la raíz del repositorio con acceso al disco donde se selló el
+escenario. Define `ND_DISK` si tu entorno usa otro nombre para ese disco.
+Para comprobar qué información había antes del anuncio, restaura primero los
+dos recibos registrados en `examples/upcoming/verified-seals.json`.
+
+```bash
+python -m pip install -e '.[market]'
+python scripts/build_replays.py out/micron-review --local
+python scripts/restore_review_seals.py out/micron-review
+```
+
+Después de que el turno ingiera el comunicado de la SEC, construye y verifica
+la etapa del EPS. Los dos sellos comparten un resultado, cada uno con su
+propio umbral. El informe de esta etapa muestra el EPS y deja pendiente el
+retorno.
+
+```bash
+nightdesk prepare-micron-release out/micron-review/micron-any-beat-pre-release-seal.json --output out/micron-release.json
+python scripts/restore_review_seals.py out/micron-review --release-only out/micron-release.json
+python scripts/replay_bundle.py create out/micron-review --review-page
+python scripts/replay_bundle.py verify out/micron-review --seal-registry examples/upcoming/verified-seals.json
+```
+
+Después del siguiente cierre regular, captura el mercado y agrega la etapa
+final al mismo paquete. Conserva el recibo y los archivos por su huella para
+que el verificador pueda recalcular los dos resultados sin conexión.
+
+```bash
+python scripts/capture_micron_market.py out/micron-release.json --output out/micron-market.json --documents-dir out/micron-market-sources
+python scripts/restore_review_seals.py out/micron-review --release-only out/micron-release.json --market-receipt out/micron-market.json --market-documents out/micron-market-sources
+python scripts/replay_bundle.py create out/micron-review --review-page
+python scripts/replay_bundle.py verify out/micron-review --seal-registry examples/upcoming/verified-seals.json
+```
+
+En `out/micron-review/review.html` comprueba el retorno de la acción, el
+retorno relativo y el resultado de cada sello. Abre las citas para comprobar
+el EPS ajustado, el GAAP y los ingresos disponibles. Si el mercado todavía no
+publicó los cierres, conserva el paquete de la etapa del EPS y vuelve a
+capturar al estar disponibles. Las tres etapas se ensayaron con un comunicado
+histórico y un sello simulado en Archil. [Prueba de integración](https://github.com/aleksarriola-max/night-desk/actions/runs/49027347832)
+
 Usa [DEMO.md](DEMO.md) para revisar la grabación y el texto de la entrada.
 Antes de enviar, abre desde una sesión anónima el repositorio y el video
 de YouTube. Guarda el enlace de la publicación en X como comprobante
