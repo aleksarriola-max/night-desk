@@ -90,7 +90,7 @@ How Archil is used, precisely:
 | Manual dispatch on main | 20 | 17.1 s | No verified changes. [Run record](https://github.com/aleksarriola-max/night-desk/actions/runs/48932637253) |
 | Isolated CLI verification on Archil | 1 | 22.9 s live, 9.3 s repeat | 30 verified changes on the live run. The repeat preserved six archived files byte for byte. [Run record](https://github.com/aleksarriola-max/night-desk/actions/runs/48996655183) |
 
-The first two rows use `scripts/scale_test.py`; Archil usage stayed at $0.00 on the Developer plan. Design choices that make a long overnight job safe: a per-exec time budget (an exec is capped at 5 minutes, so big shards stop cleanly and defer the rest to further rounds), a 1.5 requests/second limiter per microVM (6 combined with 4 shards; SEC asks for under 10), one patient retry for failed tickers, a failure budget (the run exits non-zero if more than 25% of tickers fail), and an honest coverage line in every brief.
+The first two rows use `scripts/scale_test.py`; Archil usage stayed at $0.00 on the Developer plan. Design choices that make a long overnight job safe: a per-exec time budget (an exec is capped at 5 minutes, so big shards stop cleanly and defer the rest to further rounds), a 1.5 requests/second limiter per microVM (6 combined with 4 shards; SEC asks for under 10), one patient retry for failed tickers, a failure budget (the run saves a preview and exits non-zero without archiving a brief if more than 25% of tickers fail), and an honest coverage line in every brief.
 
 ## What the backtest says (and does not say)
 

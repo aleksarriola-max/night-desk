@@ -112,13 +112,15 @@ def build_html(res, last_brief=None, last_brief_href=None):
     failed = notes.get("failed")
     skipped = notes.get("skipped_sources") or []
     stale = sorted(failed or [])
-    coverage = ""
+    withheld = res.get("publication_withheld", False)
+    coverage = ('<p class="coverage"><strong>Preview.</strong> Publication held because the coverage failure budget was exceeded.</p>'
+                if withheld else "")
     if stale:
-        coverage = (f'<p class="coverage"><strong>Partial data refresh.</strong> '
+        coverage += (f'<p class="coverage"><strong>Partial data refresh.</strong> '
                     f'{len(stale)} of {res["tickers"]} companies could not be fully refreshed. '
                     f'Last available data may be shown for {esc(", ".join(stale))}.</p>')
     elif failed is None:
-        coverage = '<p class="coverage">Refresh coverage unavailable for this brief.</p>'
+        coverage += '<p class="coverage">Refresh coverage unavailable for this brief.</p>'
     if skipped:
         coverage += f'<p class="coverage"><strong>Sources skipped:</strong> {esc(", ".join(skipped))}.</p>'
     if sources := notes.get("by_source"):
@@ -150,7 +152,7 @@ def build_html(res, last_brief=None, last_brief_href=None):
     for t in order:
         items = "".join(f'<li data-group="{GROUP[c["kind"]]}"><span class="kind {LABEL[c["kind"]][1]}">{LABEL[c["kind"]][0]}</span><p>{esc(c["text"])}</p><div class="stamps">{stamps(c["evidence"])}</div></li>' for c in by[t])
         chg_html.append(f'<article class="tk"><header><span class="sym">{esc(t)}</span><span class="nm">{esc(names.get(t, ""))}</span></header><ul>{items}</ul></article>')
-    if not chg_html and last_brief:
+    if (not chg_html or withheld) and last_brief:
         label = f'Last brief with changes ({esc(last_brief)})'
         if last_brief_href:
             label = f'<a href="{esc(last_brief_href)}">{label}</a>'
@@ -233,7 +235,8 @@ def build(d, outdir, res=None, brief_file=None):
         A.deploy(d)
         res = A.run_remote(d, "night --no-write")
     if (not brief_file and keys
-            and not any(not claim["kind"].startswith("setup") for claim in res["claims"])):
+            and (res.get("publication_withheld")
+                 or not any(not claim["kind"].startswith("setup") for claim in res["claims"]))):
         if previous := latest_brief(brief_ledger(d), keys):
             last_brief = previous.rsplit("/", 1)[-1]
             try:

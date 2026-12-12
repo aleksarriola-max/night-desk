@@ -172,6 +172,8 @@ def cmd_run(a):
     for source, failures in source_failures.items():
         for ticker, reason in failures.items():
             failed.setdefault(ticker, []).append(f"{source}: {reason}")
+    over_budget = len(failed) > FAIL_BUDGET * max(1, len(expected))
+    preview_only = a.dry or over_budget
     skipped_sources = sorted(source for source, stage in timings.items() if stage["skipped"])
     source_coverage = {}
     for source, failures in source_failures.items():
@@ -207,7 +209,8 @@ def cmd_run(a):
               "stages": timings, "source_failures": source_failures, "skipped_sources": skipped_sources,
               "source_coverage": source_coverage,
               "tickers_confirmed_for_attempted_sources": len(expected) - len(failed),
-              "verified_changes": None, "published": None}
+              "verified_changes": None, "published": None,
+              "publication_withheld": over_budget}
 
     def save_report():
         report["seconds"] = round(time.monotonic() - t0, 3)
@@ -218,12 +221,12 @@ def cmd_run(a):
     start = time.monotonic()
     timings["publish"] = {"status": "started"}
     save_report()
-    n_out = A.run_remote(d, f"night --coverage-id {coverage_id} --attempt-id {attempt_id}" + (f" --day {a.as_of}" if a.as_of else "") + (" --no-write" if a.dry else ""), today=a.as_of)
+    n_out = A.run_remote(d, f"night --coverage-id {coverage_id} --attempt-id {attempt_id}" + (f" --day {a.as_of}" if a.as_of else "") + (" --no-write" if preview_only else ""), today=a.as_of)
     timings["publish"]["seconds"] = round(time.monotonic() - start, 3)
     if not n_out.get("ok", True) or "brief" not in n_out:
         timings["publish"]["status"] = "unconfirmed"
         save_report()
-        if not a.dry:
+        if not preview_only:
             committed = find_committed_run(d, attempt_id, coverage_id)
             if committed is not None:
                 timings["publish"]["status"] = "confirmed_from_archil"
@@ -236,6 +239,9 @@ def cmd_run(a):
                 save_report()
         print("night stage failed:", json.dumps(n_out)[:1200]); sys.exit(1)
     timings["publish"]["status"] = "confirmed"
+    if over_budget:
+        n_out["publication_withheld"] = True
+        n_out["brief"] = "> Preview. Publication held because the coverage failure budget was exceeded.\n\n" + n_out["brief"]
     report.update(run=n_out["run_ts"], verified_changes=n_out["changes"], published=n_out["wrote"])
     save_report()
     (OUT / "latest_brief.md").write_text(n_out["brief"], encoding="utf-8")
@@ -248,8 +254,8 @@ def cmd_run(a):
     if a.site:
         from . import site
         print("site:", site.build(d, OUT / "site", n_out))
-    if len(failed) > FAIL_BUDGET * max(1, n_out["tickers"]):
-        print(f"FAILURE BUDGET EXCEEDED: {len(failed)}/{n_out['tickers']} tickers failed (budget {FAIL_BUDGET:.0%}).", file=sys.stderr)
+    if over_budget:
+        print(f"FAILURE BUDGET EXCEEDED: {len(failed)}/{len(expected)} tickers failed (budget {FAIL_BUDGET:.0%}).", file=sys.stderr)
         sys.exit(3)
 
 

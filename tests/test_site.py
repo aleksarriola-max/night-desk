@@ -162,3 +162,9 @@ def test_quiet_brief_links_to_latest_published_revision(monkeypatch, tmp_path):
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert 'href="last-change/index.html">Last brief with changes (2026-12-11-2.md)' in html
     assert (tmp_path / "last-change/brief.md").read_text(encoding="utf-8") == "Revised research"
+    report["publication_withheld"] = True
+    report["claims"] = [claim]
+    site.build(disk, tmp_path, report)
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert "Publication held because the coverage failure budget was exceeded" in html
+    assert 'href="last-change/index.html"' in html

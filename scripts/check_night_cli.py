@@ -45,47 +45,65 @@ class IsolatedDisk:
                               env={**env, "ND_ROOT": mount}, **options)
 
 
-def run_shift(disk, destination, options):
+def run_shift(disk, destination, options, *, expected_exit=0):
     with patch.object(archil_io, "connect", return_value=disk), patch.object(cli, "OUT", destination):
         with patch.object(sys, "argv", ["nightdesk", "--disk", "isolated", "run", *options]):
-            cli.main()
+            exit_code = 0
+            try:
+                cli.main()
+            except SystemExit as exc:
+                if exc.code != expected_exit:
+                    raise
+                exit_code = exc.code
+            assert exit_code == expected_exit
     report = json.loads((destination / "run-report.json").read_bytes())
-    with patch.object(archil_io, "connect", return_value=disk):
-        cli.cmd_check_run(SimpleNamespace(report=destination / "run-report.json", disk="isolated"))
+    if not report["publication_withheld"]:
+        with patch.object(archil_io, "connect", return_value=disk):
+            cli.cmd_check_run(SimpleNamespace(report=destination / "run-report.json", disk="isolated"))
     assert report["stages"]["publish"]["status"] == "confirmed"
     return report
 
 
-def run_partial_shift(disk, destination, options):
-    """Hold one issuer's earnings response unavailable through its retry."""
+def run_partial_shift(disk, destination, options, *, missing=1):
+    """Hold one or more issuer earnings responses unavailable through retries."""
     original = archil_io.run_remote
-    unavailable = WATCHLIST[0]
-    unaffected = ",".join(WATCHLIST[SHARDS::SHARDS])
+    unavailable = WATCHLIST[:missing]
     attempts = []
+    shards = {f"fetch-earnings --shard {index}/{SHARDS}": WATCHLIST[index::SHARDS]
+              for index in range(SHARDS)}
 
     def fetch_with_gap(scope, command, **kwargs):
-        if command == f"fetch-earnings --shard 0/{SHARDS}":
-            result = original(scope, f"{command} --tickers {unaffected}", **kwargs)
-        elif command == f"fetch-earnings --shard 0/1 --tickers {unavailable}":
+        if command in shards:
+            affected = set(shards[command]).intersection(unavailable)
+            healthy = [ticker for ticker in shards[command] if ticker not in affected]
+            if not affected:
+                return original(scope, command, **kwargs)
+            result = original(scope, f"{command} --tickers {','.join(healthy)}", **kwargs)
+        elif command == f"fetch-earnings --shard 0/1 --tickers {','.join(unavailable)}":
+            affected = set(unavailable)
             result = {"results": [], "errors": []}
         else:
             return original(scope, command, **kwargs)
         attempts.append(command)
-        errors = result.get("errors", []) + [{"ticker": unavailable, "error": "simulated source timeout"}]
-        return {**result, "ok": False, "errors": errors}
+        errors = [{"ticker": ticker, "error": "simulated source timeout"} for ticker in sorted(affected)]
+        return {**result, "ok": False, "errors": result.get("errors", []) + errors}
 
+    held = missing / len(WATCHLIST) > cli.FAIL_BUDGET
     with patch.object(archil_io, "run_remote", side_effect=fetch_with_gap):
-        report = run_shift(disk, destination, options)
-    assert len(attempts) == 2
-    assert report["source_failures"]["earnings"] == {unavailable: "simulated source timeout"}
+        report = run_shift(disk, destination, options, expected_exit=3 if held else 0)
+    assert len(attempts) == missing + 1
+    assert report["publication_withheld"] is held
+    assert report["source_failures"]["earnings"] == {ticker: "simulated source timeout" for ticker in unavailable}
     assert report["source_coverage"]["earnings"] == {
-        "attempted": len(WATCHLIST), "confirmed": len(WATCHLIST) - 1, "skipped": False,
+        "attempted": len(WATCHLIST), "confirmed": len(WATCHLIST) - missing, "skipped": False,
     }
     html = (destination / "site/index.html").read_text(encoding="utf-8")
-    assert "Partial data refresh" in html and f"Last available data may be shown for {unavailable}" in html
-    assert f"{len(WATCHLIST) - 1} of {len(WATCHLIST)} companies confirmed" in html
+    assert "Partial data refresh" in html and "Last available data may be shown" in html
+    assert f"{len(WATCHLIST) - missing} of {len(WATCHLIST)} companies confirmed" in html
     if not report["published"]:
         assert 'href="last-change/index.html"' in html
+    if held:
+        assert not report["published"] and "Publication held" in html
     return report
 
 
@@ -167,13 +185,18 @@ def main():
     prior_brief = disk.get_object(archived_view["archived_path"])
     partial = run_partial_shift(disk, destination / "partial", live_options)
     assert disk.get_object(archived_view["archived_path"]) == prior_brief
+    archive_before = research_hashes(disk)
+    runs_before = disk.get_object("runs.jsonl")
+    withheld = run_partial_shift(disk, destination / "withheld", live_options, missing=2)
+    assert research_hashes(disk) == archive_before
+    assert disk.get_object("runs.jsonl") == runs_before
     verification = archil_io.run_remote(disk, "verify")
     expected_runs = 4 + len(provider_updates)
     assert verification["ok"] and verification["run_coverage"]["verified_runs"] == expected_runs
     evidence = {"watchlist": WATCHLIST, "shards_per_source": SHARDS,
                 "seed": seed, "live": live, "repeat": repeat, "unchanged_research_hashes": after,
                 "provider_updates": provider_updates, "archived_view": archived_view,
-                "partial": partial,
+                "partial": partial, "withheld": withheld,
                 "archil_verification": verification}
     (destination / "verification.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
 

@@ -78,10 +78,12 @@ def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch
         {"ok": True, "results": [{"ticker": "AAA", "new": []}]},
         {"ok": False, "error": "exec disappeared"},
     ])
-    monkeypatch.setattr(cli.A, "run_remote", lambda *args, **kwargs: {
-        "ok": True, "brief": "Partial brief", "changes": 0, "wrote": False,
-        "tickers": 2, "run_ts": "2026-12-12T10:00:00Z",
-    })
+    def preview_with_changes(_, command, **kwargs):
+        assert "--no-write" in command
+        return {"ok": True, "brief": "Partial brief", "changes": 1, "wrote": False,
+                "tickers": 2, "run_ts": "2026-12-12T10:00:00Z"}
+
+    monkeypatch.setattr(cli.A, "run_remote", preview_with_changes)
     args = SimpleNamespace(disk="demo", as_of=None, seed_estimates=None, watchlist=None,
                            lookback=45, shards=2, no_earnings=True, no_insiders=True,
                            dry=False, site=False)
@@ -106,6 +108,9 @@ def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch
 
     assert report["stages"]["publish"]["status"] == "confirmed"
     assert report["published"] is False
+    assert report["publication_withheld"] is True
+    assert report["verified_changes"] == 1
+    assert (tmp_path / "latest_brief.md").read_text(encoding="utf-8").startswith("> Preview.")
 
     def lose_confirmation(*args, **kwargs):
         checkpoint = json.loads((tmp_path / "run-report.json").read_bytes())
