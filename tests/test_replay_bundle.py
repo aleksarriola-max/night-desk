@@ -203,3 +203,36 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert events.count("<br>Inside</td>") == 10
     assert "MU Q3 FY2026" in events and "MU Q4 FY2026" in events
     assert "/market.html" in events
+
+
+def test_consensus_download_retries_transient_gateway_errors(monkeypatch):
+    from io import BytesIO
+    from urllib.error import HTTPError
+    from scripts import check_consensus
+
+    url = "https://www.newsquawk.com/research_sheets/39997/download"
+    waits = []
+
+    class Response(BytesIO):
+        def geturl(self):
+            return url
+
+    responses = iter((502, 503, Response(b"%PDF-example"), 404, 502, 502, 502))
+
+    def open_source(request, timeout):
+        assert request.full_url == url and timeout == 20
+        value = next(responses)
+        if isinstance(value, int):
+            raise HTTPError(url, value, "test response", None, None)
+        return value
+
+    monkeypatch.setattr(check_consensus, "urlopen", open_source)
+    monkeypatch.setattr(check_consensus.time, "sleep", waits.append)
+    assert check_consensus.download(url) == b"%PDF-example"
+    assert waits == [1, 2]
+    with pytest.raises(HTTPError) as permanent:
+        check_consensus.download(url)
+    assert permanent.value.code == 404 and waits == [1, 2]
+    with pytest.raises(HTTPError) as exhausted:
+        check_consensus.download(url)
+    assert exhausted.value.code == 502 and waits == [1, 2, 1, 2]

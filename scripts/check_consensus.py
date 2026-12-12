@@ -4,9 +4,12 @@ import hashlib
 import io
 import json
 import re
+import sys
+import time
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.parse import urldefrag, urlsplit
 from urllib.request import Request, urlopen
 
@@ -34,10 +37,18 @@ def source_time(value):
 
 def download(url):
     request = Request(url, headers={"User-Agent": "NightDesk verification/1.0"})
-    with urlopen(request, timeout=20) as response:
-        if response.geturl() != url:
-            raise ValueError("Unexpected publisher redirect")
-        raw = response.read(4_000_001)
+    for attempt in range(3):
+        try:
+            with urlopen(request, timeout=20) as response:
+                if response.geturl() != url:
+                    raise ValueError("Unexpected publisher redirect")
+                raw = response.read(4_000_001)
+            break
+        except HTTPError as exc:
+            if exc.code not in (502, 503, 504) or attempt == 2:
+                raise
+            print(f"Consensus publisher returned HTTP {exc.code}. Retrying {url}.", file=sys.stderr)
+            time.sleep(2 ** attempt)
     if len(raw) > 4_000_000:
         raise ValueError("Publisher response exceeded the document size limit")
     return raw
