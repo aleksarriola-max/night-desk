@@ -5,6 +5,7 @@ import json
 import os
 import posixpath
 import sys
+from collections import Counter
 from decimal import Decimal
 from html import escape
 from html.parser import HTMLParser
@@ -470,9 +471,15 @@ def study_score_section(study):
     stats = []
     omission_rows = []
     for stock_flag, label in ((True, "stock"), (False, "benchmark-relative")):
-        pairs = [pair for fold in study["folds"]
-                 if (pair := matched_intervals(fold, stock=stock_flag)) is not None]
+        paired = [(fold["ticker"], pair) for fold in study["folds"]
+                  if (pair := matched_intervals(fold, stock=stock_flag)) is not None]
+        pairs = [pair for _, pair in paired]
+        issuers = Counter(issuer for issuer, _ in paired)
         if pairs:
+            issuer_counts = ", ".join(f"{escape(issuer)} ({count})" for issuer, count in sorted(issuers.items()))
+            stats.append(f"Scored {label} events by issuer are {issuer_counts}")
+            if len(issuers) == 1:
+                stats.append(f"Removing that issuer leaves zero scored {label} events")
             different = sum(baseline != conditional for _, baseline, conditional in pairs)
             stats.append(f"{different} of {len(pairs)} matched {label} intervals differ")
         if len(pairs) > 1:
@@ -483,20 +490,21 @@ def study_score_section(study):
             high = 100 * (total - min(hits)) / (count - 1)
             stats.append(f"Removing one scored event at a time gives {low:.1f}% to {high:.1f}% "
                          f"observed coverage for the conditional {label} range")
-        sensitivity = paired_score_sensitivity(study["folds"], stock=stock_flag)
-        if sensitivity:
-            omission_rows.append(
-                f'<tr><th scope="row">{label.capitalize()}</th>'
-                f'<td>{sensitivity["baseline_lower"]}</td><td>{sensitivity["conditional_lower"]}</td>'
-                f'<td>{sensitivity["tied"]}</td><td>{sensitivity["minimum_delta"]:+.2f} to '
-                f'{sensitivity["maximum_delta"]:+.2f}</td></tr>'
-            )
+        for omit_issuer, unit in ((False, "one event"), (True, "one issuer")):
+            sensitivity = paired_score_sensitivity(study["folds"], stock=stock_flag, omit_issuer=omit_issuer)
+            if sensitivity:
+                omission_rows.append(
+                    f'<tr><th scope="row">{label.capitalize()} · {unit}</th>'
+                    f'<td>{sensitivity["baseline_lower"]}</td><td>{sensitivity["conditional_lower"]}</td>'
+                    f'<td>{sensitivity["tied"]}</td><td>{sensitivity["minimum_delta"]:+.2f} to '
+                    f'{sensitivity["maximum_delta"]:+.2f}</td></tr>'
+                )
     distinction = ""
     if stats:
         distinction = "<p>" + ". ".join(stats) + ".</p>"
     omissions = ""
     if omission_rows:
-        omissions = f"""<table><caption>Interval scores after removing one scored event</caption><thead>
+        omissions = f"""<table><caption>Interval scores after removing events or an issuer</caption><thead>
 <tr><th scope="col">Return</th><th scope="col">Issuer history lower</th>
 <th scope="col">Conditional lower</th><th scope="col">Tied</th><th scope="col">Conditional minus issuer</th></tr>
 </thead><tbody>{"".join(omission_rows)}</tbody></table>
@@ -513,7 +521,7 @@ The conditional method uses the realized EPS category and intervals computed usi
 <th scope="col">Mean interval score</th></tr></thead><tbody>{"".join(rows)}</tbody></table>
 <p>The interval score penalizes wide intervals and misses. Lower is better within the same comparison.
 With few scored events, the hit count gives limited evidence about future coverage.
-The omission check measures how much these results depend on a single scored event. It keeps the original fitted ranges.</p>{distinction}{omissions}{peer_note}"""
+The omission checks keep the original fitted ranges and measure dependence on individual events and issuers.</p>{distinction}{omissions}{peer_note}"""
 
 
 def study_event_section(root, study):

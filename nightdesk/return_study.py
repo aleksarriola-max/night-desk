@@ -294,19 +294,22 @@ def score_folds(paired, models, *, stock=False):
     return scores
 
 
-def paired_score_sensitivity(folds, *, stock=False):
-    """Remove each scored event in turn while keeping the original fitted intervals."""
-    deltas = []
-    for fold in folds:
+def paired_score_sensitivity(folds, *, stock=False, omit_issuer=False):
+    """Remove scored events or issuers while preserving the original fitted intervals."""
+    groups = {}
+    for index, fold in enumerate(folds):
         if matched_intervals(fold, stock=stock) is None:
             continue
         scores = score_folds([fold], ("baseline", "conditional"), stock=stock)
         field = "mean_interval_score_pp"
-        deltas.append(Decimal(scores["conditional"][field]) - Decimal(scores["baseline"][field]))
-    if len(deltas) < 2:
+        delta = Decimal(scores["conditional"][field]) - Decimal(scores["baseline"][field])
+        group = fold["ticker"] if omit_issuer else index
+        groups.setdefault(group, []).append(delta)
+    if len(groups) < 2:
         return None
-    total = sum(deltas)
-    omitted = [(total - delta) / (len(deltas) - 1) for delta in deltas]
+    total = sum(sum(group) for group in groups.values())
+    count = sum(len(group) for group in groups.values())
+    omitted = [(total - sum(group)) / (count - len(group)) for group in groups.values()]
     return {
         "conditional_lower": sum(delta < 0 for delta in omitted),
         "baseline_lower": sum(delta > 0 for delta in omitted),

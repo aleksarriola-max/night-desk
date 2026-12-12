@@ -265,3 +265,20 @@ def test_micron_loss_guidance_is_comparable_only_in_the_directional_study():
     assert loss["observations"]["adjusted_eps_reference"]["value"] == "-1.07"
     assert validate([loss])["folds"][0]["realized_scenario"] == "beat"
     assert validate([loss], threshold_pct=10)["eligible_cases"] == 0
+
+
+def test_score_sensitivity_removes_every_event_of_an_issuer_together():
+    from decimal import Decimal
+
+    from nightdesk.return_study import paired_score_sensitivity
+
+    def fold(ticker, width):
+        return {"ticker": ticker, "observed_return_pp": "0", "realized_scenario": "beat",
+                "baseline": {"range_pp": ["0", "3"], "median_pp": "0"},
+                "scenarios": {"beat": {"range_pp": ["0", width], "median_pp": "0"}}}
+
+    micron = [fold("MU", "4"), fold("MU", "5")]
+    assert paired_score_sensitivity(micron, omit_issuer=True) is None
+    result = paired_score_sensitivity([*micron, fold("AMD", "2")], omit_issuer=True)
+    assert result == {"conditional_lower": 1, "baseline_lower": 1, "tied": 0,
+                      "minimum_delta": Decimal("-1"), "maximum_delta": Decimal("1.5")}

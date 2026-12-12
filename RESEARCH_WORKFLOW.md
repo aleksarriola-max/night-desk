@@ -245,6 +245,13 @@ workflow, mediante una corrida con evento `schedule` y un log que confirme
 la ejecución en Archil.
 [Historial del turno nocturno](https://github.com/aleksarriola-max/night-desk/actions/workflows/nightly.yml)
 
+En la comparación de rangos se muestra el número de eventos puntuados por
+emisor. El análisis de sensibilidad retira todos los eventos de un emisor a
+la vez, conservando los rangos ajustados originalmente. Con un solo emisor
+puntuado, retirarlo deja cero eventos. En ese caso, la cobertura observada
+describe a ese emisor en esta muestra y la validación entre emisores sigue
+pendiente.
+
 ### Evaluar los dos sellos prospectivos de Micron
 
 El flujo integrado genera y verifica un paquete por etapa. Ejecuta la
