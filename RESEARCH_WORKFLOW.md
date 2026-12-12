@@ -139,7 +139,8 @@ from pathlib import Path
 from nightdesk.replay import replay
 from nightdesk.return_study import matched_intervals, validate
 
-cases = sorted(path for path in Path("examples").glob("*-fy??q?.json") if path.stem not in {"mu-fy23q3", "mu-fy23q4"})
+added_later = {"mu-fy23q3", "mu-fy23q4", "nvda-fy25q4"}
+cases = sorted(path for path in Path("examples").glob("*-fy??q?.json") if path.stem not in added_later)
 for omitted in (set(), {"mu-fy23q2"}, {"mu-fy23q1", "mu-fy23q2"}):
     report = validate([replay(path) for path in cases if path.stem not in omitted])
     matched = [
@@ -172,6 +173,17 @@ eventos puntuables, todos de Micron. Los dos métodos cubren 4 de 6 retornos
 relativos. El historial simple obtiene 20.74 de puntuación media de
 intervalo frente a 22.41 del condicionado al EPS.
 [Guía de Q4](https://www.sec.gov/Archives/edgar/data/723125/000072312523000038/a2023q3ex991-pressrelease.htm) · [Comunicado de Q4](https://www.sec.gov/Archives/edgar/data/723125/000072312523000051/a2023q4ex991-pressrelease.htm)
+
+### NVIDIA Q4 FY2025 con una referencia temprana
+
+El comunicado reportó $0.89 de EPS ajustado frente a $0.85 del consenso
+publicado por Interactive Brokers Campus. La versión de la referencia
+estaba disponible desde el 8 de enero, varias semanas antes del anuncio
+del 26 de febrero. La sorpresa fue de $0.04 por acción, o 4.71%. Entre
+los dos cierres, la acción perdió 8.48% y quedó 5.70 puntos porcentuales
+por debajo del Nasdaq Composite. La referencia temprana usa otra fuente y
+se mantiene fuera del grupo de consenso publicado por Newsquawk.
+[Referencia previa](https://www.interactivebrokers.com/campus/?p=217064) · [Comunicado de NVIDIA](https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25pr.htm)
 
 ## 5. Comprobar operación y preparar la entrega
 

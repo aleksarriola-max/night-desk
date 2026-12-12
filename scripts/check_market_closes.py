@@ -23,9 +23,10 @@ MICRON_URL = "https://chartexchange.com/symbol/nasdaq-mu/historical/"
 MICRON_MONTHS = ("2022-12", "2023-03", "2023-06", "2023-09", "2023-12", "2024-03", "2024-06", "2024-09", "2025-03", "2025-06")
 MICRON_DECEMBER_URL = ("https://query1.finance.yahoo.com/v8/finance/chart/MU"
                        "?period1=1734480000&period2=1734652800&interval=1d")
+NVIDIA_FEBRUARY_URL = "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?period1=1740528000&period2=1740700800&interval=1d"
 AMD_OCTOBER_URL = "https://quantellect.ai/us/stocks/nasdaq/amd/price-history/2024-10"
 PEERS = {"amd-fy24q3": "AMD", "mu-fy23q1": "MU", "mu-fy23q2": "MU", "mu-fy23q3": "MU", "mu-fy23q4": "MU", "mu-fy24q1": "MU", "mu-fy24q2": "MU", "mu-fy24q3": "MU", "mu-fy24q4": "MU", "mu-fy25q1": "MU", "mu-fy25q2": "MU", "mu-fy25q3": "MU", "amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "avgo-fy25q4": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
-PERIODS = ("fy26q2", "fy26q3", "q4", "q1", "q2", "q3", *PEERS)
+PERIODS = ("fy25q4", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3", *PEERS)
 INDEX_SEPTEMBER_2023_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-09-27&coed=2023-09-28"
 INDEX_JUNE_2023_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-06-28&coed=2023-06-29"
 INDEX_MARCH_2023_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-03-28&coed=2023-03-29"
@@ -48,9 +49,9 @@ def equity_closes(raw):
     raise ValueError("ChartExchange closing-price table unavailable")
 
 
-def yahoo_micron_closes(raw):
+def yahoo_daily_closes(raw, ticker):
     [series] = json.loads(raw)["chart"]["result"]
-    if series["meta"]["symbol"] != "MU" or series["meta"]["exchangeTimezoneName"] != "America/New_York":
+    if series["meta"]["symbol"] != ticker or series["meta"]["exchangeTimezoneName"] != "America/New_York":
         raise ValueError("Unexpected issuer or session timezone in Yahoo prices")
     [quote] = series["indicators"]["quote"]
     return {
@@ -105,7 +106,7 @@ def verify_saved(path):
     captured = json.loads(path.read_text(encoding="utf-8-sig"))
     equities, index = {"NVDA": {}, "AMD": {}, "AVGO": {}, "MU": {}}, {}
     periods = tuple(captured["windows"])
-    recent_additions = ("mu-fy23q4", "mu-fy23q3", "mu-fy23q2", "mu-fy23q1", "amd-fy24q3")
+    recent_additions = ("fy25q4", "mu-fy23q4", "mu-fy23q3", "mu-fy23q2", "mu-fy23q1", "amd-fy24q3")
     if set(periods) not in [set(PERIODS) - set(recent_additions[:count])
                             for count in range(len(recent_additions) + 1)]:
         raise ValueError("Saved market receipt has an unexpected case inventory")
@@ -159,6 +160,8 @@ def main():
     dec_2023_raw = download(INDEX_DECEMBER_2023_URL)
     index.update({row["observation_date"]: row["NASDAQCOM"]
                   for row in csv.DictReader(io.StringIO(dec_2023_raw.decode("utf-8-sig")))})
+    nvidia_february_raw = download(NVIDIA_FEBRUARY_URL, user_agent="Mozilla/5.0")
+    equities["NVDA"].update(yahoo_daily_closes(nvidia_february_raw, "NVDA"))
     supplements = {}
     for month in MICRON_MONTHS:
         url = MICRON_MONTHLY_SOURCE + month
@@ -170,10 +173,11 @@ def main():
         equities["MU"].update(prices)
         supplements[month] = {"url": url, "body_sha256": hashlib.sha256(raw).hexdigest()}
     december = download(MICRON_DECEMBER_URL, user_agent="Mozilla/5.0")
-    equities["MU"].update(yahoo_micron_closes(december))
+    equities["MU"].update(yahoo_daily_closes(december, "MU"))
     supplements["2024-12"] = {"url": MICRON_DECEMBER_URL, "body_sha256": hashlib.sha256(december).hexdigest()}
     print(json.dumps({"amd_october_source": AMD_OCTOBER_URL,
                       "amd_october_body_sha256": hashlib.sha256(amd_october_raw).hexdigest(),
+                      "nvidia_february_source": NVIDIA_FEBRUARY_URL, "nvidia_february_body_sha256": hashlib.sha256(nvidia_february_raw).hexdigest(),
                       "micron_monthly_sources": supplements, "equity_source": EQUITY_URL, "equity_body_sha256": hashlib.sha256(equity_raw).hexdigest(),
                       "peer_equity_source": PEER_EQUITY_URL, "peer_equity_body_sha256": hashlib.sha256(peer_raw).hexdigest(),
                       "second_peer_equity_source": SECOND_PEER_EQUITY_URL,

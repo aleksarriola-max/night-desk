@@ -51,6 +51,7 @@ accession, filing_date, description = {
     'avgo-fy25q3': ('0001730168-25-000094', '2025-09-04', 'third quarter of 2025'),
     'amd-fy24q3': ('0000002488-24-000161', '2024-10-29', 'third quarter of 2024'),
     'amd-fy25q3': ('0000002488-25-000163', '2025-11-04', 'third quarter of 2025'),
+    'fy25q4': ('0001045810-25-000021', '2025-02-26', 'fourth quarter ended January 26, 2025'),
     'fy26q2': ('0001045810-25-000207', '2025-08-27', 'second quarter ended July 27, 2025'),
     'fy26q3': ('0001045810-25-000228', '2025-11-19', 'third quarter ended October 26, 2025'),
     'q4': ('0001045810-26-000019', '2026-02-25', 'fourth quarter ended January 25, 2026'),
@@ -87,7 +88,7 @@ with TemporaryDirectory() as root:
     nd_common.ROOT = root
     nd_filings.archive_earnings_exhibits(ticker, entry)
     manifest = nd_common.jload(nd_common.p('corpus', ticker, 'exhibits', accession + '.json'))
-    fiscal_year = '26' if period in ('fy26q2', 'fy26q3', 'q4') else '27'
+    fiscal_year = period[2:4] if period.startswith('fy') else ('26' if period == 'q4' else '27')
     filename = {'AMD': 'q32024991.htm' if period == 'amd-fy24q3' else 'q32025991.htm', 'AVGO': 'avgo-11022025x8kxex99.htm' if period == 'avgo-fy25q4' else 'avgo-08032025x8kxex99.htm', 'MU': f'a20{period[-4:]}ex991-pressrelease.htm'}.get(
         ticker, f'{period[-2:]}fy{fiscal_year}pr.htm')
     release = next(row for row in manifest['exhibits'] if row['url'] == f'{base}/{filename}')
@@ -105,6 +106,9 @@ with TemporaryDirectory() as root:
         for name in ('gaap_eps', 'adjusted_eps'):
             pattern, group = patterns[name]
             patterns[name] = ('For the quarter, ' + pattern, group)
+    if period == 'fy25q4':
+        metric_line = r'For the quarter, GAAP earnings per diluted share was \$([0-9.]+), .*?Non-GAAP earnings per diluted share was \$([0-9.]+),'
+        patterns.update(gaap_eps=(metric_line, 1), adjusted_eps=(metric_line, 2))
     if period == 'fy26q3':
         equal_eps = (r'GAAP and non-GAAP earnings per diluted share were both \$([0-9]+\.[0-9]+)', 1)
         patterns.update(gaap_eps=equal_eps, adjusted_eps=equal_eps)
@@ -270,7 +274,7 @@ def main():
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     checks = {}
-    for period in ("mu-fy23q1", "mu-fy23q2", "mu-fy23q3", "mu-fy23q4", "mu-fy24q1", "mu-fy24q2", "mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "avgo-fy25q4", "amd-fy24q3", "amd-fy25q3", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
+    for period in ("mu-fy23q1", "mu-fy23q2", "mu-fy23q3", "mu-fy23q4", "mu-fy24q1", "mu-fy24q2", "mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "avgo-fy25q4", "amd-fy24q3", "amd-fy25q3", "fy25q4", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
         result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
                            stream=True, timeout_seconds=150).wait()
         if result.exit_code:

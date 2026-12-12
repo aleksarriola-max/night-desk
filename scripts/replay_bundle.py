@@ -131,7 +131,7 @@ def verify_consensus_receipt(row, replay):
     kind = row["timestamp_kind"]
     timing_ok = (
         documented < available if kind == "document_creation_before_dated_issue"
-        else kind in ("publisher_publication", "sec_filing_acceptance") and documented == available
+        else kind in ("publisher_publication", "publisher_revision", "sec_filing_acceptance") and documented == available
     )
     if (Decimal(row["eps_usd"]) != Decimal(reference["value"]) or row["source"] != reference["url"]
             or reference["unit"] != "USD/share" or reference.get("basis") != "issuer-adjusted-diluted"):

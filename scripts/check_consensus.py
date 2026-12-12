@@ -56,6 +56,16 @@ def download(url):
 
 def article_evidence(raw, case_id):
     soup = BeautifulSoup(raw, "html.parser")
+    if case_id == "nvda-fy25q4":
+        published = source_time(soup.find("meta", property="article:published_time")["content"])
+        modified = source_time(soup.find("meta", property="article:modified_time")["content"])
+        if modified < published:
+            raise ValueError("Publisher revision precedes publication")
+        context = r"NVIDIA reports fiscal Q4 2025 results.*?The consensus calls for \$(\d+\.\d+) in non-GAAP EPS"
+        matches = {(match.group(1), match.group()) for paragraph in soup.find_all("p")
+                   for match in re.finditer(context, " ".join(paragraph.get_text(" ").split()))}
+        [(value, evidence)] = sorted(matches)
+        return value, evidence, modified
     published = source_time(soup.find("time")["datetime"])
     if case_id == "nvda-fy27q3":
         matches = []
@@ -91,8 +101,9 @@ def verify(path, captures):
     source = case["sources"][estimate["source"]]
     url, fragment = urldefrag(source["url"])
     parts = urlsplit(url)
-    if parts.scheme != "https" or parts.netloc != "www.newsquawk.com":
-        raise ValueError("Expected a Newsquawk document")
+    publisher = "www.interactivebrokers.com" if path.stem == "nvda-fy25q4" else "www.newsquawk.com"
+    if parts.scheme != "https" or parts.netloc != publisher:
+        raise ValueError("Unexpected consensus publisher")
     pdf_rows = {
         "nvda-fy26q3": (2, "NVDA NVDA NVIDIA NVIDIA Corp Corp"),
         "avgo-fy25q4": (2, "AVGO AVGO Broadcom Broadcom Inc Inc"),
@@ -114,7 +125,7 @@ def verify(path, captures):
             raise ValueError("PDF creation must predate the recorded issue availability")
     else:
         value, evidence, stamp = article_evidence(raw, path.stem)
-        timestamp_kind = "publisher_publication"
+        timestamp_kind = "publisher_revision" if path.stem == "nvda-fy25q4" else "publisher_publication"
         if stamp != available:
             raise ValueError(f"{path.stem}: published timestamp differs from the pinned case")
     if Decimal(value) != Decimal(estimate["value"]) or available >= source_time(case["cutoff"]):
