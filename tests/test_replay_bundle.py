@@ -245,7 +245,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
 
     from nightdesk.replay import replay
     from nightdesk.return_study import validate
-    from scripts.replay_bundle import study_event_section, study_score_section, threshold_study_section
+    from scripts.replay_bundle import study_event_section, study_issuer_section, study_score_section, threshold_study_section
 
     examples = Path(__file__).resolve().parents[1] / "examples"
     study = validate([replay(path) for path in sorted(examples.glob("*-fy??q?.json"))])
@@ -262,6 +262,11 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert html.count("of 4</td>") >= 4
     assert "4 of 4 matched stock intervals differ" in html
     assert "4 of 4 matched benchmark-relative intervals differ" in html
+    issuers = study_issuer_section(study)
+    assert 'MU</th><td>14</td><td>4</td><td>4</td>' in issuers
+    assert 'NVDA</th><td>6</td><td>0</td><td>0</td>' in issuers
+    assert 'AMD</th><td>2</td><td>0</td><td>0</td>' in issuers
+    assert 'AVGO</th><td>2</td><td>0</td><td>0</td>' in issuers
 
     cases = [{"input_sha256": row["input_sha256"], "replay": f'case-{i}/replay.json'}
              for i, row in enumerate(study["folds"])]

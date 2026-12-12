@@ -462,6 +462,29 @@ def study_regime_section(study):
 </thead><tbody>{"".join(rows)}</tbody></table></details>"""
 
 
+def study_issuer_section(study):
+    from collections import Counter
+    from nightdesk.return_study import matched_intervals
+
+    folds = study.get("folds", [])
+    eligible = Counter(fold["ticker"] for fold in folds)
+    if not eligible:
+        return ""
+    stock = Counter(fold["ticker"] for fold in folds if matched_intervals(fold, stock=True) is not None)
+    relative = Counter(fold["ticker"] for fold in folds if matched_intervals(fold) is not None)
+    rows = "".join(
+        f'<tr><th scope="row">{escape(issuer)}</th><td>{count}</td>'
+        f'<td>{stock[issuer]}</td><td>{relative[issuer]}</td></tr>'
+        for issuer, count in sorted(eligible.items())
+    )
+    return f"""<h3>Which issuers contribute to the scores?</h3>
+<p>Eligible events have the EPS reference and market data required by the study. A paired score also requires both ranges.
+Repeated quarters from one issuer share an issuer history, so a concentrated sample gives limited evidence across issuers.</p>
+<table><caption>Eligible and paired events by issuer</caption><thead>
+<tr><th scope="col">Issuer</th><th scope="col">Eligible</th><th scope="col">Paired stock</th>
+<th scope="col">Paired relative</th></tr></thead><tbody>{rows}</tbody></table>"""
+
+
 def study_availability_section(root, study):
     from nightdesk.return_study import matched_intervals
 
@@ -626,6 +649,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 <h2>Scenario evaluation</h2>
 <p>{result} <a href="return-study.json">See the walk-forward study</a>.</p>
 {study_score_section(study)}
+{study_issuer_section(study)}
 {study_event_section(root, study)}
 {study_regime_section(study)}
 {study_availability_section(root, study)}
