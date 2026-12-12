@@ -310,3 +310,32 @@ def test_micron_market_falls_back_to_fred_table_with_explicit_closure():
     rows, url, raw = benchmark_closes(date(2024, 6, 18), fetch)
     assert rows == {"2024-06-18": "19.100", "2024-06-19": ".", "2024-06-20": "20.200"}
     assert (url, raw) == (BENCHMARK_TABLE, document)
+
+
+def test_micron_market_verifies_retained_documents_and_rejects_changed_prices(tmp_path):
+    from datetime import datetime
+    from hashlib import sha256
+    from scripts.capture_micron_market import BENCHMARK_TABLE, capture, verify_documents
+    from urllib.error import URLError
+
+    case = {"ticker": "MU", "benchmark": "Nasdaq Composite",
+            "sources": {"release": {"available": "2023-03-28T16:05:00-04:00"}}}
+    equity = (b"<table><tr><th>Date</th><th>Close</th></tr><tr><th>Mar 28</th><td>59.28</td></tr>"
+              b"<tr><th>Mar 29</th><td>63.54</td></tr></table>")
+    benchmark = b"#2023-03-28|11716.080\n#2023-03-29|11926.240\n"
+
+    def fetch(url):
+        if "/graph/" in url:
+            raise URLError("CSV unavailable")
+        raw = benchmark if url == BENCHMARK_TABLE else equity
+        (tmp_path / sha256(raw).hexdigest()).write_bytes(raw)
+        return raw
+
+    receipt = capture(case, now=datetime.fromisoformat("2023-03-29T17:00:00-04:00"), fetch=fetch)
+    verify_documents(case, receipt, tmp_path)
+    receipt["source_rows"]["after_close"] = "63.55"
+    with pytest.raises(ValueError, match="receipt differs"):
+        verify_documents(case, receipt, tmp_path)
+    (tmp_path / sha256(equity).hexdigest()).write_bytes(equity + b"\n")
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        verify_documents(case, receipt, tmp_path)

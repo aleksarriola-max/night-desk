@@ -106,15 +106,55 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("release", type=Path, help="release-only Micron replay")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--documents-dir", type=Path, help="retain source bytes under their SHA-256 hashes")
+    parser.add_argument("--verify", action="store_true", help="rebuild the existing receipt from retained bytes without network access")
     parser.add_argument("--release-close", type=time.fromisoformat, default=time(16), help="release session close in Eastern time")
     parser.add_argument("--next-close", type=time.fromisoformat, default=time(16), help="next session close in Eastern time")
     args = parser.parse_args()
+    if args.verify and args.documents_dir is None:
+        parser.error("--verify requires --documents-dir")
     case = json.loads(args.release.read_bytes())
     try:
-        receipt = capture(case, now=datetime.now(EASTERN), release_close=args.release_close, next_close=args.next_close)
-    except ValueError as exc:
+        if args.verify:
+            verify_documents(case, json.loads(args.output.read_bytes()), args.documents_dir)
+            print("Market receipt verified against retained documents.")
+            return
+
+        def fetch(url):
+            raw = fetch_market_document(url)
+            if args.documents_dir is not None:
+                args.documents_dir.mkdir(parents=True, exist_ok=True)
+                (args.documents_dir / hashlib.sha256(raw).hexdigest()).write_bytes(raw)
+            return raw
+
+        receipt = capture(case, now=datetime.now(EASTERN), fetch=fetch,
+                          release_close=args.release_close, next_close=args.next_close)
+    except (ValueError, OSError) as exc:
         parser.exit(1, f"{exc}\n")
     args.output.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+
+
+def verify_documents(case, receipt, directory):
+    sources = receipt["sources"]
+    documents = {item["url"]: item["sha256"] for item in [sources["benchmark"], *sources["equity"]["documents"]]}
+
+    def fetch(url):
+        digest = documents.get(url)
+        if digest is None:
+            raise URLError("Document URL absent from the stored receipt")
+        if re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+            raise ValueError("Invalid market document SHA-256")
+        raw = (directory / digest).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != digest:
+            raise ValueError("Market document SHA-256 mismatch")
+        return raw
+
+    window = receipt["window"]
+    rebuilt = capture(case, now=timestamp(receipt["captured_at"]), fetch=fetch,
+                      release_close=timestamp(window["before_close"]).astimezone(EASTERN).time(),
+                      next_close=timestamp(window["after_close"]).astimezone(EASTERN).time())
+    if rebuilt != receipt:
+        raise ValueError("Market receipt differs from the retained documents")
 
 
 if __name__ == "__main__":

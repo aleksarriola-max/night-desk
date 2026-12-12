@@ -487,13 +487,17 @@ monthly history and the Nasdaq Composite closes from FRED.
 
 ```bash
 python -m pip install beautifulsoup4
-python scripts/capture_micron_market.py RELEASE.json --output MARKET.json
+python scripts/capture_micron_market.py RELEASE.json --output MARKET.json --documents-dir MARKET-SOURCES
+python scripts/capture_micron_market.py RELEASE.json --output MARKET.json --documents-dir MARKET-SOURCES --verify
 ```
 
 The capture waits for both prices and requires data for the first subsequent
 published Nasdaq session. Its close times default to 16:00 Eastern. Use
 `--release-close` or `--next-close` if the published session schedule gives a
 different closing time.
+Keep `MARKET-SOURCES` alongside the receipt. The verification command checks
+each document hash and reconstructs the receipt, including the four close
+values and any intervening closures, without a network connection.
 
 After independently capturing the stock and benchmark closes, use
 `nightdesk complete-market-replay RELEASE.json MARKET.json --output OUTCOME.json`.
