@@ -20,6 +20,7 @@ OBSERVATIONS = {
     "before_close": "Event-day regular close",
     "adjusted_eps_reference": "Adjusted EPS reference",
     "study_eps_reference": "Adjusted EPS reference for study",
+    "preliminary_fy28_growth": "Preliminary FY2028 revenue growth outlook",
     "prior_fy28_growth": "FY2028 revenue growth outlook · Q2 call",
     "hyperscale_revenue_reported": "Hyperscale revenue as reported",
     "hyperscale_prior_recast": "Prior-quarter hyperscale revenue as recast",

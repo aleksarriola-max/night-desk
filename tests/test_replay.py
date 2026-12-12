@@ -170,7 +170,10 @@ def test_second_nvidia_event_replays_with_dated_consensus(tmp_path):
     assert result["metrics"]["return_vs_benchmark_pp"] == "7.16"
     assert result["metrics"]["adjusted_eps_vs_estimate_pct"] == "6.22"
     build_replay_site(q2, tmp_path)
-    assert sorted(p.name for p in tmp_path.glob("*.html")) == ["index.html", "market.html", "release.html"]
+    assert sorted(p.name for p in tmp_path.glob("*.html")) == ["call.html", "index.html", "market.html", "release.html"]
+    assert "preliminary_fy28_growth" not in replay(q2, as_of="2026-08-27T16:00:00-04:00")["observations"]
+    assert result["observations"]["preliminary_fy28_growth"]["value"] == "70"
+    assert "Preliminary FY2028 revenue growth outlook" in (tmp_path / "call.html").read_text(encoding="utf-8")
 
 
 def test_two_verified_replays_are_linked_in_comparison(tmp_path):

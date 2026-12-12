@@ -34,7 +34,8 @@ def main():
     scratch.put_object(
         "watchlist.json", b'{"tickers":{"NVDA":{"name":"NVIDIA","cik":1045810}}}', "application/json",
     )
-    quarters = {"q1_call": "2027Q1", "q1_qa": "2027Q1", "prior_call": "2027Q2", "current_call": "2027Q3"}
+    quarters = {"q1_call": "2027Q1", "q1_qa": "2027Q1", "q2_call": "2027Q2", "q2_qa": "2027Q2",
+                "prior_call": "2027Q2", "current_call": "2027Q3"}
     expected = {}
     for key, quarter in quarters.items():
         receipt = verified[key]["receipt"]

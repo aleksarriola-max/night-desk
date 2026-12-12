@@ -28,6 +28,34 @@
     "cfo_commentary": {
       "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27cfocommentary.htm",
       "available": "2026-08-26T16:21:19-04:00"
+    },
+    "current_call": {
+      "url": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf#page=3",
+      "available": "2026-09-01T00:00:00-04:00",
+      "receipt": {
+        "source": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf",
+        "available_at": "2026-09-01T00:00:00-04:00",
+        "page": 3,
+        "page_url": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf#page=3",
+        "pdf_sha256": "a8be2bac4fd08ca18fc4bccbb165cd48237166ac5b4e211e779fc9f89ee35e16",
+        "page_text_sha256": "5f29ecc7cd5ed76bc84d12fe46f6799e7ac6101907dcdd42f6319f4d567e9bb6",
+        "matched_text_sha256": "b9e8c09d6841f44a45fa2f2dd2a986b7bd48d17f208444dccd3e4ef3191c7e1b",
+        "extractor": "pypdf/6.21.4"
+      }
+    },
+    "call_qa": {
+      "url": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf#page=8",
+      "available": "2026-09-01T00:00:00-04:00",
+      "receipt": {
+        "source": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf",
+        "available_at": "2026-09-01T00:00:00-04:00",
+        "page": 8,
+        "page_url": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf#page=8",
+        "pdf_sha256": "a8be2bac4fd08ca18fc4bccbb165cd48237166ac5b4e211e779fc9f89ee35e16",
+        "page_text_sha256": "f592f8f8703d7939be0eaa16a8964991d28f0a9ee3397eab2292b0bb8e23b966",
+        "matched_text_sha256": "8c68763db1137277003a02a4ca0c20eda5ff5048377248e3eabd783b413200f6",
+        "extractor": "pypdf/6.21.4"
+      }
     }
   },
   "observations": {
@@ -117,6 +145,12 @@
       "locator": "Hyperscale, Q1 FY2027 recast and reclassification note",
       "value": "43.050",
       "unit": "USD billions"
+    },
+    "preliminary_fy28_growth": {
+      "source": "current_call",
+      "locator": "Page 3 · Colette Kress, prepared remarks",
+      "value": "70",
+      "unit": "%"
     }
   },
   "market_window": {
