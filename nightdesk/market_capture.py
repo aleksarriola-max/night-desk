@@ -83,6 +83,21 @@ def benchmark_closes(day, fetch):
     return {row["observation_date"]: row["NASDAQCOM"] for row in rows}, url, raw
 
 
+def nasdaq_closed_dates(raw):
+    from bs4 import BeautifulSoup
+
+    closed = set()
+    for table in BeautifulSoup(raw, "html.parser").find_all("table"):
+        rows = [[cell.get_text(" ", strip=True) for cell in row.find_all(("th", "td"), recursive=False)]
+                for row in table.find_all("tr")]
+        if not rows or [cell.casefold() for cell in rows[0]] != ["holiday", "date", "market status"]:
+            continue
+        for cells in rows[1:]:
+            if len(cells) == 3 and cells[2].casefold() == "closed":
+                closed.add(datetime.strptime(cells[1], "%B %d, %Y").date().isoformat())
+    return closed
+
+
 def capture(case, *, now, fetch=fetch_market_document, release_close=time(16), next_close=time(16)):
     if (case["ticker"], case["benchmark"]) != ("MU", "Nasdaq Composite"):
         raise ValueError("This capture supports Micron and the Nasdaq Composite")
@@ -105,6 +120,14 @@ def capture(case, *, now, fetch=fetch_market_document, release_close=time(16), n
     last = datetime.combine(datetime.fromisoformat(after).date(), next_close, EASTERN)
     if last > now:
         raise ValueError("The next closing window is still in the future")
+    calendar_document = {}
+    if closed:
+        raw = fetch(CALENDAR)
+        unconfirmed = sorted(closed.keys() - nasdaq_closed_dates(raw))
+        if unconfirmed:
+            raise ValueError("Nasdaq calendar does not confirm closure on " + ", ".join(unconfirmed))
+        calendar_document = {"calendar": {"url": CALENDAR, "sha256": hashlib.sha256(raw).hexdigest(),
+                                          "confirmed_closed_dates": sorted(closed)}}
 
     monthly, equity = [], {}
     for month in sorted({before[:7], after[:7]}):
@@ -126,6 +149,7 @@ def capture(case, *, now, fetch=fetch_market_document, release_close=time(16), n
         "sources": {
             "equity": {"url": monthly[0]["url"], "documents": monthly},
             "benchmark": {"url": benchmark_url, "sha256": hashlib.sha256(benchmark_raw).hexdigest()},
+            **calendar_document,
         },
         "source_rows": {"before_close": equity[before], "after_close": equity[after],
                         "benchmark_before_close": index[before], "benchmark_after_close": index[after]},
@@ -167,7 +191,10 @@ def main():
 
 def verify_documents(case, receipt, directory):
     sources = receipt["sources"]
-    documents = {item["url"]: item["sha256"] for item in [sources["benchmark"], *sources["equity"]["documents"]]}
+    source_docs = [sources["benchmark"], *sources["equity"]["documents"]]
+    if calendar := sources.get("calendar"):
+        source_docs.append(calendar)
+    documents = {item["url"]: item["sha256"] for item in source_docs}
 
     def fetch(url):
         digest = documents.get(url)

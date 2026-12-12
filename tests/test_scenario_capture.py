@@ -290,8 +290,9 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
 
 
 
-def test_micron_capture_waits_for_the_next_session_and_both_stock_closes():
-    from nightdesk.market_capture import capture
+def test_micron_capture_waits_for_the_next_session_and_both_stock_closes(tmp_path):
+    from hashlib import sha256
+    from nightdesk.market_capture import CALENDAR, capture, verify_documents
 
     release = {"ticker": "MU", "benchmark": "Nasdaq Composite",
                "sources": {"release": {"available": "2024-06-18T16:02:00-04:00"}}}
@@ -299,14 +300,27 @@ def test_micron_capture_waits_for_the_next_session_and_both_stock_closes():
     fred = b"observation_date,NASDAQCOM\n2024-06-18,17000\n2024-06-19,.\n2024-06-20,17100\n"
     equity = (b"<table><tr><th>Date</th><th>Close</th></tr>"
               b"<tr><th>Jun 18</th><td>101.25</td></tr><tr><th>Jun 20</th><td>105.00</td></tr></table>")
+    calendar = (b"<table><tr><th>Holiday</th><th>Date</th><th>Market Status</th></tr>"
+                b"<tr><td>Juneteenth</td><td>June 19, 2024</td><td>Closed</td></tr></table>")
 
     def fetch(url):
+        if url == CALENDAR:
+            return calendar
         return fred if "fred.stlouisfed.org" in url else equity
 
     receipt = capture(release, now=now, fetch=fetch)
     assert receipt["window"]["after_close"] == "2024-06-20T16:00:00-04:00"
     assert receipt["intervening_closed_weekdays"] == {"2024-06-19": "."}
+    assert receipt["sources"]["calendar"]["confirmed_closed_dates"] == ["2024-06-19"]
     assert receipt["source_rows"]["after_close"] == "105.00"
+    for document in (calendar, fred, equity):
+        (tmp_path / sha256(document).hexdigest()).write_bytes(document)
+    verify_documents(release, receipt, tmp_path)
+    published_calendar = calendar
+    calendar = calendar.replace(b"Closed", b"1:00 p.m.")
+    with pytest.raises(ValueError, match="calendar does not confirm closure on 2024-06-19"):
+        capture(release, now=now, fetch=fetch)
+    calendar = published_calendar
     equity = equity.replace(b"<tr><th>Jun 20</th><td>105.00</td></tr>", b"")
     with pytest.raises(ValueError, match="Awaiting Micron stock closes"):
         capture(release, now=now, fetch=fetch)

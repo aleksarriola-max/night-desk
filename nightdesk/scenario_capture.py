@@ -188,6 +188,11 @@ def complete_market_replay(release_raw, market):
     closed = market["intervening_closed_weekdays"]
     if closed_weekdays_between(first, last, closed) != closed:
         raise ValueError("Market receipt has unexpected closed weekdays")
+    if calendar := market["sources"].get("calendar"):
+        require_public_source(calendar)
+        if calendar["url"] != window["calendar_source"] or calendar["confirmed_closed_dates"] != sorted(closed):
+            raise ValueError("Calendar evidence differs from the market window")
+        case["sources"]["market_calendar"] = calendar
     for name, group in (("equity_close", "equity"), ("benchmark_close", "benchmark")):
         source = market["sources"][group]
         require_public_source(source)
@@ -309,7 +314,7 @@ def reconcile(receipt, outcome_raw, disk=None, *, release_only=False):
             "closes": {key: completed["observations"][key] for key in
                        ("before_close", "after_close", "benchmark_before_close", "benchmark_after_close")},
             "documents": {key: source for key, source in case["sources"].items()
-                          if key.startswith(("equity_close", "benchmark_close"))},
+                          if key == "market_calendar" or key.startswith(("equity_close", "benchmark_close"))},
         }
     return {
         **result, "sealed_range_pp": interval, "interval_covered": covered,
