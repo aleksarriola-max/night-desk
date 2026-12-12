@@ -219,6 +219,11 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path)
     assert outcome["actual_release"]["available"] == "2023-03-28T16:01:45-04:00"
     assert outcome["eps_surprise_usd_per_share"] == "-1.29"
     assert outcome["status"] == "market_not_evaluated"
+    assert outcome["checked_release_archive"]
+    changed = json.loads(output.read_bytes())
+    changed["observations"]["adjusted_eps"]["value"] = "-1.92"
+    with pytest.raises(ValueError, match="differs from the archived SEC exhibit"):
+        reconcile(receipt, encode(changed), disk=disk, release_only=True)
 
     objects[archive] = raw.replace(b"1.91", b"1.92")
     with pytest.raises(ValueError, match="integrity check"):

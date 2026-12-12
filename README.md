@@ -468,7 +468,9 @@ keeps those timestamps and inputs tied to the video.
 
 For a Micron release already ingested by the night shift, derive the EPS
 from the archived EX-99.1. The case records EDGAR acceptance as its timing
-source and includes the archive path, document hash and EPS line reference.
+source and includes the archive path, document hash and EPS line reference. Reconciliation with
+`--verify-on-disk` re-extracts the adjusted EPS from the same archive and
+checks that the replay preserved the earnings release metadata.
 
 ```bash
 nightdesk --disk NAME prepare-micron-release SEAL.json ACCESSION --output RELEASE.json

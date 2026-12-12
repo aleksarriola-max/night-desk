@@ -161,7 +161,7 @@ def micron_release_from_archive(receipt, accession, disk):
         "quarter_end": datetime.strptime(period[1], "%B %d, %Y").date().isoformat(),
         "cutoff": scenario["cutoff"], "benchmark": scenario["benchmark"], "study_cohort": scenario["study_cohort"],
         "sources": {"release": {"url": url, "available": accepted_at, "timing_basis": "sec_filing_acceptance",
-                                "index_url": manifest["index_url"], "archive_path": path,
+                                "index_url": manifest["index_url"], "accession": accession, "archive_path": path,
                                 "archive_sha256": exhibit["sha256"]}},
         "observations": {"adjusted_eps": {"source": "release", "value": amount, "unit": "USD/share",
                                           "basis": "issuer-adjusted-diluted", "locator": f"{path}:L{line}"}},
@@ -181,6 +181,14 @@ def reconcile(receipt, outcome_raw, disk=None, *, release_only=False):
     case = json.loads(outcome_raw.decode("utf-8-sig"))
     release = case["sources"]["release"]
     require_public_source(release)
+    checked_release_archive = False
+    if disk is not None and release.get("timing_basis") == "sec_filing_acceptance":
+        archived = json.loads(micron_release_from_archive(receipt, release["accession"], disk))
+        if (release != archived["sources"]["release"]
+                or case["observations"].get("adjusted_eps") != archived["observations"]["adjusted_eps"]
+                or case["quarter_end"] != archived["quarter_end"]):
+            raise ValueError("Reported EPS or release metadata differs from the archived SEC exhibit")
+        checked_release_archive = True
     observed_at = timestamp(proof["observed_by_archil"])
     if observed_at >= timestamp(release["available"]):
         raise ValueError("Archil did not observe the seal before the actual release")
@@ -220,6 +228,8 @@ def reconcile(receipt, outcome_raw, disk=None, *, release_only=False):
         "surprise_threshold_pct": scenario.get("surprise_threshold_pct"),
         "realized_scenario": realized,
     }
+    if checked_release_archive:
+        result["checked_release_archive"] = True
     if release_only:
         return {**result, "status": "market_not_evaluated"}
     interval = sample["range_pp"]

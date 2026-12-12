@@ -191,7 +191,7 @@ def verify_historical_micron_release(disk):
     assert outcome["status"] == "market_not_evaluated"
     assert outcome["actual_release"]["url"] == case["sources"]["release"]["url"]
     assert outcome["reported_adjusted_eps"]["value"] == case["observations"]["adjusted_eps"]["value"]
-    assert outcome["eps_surprise_usd_per_share"] == "-1.29" and outcome["checked_on_archil"]
+    assert outcome["eps_surprise_usd_per_share"] == "-1.29" and outcome["checked_on_archil"] and outcome["checked_release_archive"]
     print("Archived Micron exhibit: reconciled adjusted EPS of -1.91, release only (synthetic seal).")
     return {"synthetic_seal": True, "real_sec_exhibit": True, "outcome": outcome}
 
