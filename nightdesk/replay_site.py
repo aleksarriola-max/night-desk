@@ -235,7 +235,8 @@ def render_phase(data, phase, timeline, scenario_panel=""):
 :root {{color-scheme:dark;background:#161310;color:#f8eee1;font:16px/1.55 system-ui,sans-serif}}
 body {{margin:0;background:radial-gradient(ellipse at top,#37291c,transparent 58%)}}
 main {{width:min(65rem,calc(100% - 2rem));margin:auto;padding:2rem 0 4rem}}
-a {{color:#71331d;text-underline-offset:.2em}} a:focus-visible {{outline:3px solid #98562c;outline-offset:4px}}
+a {{color:#71331d;text-underline-offset:.2em}} a:focus-visible,summary:focus-visible {{outline:3px solid #98562c;outline-offset:4px}}
+tr:target {{background:#f4e4cc;scroll-margin-block:1rem}}
 .brand {{font-weight:700;letter-spacing:.11em;color:#f1c984}}
 h1 {{font:normal clamp(2.7rem,8vw,6rem)/1 Georgia,serif;margin:.5em 0 .16em}}
 .subtitle {{color:#e1ceba;margin:0 0 1.5rem}}
