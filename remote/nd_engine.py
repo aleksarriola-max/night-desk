@@ -163,11 +163,11 @@ def build_change_claims(t, name, state, tdy):
         )
         for rows in recent_conflicts[:3]:
             fact = rows[0][1]
-            lines = ", ".join(str(line) for line, _ in rows)
-            notes["extra"].append(
-                f"{t}: {fact['c']} ({fact['u']}, period ending {fact['e']}, filed {fact['filed']}). "
-                f"See `corpus/{t}/facts.jsonl`, lines {lines}."
-            )
+            path = f"corpus/{t}/facts.jsonl"
+            lines = [line for line, _ in rows]
+            label = f"{t}: {fact['c']} ({fact['u']}, period ending {fact['e']}, filed {fact['filed']})."
+            notes["extra"].append(f"{label} See `{path}`, lines {', '.join(map(str, lines))}.")
+            notes.setdefault("fact_conflicts", []).append({"label": label, "evidence": evs(path, lines)})
     rs.sort(key=lambda r: -abs(r["rel"]))
     for r in rs[:3]:
         text = (f"{t} {r['concept']} for the period ending {r['end']} now reads {r['new']:,.4g} {r['unit']} in filing {r['new_acc']} "
@@ -791,6 +791,7 @@ def calculate_night(day=None, no_write=False, coverage_id=None, attempt_id=None)
         changes += c
         notes["risk_compared"] += n["risk_compared"]; notes["risk_unchanged"] += n["risk_unchanged"]
         notes.setdefault("extra", []).extend(n.get("extra", []))
+        notes.setdefault("fact_conflicts", []).extend(n.get("fact_conflicts", []))
     setups = []
     for t in sorted(wl):
         setups += build_setup_claims(t, names[t], tdy)
@@ -853,6 +854,7 @@ def calculate_night(day=None, no_write=False, coverage_id=None, attempt_id=None)
         "ts": run_ts, "attempt_id": attempt_id, "brief": res.get("brief_path"), "changes": len(ok_changes),
         "setups": len(ok_setups), "dropped": len(dropped), "wrote": res["wrote"],
         "coverage_sha256": coverage_id, "by_source": notes["by_source"], "failed": sorted(notes["failed"]), "skipped_sources": notes["skipped_sources"], "tickers": len(wl),
+        **({"fact_conflicts": notes["fact_conflicts"]} if notes.get("fact_conflicts") else {}),
     }])
     if res["wrote"]:
         Path(p(".night-publish.json")).unlink()

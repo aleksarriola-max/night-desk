@@ -135,6 +135,14 @@ def build_html(res, last_brief=None, last_brief_href=None):
             rows.append(f"<li><strong>{label}</strong> · {status}</li>")
         if rows:
             coverage += '<details class="coverage"><summary>Coverage by source</summary><ul>' + "".join(rows) + "</ul></details>"
+    if conflicts := notes.get("fact_conflicts"):
+        rows = "".join(
+            f'<li><p>{esc(item["label"])}</p><div class="stamps">{stamps(item["evidence"])}</div></li>'
+            for item in conflicts
+        )
+        coverage += ('<details class="coverage"><summary>Unresolved SEC fact conflicts</summary>'
+                     '<p>Same-day filings contain conflicting values. Filing dates leave their order unresolved.</p>'
+                     f'<ul>{rows}</ul></details>')
     if n:
         head = f'{n} thing{"s" if n != 1 else ""} <em>changed</em> overnight.'
         sub = "Every line below is a verified claim: re-derived from files on an Archil disk, with source details available in every evidence stamp."
@@ -228,7 +236,8 @@ def build(d, outdir, res=None, brief_file=None):
                       and r.get("wrote", True)]
             run = legacy[0] if len(legacy) == 1 else {}
         res = {"claims": sel, "notes": {"failed": run.get("failed"), "skipped_sources": run.get("skipped_sources"),
-                                           "by_source": run.get("by_source")},
+                                           "by_source": run.get("by_source"),
+                                           "fact_conflicts": run.get("fact_conflicts")},
                "tickers": run.get("tickers", "—"), "date": want[7:-3],
                "run_ts": run_ts or "—", "brief": brief}
     elif res is None:

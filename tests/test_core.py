@@ -74,6 +74,14 @@ def test_same_day_companyfacts_disagreement_has_no_proven_revision_order():
     assert "revision order unresolved" in notes["extra"][0]
     assert "facts.jsonl`, lines 1, 2." in notes["extra"][1]
     assert all(claim["kind"] != "restatement" for claim in claims)
+    from nightdesk.site import build_html
+
+    html = build_html({"claims": claims, "notes": notes, "date": "2024-08-01",
+                       "tickers": 1, "run_ts": "2024-08-01T23:00:00Z"})
+    assert "Unresolved SEC fact conflicts" in html
+    for evidence in notes["fact_conflicts"][0]["evidence"]:
+        assert f'facts.jsonl:L{evidence["line"]}' in html
+        assert evidence["line_sha256"] in html
     jl_append(path, [{**base, "v": 180, "a": "A3", "filed": "2024-11-01"}])
     assert F.restatements("AAA") == []
     jl_append(path, [{**base, "v": 190, "a": "A4", "filed": "2025-02-01"}])

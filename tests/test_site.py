@@ -148,6 +148,10 @@ def test_quiet_brief_links_to_latest_published_revision(monkeypatch, tmp_path):
              "data": {}, "evidence": []}
     objects = {
         old: "Earlier research", latest: "Revised research",
+        "runs.jsonl": json.dumps({"brief": latest, "fact_conflicts": [{
+            "label": "Archived SEC conflict",
+            "evidence": [{"path": "corpus/NVDA/facts.jsonl", "line": 4, "line_sha256": "a" * 64}],
+        }]}),
         "briefs/claims.jsonl": "\n".join(json.dumps({**claim, "brief": key, "run": key})
                                         for key in (old, latest)),
     }
@@ -162,6 +166,9 @@ def test_quiet_brief_links_to_latest_published_revision(monkeypatch, tmp_path):
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert 'href="last-change/index.html">Last brief with changes (2026-12-11-2.md)' in html
     assert (tmp_path / "last-change/brief.md").read_text(encoding="utf-8") == "Revised research"
+    archived = (tmp_path / "last-change/index.html").read_text(encoding="utf-8")
+    assert "Archived SEC conflict" in archived and "facts.jsonl:L4" in archived
+    assert "Archived SEC conflict" not in html
     report["publication_withheld"] = True
     report["claims"] = [claim]
     site.build(disk, tmp_path, report)
