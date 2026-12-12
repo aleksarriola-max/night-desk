@@ -8,8 +8,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from nightdesk import archil_io
 
 PROGRAM = """
-import errno
-import fcntl
 import sys
 import time
 from pathlib import Path
@@ -19,32 +17,30 @@ root.mkdir(parents=True, exist_ok=True)
 base = root / sys.argv[1]
 role = sys.argv[2]
 signal = base.with_suffix('.signal')
-lockfile = base.with_suffix('.lock')
+lockdir = base.with_suffix('.lease')
 
 if role == 'holder':
-    with lockfile.open('a+b') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    lockdir.mkdir()
+    try:
         signal.touch()
         deadline = time.monotonic() + 20
         while signal.exists() and time.monotonic() < deadline:
             time.sleep(.2)
         assert not signal.exists(), "Contender did not respond"
-    lockfile.unlink()
+    finally:
+        lockdir.rmdir()
 else:
     deadline = time.monotonic() + 15
     while not signal.exists() and time.monotonic() < deadline:
         time.sleep(.2)
     assert signal.exists(), "Publisher never acquired the lock"
     try:
-        with lockfile.open('a+b') as lock:
-            try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except OSError as exc:
-                if exc.errno not in (errno.EAGAIN, errno.EACCES):
-                    raise
-                print('Competing Archil exec was excluded')
-            else:
-                raise RuntimeError("Archil granted concurrent exclusive locks")
+        try:
+            lockdir.mkdir()
+        except FileExistsError:
+            print('Competing Archil exec was excluded')
+        else:
+            raise RuntimeError("Archil granted concurrent publication reservations")
     finally:
         signal.unlink()
 """
