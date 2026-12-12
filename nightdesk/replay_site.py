@@ -14,6 +14,7 @@ PHASES = (
     ("call.html", "Call review"),
 )
 OBSERVATIONS = {
+    "next_quarter_adjusted_eps_guidance": "Next-quarter adjusted EPS guidance midpoint",
     "revenue_guidance": "Revenue guidance midpoint",
     "guidance_band_pct": "Revenue guidance band",
     "prior_gaap_eps": "Prior-quarter diluted EPS · GAAP",
@@ -57,6 +58,8 @@ def write_replay_site(results, outdir, history=None):
             encoding="utf-8",
         )
     timeline = PHASES[:len(results)]
+    if len(results) == len(PHASES) and "after_close" not in results[2]["observations"]:
+        timeline = (*PHASES[:2], PHASES[3], PHASES[2])
     for phase, ((filename, _), data) in enumerate(zip(timeline, results, strict=True)):
         panel = render_scenarios(scenarios, alternatives) if phase == 0 else ""
         (outdir / filename).write_text(render_phase(data, phase, timeline, panel), encoding="utf-8")

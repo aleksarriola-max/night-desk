@@ -10,6 +10,7 @@ from pathlib import Path
 EPS_BASES = {
     "gaap_eps": "gaap-diluted", "prior_gaap_eps": "gaap-diluted",
     "adjusted_eps": "issuer-adjusted-diluted",
+    "next_quarter_adjusted_eps_guidance": "issuer-adjusted-diluted",
     "adjusted_eps_reference": "issuer-adjusted-diluted",
     "study_eps_reference": "issuer-adjusted-diluted",
 }
@@ -68,8 +69,9 @@ def evaluate(raw, as_of=None):
         raise ValueError("Unsupported replay schema")
     cutoff = timestamp(case["cutoff"])
     release = timestamp(case["sources"]["release"]["available"])
-    default_end = case["sources"].get("current_call", case["observations"]["after_close"])["available"]
-    as_of = timestamp(as_of or default_end)
+    market_end = case["observations"]["after_close"]["available"]
+    call_end = case["sources"].get("current_call", {}).get("available", market_end)
+    as_of = timestamp(as_of) if as_of else max(timestamp(market_end), timestamp(call_end))
     if cutoff >= release:
         raise ValueError("The cutoff must precede the release")
 
@@ -172,8 +174,9 @@ def phases(raw):
              case["observations"]["after_close"]["available"]]
     if "current_call" in case["sources"]:
         times.append(case["sources"]["current_call"]["available"])
-        if timestamp(times[-1]) < timestamp(times[-2]):
-            raise ValueError("Transcript review must follow the market checkpoint")
+        if timestamp(times[-1]) <= timestamp(times[1]):
+            raise ValueError("Transcript review must follow the release checkpoint")
+        times[2:] = sorted(times[2:], key=timestamp)
     stages = [timestamp(at) for at in times]
     if any(left >= right for left, right in zip(stages, stages[1:])):
         raise ValueError("Replay checkpoints must form a strict timeline")

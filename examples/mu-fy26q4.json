@@ -27,6 +27,20 @@
     },
     "benchmark": {
       "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+    },
+    "current_call": {
+      "url": "https://s25.q4cdn.com/621799436/files/doc_financials/2026/q4/Q4-FY26-Prepared-Remarks.pdf#page=9",
+      "available": "2026-09-30T16:30:00-04:00",
+      "receipt": {
+        "source": "https://s25.q4cdn.com/621799436/files/doc_financials/2026/q4/Q4-FY26-Prepared-Remarks.pdf",
+        "available_at": "2026-09-30T16:30:00-04:00",
+        "page": 9,
+        "page_url": "https://s25.q4cdn.com/621799436/files/doc_financials/2026/q4/Q4-FY26-Prepared-Remarks.pdf#page=9",
+        "pdf_sha256": "2821d4ccaae50b40dcd28cd4e766c69c509e73d666e4109d5907c7205a03b700",
+        "page_text_sha256": "7b50798d6922fffcada1b5979adb081351075e05b275995a52144a38b291aa35",
+        "matched_text_sha256": "15b5bd29bef2892acc10380891dd42fc983e3f0147ba64236cca30b232cccb40",
+        "extractor": "pypdf/6.21.4"
+      }
     }
   },
   "observations": {
@@ -97,6 +111,13 @@
       "locator": "FQ4-26 revenue band: $1.0B divided by the $50.0B midpoint",
       "value": "2",
       "unit": "%"
+    },
+    "next_quarter_adjusted_eps_guidance": {
+      "source": "current_call",
+      "locator": "Page 9 · Mark Murphy, fiscal Q1 FY2027 outlook",
+      "value": "38.15",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted"
     }
   },
   "market_window": {

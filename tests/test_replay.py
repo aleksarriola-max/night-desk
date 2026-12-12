@@ -308,3 +308,15 @@ def test_replay_threshold_panels_use_the_same_point_in_time_history(tmp_path):
     assert alternatives["20"]["scenarios"]["at_least_threshold"]["stock_range_pct"] is None
     assert all(row["training_inputs"] == study["training_inputs"] for row in alternatives.values())
     assert "Other surprise thresholds" not in (tmp_path / "release.html").read_text(encoding="utf-8")
+
+
+def test_micron_call_precedes_the_next_session_close(tmp_path):
+    from nightdesk.replay_site import build_replay_site
+
+    path = CASE.with_name("mu-fy26q4.json")
+    intro = build_replay_site(path, tmp_path)
+    assert intro.is_file()
+    call = (tmp_path / "call.html").read_text(encoding="utf-8")
+    assert "Next-quarter adjusted EPS guidance midpoint" in call
+    assert 'class="next" href="market.html"' in call
+    assert replay(path)["market_window"]
