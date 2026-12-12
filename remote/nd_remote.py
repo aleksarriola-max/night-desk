@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Night Desk — entry point that runs INSIDE an Archil exec (microVM) with the disk at /mnt/archil.
+Each subcommand prints one JSON object as its last stdout line. Secrets (SEC contact) arrive only as env of a streamed exec."""
+import argparse, datetime as dt, json, sys, time, traceback
+from nd_common import *
+import nd_filings as F, nd_earnings as E, nd_engine as G
+
+
+def shard(names, spec, only=None):
+    i, n = (int(x) for x in spec.split("/"))
+    mine = [t for k, t in enumerate(sorted(names)) if k % n == i]
+    return [t for t in mine if not only or t in only.split(",")]
+
+
+def cmd_init(a):
+    tickers = [t.strip().upper() for t in a.tickers.split(",") if t.strip()]
+    m = json.loads(get("https://www.sec.gov/files/company_tickers.json"))
+    by = {v["ticker"].upper(): v for v in m.values()}
+    cur = jload(p("watchlist.json"), {"tickers": {}})["tickers"]
+    missing = []
+    for t in tickers:
+        if t in by:
+            cur[t] = {"cik": int(by[t]["cik_str"]), "name": by[t]["title"]}
+        else:
+            missing.append(t)
+    jsave(p("watchlist.json"), {"tickers": cur, "updated": now()})
+    st = jload(p("state.json"), {"created": now(), "tickers": {}})
+    for t in cur:
+        st["tickers"].setdefault(t, {})
+    jsave(p("state.json"), st)
+    print(json.dumps({"ok": True, "tickers": len(cur), "missing": missing}))
+
+
+def cmd_fetch_filings(a):
+    wl = jload(p("watchlist.json"), {"tickers": {}})["tickers"]
+    as_of = dt.date.fromisoformat(a.as_of) if a.as_of else today()
+    res, errs = [], []
+    for t in shard(wl, a.shard, a.tickers):
+        try:
+            r = F.fetch_one(t, wl[t], as_of, a.lookback, a.max_new)
+            if any(e["form"] in F.PERIODIC for e in r["new"]) or not os.path.exists(p("corpus", t, "facts.jsonl")):
+                r["facts_added"] = F.fetch_facts(t, wl[t], as_of)
+            res.append(r)
+        except Exception as e:  # one bad ticker must not sink the shard
+            errs.append({"ticker": t, "error": f"{type(e).__name__}: {str(e)[:160]}"})
+    print(json.dumps({"ok": not errs, "shard": a.shard, "results": res, "errors": errs}))
+
+
+def cmd_fetch_earnings(a):
+    wl = jload(p("watchlist.json"), {"tickers": {}})["tickers"]
+    res, errs = E.fetch_shard(shard(wl, a.shard, a.tickers), today(), a.backfill_days)
+    print(json.dumps({"ok": not errs, "shard": a.shard, "results": res, "errors": errs}))
+
+
+def cmd_night(a):
+    r = G.night(day=a.day, no_write=a.no_write)
+    print(json.dumps(r))
+
+
+def cmd_verify(a):
+    print(json.dumps(G.verify_all()))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sp = ap.add_subparsers(dest="cmd", required=True)
+    s = sp.add_parser("init"); s.add_argument("--tickers", required=True); s.set_defaults(f=cmd_init)
+    for name, f in (("fetch-filings", cmd_fetch_filings), ("fetch-earnings", cmd_fetch_earnings)):
+        s = sp.add_parser(name); s.add_argument("--shard", default="0/1"); s.add_argument("--tickers")
+        s.add_argument("--as-of"); s.add_argument("--lookback", type=int, default=45); s.add_argument("--max-new", type=int, default=40)
+        s.add_argument("--backfill-days", type=int, default=0)
+        s.set_defaults(f=f)
+    s = sp.add_parser("night"); s.add_argument("--day"); s.add_argument("--no-write", action="store_true"); s.set_defaults(f=cmd_night)
+    s = sp.add_parser("verify"); s.set_defaults(f=cmd_verify)
+    a = ap.parse_args()
+    try:
+        a.f(a)
+    except SystemExit:
+        raise
+    except Exception:
+        print(json.dumps({"ok": False, "error": traceback.format_exc()[-900:]}))
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

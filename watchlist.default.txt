@@ -1,0 +1,24 @@
+# Night Desk default test watchlist (20) — chosen 2026-12-11 from live Yahoo earnings dates
+# Just reported (Dec 1-10): fresh 8-K 2.02 + 10-Q/10-K, surprise rows to verify
+COST
+CIEN
+RH
+ADBE
+AVGO
+LULU
+DOCU
+CRM
+MRVL
+# Reporting Dec 14-18: a real earnings 8-K lands during the build/demo window
+ORCL
+MU
+JBL
+ACN
+NKE
+# Anchors: heavy filing flow / known data quirks (MSTR fair-value EPS swings)
+MSTR
+COIN
+PLTR
+NVDA
+AAPL
+MSFT

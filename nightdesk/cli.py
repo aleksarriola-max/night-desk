@@ -1,0 +1,132 @@
+"""nightdesk — one command runs the whole night shift on an Archil disk."""
+import argparse, concurrent.futures as cf, datetime as dt, json, pathlib, sys, time
+from . import archil_io as A
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / "out"
+
+
+def watchlist_from(arg):
+    if arg and arg != "default":
+        return [t.strip().upper() for t in arg.split(",") if t.strip()]
+    return [l.strip() for l in (ROOT / "watchlist.default.txt").read_text().splitlines() if l.strip() and not l.startswith("#")]
+
+
+def pexec(d, tmpl, n, today=None):
+    """Run n shards of a remote subcommand in parallel microVMs."""
+    with cf.ThreadPoolExecutor(n) as ex:
+        return list(ex.map(lambda i: A.run_remote(d, tmpl.format(i=i, n=n), today=today), range(n)))
+
+
+def errs_of(outs):
+    return [e for o in outs for e in o.get("errors", [])] + [{"error": o.get("error") or o.get("stderr_tail") or o.get("stdout_tail")} for o in outs if o.get("error") or (not o.get("ok", True) and not o.get("errors"))]
+
+
+def prepare(d, watchlist=None, today=None):
+    A.deploy(d)
+    if not d.object_exists(".pylib/yfinance/__init__.py"):
+        print("installing yfinance + bs4 onto the disk (once)...", flush=True)
+        print(A.ensure_deps(d))
+    if watchlist or not d.object_exists("watchlist.json"):
+        o = A.run_remote(d, f"init --tickers {','.join(watchlist_from(watchlist))}", today=today)
+        if not o.get("ok"):
+            raise SystemExit(f"init failed: {o}")
+        if o.get("missing"):
+            print("tickers not found on EDGAR:", o["missing"])
+
+
+def cmd_init(a):
+    d = A.connect(a.disk)
+    prepare(d, a.watchlist or "default")
+    print(f"disk '{d.name}' ({d.id}) ready.")
+
+
+def cmd_run(a):
+    t0 = time.time()
+    d = A.connect(a.disk)
+    prepare(d, a.watchlist, a.as_of)
+    extra = (f" --as-of {a.as_of}" if a.as_of else "") + f" --lookback {a.lookback}"
+    f_out = pexec(d, "fetch-filings --shard {i}/{n}" + extra, a.shards, a.as_of)
+    new = sum(len(r["new"]) for o in f_out for r in o.get("results", []))
+    seed = f" --backfill-days {a.seed_estimates}" if a.seed_estimates else ""
+    e_out = [] if a.no_earnings else pexec(d, "fetch-earnings --shard {i}/{n}" + seed, a.shards, a.as_of)
+    errs = errs_of(f_out) + errs_of(e_out)
+    n_out = A.run_remote(d, "night" + (f" --day {a.as_of}" if a.as_of else "") + (" --no-write" if a.dry else ""), today=a.as_of)
+    if not n_out.get("ok", True) or "brief" not in n_out:
+        print("night stage failed:", json.dumps(n_out)[:1200]); sys.exit(1)
+    OUT.mkdir(exist_ok=True)
+    (OUT / "latest_brief.md").write_text(n_out["brief"])
+    print(n_out["brief"])
+    print(f"--- fetched {new} new filing(s) · {len(errs)} fetch error(s) · {n_out['changes']} verified change(s) · wrote={n_out['wrote']} · {time.time()-t0:.1f}s")
+    for e in errs:
+        print("  fetch error:", e)
+    if a.site:
+        from . import site
+        print("site:", site.build(d, OUT / "site", n_out))
+
+
+def cmd_brief(a):
+    d = A.connect(a.disk, create=False)
+    keys = sorted(o.key for o in d.list_objects("briefs/").objects if o.key.endswith(".md")) if hasattr(d.list_objects("briefs/"), "objects") else []
+    if not keys:
+        print("no briefs yet (the last run had no changes, or nothing has run)."); return
+    print(A.read(d, a.file or keys[-1]))
+
+
+def cmd_status(a):
+    d = A.connect(a.disk, create=False)
+    st = json.loads(A.read(d, "state.json") or "{}")
+    wl = json.loads(A.read(d, "watchlist.json") or '{"tickers":{}}')["tickers"]
+    runs = [json.loads(l) for l in (A.read(d, "runs.jsonl") or "").splitlines() if l.strip()]
+    print(f"disk {d.name} ({d.id}) region {d.region}")
+    print(f"watchlist: {len(wl)} tickers · last verified-change run: {st.get('last_run')}")
+    print(f"runs logged: {len(runs)}" + (f" · last: {runs[-1]}" if runs else ""))
+    try:
+        print("Archil usage this month:", d.monthly_usage, "· data:", getattr(d, "total_data_bytes", "?"), "bytes")
+    except Exception as e:
+        print("usage: unavailable", type(e).__name__)
+
+
+def cmd_dossier(a):
+    d = A.connect(a.disk, create=False)
+    t = a.ticker.upper()
+    print(A.read(d, f"notebook/{t}.md") or f"no dossier entries for {t} yet (nothing has changed for it).")
+
+
+def cmd_verify(a):
+    d = A.connect(a.disk, create=False)
+    A.deploy(d)
+    o = A.run_remote(d, "verify")
+    print(json.dumps(o, indent=1))
+    sys.exit(0 if o.get("ok") else 2)
+
+
+def cmd_site(a):
+    from . import site
+    d = A.connect(a.disk, create=False)
+    print("site written:", site.build(d, OUT / "site", None, a.brief))
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="nightdesk", description="Overnight analyst agent whose memory is an Archil disk.")
+    ap.add_argument("--disk", help="Archil disk name (default: nightdesk)")
+    sp = ap.add_subparsers(dest="cmd", required=True)
+    s = sp.add_parser("init", help="create/find the disk, install deps, set the watchlist")
+    s.add_argument("--watchlist", help="comma list of tickers, or 'default'"); s.set_defaults(f=cmd_init)
+    s = sp.add_parser("run", help="run the whole night shift")
+    s.add_argument("--watchlist"); s.add_argument("--shards", type=int, default=4)
+    s.add_argument("--as-of", help="YYYY-MM-DD: replay the world as of that date (filings only)")
+    s.add_argument("--lookback", type=int, default=45); s.add_argument("--no-earnings", action="store_true")
+    s.add_argument("--seed-estimates", type=int, metavar="DAYS", help="with --as-of: seed consensus snapshots from Yahoo's own trend table N days back (labeled backfill)")
+    s.add_argument("--dry", action="store_true", help="compute + verify but write nothing")
+    s.add_argument("--site", action="store_true", help="also build the static brief site"); s.set_defaults(f=cmd_run)
+    s = sp.add_parser("brief", help="print the latest archived brief"); s.add_argument("file", nargs="?"); s.set_defaults(f=cmd_brief)
+    s = sp.add_parser("status", help="disk + run status"); s.set_defaults(f=cmd_status)
+    s = sp.add_parser("dossier", help="print a company's living notebook"); s.add_argument("ticker"); s.set_defaults(f=cmd_dossier)
+    s = sp.add_parser("verify", help="re-verify every archived claim against the disk (tamper test)"); s.set_defaults(f=cmd_verify)
+    s = sp.add_parser("site", help="build the read-only static brief site"); s.add_argument("--brief", help="'latest' or a brief file name to render an archived brief"); s.set_defaults(f=cmd_site)
+    a = ap.parse_args(); a.f(a)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,16 @@
+[project]
+name = "nightdesk"
+version = "0.1.0"
+description = "Overnight analyst agent whose memory is an Archil disk: change detection over a compounding filings + earnings-expectations corpus."
+requires-python = ">=3.10"
+dependencies = ["archil>=0.27"]
+license = { text = "MIT" }
+
+[project.optional-dependencies]
+dev = ["pytest", "playwright"]
+
+[project.scripts]
+nightdesk = "nightdesk.cli:main"
+
+[tool.setuptools]
+packages = ["nightdesk"]

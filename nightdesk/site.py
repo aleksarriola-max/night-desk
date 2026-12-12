@@ -1,0 +1,255 @@
+"""Static, read-only brief page (see DESIGN.md). Built only from verified claims + real series. No backend, no chat."""
+import html, json, pathlib, sys
+
+from . import archil_io as A
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "remote"))
+import nd_engine as G  # noqa: E402  (single source of truth for priorities and limits)
+
+esc = html.escape
+LABEL = {"restatement": ("RESTATEMENT?", "alert"), "filing_high": ("8-K · HIGH SIGNAL", "alert"), "risk_change": ("RISK LANGUAGE", "warm"),
+         "new_print": ("EARNINGS PRINT", "gold"), "estimate_revision": ("CONSENSUS MOVE", "gold"), "date_change": ("DATE MOVE", "gold"),
+         "new_filing": ("FILING", "cool"), "filing_batch": ("ROUTINE 8-Ks", "cool")}
+GROUP = {"restatement": "filings", "filing_high": "filings", "risk_change": "filings", "new_filing": "filings", "filing_batch": "filings",
+         "new_print": "earnings", "estimate_revision": "earnings", "date_change": "earnings"}
+
+
+def stamp(e):
+    short = e["path"].split("/")[-1]
+    if "/filings/" in e["path"]:
+        short = "filing …" + short.replace(".txt", "")[-9:]
+    tip = esc(e.get("preview", "")[:220])
+    return (f'<button class="stamp" data-path="{esc(e["path"])}:L{e["line"]}" data-sha="{esc(e["line_sha256"][:12])}" data-tip="{tip}" '
+            f'aria-label="Evidence {esc(e["path"])} line {e["line"]}">{esc(short)} · L{e["line"]}</button>')
+
+
+def stamps(evidence, limit=6):
+    seen, out = set(), []
+    for e in evidence:
+        k = (e["path"], e["line"])
+        if k in seen:
+            continue
+        seen.add(k); out.append(e)
+    more = len(out) - limit
+    s = "".join(stamp(e) for e in out[:limit])
+    return s + (f'<span class="more">+{more} more lines (see brief.md)</span>' if more > 0 else "")
+
+
+def range_bar(sr):
+    """Analyst low-high, our history-derived range, and the consensus tick. All values real; absent parts are simply not drawn."""
+    c = sr.get("consensus") or {}
+    return c
+
+
+def spark(snaps):
+    pts = [(i, v) for i, (_, v, _) in enumerate(snaps) if v is not None]
+    if len(pts) < 2:
+        return '<div class="trail empty">Revision trail starts tonight: 1 snapshot on disk. Each night adds a point nobody else keeps.</div>'
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    lo, hi = min(ys), max(ys)
+    span = max(hi - lo, abs(hi) * 0.02, 0.02)  # never blow rounding-level noise up into a cliff
+    lo = lo - (span - (hi - lo)) / 2
+    W, H = 220, 48
+    path = " ".join(f"{'M' if k == 0 else 'L'}{6 + (W - 12) * (x - xs[0]) / max(1, xs[-1] - xs[0]):.1f},{6 + (H - 12) * (1 - (y - lo) / span):.1f}" for k, (x, y) in enumerate(pts))
+    last = pts[-1]
+    return (f'<svg class="spark" viewBox="0 0 {W} {H}" role="img" aria-label="Consensus EPS snapshots over time"><path d="{path}" /></svg>'
+            f'<div class="trail">{len(pts)} snapshots · {ys[0]:.2f} → {ys[-1]:.2f}</div>')
+
+
+def surprise_strip(sur):
+    if not sur:
+        return '<div class="trail empty">No reported quarters on disk.</div>'
+    W, H, mid = 220, 54, 27
+    n = len(sur)
+    bw = (W - 8) / max(n, 8)
+    bars = []
+    for i, (d, sp, est, rep) in enumerate(sur):
+        if sp is None:
+            continue
+        h = min(abs(sp), 30) / 30 * (mid - 4)
+        x = 4 + i * bw
+        y = mid - h if sp >= 0 else mid
+        cls = "beat" if sp > 0 else "miss" if sp < 0 else "meet"
+        bars.append(f'<rect class="{cls}" x="{x:.1f}" y="{y:.1f}" width="{bw-3:.1f}" height="{max(h,1.5):.1f}" rx="1.5"><title>{esc(d)}: {sp:+.1f}% (est {est}, reported {rep})</title></rect>')
+    return f'<svg class="strip" viewBox="0 0 {W} {H}" role="img" aria-label="Last {n} earnings surprises"><line x1="0" x2="{W}" y1="{mid}" y2="{mid}"/>{"".join(bars)}</svg><div class="trail">n={n} quarters (bars clipped at ±30%)</div>'
+
+
+def range_viz(claim_hist, claim_cons):
+    d = claim_hist["data"] if claim_hist else {}
+    rng, avg = d.get("range"), d.get("avg")
+    if avg is None:
+        return ""
+    lo_a, hi_a = (claim_cons or {}).get("low"), (claim_cons or {}).get("high")
+    vals = [v for v in [avg, lo_a, hi_a] + (rng or []) if v is not None]
+    lo, hi = min(vals), max(vals)
+    pad = (hi - lo) * 0.12 or 0.1
+    lo, hi = lo - pad, hi + pad
+    X = lambda v: 8 + (304 * (v - lo) / (hi - lo))
+    parts = []
+    if lo_a is not None and hi_a is not None:
+        parts.append(f'<line class="analyst" x1="{X(lo_a):.1f}" x2="{X(hi_a):.1f}" y1="30" y2="30"/><text x="{X(lo_a):.1f}" y="46" class="lab">{lo_a:g}</text><text x="{X(hi_a):.1f}" y="46" class="lab end">{hi_a:g}</text>')
+    if rng:
+        parts.append(f'<rect class="hist" x="{X(rng[0]):.1f}" y="18" width="{max(X(rng[1])-X(rng[0]),3):.1f}" height="9" rx="4"><title>History-derived range {rng[0]} to {rng[1]} (descriptive, not a forecast)</title></rect>')
+    parts.append(f'<line class="cons" x1="{X(avg):.1f}" x2="{X(avg):.1f}" y1="10" y2="36"/><text x="{X(avg):.1f}" y="8" class="lab cons-lab">consensus {avg:.2f}</text>')
+    cap = "gold bar = range from this company's own surprise history; thin line = analyst low to high" if rng else "no history-derived range shown (see reason in the bullets)"
+    return f'<svg class="rng" viewBox="0 0 320 54" role="img" aria-label="Consensus and expectation range">{"".join(parts)}</svg><div class="trail">{cap}</div>'
+
+
+def build_html(res, last_brief=None):
+    claims = res["claims"]
+    changes = [c for c in claims if not c["kind"].startswith("setup")]
+    setups = [c for c in claims if c["kind"].startswith("setup")]
+    names, series, dropped = res.get("names", {}), res.get("series", {}), res.get("dropped", [])
+    n = len(changes)
+    day = res["date"]
+    if n:
+        head = f'{n} thing{"s" if n != 1 else ""} <em>changed</em> overnight.'
+        sub = "Every line below is a verified claim: re-derived from files on an Archil disk, with the evidence one hover away."
+    else:
+        head = "<em>Nothing</em> changed."
+        sub = "No new filings, no estimate revisions, no reported prints. The verifier re-checked the disk, and silence is a result."
+    by = {}
+    for c in sorted(changes, key=lambda c: (G.PRIORITY[c["kind"]], c["ticker"], c["data"].get("filed", ""))):
+        by.setdefault(c["ticker"], []).append(c)
+    order = sorted(by, key=lambda t: (min(G.PRIORITY[c["kind"]] for c in by[t]), t))
+    chg_html = []
+    for t in order:
+        items = "".join(f'<li data-group="{GROUP[c["kind"]]}"><span class="kind {LABEL[c["kind"]][1]}">{LABEL[c["kind"]][0]}</span><p>{esc(c["text"])}</p><div class="stamps">{stamps(c["evidence"])}</div></li>' for c in by[t])
+        chg_html.append(f'<article class="tk"><header><span class="sym">{esc(t)}</span><span class="nm">{esc(names.get(t, ""))}</span></header><ul>{items}</ul></article>')
+    if not chg_html:
+        chg_html = [f'<div class="silence"><div class="big">No changes.</div><p>Verified against {res["tickers"]} dossiers. Nothing was written to the disk tonight.' + (f' Last brief with changes: <b>{esc(last_brief)}</b>.' if last_brief else "") + '</p></div>']
+    # setups
+    sb = {}
+    for c in setups:
+        sb.setdefault(c["ticker"], {})[c["kind"]] = c
+    set_html = []
+    for t in sorted(sb, key=lambda t: (sb[t].get("setup_consensus", {}).get("data", {}).get("days", 99), t)):
+        k = sb[t]
+        cons, hist, rev, ver = k.get("setup_consensus"), k.get("setup_history"), k.get("setup_revisions"), k.get("setup_verdict")
+        sr = series.get(t, {})
+        days = cons["data"]["days"] if cons else "?"
+        vclass = (ver["data"]["verdict"] if ver else "mixed")
+        vlabel = {"conservative": "bar looks conservative", "high": "bar still looks high", "mixed": "no clear tilt", "unreliable": "history not informative"}[vclass]
+        bullets = "".join(f'<li><p>{esc(c["text"])}</p><div class="stamps">{stamps(c["evidence"], 5)}</div></li>' for c in (cons, hist, rev, ver) if c)
+        set_html.append(
+            f'<article class="setup {vclass}"><header><span class="sym">{esc(t)}</span><span class="nm">{esc(names.get(t, ""))}</span>'
+            f'<span class="when">reports {esc(cons["data"]["next"]) if cons else "?"} · in {days} day{"s" if days != 1 else ""}</span></header>'
+            f'<div class="viz"><div>{range_viz(hist, sr.get("consensus"))}</div><div>{surprise_strip(sr.get("surprises", []))}</div><div>{spark(sr.get("snaps", []))}</div></div>'
+            f'<div class="verdict {vclass}"><b>Setup:</b> {esc(vlabel)}</div>'
+            f'<details><summary>Evidence and rules</summary><ul>{bullets}</ul></details></article>')
+    drop_html = "".join(f'<li><b>{esc(d["ticker"])}</b> {esc(d["kind"])}: {esc(d["reason"])}</li>' for d in dropped)
+    nver = len(claims)
+    limits = "".join(f"<li>{esc(x)}</li>" for x in G.LIMITS)
+    return TEMPLATE.format(
+        title=f"Night Desk — {esc(day)}", day=esc(day), head=head, sub=esc(sub), run=esc(res["run_ts"]), tickers=res["tickers"], nver=nver, ndrop=len(dropped), dropcls=('bad' if dropped else ''),
+        changes="".join(chg_html), setups="".join(set_html) or '<p class="muted">No company reports within 30 days.</p>',
+        drops=(f'<ul class="drops">{drop_html}</ul>' if dropped else '<p class="muted">Nothing was dropped.</p>'), limits=limits,
+        chips="" if not n else '<div class="chips" role="group" aria-label="Filter"><button class="chip on" data-f="all">All</button><button class="chip" data-f="filings">Filings</button><button class="chip" data-f="earnings">Earnings</button></div>')
+
+
+def build(d, outdir, res=None, brief_file=None):
+    """brief_file: render an ARCHIVED brief ('latest' or e.g. 2026-12-11.md) from the append-only claims ledger."""
+    outdir = pathlib.Path(outdir); outdir.mkdir(parents=True, exist_ok=True)
+    if res is None:
+        A.deploy(d)
+        res = A.run_remote(d, "night --no-write")
+    if brief_file:
+        names_ = sorted(o.key for o in d.list_objects("briefs/").objects if o.key.endswith(".md"))
+        want = names_[-1] if brief_file == "latest" else "briefs/" + brief_file.split("/")[-1]
+        led = [json.loads(l) for l in (A.read(d, "briefs/claims.jsonl") or "").splitlines() if l.strip()]
+        sel = [c for c in led if c["brief"] == want]
+        if not sel:
+            raise SystemExit(f"no archived claims for {want}")
+        res = {**res, "claims": sel, "date": want.split("/")[-1].replace(".md", ""), "run_ts": sel[0].get("run", res["run_ts"]), "dropped": [],
+               "brief": A.read(d, want) or res["brief"]}
+    state = json.loads(A.read(d, "state.json") or "{}")
+    keys = sorted(o.key for o in d.list_objects("briefs/").objects if o.key.endswith(".md"))
+    (outdir / "index.html").write_text(build_html(res, keys[-1].split("/")[-1] if keys else None))
+    (outdir / "brief.md").write_text(res["brief"])
+    return str(outdir / "index.html")
+
+
+TEMPLATE = r'''<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{{--ink:#14110f;--ink2:#1e1918;--line:#2e2725;--paper:#f6f0e4;--pi:#1f1b1a;--pl:#e3d9c6;--gold:#e8b85a;--gold2:#f7dc9a;--coral:#ca5551;--ok:#5f8f6a;--bad:#a24441;--muted:#8a817e;
+--serif:"Instrument Serif",Georgia,"Times New Roman",serif;--sans:"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}}
+*{{box-sizing:border-box}}html{{background:var(--ink)}}
+body{{margin:0;color:#f4f3f1;font-family:var(--sans);line-height:1.5;-webkit-font-smoothing:antialiased;
+background:radial-gradient(900px 520px at 82% -8%,rgba(232,184,90,.20),transparent 62%),radial-gradient(700px 500px at 8% 4%,rgba(202,85,81,.08),transparent 60%),var(--ink);min-height:100vh}}
+.wrap{{max-width:1040px;margin:0 auto;padding:28px 20px 80px}}
+.top{{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;align-items:center;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold2);opacity:.9}}
+.top .lamp{{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 14px 4px rgba(232,184,90,.65);margin-right:10px;vertical-align:1px}}
+.top .meta{{color:var(--muted);letter-spacing:.06em;text-transform:none;font-size:12.5px}}
+h1{{font-family:var(--serif);font-weight:400;font-size:clamp(46px,8.4vw,104px);line-height:1.08;padding-bottom:.06em;letter-spacing:-.03em;margin:40px 0 10px;
+background:linear-gradient(180deg,var(--gold2),var(--gold) 62%,#b88a36);-webkit-background-clip:text;background-clip:text;color:transparent}}
+h1 em{{font-style:italic}}
+.lead{{font-size:19px;color:#d9d3cf;max-width:640px;margin:0 0 6px}}
+.hand{{font-family:"Caveat",cursive;color:var(--gold);font-size:21px;margin:4px 0 26px;transform:rotate(-1deg);display:inline-block}}
+.stats{{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 34px}}
+.pill{{border:1px solid var(--line);background:rgba(30,25,24,.7);border-radius:999px;padding:7px 15px;font-size:13px;color:#cfc8c4}}.pill b{{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}}
+.pill.ok b{{color:#9cc7a6}}.pill.bad b{{color:#e68b87}}
+.paper{{background:var(--paper);color:var(--pi);border-radius:6px;padding:34px clamp(18px,4vw,46px) 40px;box-shadow:0 30px 80px -20px rgba(0,0,0,.7),0 0 0 1px rgba(0,0,0,.25),0 0 120px -30px rgba(232,184,90,.35);
+background-image:repeating-linear-gradient(0deg,rgba(80,60,30,.025) 0 1px,transparent 1px 3px);animation:rise .7s ease-out both}}
+@keyframes rise{{from{{opacity:0;transform:translateY(14px)}}to{{opacity:1;transform:none}}}}
+.paper h2{{font-family:var(--serif);font-weight:400;font-size:34px;letter-spacing:-.01em;margin:0 0 4px}}
+.paper h2 + .sub{{color:#6f655f;font-size:13.5px;margin:0 0 20px}}
+.sec{{margin-top:40px;padding-top:6px;border-top:1px solid var(--pl)}}
+.chips{{display:flex;gap:8px;margin:0 0 22px}}.chip{{font:inherit;font-size:13px;border:1px solid var(--pl);background:transparent;color:#5b514c;border-radius:999px;padding:5px 14px;cursor:pointer}}
+.chip.on{{background:var(--pi);color:var(--paper);border-color:var(--pi)}}.chip:focus-visible,.stamp:focus-visible,summary:focus-visible{{outline:2px solid var(--coral);outline-offset:2px}}
+.tk{{padding:16px 0 6px;border-top:1px solid var(--pl)}}.tk:first-of-type{{border-top:0}}
+.tk header,.setup header{{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}}
+.sym{{font-family:var(--mono);font-weight:700;font-size:15px;background:var(--pi);color:var(--paper);padding:2px 9px;border-radius:4px;letter-spacing:.04em}}
+.nm{{color:#6f655f;font-size:14px}}.when{{margin-left:auto;font-family:var(--mono);font-size:12.5px;color:var(--coral)}}
+ul{{list-style:none;margin:10px 0 0;padding:0}}li{{padding:10px 0;border-bottom:1px dashed var(--pl)}}li:last-child{{border-bottom:0}}
+li p{{margin:6px 0 8px;font-size:15.5px}}
+.kind{{font-size:10.5px;letter-spacing:.11em;font-weight:700;padding:2px 8px;border-radius:3px;border:1px solid currentColor}}
+.kind.alert{{color:var(--coral)}}.kind.warm{{color:#a8742a}}.kind.gold{{color:#7a6a1e}}.kind.cool{{color:#5b6b78}}
+.stamps{{display:flex;flex-wrap:wrap;gap:6px}}
+.stamp{{font:11.5px var(--mono);color:var(--coral);background:#fbefe7;border:1px dashed var(--coral);border-radius:3px;padding:2px 7px;cursor:pointer;transform:rotate(-.4deg)}}
+.stamp:hover{{background:#f8e0d2}}.more{{font-size:11.5px;color:#8a7f78;align-self:center}}
+.silence{{padding:34px 0 10px}}.silence .big{{font-family:var(--serif);font-size:56px;font-style:italic;letter-spacing:-.02em}}.silence p{{color:#6f655f;max-width:560px}}
+.setup{{border:1px solid var(--pl);border-left:4px solid var(--muted);border-radius:4px;padding:16px 18px 10px;margin:16px 0;background:rgba(255,255,255,.35)}}
+.setup.conservative{{border-left-color:var(--ok)}}.setup.high{{border-left-color:var(--coral)}}.setup.mixed{{border-left-color:var(--gold)}}
+.viz{{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px;margin:14px 0 8px}}
+svg{{width:100%;height:auto;overflow:visible}}.rng .analyst{{stroke:#9b8f86;stroke-width:2}}.rng .hist{{fill:var(--gold)}}.rng .cons{{stroke:var(--coral);stroke-width:2.4}}
+.lab{{font:10px var(--mono);fill:#6f655f}}.lab.end{{text-anchor:end}}.cons-lab{{fill:var(--coral);text-anchor:middle}}
+.strip line{{stroke:#cfc3ac}}.strip .beat{{fill:#c99a3b}}.strip .miss{{fill:var(--coral)}}.strip .meet{{fill:#9b8f86}}
+.spark path{{fill:none;stroke:var(--pi);stroke-width:2;stroke-linejoin:round}}.trail{{font-size:12px;color:#7d726b;margin-top:4px}}.trail.empty{{font-style:italic}}
+.verdict{{font-size:14.5px;padding:6px 0 4px}}.verdict.conservative b{{color:var(--ok)}}.verdict.high b{{color:var(--coral)}}
+details{{margin:6px 0 4px}}summary{{cursor:pointer;font-size:13px;color:#6f655f}}
+.ver{{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}}.drops li{{color:var(--bad)}}.muted{{color:#7d726b}}
+.foot{{margin-top:44px;color:#b9b1ad;font-size:14px}}.foot h3{{font-family:var(--serif);font-weight:400;font-size:26px;color:var(--gold2);margin:0 0 8px}}
+.foot li{{border:0;padding:3px 0;color:#a79f9b}}.foot .breaks{{border-left:3px solid var(--gold);padding-left:14px;color:#e7e1dd;margin:0 0 22px}}
+#tip{{position:fixed;z-index:9;max-width:440px;background:#14110f;color:#f4f3f1;border:1px solid var(--gold);border-radius:6px;padding:10px 12px;font:12px/1.45 var(--mono);box-shadow:0 14px 40px rgba(0,0,0,.5);pointer-events:none;display:none;white-space:pre-wrap;word-break:break-word}}
+#tip b{{color:var(--gold2)}}
+@media (prefers-reduced-motion:reduce){{.paper{{animation:none}}}}
+@media print{{body{{background:#fff}}.top,.stats,.foot,.chips{{display:none}}.paper{{box-shadow:none}}}}
+</style></head><body><div class="wrap">
+<div class="top"><span><i class="lamp"></i>Night Desk</span><span class="meta">built on Archil · run {run} UTC</span></div>
+<h1>{head}</h1>
+<p class="lead">{sub}</p>
+<span class="hand">the lamp stays on, the disk remembers</span>
+<div class="stats"><span class="pill"><b>{tickers}</b> companies watched</span><span class="pill ok"><b>{nver}</b> claims verified</span><span class="pill {dropcls}"><b>{ndrop}</b> dropped by the verifier</span><span class="pill">brief date <b>{day}</b></span></div>
+<main class="paper">
+<h2>Morning brief</h2><p class="sub">{day} · what changed, then the earnings setups. Every bullet ends in stamps that point to the exact line on the disk.</p>
+{chips}<section id="changes">{changes}</section>
+<section class="sec"><h2>Earnings setups</h2><p class="sub">Companies reporting within 30 days. Ranges and rules are descriptive statistics, never a forecast and never advice.</p>{setups}</section>
+<section class="sec"><h2>Verification</h2><div class="ver"><div><p>The verifier re-opened every pointed line, checked its hash, and <b>re-derived</b> each number from the files. A claim that fails is dropped, never softened.</p></div><div>{drops}</div></div></section>
+</main>
+<footer class="foot"><div class="breaks"><h3>What breaks without the disk</h3>No disk, no corpus: nothing to diff against. No snapshots, no revision trail. No immutable filings, no evidence to verify. The agent forgets every night, and the disk does not.</div>
+<h3>Honest limits</h3><ul>{limits}</ul></footer></div>
+<div id="tip"></div>
+<script>
+const tip=document.getElementById('tip');
+document.addEventListener('mouseover',e=>{{const s=e.target.closest('.stamp');if(!s){{tip.style.display='none';return}}
+tip.innerHTML='<b>'+s.dataset.path+'</b>\nsha256 '+s.dataset.sha+'…\n\n'+(s.dataset.tip||'(line preview unavailable)').replace(/</g,'&lt;');tip.style.display='block';
+const r=s.getBoundingClientRect();tip.style.left=Math.min(r.left,innerWidth-460)+'px';tip.style.top=(r.bottom+8)+'px'}});
+document.addEventListener('click',e=>{{const s=e.target.closest('.stamp');if(s&&navigator.clipboard){{navigator.clipboard.writeText(s.dataset.path)}}
+const c=e.target.closest('.chip');if(!c)return;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));
+document.querySelectorAll('#changes li').forEach(li=>li.style.display=(c.dataset.f==='all'||li.dataset.group===c.dataset.f)?'':'none');
+document.querySelectorAll('#changes .tk').forEach(t=>t.style.display=[...t.querySelectorAll('li')].some(li=>li.style.display!=='none')?'':'none')}});
+</script></body></html>'''
