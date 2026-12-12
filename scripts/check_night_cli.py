@@ -117,6 +117,9 @@ def main():
         if source_before == source_after:
             assert not repeat["published"] and repeat["verified_changes"] == 0
             assert before == after, "An unchanged shift modified the archived research"
+            repeat_site = destination / f"repeat-{number}/site"
+            assert 'href="last-change/index.html"' in (repeat_site / "index.html").read_text(encoding="utf-8")
+            assert "Coverage by source" in (repeat_site / "last-change/index.html").read_text(encoding="utf-8")
             break
         changed_keys = sorted(key for key in source_before.keys() | source_after.keys()
                               if source_before.get(key) != source_after.get(key))

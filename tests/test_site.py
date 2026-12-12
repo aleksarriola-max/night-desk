@@ -140,3 +140,25 @@ def test_brief_discloses_confirmed_and_skipped_sources(fresh_disk):
     assert "3 of 4 companies confirmed" in html
     assert "4 of 4 companies confirmed" in html
     assert "<strong>Insider filings</strong>" in html and "Skipped</li>" in html
+
+
+def test_quiet_brief_links_to_latest_published_revision(monkeypatch, tmp_path):
+    old, latest = "briefs/2026-12-11.md", "briefs/2026-12-11-2.md"
+    claim = {"ticker": "NVDA", "kind": "eps_basis", "text": "Archived comparison",
+             "data": {}, "evidence": []}
+    objects = {
+        old: "Earlier research", latest: "Revised research",
+        "briefs/claims.jsonl": "\n".join(json.dumps({**claim, "brief": key, "run": key})
+                                        for key in (old, latest)),
+    }
+    disk = SimpleNamespace(list_objects=lambda _: SimpleNamespace(
+        objects=[SimpleNamespace(key=key) for key in (latest, old)]))
+    monkeypatch.setattr(site.A, "read", lambda _, key: objects.get(key))
+    monkeypatch.setattr(site.A, "deploy", lambda *_: pytest.fail("Archive deployed code"))
+    monkeypatch.setattr(site.A, "run_remote", lambda *_: pytest.fail("Archive called live engine"))
+    report = {"date": "2026-12-11", "run_ts": "repeat", "tickers": 3, "claims": [], "brief": "No verified changes.",
+              "notes": {"failed": {}}}
+    site.build(disk, tmp_path, report)
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert 'href="last-change/index.html">Last brief with changes (2026-12-11-2.md)' in html
+    assert (tmp_path / "last-change/brief.md").read_text(encoding="utf-8") == "Revised research"

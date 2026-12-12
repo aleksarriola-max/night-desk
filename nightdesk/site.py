@@ -101,7 +101,7 @@ def range_viz(claim_hist, claim_cons):
     return f'<svg class="rng" viewBox="0 0 320 54" role="img" aria-label="Consensus and expectation range">{"".join(parts)}</svg><div class="trail">{cap}</div>'
 
 
-def build_html(res, last_brief=None):
+def build_html(res, last_brief=None, last_brief_href=None):
     claims = res["claims"]
     changes = [c for c in claims if not c["kind"].startswith("setup")]
     setups = [c for c in claims if c["kind"].startswith("setup")]
@@ -151,7 +151,10 @@ def build_html(res, last_brief=None):
         items = "".join(f'<li data-group="{GROUP[c["kind"]]}"><span class="kind {LABEL[c["kind"]][1]}">{LABEL[c["kind"]][0]}</span><p>{esc(c["text"])}</p><div class="stamps">{stamps(c["evidence"])}</div></li>' for c in by[t])
         chg_html.append(f'<article class="tk"><header><span class="sym">{esc(t)}</span><span class="nm">{esc(names.get(t, ""))}</span></header><ul>{items}</ul></article>')
     if not chg_html and last_brief:
-        chg_html.append(f'<p class="muted">Last brief with changes: <b>{esc(last_brief)}</b>.</p>')
+        label = f'Last brief with changes ({esc(last_brief)})'
+        if last_brief_href:
+            label = f'<a href="{esc(last_brief_href)}">{label}</a>'
+        chg_html.append(f'<p class="muted">{label}.</p>')
     # setups
     sb = {}
     for c in setups:
@@ -189,15 +192,24 @@ def build_html(res, last_brief=None):
         chips="" if not n else '<div class="chips" role="group" aria-label="Filter"><button class="chip on" aria-pressed="true" data-f="all">All</button><button class="chip" aria-pressed="false" data-f="filings">Filings</button><button class="chip" aria-pressed="false" data-f="earnings">Earnings</button><button class="chip" aria-pressed="false" data-f="insiders">Insiders</button></div>')
 
 
+def brief_ledger(disk):
+    raw = A.read(disk, "briefs/claims.jsonl") or ""
+    return [json.loads(line) for line in raw.splitlines() if line.strip()]
+
+
+def latest_brief(ledger, keys):
+    return next((claim["brief"] for claim in reversed(ledger) if claim.get("brief") in keys), None)
+
+
 def build(d, outdir, res=None, brief_file=None):
     """brief_file: render an ARCHIVED brief ('latest' or e.g. 2026-12-11.md) from the append-only claims ledger."""
     outdir = pathlib.Path(outdir); outdir.mkdir(parents=True, exist_ok=True)
     keys = [o.key for o in d.list_objects("briefs/").objects if o.key.endswith(".md")]
+    last_brief = last_brief_href = None
     if brief_file:
-        raw = A.read(d, "briefs/claims.jsonl") or ""
-        ledger = [json.loads(line) for line in raw.splitlines() if line.strip()]
+        ledger = brief_ledger(d)
         if brief_file == "latest":
-            want = next((c["brief"] for c in reversed(ledger) if c["brief"] in keys), None)
+            want = latest_brief(ledger, keys)
             if want is None:
                 raise SystemExit("no archived briefs")
         else:
@@ -220,7 +232,18 @@ def build(d, outdir, res=None, brief_file=None):
     elif res is None:
         A.deploy(d)
         res = A.run_remote(d, "night --no-write")
-    (outdir / "index.html").write_text(build_html(res, max(keys).split("/")[-1] if keys and not brief_file else None), encoding="utf-8")
+    if (not brief_file and keys
+            and not any(not claim["kind"].startswith("setup") for claim in res["claims"])):
+        if previous := latest_brief(brief_ledger(d), keys):
+            last_brief = previous.rsplit("/", 1)[-1]
+            try:
+                build(d, outdir / "last-change", brief_file=last_brief)
+            except SystemExit:
+                # A missing older archive should not prevent rendering today's brief.
+                pass
+            else:
+                last_brief_href = "last-change/index.html"
+    (outdir / "index.html").write_text(build_html(res, last_brief, last_brief_href), encoding="utf-8")
     (outdir / "brief.md").write_text(res["brief"], encoding="utf-8")
     return str(outdir / "index.html")
 
