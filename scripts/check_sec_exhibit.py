@@ -54,7 +54,7 @@ with TemporaryDirectory() as root:
             pattern, group = patterns[name]
             patterns[name] = ('For the quarter, ' + pattern, group)
     if period == 'fy26q3':
-        equal_eps = (r'GAAP and non-GAAP earnings per diluted share were both \$([0-9.]+)', 1)
+        equal_eps = (r'GAAP and non-GAAP earnings per diluted share were both \$([0-9]+\.[0-9]+)', 1)
         patterns.update(gaap_eps=equal_eps, adjusted_eps=equal_eps)
     observations = {}
     for name, (pattern, group) in patterns.items():
