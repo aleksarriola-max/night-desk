@@ -95,12 +95,13 @@ with TemporaryDirectory() as root:
         exhibit = next(row for row in prior['exhibits'] if row['url'].endswith('a2026q3ex991-pressrelease.htm'))
         prior_bytes = Path(nd_common.p(exhibit['path'])).read_bytes()
         # The outlook row starts with GAAP. The last EPS midpoint on the row is non-GAAP.
-        pattern = r'^Diluted earnings per share \$30\.73 [^$]+\$1\.00 \$([0-9]+\.[0-9]+) [^$]+\$1\.00$'
-        [(line, match, row)] = [
-            (number, match, row) for number, row in enumerate(prior_bytes.decode('utf-8').splitlines(), 1)
-            if (match := re.match(pattern, row))
+        [(line, amounts, row)] = [
+            (number, amounts, row) for number, row in enumerate(prior_bytes.decode('utf-8').splitlines(), 1)
+            if row.startswith('Diluted earnings per share')
+            and len(amounts := re.findall(r'\$\s*([0-9]+\.[0-9]+)', row)) == 4
+            and amounts[0] == '30.73'
         ]
-        guidance = {'url': exhibit['url'], 'value': match.group(1), 'line': line,
+        guidance = {'url': exhibit['url'], 'value': amounts[2], 'line': line,
                     'body_sha256': exhibit['sha256'], 'matched_evidence_sha256': nd_common.sha(row)}
     observations = {}
     for name, (pattern, group) in patterns.items():
