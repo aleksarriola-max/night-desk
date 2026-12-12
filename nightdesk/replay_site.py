@@ -186,7 +186,9 @@ def render_phase(data, phase, timeline, scenario_panel=""):
         cards.append((f"{benchmark} return", f'{float(metrics["benchmark_return_pct"]):+.2f}%'))
         cards.append((f"{ticker} vs. {benchmark}", f"{float(difference):+.2f} pp"))
     if change := metrics.get("fy28_guidance_delta_pp"):
-        cards.append(("FY2028 growth outlook revision", f"{float(change):+.0f} pp"))
+        cards.append(("FY2028 growth outlook revision",
+                      f'{float(change):+.0f} pp<br><a href="#obs-prior_fy28_growth">Q2 call evidence</a>'
+                      ' · <a href="#obs-current_fy28_growth">Q3 call evidence</a>'))
     summary = "".join(f'<div><dt>{label}</dt><dd>{value}</dd></div>' for label, value in cards)
     rows = []
     for key, label in OBSERVATIONS.items():
