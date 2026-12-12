@@ -18,13 +18,20 @@ def comparison_cohort(result):
 
 
 def event(result):
-    metrics = result["metrics"]
-    if not {"adjusted_eps_vs_estimate_pct", "return_vs_benchmark_pp"} <= metrics.keys():
-        return None
-    cohort = comparison_cohort(result)
-    if cohort is None:
-        return None
     rows = result["observations"]
+    cohort = comparison_cohort(result)
+    metrics = result["metrics"]
+    reasons = []
+    if "adjusted_eps_reference" not in rows:
+        reasons.append("missing_pre_release_eps_reference")
+    elif "adjusted_eps_vs_estimate_pct" not in metrics:
+        reasons.append("unavailable_adjusted_eps_comparison")
+    if "return_vs_benchmark_pp" not in metrics:
+        reasons.append("unavailable_relative_return")
+    if cohort is None:
+        reasons.append("missing_comparability_metadata")
+    if reasons:
+        return None, reasons
     actual = Decimal(rows["adjusted_eps"]["value"])
     reference = Decimal(rows["adjusted_eps_reference"]["value"])
     return {
@@ -38,7 +45,7 @@ def event(result):
         "beat": actual > reference,
         "return": Decimal(metrics["return_vs_benchmark_pp"]),
         "sha256": result["input_sha256"],
-    }
+    }, []
 
 
 def summarize(values):
@@ -50,16 +57,38 @@ def summarize(values):
 
 
 def eligible_events(results):
-    events = [e for result in results if (e := event(result)) is not None]
-    ids = {(e["ticker"], e["quarter"]) for e in events}
-    if len(ids) != len(events):
-        raise ValueError("Provide one version per issuer and quarter")
-    return events
+    events, excluded, ids = [], [], set()
+    for result in results:
+        identity = (result["ticker"], result["quarter"])
+        if identity in ids:
+            raise ValueError("Provide one version per issuer and quarter")
+        ids.add(identity)
+        captured, reasons = event(result)
+        if captured is not None:
+            events.append(captured)
+        else:
+            excluded.append({
+                "ticker": result["ticker"], "quarter": result["quarter"],
+                "input_sha256": result["input_sha256"], "reasons": reasons,
+            })
+    return events, excluded
 
 
 def ranges_before(events, ticker, quarter, benchmark, cohort, cutoff):
-    comparable = [e for e in events if e["benchmark"] == benchmark
-                  and e["cohort"] == cohort and e["known"] < cutoff]
+    comparable = []
+    excluded_counts = {"target_event": 0, "different_benchmark": 0,
+                       "different_comparability_metadata": 0, "outcome_unknown_at_cutoff": 0}
+    for record in events:
+        if record["ticker"] == ticker and record["quarter"] == quarter:
+            excluded_counts["target_event"] += 1
+        elif record["benchmark"] != benchmark:
+            excluded_counts["different_benchmark"] += 1
+        elif record["cohort"] != cohort:
+            excluded_counts["different_comparability_metadata"] += 1
+        elif record["known"] >= cutoff:
+            excluded_counts["outcome_unknown_at_cutoff"] += 1
+        else:
+            comparable.append(record)
     history = [e for e in comparable if e["ticker"] == ticker and e["quarter"] != quarter]
     peers = [e for e in comparable if e["ticker"] != ticker]
     peer_issuers = sorted({e["ticker"] for e in peers})
@@ -67,6 +96,7 @@ def ranges_before(events, ticker, quarter, benchmark, cohort, cutoff):
         "n": len(peers), "range_pp": None, "median_pp": None,
     }
     return {
+        "excluded_candidate_counts": excluded_counts,
         "training_inputs": [e["sha256"] for e in sorted(history, key=lambda e: e["cutoff"])],
         "pooled_training_inputs": [e["sha256"] for e in sorted(peers, key=lambda e: (e["cutoff"], e["ticker"]))],
         "pooled_baseline": {**pooled, "issuers": peer_issuers},
@@ -86,19 +116,21 @@ def scenario_preview(setup, results):
     reference = setup["observations"].get("adjusted_eps_reference")
     if cohort is None or reference is None:
         raise ValueError("A comparable estimate available by the cutoff is required")
+    events, excluded = eligible_events(results)
     return {
+        "excluded_input_cases": excluded,
         "ticker": setup["ticker"], "quarter": setup["quarter"],
         "cutoff": cutoff.isoformat(), "target_input_sha256": setup["input_sha256"],
         "benchmark": setup["benchmark"], "study_cohort": cohort,
         "eps_reference": reference, "minimum_comparables": MIN_HISTORY,
         "nominal_interval_pct": 50,
-        **ranges_before(eligible_events(results), setup["ticker"], setup["quarter"],
+        **ranges_before(events, setup["ticker"], setup["quarter"],
                         setup["benchmark"], cohort, cutoff),
     }
 
 
 def validate(results):
-    events = eligible_events(results)
+    events, excluded = eligible_events(results)
     folds = []
     for current in sorted(events, key=lambda row: (row["cutoff"], row["ticker"])):
         ranges = ranges_before(events, current["ticker"], current["quarter"],
@@ -117,7 +149,7 @@ def validate(results):
     paired = [f for f in folds if f["baseline"]["range_pp"] is not None
               and f["scenarios"][f["realized_scenario"]]["range_pp"] is not None]
     pooled_folds = [f for f in paired if f["pooled_baseline"]["range_pp"] is not None]
-    return {"input_cases": len(results), "eligible_cases": len(events),
+    return {"input_cases": len(results), "eligible_cases": len(events), "excluded_input_cases": excluded,
             "minimum_comparables": MIN_HISTORY, "paired_folds": len(paired),
             "nominal_interval_pct": 50, "scores": score_folds(paired, ("baseline", "conditional")),
             "pooled_comparison": {

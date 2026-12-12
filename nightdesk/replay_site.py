@@ -64,10 +64,16 @@ def render_scenarios(data):
         span = f"{float(interval[0]):+.2f} to {float(interval[1]):+.2f} pp" if interval else "Insufficient comparable events"
         rows.append(f'<li><strong>{name}</strong><br>{span} · {scenario["n"]} comparable events</li>')
     benchmark = escape(data["benchmark"])
+    missing_reference = [item for item in data["excluded_input_cases"]
+                         if "missing_pre_release_eps_reference" in item["reasons"]]
+    excluded = ""
+    if missing_reference:
+        labels = ", ".join(escape(f'{item["ticker"]} {item["quarter"]}') for item in missing_reference)
+        excluded = f'<p>Excluded for missing pre-release EPS reference: {labels}.</p>'
     return (f'<section class="research"><h2>Pre-release scenarios</h2>'
             f'<p>Middle 50% of historical returns relative to {benchmark}. '
             f'At least {data["minimum_comparables"]} comparable events are required per scenario.</p>'
-            f'<ul>{"".join(rows)}</ul><p><a href="pre-release-scenarios.json">Scenario inputs and counts (JSON)</a></p></section>')
+            f'<ul>{"".join(rows)}</ul>{excluded}<p><a href="pre-release-scenarios.json">Scenario inputs and counts (JSON)</a></p></section>')
 
 
 def render_phase(data, phase, timeline, scenarios=None):

@@ -77,3 +77,14 @@ def test_pooled_baseline_uses_identical_folds_and_excludes_late_peer_data():
     comparison = output["pooled_comparison"]
     assert comparison["paired_folds"] > 0
     assert set(comparison["scores"]) == {"baseline", "conditional", "pooled_baseline"}
+
+
+def test_return_study_explains_both_input_and_cutoff_exclusions():
+    missing = case(0)
+    del missing["observations"]["adjusted_eps_reference"]
+    del missing["metrics"]["adjusted_eps_vs_estimate_pct"]
+    late, target = case(1, delayed=True), case(2)
+    result = validate([missing, late, target])
+    assert result["excluded_input_cases"][0]["reasons"] == ["missing_pre_release_eps_reference"]
+    assert result["folds"][-1]["excluded_candidate_counts"]["outcome_unknown_at_cutoff"] == 1
+    assert result["folds"][-1]["excluded_candidate_counts"]["target_event"] == 1
