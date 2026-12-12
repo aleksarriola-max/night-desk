@@ -63,6 +63,10 @@
     "newsquawk": {
       "url": "https://www.newsquawk.com/headlines/newsquawk-daily-us-earnings-estimates---17th-november-hd-dis-nvda",
       "available": "2026-11-16T16:17:00Z"
+    },
+    "cfo_commentary": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27cfocommentary.htm",
+      "available": "2026-11-17T16:20:51-05:00"
     }
   },
   "research_notes": [
@@ -216,6 +220,12 @@
       "unit": "USD/share",
       "basis": "issuer-adjusted-diluted",
       "label": "Newsquawk consensus"
+    },
+    "hyperscale_revenue_reported": {
+      "source": "cfo_commentary",
+      "locator": "Revenue by Market Platform, Hyperscale, Q3 FY2027",
+      "value": "60.1",
+      "unit": "USD billions"
     }
   },
   "market_window": {

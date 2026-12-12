@@ -21,6 +21,8 @@ OBSERVATIONS = {
     "adjusted_eps_reference": "Adjusted EPS reference",
     "study_eps_reference": "Adjusted EPS reference for study",
     "prior_fy28_growth": "FY2028 revenue growth outlook · Q2 call",
+    "hyperscale_revenue_reported": "Hyperscale revenue as reported",
+    "hyperscale_prior_recast": "Prior-quarter hyperscale revenue as recast",
     "hyperscale_revenue": "Hyperscale revenue (Q1 call)",
     "current_fy28_growth": "FY2028 revenue growth outlook · Q3 call",
     "revenue": "Reported revenue",
@@ -202,7 +204,7 @@ def write_replay_comparison(bundles, destination):
     import os
 
     destination = Path(destination).resolve()
-    rows = []
+    rows, hyperscale_rows = [], []
     benchmark = None
     for bundle in bundles:
         bundle = Path(bundle).resolve()
@@ -222,6 +224,28 @@ def write_replay_comparison(bundles, destination):
             f'{escape(data["ticker"])} · {escape(data["quarter"])}</a></th>'
             + "".join(f"<td>{value}</td>" for value in values) + "</tr>"
         )
+        observations = data["observations"]
+        if reported := observations.get("hyperscale_revenue_reported"):
+            cells = []
+            for row in (reported, observations.get("hyperscale_prior_recast")):
+                if row and row["unit"] == "USD billions":
+                    url = urlsplit(row["url"])
+                    value = escape(row["value"])
+                    if url.scheme == "https" and url.hostname:
+                        value = f'<a href="{escape(row["url"])}">{value}</a>'
+                    cells.append(f"<td>{value}</td>")
+                else:
+                    cells.append("<td>Unavailable</td>")
+            name = escape(f'{data["ticker"]} {data["quarter"]}')
+            hyperscale_rows.append(f'<tr><th scope="row">{name}</th>{"".join(cells)}</tr>')
+    hyperscale = ""
+    if hyperscale_rows:
+        body = "".join(hyperscale_rows)
+        hyperscale = f"""<h2>Hyperscale revenue</h2><table>
+<caption>USD billions, as disclosed in each quarter</caption>
+<thead><tr><th scope="col">Disclosure</th><th scope="col">Current quarter</th>
+<th scope="col">Prior quarter recast</th></tr></thead><tbody>{body}</tbody></table>
+<p>A recast changes how earlier revenue is classified. Use the recast when comparing across a classification change.</p>"""
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -242,5 +266,6 @@ a {{color:#71331d;text-underline-offset:.2em}} a:focus-visible {{outline:3px sol
 <th scope="col">Next-session return (%)</th><th scope="col">Vs. {escape(benchmark or "")} (pp)</th></tr></thead>
 <tbody>{"".join(rows)}</tbody></table>
 <p>Market returns use the event-day and next-session regular closes. The two-close window can include additional news.</p>
+{hyperscale}
 </section></main></body></html>""", encoding="utf-8")
     return destination

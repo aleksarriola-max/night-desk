@@ -24,6 +24,10 @@
     "newsquawk": {
       "url": "https://www.newsquawk.com/headlines/earnings-primer-nvidia-nvda-earnings-due-26th-august-at-2120bst1620edt",
       "available": "2026-08-26T15:50:00Z"
+    },
+    "cfo_commentary": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27cfocommentary.htm",
+      "available": "2026-08-26T16:21:19-04:00"
     }
   },
   "observations": {
@@ -101,6 +105,18 @@
       "unit": "USD/share",
       "basis": "issuer-adjusted-diluted",
       "label": "Newsquawk consensus"
+    },
+    "hyperscale_revenue_reported": {
+      "source": "cfo_commentary",
+      "locator": "Revenue by Market Platform, Hyperscale, Q2 FY2027",
+      "value": "48.710",
+      "unit": "USD billions"
+    },
+    "hyperscale_prior_recast": {
+      "source": "cfo_commentary",
+      "locator": "Hyperscale, Q1 FY2027 recast and reclassification note",
+      "value": "43.050",
+      "unit": "USD billions"
     }
   },
   "market_window": {

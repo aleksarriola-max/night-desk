@@ -45,6 +45,10 @@
         "matched_text_sha256": "2d69875ca37a7530809db2e8d2807554b82cde2e0f943143259ec5d37704ab37",
         "extractor": "pypdf/6.21.4"
       }
+    },
+    "cfo_commentary": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000051/q1fy27cfocommentary.htm",
+      "available": "2026-05-20T16:21:19-04:00"
     }
   },
   "observations": {
@@ -120,6 +124,12 @@
       "source": "current_call",
       "locator": "Page 4, CFO prepared remarks on Data Center mix",
       "value": "38",
+      "unit": "USD billions"
+    },
+    "hyperscale_revenue_reported": {
+      "source": "cfo_commentary",
+      "locator": "Revenue by Market Platform, Hyperscale, Q1 FY2027",
+      "value": "37.869",
       "unit": "USD billions"
     }
   },
