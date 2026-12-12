@@ -189,7 +189,15 @@ def cmd_run(a):
     from uuid import uuid4
 
     attempt_id = uuid4().hex
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    workflow_run = os.environ.get("GITHUB_RUN_ID")
+    workflow = {
+        "event": os.environ.get("GITHUB_EVENT_NAME"),
+        "commit": os.environ.get("GITHUB_SHA"),
+        "run": f"https://github.com/{repo}/actions/runs/{workflow_run}" if repo and workflow_run else None,
+    }
     report = {"run": None, "attempt_id": attempt_id, "coverage_sha256": coverage_id, "ticker_count": len(expected),
+              "workflow": workflow,
               "stages": timings, "source_failures": source_failures, "skipped_sources": skipped_sources,
               "tickers_confirmed_for_attempted_sources": len(expected) - len(failed),
               "verified_changes": None, "published": None}

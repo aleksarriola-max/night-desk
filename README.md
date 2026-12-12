@@ -87,9 +87,10 @@ How Archil is used, precisely:
 |---|---|---|---|
 | Cold, scratch disk | 100 (98 on EDGAR) | 476 s | 560 filings, 646 Form 4s, 35 verified changes, 0 fetch errors |
 | Warm, nothing new | 100 | 82 s | `No changes`, research artifacts unchanged |
-| Nightly Action (20 tickers) | 20 | 42 s | green on GitHub, brief in the job summary |
+| Manual dispatch on main | 20 | 17.1 s | No verified changes. [Run record](https://github.com/aleksarriola-max/night-desk/actions/runs/48932637253) |
+| Isolated CLI verification on Archil | 1 | 22.9 s live, 9.3 s repeat | 30 verified changes on the live run. The repeat preserved six archived files byte for byte. [Run record](https://github.com/aleksarriola-max/night-desk/actions/runs/48996655183) |
 
-Measured with `scripts/scale_test.py`; Archil usage stayed at $0.00 on the Developer plan. Design choices that make a long overnight job safe: a per-exec time budget (an exec is capped at 5 minutes, so big shards stop cleanly and defer the rest to further rounds), a 1.5 requests/second limiter per microVM (6 combined with 4 shards; SEC asks for under 10), one patient retry for failed tickers, a failure budget (the run exits non-zero if more than 25% of tickers fail), and an honest coverage line in every brief.
+The first two rows use `scripts/scale_test.py`; Archil usage stayed at $0.00 on the Developer plan. Design choices that make a long overnight job safe: a per-exec time budget (an exec is capped at 5 minutes, so big shards stop cleanly and defer the rest to further rounds), a 1.5 requests/second limiter per microVM (6 combined with 4 shards; SEC asks for under 10), one patient retry for failed tickers, a failure budget (the run exits non-zero if more than 25% of tickers fail), and an honest coverage line in every brief.
 
 ## What the backtest says (and does not say)
 
@@ -416,6 +417,10 @@ The command reads the Archil log and prints the matching record, including
 whether a brief was written and its path. Exit code 1 indicates that the
 archive could not confirm the attempt. The command leaves the disk and the
 local report untouched.
+
+In GitHub Actions the report also records the event type, commit and run
+link. Use the event field to distinguish scheduled runs from manual or PR
+verification runs.
 
 The local night-shift runner writes `out/run-report.json` with elapsed time
 and failures per source. A missing shard response counts as incomplete

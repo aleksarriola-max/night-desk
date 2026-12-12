@@ -66,6 +66,10 @@ def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch
     disk = Disk()
     disk.objects["watchlist.json"] = b'{"tickers":{"AAA":{},"BBB":{}}}'
     monkeypatch.setattr(cli, "OUT", tmp_path)
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "schedule")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "example/night-desk")
+    monkeypatch.setenv("GITHUB_RUN_ID", "12")
+    monkeypatch.setenv("GITHUB_SHA", "revision")
     monkeypatch.setattr(cli.A, "load_env", lambda: None)
     monkeypatch.setattr(cli.A, "connect", lambda _: disk)
     monkeypatch.setattr(cli.A, "read", lambda *_: None)
@@ -87,6 +91,10 @@ def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch
     assert "BBB" in json.loads(disk.get_object("coverage.json"))["failed"]
     report = json.loads((tmp_path / "run-report.json").read_text(encoding="utf-8"))
     assert report["stages"]["earnings"]["skipped"]
+    assert report["workflow"] == {
+        "event": "schedule", "commit": "revision",
+        "run": "https://github.com/example/night-desk/actions/runs/12",
+    }
     assert report["skipped_sources"] == ["earnings", "insiders"]
     snapshot = disk.get_object(f'coverage/{report["coverage_sha256"]}.json')
     assert json.loads(snapshot)["skipped_sources"] == report["skipped_sources"]
