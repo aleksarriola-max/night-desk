@@ -2,12 +2,11 @@
 import hashlib
 import json
 import sys
-import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from nightdesk.transcript import download, transcript_receipt
+from nightdesk.transcript import download, receipt_from_bytes
 
 EVIDENCE = {
     "amd_2024_q3_call": ("amd-fy24q3.json", "current_call", "d1io3yog0oux5.cloudfront.net",
@@ -47,33 +46,33 @@ QUARTER_OVERRIDES = {"prior_call": "2027Q2"}
 
 def main():
     verified, downloads = {}, {}
-    with tempfile.TemporaryDirectory() as temp:
-        for key, (filename, source_key, hostname, prefix, excerpt) in EVIDENCE.items():
-            raw = (ROOT / "examples" / filename).read_bytes()
-            case = json.loads(raw.decode("utf-8-sig"))
-            source = case["sources"][source_key]
-            expected = source["receipt"]
-            download_key = expected["source"], hostname, prefix
-            if download_key not in downloads:
-                pdf = Path(temp) / f"{key}.pdf"
-                pdf.write_bytes(download(*download_key))
-                downloads[download_key] = pdf
-            pdf = downloads[download_key]
-            actual = transcript_receipt(pdf, expected["source"], expected["available_at"], expected["page"], excerpt)
-            if actual != expected:
-                raise SystemExit(f"Publisher transcript or extraction receipt changed for {key}")
-            quarter, year = case["quarter"].split(" FY")
-            verified[key] = {
-                "ticker": case["ticker"],
-                "cik": case["cik"],
-                "document_fiscal_quarter": QUARTER_OVERRIDES.get(key, year + quarter),
-                "case": Path(filename).stem,
-                "input_sha256": hashlib.sha256(raw).hexdigest(),
-                "source_key": source_key,
-                "receipt": actual,
-            }
-            if "timing" in source:
-                verified[key]["timing"] = source["timing"]
+    for key, (filename, source_key, hostname, prefix, excerpt) in EVIDENCE.items():
+        raw = (ROOT / "examples" / filename).read_bytes()
+        case = json.loads(raw.decode("utf-8-sig"))
+        source = case["sources"][source_key]
+        expected = source["receipt"]
+        download_key = expected["source"], hostname, prefix
+        if download_key not in downloads:
+            downloads[download_key] = download(*download_key)
+        quarter, year = case["quarter"].split(" FY")
+        document_quarter = QUARTER_OVERRIDES.get(key, year + quarter)
+        actual = receipt_from_bytes(
+            downloads[download_key], expected["source"], expected["available_at"], expected["page"], excerpt,
+            publisher_period=(case["ticker"], document_quarter),
+        )
+        if actual != expected:
+            raise SystemExit(f"Publisher transcript or extraction receipt changed for {key}")
+        verified[key] = {
+            "ticker": case["ticker"],
+            "cik": case["cik"],
+            "document_fiscal_quarter": document_quarter,
+            "case": Path(filename).stem,
+            "input_sha256": hashlib.sha256(raw).hexdigest(),
+            "source_key": source_key,
+            "receipt": actual,
+        }
+        if "timing" in source:
+            verified[key]["timing"] = source["timing"]
     print(json.dumps(verified, indent=2))
 
 

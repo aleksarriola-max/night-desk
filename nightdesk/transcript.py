@@ -40,7 +40,26 @@ def amd_cover_quarter(text):
     return None
 
 
-def receipt_from_bytes(raw, source, available_at, page, evidence, *, amd_quarter=None):
+def publisher_cover_quarter(ticker, text):
+    if ticker == "AMD":
+        return amd_cover_quarter(text)
+    if ticker == "MU":
+        issuer = r"Micron Technology, Inc\."
+        title = r"Fiscal Q([1-4]) (20[0-9]{2}) Earnings Call Prepared Remarks"
+    elif ticker == "NVDA":
+        issuer = r"NVIDIA Corp\.? \(NVDA(?: US Equity)? ?\)"
+        title = r"Q([1-4]) (20[0-9]{2}) Earnings Call"
+    else:
+        return None
+    lines = {" ".join(line.split()) for line in text.splitlines()}
+    if not any(re.fullmatch(issuer, line, re.IGNORECASE) for line in lines):
+        return None
+    matches = {f"{match[2]}Q{match[1]}" for line in lines
+               if (match := re.fullmatch(title, line, re.IGNORECASE))}
+    return matches.pop() if len(matches) == 1 else None
+
+
+def receipt_from_bytes(raw, source, available_at, page, evidence, *, publisher_period=None):
     from pypdf import PdfReader
 
     url = urlsplit(source)
@@ -52,8 +71,10 @@ def receipt_from_bytes(raw, source, available_at, page, evidence, *, amd_quarter
     reader = PdfReader(io.BytesIO(raw))
     if page > len(reader.pages):
         raise ValueError(f"Transcript has only {len(reader.pages)} pages")
-    if amd_quarter is not None and amd_cover_quarter(reader.pages[0].extract_text()) != amd_quarter:
-        raise TranscriptIdentityError("AMD PDF cover does not match the requested fiscal quarter")
+    if publisher_period is not None:
+        ticker, quarter = publisher_period
+        if publisher_cover_quarter(ticker, reader.pages[0].extract_text()) != quarter:
+            raise TranscriptIdentityError("PDF cover does not match the requested issuer and fiscal quarter")
     text = re.sub(r"\s+", " ", reader.pages[page - 1].extract_text()).strip()
     if not text:
         raise ValueError("No searchable text on this page")
@@ -178,7 +199,7 @@ def refresh_transcripts(disk, rows, discovery=None):
         try:
             receipt = receipt_from_bytes(
                 raw, source, row["available_at"], row["page"], row["evidence"],
-                amd_quarter=quarter if "source" not in row else None,
+                publisher_period=(ticker, quarter),
             )
         except Exception as exc:
             results.append({**result, "status": "failed", "stage": "verify", "error": type(exc).__name__})

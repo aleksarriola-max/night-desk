@@ -354,5 +354,7 @@ siendo necesarios para verificar la evidencia. El reporte conserva el hash
 del índice y cuándo se observó el enlace. Un trimestre sin enlace único
 falla en descubrimiento y el lote sigue procesando los demás localizadores.
 
-Cuando el enlace AMD se resuelve automáticamente, el trimestre del índice
-debe coincidir con el de la portada del PDF antes de registrar el recibo.
+La verificación por plan exige que el PDF identifique al emisor y al
+trimestre antes de registrar el recibo. Los formatos comprobados son las
+llamadas de AMD y NVIDIA y las notas preparadas de Micron. Un documento
+con portada ambigua falla en la etapa de verificación.

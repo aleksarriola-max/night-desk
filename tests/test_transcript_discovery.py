@@ -38,3 +38,13 @@ def test_amd_cover_quarter_reads_only_title():
     ]
     for cover, expected in covers:
         assert transcript.amd_cover_quarter(cover) == expected
+
+
+
+def test_publisher_cover_quarter_requires_matching_issuer_and_unique_title():
+    micron = "Micron Technology, Inc.\nFiscal Q4 2026 Earnings Call Prepared Remarks"
+    nvidia = "Q3 2027 Earnings Call\nNVIDIA Corp (NVDA US Equity)"
+    assert transcript.publisher_cover_quarter("MU", micron) == "2026Q4"
+    assert transcript.publisher_cover_quarter("NVDA", nvidia) == "2027Q3"
+    assert transcript.publisher_cover_quarter("MU", nvidia) is None
+    assert transcript.publisher_cover_quarter("NVDA", nvidia + "\nQ2 2027 Earnings Call") is None
