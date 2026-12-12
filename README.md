@@ -279,3 +279,9 @@ cutoff if the exact time was not captured.
 pip install '.[transcripts]'
 python -m nightdesk.cli transcript-check call.pdf --source https://example.com/call.pdf --available-at 2026-11-19T00:00:00-05:00 --page 8 --evidence evidence.txt
 ```
+
+The second case, `examples/nvda-fy27q2.json`, uses the same release-to-market
+workflow for the August event. Both Q2 and Q3 exceeded their management
+revenue guidance midpoint, with opposite next-session returns. Q2 has no
+pinned pre-release EPS estimate with a verified cutoff, so it is available
+as a descriptive comparison and excluded from the EPS-conditioned study.
