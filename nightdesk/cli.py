@@ -554,7 +554,8 @@ def cmd_reconcile_scenario(a):
     documents = getattr(a, "market_documents", None)
     if (market_receipt or documents) and not (market_receipt and documents and a.verify_on_disk and not a.release_only):
         raise SystemExit("Market evidence requires --market-receipt, --market-documents and --verify-on-disk on a completed replay.")
-    receipt = json.loads(pathlib.Path(a.seal).read_bytes())
+    seal_paths = [a.seal, *(getattr(a, "additional_seal", None) or [])]
+    receipts = [json.loads(pathlib.Path(path).read_bytes()) for path in seal_paths]
     outcome = pathlib.Path(a.outcome).read_bytes()
     disk = A.connect(a.disk, create=False) if a.verify_on_disk else None
     if documents:
@@ -564,17 +565,20 @@ def cmd_reconcile_scenario(a):
         try:
             case = json.loads(outcome)
             accession = case["sources"]["release"]["accession"]
-            release = micron_release_from_archive(receipt, accession, disk)
+            release = micron_release_from_archive(receipts[0], accession, disk)
             market = json.loads(pathlib.Path(market_receipt).read_bytes())
             verify_documents(json.loads(release), market, pathlib.Path(documents))
             if json.loads(complete_market_replay(release, market)) != case:
                 raise ValueError("Completed replay differs from the archived release and retained source documents")
         except (ValueError, OSError, KeyError) as exc:
             raise SystemExit(f"Market evidence verification failed: {exc}") from exc
-    result = reconcile(receipt, outcome, disk=disk, release_only=a.release_only)
+    results = [reconcile(receipt, outcome, disk=disk, release_only=a.release_only) for receipt in receipts]
+    if len({result["seal_path"] for result in results}) != len(results):
+        raise SystemExit("The same scenario seal was provided more than once.")
     if documents:
-        result["checked_market_documents"] = True
-    print(json.dumps(result, indent=2))
+        for result in results:
+            result["checked_market_documents"] = True
+    print(json.dumps(results[0] if len(results) == 1 else results, indent=2))
 
 
 def cmd_return_scenarios(a):
@@ -658,6 +662,7 @@ def main():
     s = sp.add_parser("reconcile-scenario", help="compare a sealed expectation with a completed replay")
     s.add_argument("seal", help="JSON receipt from seal-scenarios")
     s.add_argument("outcome", help="sourced replay case")
+    s.add_argument("--additional-seal", action="append", help="score another seal against the same outcome; repeat as needed")
     s.add_argument("--release-only", action="store_true", help="verify the EPS result without scoring market returns")
     s.add_argument("--verify-on-disk", action="store_true", help="also match both saved objects on Archil")
     s.add_argument("--market-receipt", help="market JSON to verify against its retained source documents")

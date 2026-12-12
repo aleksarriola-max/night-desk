@@ -527,6 +527,10 @@ For a Micron outcome built from the archived SEC exhibit and captured prices,
 append `--market-receipt MARKET.json --market-documents MARKET-SOURCES` to
 reconstruct the outcome from both sets of sources before scoring the scenario.
 A successful reconciliation includes `checked_market_documents: true`.
+Add `--additional-seal OTHER-SEAL.json` to evaluate both of the pinned Micron
+scenarios against a single release or market outcome. The command returns one
+result per seal in argument order. Each result records the shared outcome hash,
+its own EPS threshold and the range available in that seal.
 Supply the official release time and source, reported diluted adjusted EPS,
 and the completed stock and benchmark closes in the outcome replay. The
 command uses the estimate embedded in the seal. It refuses an outcome if

@@ -296,6 +296,31 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
         cli.cmd_reconcile_scenario(reconcile_args)
     assert not capsys.readouterr().out
     complete_file.write_bytes(accepted)
+
+    threshold_target = {**target, "surprise_threshold_pct": "10",
+                        "eps_reference": {**target["eps_reference"], "value": "0.62"}}
+    threshold_packet = prepare(encode(threshold_target), [], now)
+    threshold_digest = hashlib.sha256(encode(threshold_packet)).hexdigest()
+    threshold_body = {"schema": 1, "packet": threshold_packet,
+                      "input_path": f"replays/scenario-inputs/{threshold_digest}.json",
+                      "proof": {"payload_sha256": threshold_digest, "observed_by_archil": now.isoformat()}}
+    threshold_path = f"replays/scenario-seals/{hashlib.sha256(encode(threshold_body)).hexdigest()}.json"
+    objects[threshold_path] = encode(threshold_body)
+    objects[threshold_body["input_path"]] = encode(threshold_packet)
+    threshold_file = tmp_path / "threshold-seal.json"
+    threshold_file.write_bytes(encode({**threshold_body, "archive_path": threshold_path}))
+    reconcile_args.additional_seal = [threshold_file]
+    cli.cmd_reconcile_scenario(reconcile_args)
+    baseline, threshold = json.loads(capsys.readouterr().out)
+    assert baseline["realized_scenario"] == "meet_or_miss"
+    assert threshold["realized_scenario"] == "below_threshold"
+    assert all(result["checked_market_documents"] and result["checked_on_archil"] for result in (baseline, threshold))
+    assert baseline["outcome_input_sha256"] == threshold["outcome_input_sha256"]
+    reconcile_args.additional_seal = [seal_file]
+    with pytest.raises(SystemExit, match="same scenario seal"):
+        cli.cmd_reconcile_scenario(reconcile_args)
+    assert not capsys.readouterr().out
+
     verified["source_rows"]["after_close"] = "63.55"
     market_file.write_bytes(encode(verified))
     with pytest.raises(SystemExit, match="Market evidence verification failed"):
