@@ -59,6 +59,20 @@ How Archil is used, precisely:
 
 Measured with `scripts/scale_test.py`; Archil usage stayed at $0.00 on the Developer plan. Design choices that make a long overnight job safe: a per-exec time budget (an exec is capped at 5 minutes, so big shards stop cleanly and defer the rest to further rounds), a 1.5 requests/second limiter per microVM (6 combined with 4 shards; SEC asks for under 10), one patient retry for failed tickers, a failure budget (the run exits non-zero if more than 25% of tickers fail), and an honest coverage line in every brief.
 
+## What the backtest says (and does not say)
+
+`nightdesk backtest` replays the history-only part of the stated setup rules over 358 real prints on the 20-ticker disk, judging each print using only the prints before it:
+
+| Verdict from history alone | Prints | Beat rate | 95% interval |
+|---|---|---|---|
+| conservative (Rule 1) | 172 | 88% | 82-92% |
+| mixed (Rule 3) | 85 | 87% | 78-93% |
+| high (Rule 2) | 2 | n/a: too few to say | |
+| unreliable (flagged as uninformative) | 99 | 62% | 52-71% |
+| all prints | 358 | 80% | 76-84% |
+
+Honest reading: beating the consensus is the norm for this watchlist (80% of prints), "conservative" lifts that by about 8 points, and Rule 2 almost never fires, so it should not be trusted yet. The rules are descriptive, not a trading signal. Windows overlap, revisions are not tested (past trails are not on the disk) and the watchlist is selected, so the intervals are optimistic. We publish this rather than a flattering number.
+
 ## Quickstart
 
 ```bash

@@ -46,7 +46,7 @@ def run(tickers):
         "Windows overlap and prints of one company are not independent: intervals are optimistic.",
         "Past consensus revision trails are not on the disk, so revisions are treated as flat: only the history part of Rule 1 and Rule 2 is tested.",
         "The watchlist was chosen from recent reporters: survivorship and selection bias are possible.",
-        "Yahoo's history is unofficial and covers about 12 prints per company.",
+        "Yahoo's history is unofficial and its depth varies by company.",
         "Descriptive only; not a trading result and not a recommendation."]}
     base = buckets.get("ALL")
     for name in ("conservative", "high", "mixed", "unreliable", "ALL"):
