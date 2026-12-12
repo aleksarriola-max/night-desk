@@ -158,6 +158,8 @@ def verify_historical_micron_release(disk, destination):
     """Use a synthetic seal and a real SEC exhibit within the isolated test disk."""
     from nightdesk.scenario_capture import complete_market_replay, encode, micron_release_from_archive, prepare, reconcile
     from nightdesk.market_capture import MICRON_MONTHLY_SOURCE, capture
+    from scripts.replay_bundle import sealed_scenarios_section, verify_bundle_seals
+    from scripts.restore_review_seals import reconcile_release
 
     accession = "0000723125-23-000018"
     filing = f"https://www.sec.gov/Archives/edgar/data/723125/000072312523000018/mu-20230328.htm"
@@ -197,6 +199,13 @@ def verify_historical_micron_release(disk, destination):
     assert outcome["actual_release"]["url"] == case["sources"]["release"]["url"]
     assert outcome["reported_adjusted_eps"]["value"] == case["observations"]["adjusted_eps"]["value"]
     assert outcome["eps_surprise_usd_per_share"] == "-1.29" and outcome["checked_on_archil"] and outcome["checked_release_archive"]
+    release_stage = destination / "synthetic-seal-release-stage"
+    release_stage.mkdir(parents=True, exist_ok=True)
+    name = "micron-historical-pre-release-seal.json"
+    (release_stage / name).write_bytes(encode(receipt))
+    reconcile_release(release_stage, {name: receipt}, raw, disk)
+    verify_bundle_seals(release_stage)
+    assert "Return scoring is pending" in sealed_scenarios_section(release_stage)
     print("Archived Micron exhibit: reconciled adjusted EPS of -1.91, release only (synthetic seal).")
     benchmark_url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-03-28&coed=2023-04-04"
     equity_url = MICRON_MONTHLY_SOURCE + "2023-03"

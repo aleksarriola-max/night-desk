@@ -485,6 +485,11 @@ Immediately after the announcement, add `--release-only` to verify the EPS
 surprise and identify the realized EPS scenario with just the official release
 and pre-release inputs. This mode returns `market_not_evaluated` and supplies
 no return or range coverage verdict.
+To include this stage in an existing review bundle, run
+`python scripts/restore_review_seals.py BUNDLE --release-only RELEASE.json`,
+then regenerate `review.html` and the manifest with
+`python scripts/replay_bundle.py create BUNDLE --review-page`. The bundle
+verifier reconstructs each release-stage receipt from the embedded input.
 
 For an after-close Micron release, capture the equity closes from the public
 monthly history and the Nasdaq Composite closes from FRED.

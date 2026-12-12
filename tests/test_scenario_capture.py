@@ -83,13 +83,14 @@ def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing(tmp_path)
 
     case_at_release = {**case, "observations": {key: value for key, value in case["observations"].items()
                                                if key not in {"after_close", "benchmark_after_close"}}}
+    case_at_release.pop("market_window")
     preview = reconcile(receipt, encode(case_at_release), disk=disk, release_only=True)
     assert preview["status"] == "market_not_evaluated"
     assert preview["reported_adjusted_eps"] == result["reported_adjusted_eps"]
     assert preview["realized_scenario"] == result["realized_scenario"]
     assert "interval_covered" not in preview and "observed_equity_return_pct" not in preview
 
-    from scripts.restore_review_seals import reconcile_available
+    from scripts.restore_review_seals import reconcile_available, reconcile_release
 
     name = "sample-pre-release-seal.json"
     outcomes = tmp_path / "cases"
@@ -97,11 +98,27 @@ def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing(tmp_path)
     reconcile_available(tmp_path, {name: receipt}, outcomes, disk)
     outcome_path = tmp_path / "sample-pre-release-outcome.json"
     assert not outcome_path.exists()
+    (tmp_path / name).write_bytes(encode(receipt))
+    from scripts.replay_bundle import create_manifest, sealed_scenarios_section, verify_manifest
+
+    reconcile_release(tmp_path, {name: receipt}, encode(case_at_release), disk)
+    release_path = tmp_path / "sample-pre-release-release-receipt.json"
+    assert json.loads(release_path.read_bytes()) == preview
+    html = sealed_scenarios_section(tmp_path)
+    assert "Reported EPS 1.62 USD/share. Surprise +0.01 USD/share. Outcome: Below +10%" in html
+    assert "Return scoring is pending" in html
+    create_manifest(tmp_path)
+    verify_manifest(tmp_path)
+    release_path.write_bytes(encode({**preview, "realized_scenario": "at_least_threshold"}))
+    create_manifest(tmp_path)
+    with pytest.raises(ValueError, match="release receipt differs"):
+        verify_manifest(tmp_path)
+    release_path.write_bytes(encode(preview))
     (outcomes / "nvda-fy26q4.json").write_bytes(actual_raw)
     reconcile_available(tmp_path, {name: receipt}, outcomes, disk)
     assert json.loads(outcome_path.read_bytes()) == result
 
-    from scripts.replay_bundle import sealed_scenarios_section, verify_bundle_outcomes
+    from scripts.replay_bundle import verify_bundle_outcomes
 
     (tmp_path / name).write_bytes(encode(receipt))
     inputs = {("NVDA", case["quarter"]): actual_raw}
@@ -126,8 +143,6 @@ def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing(tmp_path)
     html = sealed_scenarios_section(tmp_path)
     assert "Stock return was inside the sealed interval (-6.00 to -4.00 %)." in html
     assert "Relative return was outside the sealed interval (-2.00 to +2.00 percentage points)." in html
-
-    from scripts.replay_bundle import create_manifest, verify_manifest
 
     registry = tmp_path / "registry.json"
     registry.write_bytes(encode({name: seal_digest}))

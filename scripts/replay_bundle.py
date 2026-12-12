@@ -255,8 +255,20 @@ def sealed_scenarios_section(root):
         if directions:
             counts = f' Observed moves: {int(directions["up"])} up, {int(directions["flat"])} flat, {int(directions["down"])} down.'
         outcome = path.with_name(path.name.replace("-seal.json", "-outcome.json"))
+        release_receipt = path.with_name(path.name.replace("-seal.json", "-release-receipt.json"))
         result_line = ('<br>Awaiting the official release to classify the EPS surprise. '
                        'Return scoring requires the completed market window.')
+        if release_receipt.is_file():
+            result = json.loads(release_receipt.read_bytes())
+            eps = escape(result["reported_adjusted_eps"]["value"])
+            unit = escape(result["reported_adjusted_eps"]["unit"])
+            delta = Decimal(result["eps_surprise_usd_per_share"])
+            outcome_labels = {"beat": "Above reference", "meet_or_miss": "At or below reference",
+                              "at_least_threshold": f"At least +{threshold}%", "below_threshold": f"Below +{threshold}%"}
+            realized = escape(outcome_labels[result["realized_scenario"]])
+            result_line = (f'<br>Reported EPS {eps} {unit}. Surprise {delta:+.2f} {unit}. Outcome: {realized}. '
+                           f'Return scoring is pending the completed market window. '
+                           f'<a href="{escape(release_receipt.name)}">Open the release-stage receipt</a>.')
         if outcome.is_file():
             result = json.loads(outcome.read_bytes())
             eps = escape(result["reported_adjusted_eps"]["value"])
@@ -808,6 +820,33 @@ def verify_bundle_seals(root, registry=None):
             observed[path.name] = Path(archive_path).stem
     if registry is not None and observed != json.loads(registry.read_bytes()):
         raise ValueError("Scenario seals differ from the pinned registry")
+    verify_bundle_releases(root, candidates)
+
+
+def verify_bundle_releases(root, seals):
+    from nightdesk.scenario_capture import reconcile
+
+    matched = set()
+    for seal in seals:
+        source, receipt = (seal.with_name(seal.name.replace("-seal.json", f"-release-{kind}.json"))
+                           for kind in ("input", "receipt"))
+        if not source.is_file() and not receipt.is_file():
+            continue
+        if not source.is_file() or not receipt.is_file():
+            raise ValueError(f"Missing release-stage input or receipt for {seal.name}")
+        raw = source.read_bytes()
+        if json.loads(raw).get("market_window"):
+            raise ValueError(f"{source.name}: expected release-only data")
+        result = reconcile(json.loads(seal.read_bytes()), raw, release_only=True)
+        recorded = json.loads(receipt.read_bytes())
+        if result["actual_release"].get("timing_basis") == "sec_filing_acceptance":
+            result["checked_release_archive"] = True
+        if {**result, "checked_on_archil": True} != recorded:
+            raise ValueError(f"{receipt.name}: release receipt differs from the bundled input")
+        matched.update((source.name, receipt.name))
+    unexpected = {path.name for path in root.glob("*-pre-release-release-*.json")} - matched
+    if unexpected:
+        raise ValueError("Release-stage file has no matching seal: " + ", ".join(sorted(unexpected)))
 
 
 def verify_manifest(root, *, seal_registry=None):

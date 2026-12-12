@@ -31,7 +31,22 @@ def reconcile_available(destination, receipts, outcomes, disk):
         print(f"Reconciled {name}")
 
 
-def restore(destination, outcomes):
+def reconcile_release(destination, receipts, raw, disk):
+    case = json.loads(raw)
+    matching = {name: seal for name, seal in receipts.items() if (case["ticker"], case["quarter"]) == (
+        seal["packet"]["scenario"]["ticker"], seal["packet"]["scenario"]["quarter"])}
+    if not matching:
+        raise ValueError("The release does not match a pinned seal")
+    if case.get("market_window"):
+        raise ValueError("The release-stage input must precede market reconciliation")
+    results = {name: reconcile(seal, raw, disk=disk, release_only=True) for name, seal in matching.items()}
+    for name, result in results.items():
+        (destination / name.replace("-seal.json", "-release-input.json")).write_bytes(raw)
+        (destination / name.replace("-seal.json", "-release-receipt.json")).write_text(
+            json.dumps(result, indent=2) + "\n", encoding="utf-8")
+
+
+def restore(destination, outcomes, release_only=None):
     inventory = json.loads((ROOT / "examples/upcoming/verified-seals.json").read_bytes())
     disk = archil_io.connect(create=False)
     receipts = {}
@@ -50,11 +65,14 @@ def restore(destination, outcomes):
             print(f"Restored {name}")
         receipts[name] = receipt
     reconcile_available(destination, receipts, outcomes, disk)
+    if release_only is not None:
+        reconcile_release(destination, receipts, release_only.read_bytes(), disk)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path)
     parser.add_argument("--outcomes", type=Path, default=ROOT / "examples")
+    parser.add_argument("--release-only", type=Path, help="include a verified release before the market closes")
     args = parser.parse_args()
-    restore(args.destination, args.outcomes)
+    restore(args.destination, args.outcomes, args.release_only)
