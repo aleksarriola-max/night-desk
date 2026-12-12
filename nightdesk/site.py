@@ -18,9 +18,15 @@ def stamp(e):
     short = e["path"].split("/")[-1]
     if "/filings/" in e["path"]:
         short = "filing …" + short.replace(".txt", "")[-9:]
-    tip = esc(e.get("preview", "")[:220])
-    return (f'<button class="stamp" data-path="{esc(e["path"])}:L{e["line"]}" data-sha="{esc(e["line_sha256"][:12])}" data-tip="{tip}" '
-            f'aria-label="Evidence {esc(e["path"])} line {e["line"]}">{esc(short)} · L{e["line"]}</button>')
+    ref = f'{esc(e["path"])}:L{e["line"]}'
+    digest = esc(e["line_sha256"])
+    preview = esc(e.get("preview") or "Line preview unavailable")
+    return (
+        f'<details class="evidence"><summary class="stamp" aria-label="Evidence {ref}">'
+        f'{esc(short)} · L{e["line"]}</summary><div class="evidence-source">'
+        f'<p><code>{ref}</code></p><p>{preview}</p><p>SHA-256 <code>{digest}</code></p>'
+        '</div></details>'
+    )
 
 
 def stamps(evidence, limit=6):
@@ -113,7 +119,7 @@ def build_html(res, last_brief=None):
         coverage = '<p class="coverage">Refresh coverage unavailable for this brief.</p>'
     if n:
         head = f'{n} thing{"s" if n != 1 else ""} <em>changed</em> overnight.'
-        sub = "Every line below is a verified claim: re-derived from files on an Archil disk, with the evidence one hover away."
+        sub = "Every line below is a verified claim: re-derived from files on an Archil disk, with source details available in every evidence stamp."
     elif stale or dropped or failed is None:
         head = "No verified changes."
         sub = "Check the data refresh and verification status before drawing conclusions."
@@ -164,7 +170,7 @@ def build_html(res, last_brief=None):
         title=f"Night Desk — {esc(day)}", day=esc(day), head=head, sub=esc(sub), run=esc(res["run_ts"]), tickers=res["tickers"], nver=nver, ndrop=len(dropped) if "dropped" in res else "—", dropcls=('bad' if dropped else ''),
         coverage=coverage, changes="".join(chg_html), setups="".join(set_html) or '<p class="muted">No company reports within 30 days.</p>',
         drops=verification, limits=limits,
-        chips="" if not n else '<div class="chips" role="group" aria-label="Filter"><button class="chip on" data-f="all">All</button><button class="chip" data-f="filings">Filings</button><button class="chip" data-f="earnings">Earnings</button><button class="chip" data-f="insiders">Insiders</button></div>')
+        chips="" if not n else '<div class="chips" role="group" aria-label="Filter"><button class="chip on" aria-pressed="true" data-f="all">All</button><button class="chip" aria-pressed="false" data-f="filings">Filings</button><button class="chip" aria-pressed="false" data-f="earnings">Earnings</button><button class="chip" aria-pressed="false" data-f="insiders">Insiders</button></div>')
 
 
 def build(d, outdir, res=None, brief_file=None):
@@ -232,7 +238,7 @@ background-image:repeating-linear-gradient(0deg,rgba(80,60,30,.025) 0 1px,transp
 .paper h2 + .sub{{color:#6f655f;font-size:13.5px;margin:0 0 20px}}
 .coverage{{border-left:3px solid #8a5b18;padding:10px 14px;background:#f3e6ca;margin:0 0 20px}}
 .sec{{margin-top:40px;padding-top:6px;border-top:1px solid var(--pl)}}
-.chips{{display:flex;gap:8px;margin:0 0 22px}}.chip{{font:inherit;font-size:13px;border:1px solid var(--pl);background:transparent;color:#5b514c;border-radius:999px;padding:5px 14px;cursor:pointer}}
+.chips{{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}}.chip{{font:inherit;font-size:13px;border:1px solid var(--pl);background:transparent;color:#5b514c;border-radius:999px;padding:5px 14px;cursor:pointer}}
 .chip.on{{background:var(--pi);color:var(--paper);border-color:var(--pi)}}.chip:focus-visible,.stamp:focus-visible,summary:focus-visible{{outline:2px solid var(--coral);outline-offset:2px}}
 .tk{{padding:16px 0 6px;border-top:1px solid var(--pl)}}.tk:first-of-type{{border-top:0}}
 .tk header,.setup header{{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}}
@@ -248,18 +254,21 @@ li p{{margin:6px 0 8px;font-size:15.5px}}
 .silence{{padding:34px 0 10px}}.silence .big{{font-family:var(--serif);font-size:56px;font-style:italic;letter-spacing:-.02em}}.silence p{{color:#6f655f;max-width:560px}}
 .setup{{border:1px solid var(--pl);border-left:4px solid var(--muted);border-radius:4px;padding:16px 18px 10px;margin:16px 0;background:rgba(255,255,255,.35)}}
 .setup.conservative{{border-left-color:var(--ok)}}.setup.high{{border-left-color:var(--coral)}}.setup.mixed{{border-left-color:var(--gold)}}
-.viz{{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px;margin:14px 0 8px}}
+.viz{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px;margin:14px 0 8px}}
 svg{{width:100%;height:auto;overflow:visible}}.rng .analyst{{stroke:#9b8f86;stroke-width:2}}.rng .hist{{fill:var(--gold)}}.rng .cons{{stroke:var(--coral);stroke-width:2.4}}
 .lab{{font:10px var(--mono);fill:#6f655f}}.lab.end{{text-anchor:end}}.cons-lab{{fill:var(--coral);text-anchor:middle}}
 .strip line{{stroke:#cfc3ac}}.strip .beat{{fill:#c99a3b}}.strip .miss{{fill:var(--coral)}}.strip .meet{{fill:#9b8f86}}
 .spark path{{fill:none;stroke:var(--pi);stroke-width:2;stroke-linejoin:round}}.trail{{font-size:12px;color:#7d726b;margin-top:4px}}.trail.empty{{font-style:italic}}
 .verdict{{font-size:14.5px;padding:6px 0 4px}}.verdict.conservative b{{color:var(--ok)}}.verdict.high b{{color:var(--coral)}}
 details{{margin:6px 0 4px}}summary{{cursor:pointer;font-size:13px;color:#6f655f}}
-.ver{{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}}.drops li{{color:var(--bad)}}.muted{{color:#7d726b}}
+.ver{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px}}.drops li{{color:var(--bad)}}.muted{{color:#7d726b}}
 .foot{{margin-top:44px;color:#b9b1ad;font-size:14px}}.foot h3{{font-family:var(--serif);font-weight:400;font-size:26px;color:var(--gold2);margin:0 0 8px}}
 .foot li{{border:0;padding:3px 0;color:#a79f9b}}.foot .breaks{{border-left:3px solid var(--gold);padding-left:14px;color:#e7e1dd;margin:0 0 22px}}
-#tip{{position:fixed;z-index:9;max-width:440px;background:#14110f;color:#f4f3f1;border:1px solid var(--gold);border-radius:6px;padding:10px 12px;font:12px/1.45 var(--mono);box-shadow:0 14px 40px rgba(0,0,0,.5);pointer-events:none;display:none;white-space:pre-wrap;word-break:break-word}}
-#tip b{{color:var(--gold2)}}
+.evidence{{min-width:0;margin:0}}
+.evidence[open]{{flex-basis:100%;margin:.25rem 0}}
+.evidence-source{{padding:.5rem .8rem;border-left:3px solid var(--coral);overflow-wrap:anywhere}}
+.evidence-source p{{font-size:.86rem}}
+.evidence-source code{{font-size:.78rem}}
 @media (prefers-reduced-motion:reduce){{.paper{{animation:none}}}}
 @media print{{body{{background:#fff}}.top,.stats,.foot,.chips{{display:none}}.paper{{box-shadow:none}}}}
 </style></head><body><div class="wrap">
@@ -276,14 +285,18 @@ details{{margin:6px 0 4px}}summary{{cursor:pointer;font-size:13px;color:#6f655f}
 </main>
 <footer class="foot"><div class="breaks"><h3>What breaks without the disk</h3>No disk, no corpus: nothing to diff against. No snapshots, no revision trail. No immutable filings, no evidence to verify. The agent forgets every night, and the disk does not.</div>
 <h3>Honest limits</h3><ul>{limits}</ul></footer></div>
-<div id="tip"></div>
 <script>
-const tip=document.getElementById('tip');
-document.addEventListener('mouseover',e=>{{const s=e.target.closest('.stamp');if(!s){{tip.style.display='none';return}}
-tip.innerHTML='<b>'+s.dataset.path+'</b>\nsha256 '+s.dataset.sha+'…\n\n'+(s.dataset.tip||'(line preview unavailable)').replace(/</g,'&lt;');tip.style.display='block';
-const r=s.getBoundingClientRect();tip.style.left=Math.min(r.left,innerWidth-460)+'px';tip.style.top=(r.bottom+8)+'px'}});
-document.addEventListener('click',e=>{{const s=e.target.closest('.stamp');if(s&&navigator.clipboard){{navigator.clipboard.writeText(s.dataset.path)}}
-const c=e.target.closest('.chip');if(!c)return;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));
-document.querySelectorAll('#changes li').forEach(li=>li.style.display=(c.dataset.f==='all'||li.dataset.group===c.dataset.f)?'':'none');
-document.querySelectorAll('#changes .tk').forEach(t=>t.style.display=[...t.querySelectorAll('li')].some(li=>li.style.display!=='none')?'':'none')}});
+document.querySelectorAll('.chip').forEach(button => button.addEventListener('click', () => {{
+  document.querySelectorAll('.chip').forEach(chip => {{
+    chip.classList.toggle('on', chip === button);
+    chip.setAttribute('aria-pressed', String(chip === button));
+  }});
+  document.querySelectorAll('#changes .tk').forEach(card => {{
+    const rows = [...card.querySelectorAll('li[data-group]')];
+    rows.forEach(row => {{
+      row.hidden = button.dataset.f !== 'all' && row.dataset.group !== button.dataset.f;
+    }});
+    card.hidden = rows.every(row => row.hidden);
+  }});
+}}));
 </script></body></html>'''

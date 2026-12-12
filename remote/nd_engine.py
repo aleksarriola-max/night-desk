@@ -573,7 +573,7 @@ class Verifier:
 
 # ============================================================ brief
 LIMITS = [
-    "Filings covered: 8-K, 10-K, 10-Q (and amendments) from SEC EDGAR; proxy statements and exhibits are not read. Form 4 insider filings are read only to surface open-market purchases of $100k or more (sales are not surfaced: plans and tax withholding make them mostly noise). Diffs cannot see what a filing omits or text inside images/exhibits.",
+    "Filings covered: 8-K, 10-K, 10-Q (and amendments) from SEC EDGAR; Item 2.02 HTML exhibits are archived separately for research packets. Proxy statements are not imported. Form 4 insider filings are read only to surface open-market purchases of $100k or more (sales are not surfaced: plans and tax withholding make them mostly noise). Diffs cannot see what a filing omits or text inside images/exhibits.",
     "Restatement flags compare XBRL values for the same period across filings: they include legitimate reclassifications and are candidates, not conclusions.",
     f"Consensus, dates and reported EPS come from {E.SRC}; it can be wrong, stale or blocked. Revision history before our first snapshot is Yahoo's own trend table.",
     "Surprise ranges are descriptive statistics over at most 8 quarters (thin). Percent surprises are unreliable when estimates are near zero or change sign (e.g. fair-value accounting) and no range is shown then.",

@@ -56,3 +56,18 @@ def test_preview_does_not_append_to_disk(fresh_disk):
              for path in Path(fresh_disk).rglob("*") if path.is_file()}
     assert result["wrote"] is False
     assert before == after
+
+
+def test_evidence_stamp_is_an_expandable_source_with_escaped_text():
+    evidence = {
+        "path": "corpus/NVDA/filings/demo.txt",
+        "line": 8,
+        "preview": "<tag> plain source text",
+        "line_sha256": "a" * 64,
+    }
+    html = site.stamp(evidence)
+    assert '<details class="evidence">' in html
+    assert '<summary class="stamp"' in html
+    assert "&lt;tag&gt; plain source text" in html
+    assert "corpus/NVDA/filings/demo.txt:L8" in html
+    assert "a" * 64 in html

@@ -38,7 +38,7 @@ python -m nightdesk.cli --disk nightdesk-film packet PLTR                       
 | 0:08 | GitHub Actions page: several green nightly runs | "It runs on a blank VM every night. Everything it knows lives on Archil." |
 | 0:15 | Terminal: `nightdesk run --site` (speed ramp the 15 s wait) | "Twenty companies, sharded across parallel Archil microVMs, each with the same disk mounted. EDGAR filings and earnings estimates in, diff out." |
 | 0:30 | Brief in the browser: hero "N things changed", scroll the paper | "Only what changed: a new 5.02 officer departure, 98 rewritten paragraphs of NVIDIA's risk factors, an estimate revision." |
-| 0:42 | Hover an evidence stamp → tooltip shows the line | "Every claim links to the exact line on the disk. No claim without evidence." |
+| 0:42 | Open an evidence stamp → source and line are visible | "Every claim links to the exact line on the disk. No claim without evidence." |
 | 0:50 | Earnings setup card: range bar, surprise strip, revision trail | "Earnings setup from the company's own surprise history. n shown, never a forecast. And a revision trail that only a persistent disk can keep." |
 | 1:05 | Terminal: `nightdesk run` again → "No changes." | "Run it again: the research archive stays the same, and the run log records the check." |
 | 1:12 | Terminal: edit one char in a stored filing via `disk.exec`, `nightdesk verify` → FAILED, claim named | "And the verifier re-derives every claim. Change one character in the corpus and it catches it." |
