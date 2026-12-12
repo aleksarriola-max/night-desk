@@ -328,3 +328,21 @@ incluye el límite exacto y conserva el trimestre fiscal de la página.
 La fecha describe la disponibilidad de la fuente, no el momento de descarga
 o registro en Archil. Puedes combinarla con `--eps-as-of` para filtrar también
 las observaciones EPS. Filings, insiders y el dossier muestran el archivo actual.
+
+
+### Descubrir transcripciones en AMD
+
+```sh
+nightdesk transcript-discover --fiscal-quarter 2026Q3
+nightdesk --disk NOMBRE run --discover-transcripts
+```
+
+El índice de relaciones con inversionistas de AMD identifica los documentos
+por trimestre fiscal. Las entradas de año completo aparecen como Q4.
+El resultado conserva el hash del HTML consultado y la hora de observación
+del enlace. Si entran dos enlaces distintos para el mismo trimestre,
+el trimestre queda marcado como ambiguo. La hora de observación del índice
+es distinta de la fecha de publicación del PDF. Para registrar un hallazgo
+en Archil, se debe verificar la página con el plan de transcripciones.
+La opción del turno se ejecuta si AMD está en la lista y registra el resultado
+en `out/run-report.json`.

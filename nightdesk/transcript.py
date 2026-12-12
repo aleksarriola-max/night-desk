@@ -4,6 +4,7 @@ import io
 import json
 import re
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from importlib.metadata import version
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -141,3 +142,50 @@ def refresh_transcripts(disk, rows):
             continue
         results.append({**result, "status": "verified", "archive_path": archive_path})
     return results
+
+
+AMD_RESULTS_INDEX = "https://ir.amd.com/financial-information/financial-results"
+AMD_TRANSCRIPT_LABEL = re.compile(
+    r"Earnings Webcast (?:(Q[1-4]|FY) (20[0-9]{2}) Transcript PDF|Transcript PDF (Q[1-4]|FY) (20[0-9]{2}))"
+)
+
+
+class AMDTranscriptIndex(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.documents = {}
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "a":
+            return
+        link = dict(attrs)
+        label = AMD_TRANSCRIPT_LABEL.fullmatch(link.get("aria-label") or "")
+        if not label:
+            return
+        before, before_year, after, after_year = label.groups()
+        period, year = (before, before_year) if before else (after, after_year)
+        source = link.get("href") or ""
+        publisher_target("AMD", source)
+        fiscal_quarter = year + ("Q4" if period == "FY" else period)
+        self.documents.setdefault(fiscal_quarter, set()).add(source)
+
+
+def discover_amd_transcripts():
+    request = Request(AMD_RESULTS_INDEX, headers={"User-Agent": "NightDesk verification/1.0",
+                                                  "Accept": "text/html"})
+    with build_opener(NoRedirect()).open(request, timeout=30) as response:
+        raw = response.read(3_000_001)
+    if len(raw) > 3_000_000:
+        raise ValueError("AMD publisher index exceeded the size limit")
+    parser = AMDTranscriptIndex()
+    parser.feed(raw.decode("utf-8"))
+    parser.close()
+    if not parser.documents:
+        raise ValueError("AMD returned no recognized transcript links")
+    observed = datetime.now(timezone.utc).isoformat()
+    return {"ticker": "AMD", "publisher_index": AMD_RESULTS_INDEX, "observed_at": observed,
+            "index_sha256": hashlib.sha256(raw).hexdigest(),
+            "documents": [{"fiscal_quarter": quarter, "source": next(iter(urls)) if len(urls) == 1 else None,
+                           "status": "listed" if len(urls) == 1 else "ambiguous",
+                           "candidates": sorted(urls)}
+                          for quarter, urls in sorted(parser.documents.items(), reverse=True)]}

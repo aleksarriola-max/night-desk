@@ -147,6 +147,9 @@ def cmd_run(a):
             a.as_of = dt.date.fromisoformat(a.as_of).isoformat()
         except ValueError as exc:
             raise SystemExit("--as-of requires a valid calendar date (YYYY-MM-DD)") from exc
+    discover_transcripts = getattr(a, "discover_transcripts", False)
+    if discover_transcripts and (a.as_of or a.dry):
+        raise SystemExit("--discover-transcripts requires a live run")
     transcript_rows = None
     if getattr(a, "transcript_plan", None):
         from .transcript import read_plan, refresh_transcripts
@@ -177,6 +180,21 @@ def cmd_run(a):
         outcomes[source] = [] if skipped else pexec_retry(d, f"fetch-{source}", args, a.shards, a.as_of)
         timings[source] = {"skipped": bool(skipped), "seconds": round(time.monotonic() - start, 3)}
         source_failures[source] = {} if skipped else stage_coverage(expected, outcomes[source])
+
+    transcript_discovery = None
+    if discover_transcripts:
+        from .transcript import discover_amd_transcripts
+
+        start = time.monotonic()
+        if "AMD" not in expected:
+            transcript_discovery = {"ticker": "AMD", "status": "skipped"}
+        else:
+            try:
+                transcript_discovery = {**discover_amd_transcripts(), "status": "completed"}
+            except (OSError, ValueError) as exc:
+                transcript_discovery = {"ticker": "AMD", "status": "failed", "error": str(exc)}
+        timings["transcript_discovery"] = {"seconds": round(time.monotonic() - start, 3),
+                                           "status": transcript_discovery["status"]}
 
     transcript_results = None
     if transcript_rows is not None:
@@ -234,6 +252,8 @@ def cmd_run(a):
               "verified_changes": None, "published": None,
               "publication_withheld": over_budget, "dry_run": bool(a.dry)}
 
+    if transcript_discovery is not None:
+        report["transcript_discovery"] = transcript_discovery
     if transcript_results is not None:
         report["transcript_results"] = transcript_results
 
@@ -528,6 +548,20 @@ def cmd_transcript_check(a):
     print(json.dumps(receipt, indent=2))
 
 
+def cmd_transcript_discover(a):
+    from .transcript import discover_amd_transcripts
+
+    try:
+        result = discover_amd_transcripts()
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"AMD transcript discovery failed: {exc}") from exc
+    if a.quarter:
+        result["documents"] = [row for row in result["documents"] if row["fiscal_quarter"] == a.quarter]
+        result["requested_quarter"] = a.quarter
+        result["status"] = result["documents"][0]["status"] if result["documents"] else "unlisted"
+    print(json.dumps(result, indent=2))
+
+
 def cmd_transcript_refresh(a):
     from .transcript import read_plan, refresh_transcripts
 
@@ -642,6 +676,7 @@ def main():
     s = sp.add_parser("run", help="run the whole night shift")
     s.add_argument("--watchlist"); s.add_argument("--shards", type=int, default=4)
     s.add_argument("--as-of", help="YYYY-MM-DD: replay the world as of that date (filings only)")
+    s.add_argument("--discover-transcripts", action="store_true", help="discover transcripts for watchlisted AMD")
     s.add_argument("--transcript-plan", help="verify and archive authorized publisher locators during the live run")
     s.add_argument("--lookback", type=int, default=45); s.add_argument("--no-earnings", action="store_true"); s.add_argument("--no-insiders", action="store_true")
     s.add_argument("--seed-estimates", type=int, metavar="DAYS", help="with --as-of: seed consensus snapshots from Yahoo's own trend table N days back (labeled backfill)")
@@ -681,6 +716,9 @@ def main():
     s.add_argument("--register-ticker", dest="ticker", help="store the receipt for this ticker on Archil")
     s.add_argument("--fiscal-quarter", dest="quarter", help="fiscal quarter label such as 2027Q3")
     s.set_defaults(f=cmd_transcript_check)
+    s = sp.add_parser("transcript-discover", help="find PDF transcripts listed by AMD investor relations")
+    s.add_argument("--fiscal-quarter", dest="quarter", help="AMD fiscal quarter such as 2026Q3")
+    s.set_defaults(f=cmd_transcript_discover)
     s = sp.add_parser("transcript-refresh", help="verify a planned set of authorized publisher PDF locators")
     s.add_argument("plan", help="JSON array of transcript locators")
     s.set_defaults(f=cmd_transcript_refresh)
