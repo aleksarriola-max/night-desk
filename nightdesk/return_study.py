@@ -78,14 +78,21 @@ def summarize(values, available=True):
             "median_pp": str(median(values))}
 
 
+def direction_counts(values):
+    up = sum(value > 0 for value in values)
+    down = sum(value < 0 for value in values)
+    return {"up": up, "flat": len(values) - up - down, "down": down}
+
+
 def summarize_returns(records, minimum_issuers=1):
     stocks = [record for record in records if record["stock_return"] is not None]
-    relative = summarize([record["return"] for record in records],
-                         len({record["ticker"] for record in records}) >= minimum_issuers)
-    equity = summarize([record["stock_return"] for record in stocks],
-                       len({record["ticker"] for record in stocks}) >= minimum_issuers)
-    return {**relative, "stock_n": equity["n"], "stock_range_pct": equity["range_pp"],
-            "stock_median_pct": equity["median_pp"]}
+    relative_returns = [record["return"] for record in records]
+    stock_returns = [record["stock_return"] for record in stocks]
+    relative = summarize(relative_returns, len({record["ticker"] for record in records}) >= minimum_issuers)
+    equity = summarize(stock_returns, len({record["ticker"] for record in stocks}) >= minimum_issuers)
+    return {**relative, "relative_directions": direction_counts(relative_returns),
+            "stock_n": equity["n"], "stock_range_pct": equity["range_pp"],
+            "stock_median_pct": equity["median_pp"], "stock_directions": direction_counts(stock_returns)}
 
 
 def eligible_events(results):

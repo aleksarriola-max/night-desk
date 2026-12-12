@@ -75,6 +75,12 @@ def render_scenarios(data):
         span = f"{float(interval[0]):+.2f} to {float(interval[1]):+.2f} pp" if interval else "Insufficient comparable events"
         stock = sample.get("stock_range_pct")
         stock_span = f"{float(stock[0]):+.2f}% to {float(stock[1]):+.2f}%" if stock else "Insufficient comparable events"
+        if sample.get("stock_n"):
+            directions = sample["stock_directions"]
+            counts = " / ".join(f"{label} {directions[key]}" for key, label in (
+                ("up", "Up"), ("flat", "Flat"), ("down", "Down"),
+            ))
+            stock_span += f'<br><span class="muted">{counts}</span>'
         count = sample["n"]
         rows.append(f'<tr><th scope="row">{name}</th><td>{count}</td><td>{span}</td><td>{stock_span}</td></tr>')
     issuer_count = len(pooled["issuers"])
@@ -108,7 +114,8 @@ def render_scenarios(data):
         excluded += f"<h3>Excluded historical events</h3><ul>{''.join(items)}</ul>"
     return (f'<section class="research"><h2>Pre-release scenarios</h2>'
             f'<p>Middle 50% of historical stock returns and returns relative to {benchmark}. '
-            f'Each range requires at least {data["minimum_comparables"]} comparable events.</p>'
+            f'Each range requires at least {data["minimum_comparables"]} comparable events. '
+            'Direction counts describe observed stock moves.</p>'
             '<table><thead><tr><th scope="col">Scenario or reference</th><th scope="col">Events</th>'
             f'<th scope="col">Relative range</th><th scope="col">Stock range</th></tr></thead><tbody>{"".join(rows)}</tbody></table>'
             f'<p>{peer_scope} A peer range requires at least {data["minimum_peer_issuers"]} distinct issuers.</p>'

@@ -116,6 +116,9 @@ def test_real_nvidia_scenarios_use_shared_newsquawk_method():
     assert result["eps_reference"]["value"] == "2.47"
     assert result["baseline"]["n"] == 2 and result["scenarios"]["beat"]["n"] == 2
     assert result["scenarios"]["beat"]["range_pp"] is None
+    assert result["scenarios"]["beat"]["stock_directions"] == {"up": 1, "flat": 0, "down": 1}
+    assert result["scenarios"]["beat"]["relative_directions"] == {"up": 1, "flat": 0, "down": 1}
+
 
 def test_walk_forward_excludes_old_and_undocumented_eps_adjustment_policies():
     old, undocumented, comparable, target = [case(i) for i in range(4)]
@@ -209,3 +212,12 @@ def test_stock_and_benchmark_relative_ranges_are_scored_separately():
     result = validate(rows)
     assert result["paired_folds"] == 1
     assert result["stock_return_comparison"]["paired_folds"] == 0
+
+
+def test_direction_counts_use_exact_zero_and_keep_small_signed_moves():
+    from decimal import Decimal
+
+    from nightdesk.return_study import direction_counts
+
+    values = [Decimal(value) for value in ("0", "-0.00001", "0.00001")]
+    assert direction_counts(values) == {"up": 1, "flat": 1, "down": 1}
