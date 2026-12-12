@@ -310,6 +310,29 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert "At or above +10%" in threshold_study_section(tmp_path)
 
 
+def test_review_displays_unavailable_consensus_beside_verified_sec_and_market(tmp_path):
+    import json
+    from pathlib import Path
+
+    from nightdesk.replay import replay
+    from scripts.replay_bundle import core_coverage_section, verify_consensus_receipt
+
+    report = {"case_count": 28, "coverage": {
+        "sec": {"status": "complete", "verified": 28},
+        "market": {"status": "complete", "verified": 28},
+        "consensus": {"status": "partial", "verified": 27, "unavailable": ["nvda-fy26q1"]},
+    }}
+    (tmp_path / "evidence-coverage.json").write_text(json.dumps(report), encoding="utf-8")
+    html = core_coverage_section(tmp_path, {"nvda-fy26q1": "nvda-fy26q1/index.html"})
+    assert html.count(">28 of 28</td>") == 2
+    assert '27 of 28<br>Unavailable for <a href="nvda-fy26q1/index.html">NVDA FY26Q1</a>' in html
+    receipt = {"case": "nvda-fy26q1", "status": "unavailable", "reason": "no_verified_comparable_eps_reference"}
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    verify_consensus_receipt(receipt, replay(examples / "nvda-fy26q1.json"))
+    with pytest.raises(ValueError, match="unavailable status differs"):
+        verify_consensus_receipt(receipt, replay(examples / "nvda-fy25q4.json"))
+
+
 def test_consensus_download_retries_transient_gateway_errors(monkeypatch):
     from io import BytesIO
     from urllib.error import HTTPError

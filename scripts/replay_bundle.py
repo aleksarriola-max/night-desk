@@ -366,6 +366,33 @@ def sealed_scenarios_section(root):
     return '<h2 id="pre-release-captures" tabindex="-1">Pre-release captures</h2><ul>' + "".join(rows) + "</ul>" if rows else ""
 
 
+def core_coverage_section(root, case_pages):
+    path = root / "evidence-coverage.json"
+    if not path.is_file():
+        return ""
+    report = json.loads(path.read_bytes())
+    data, total = report["coverage"], int(report["case_count"])
+    rows = []
+    for key, label in (("sec", "SEC release figures"), ("consensus", "Comparable pre-release EPS reference"),
+                       ("market", "Stock and benchmark closes")):
+        if key not in data:
+            continue
+        coverage = data[key]
+        count = int(coverage["verified"])
+        status = f"{count} of {total}" if coverage["status"] != "unavailable" else "Verification unavailable"
+        missing = []
+        for case in coverage.get("unavailable", ()):
+            name = escape(case.upper().replace("-", " "))
+            missing.append(f'<a href="{case_pages[case]}">{name}</a>' if case in case_pages else name)
+        detail = ""
+        if missing:
+            detail = "<br>Unavailable for " + ", ".join(missing)
+        rows.append(f'<tr><th scope="row">{label}</th><td>{status}{detail}</td></tr>')
+    return ('<h2>Source coverage</h2><table><caption>Verified evidence by source</caption>'
+            '<thead><tr><th scope="col">Evidence</th><th scope="col">Cases verified</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table>')
+
+
 def transcript_coverage_section(root, total):
     path = root / "evidence-coverage.json"
     if not path.is_file():
@@ -756,6 +783,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 <p><a href="compare.html">Compare {count} earnings events</a></p>
 {showcase}
 {audit_nav}
+{core_coverage_section(root, case_pages)}
 <h2>Scenario evaluation</h2>
 <p>{result} <a href="return-study.json">See the walk-forward study</a>.</p>
 {study_score_section(study)}
