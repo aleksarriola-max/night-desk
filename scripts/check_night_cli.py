@@ -1,4 +1,5 @@
 """Exercise the public night-shift CLI against live sources in an Archil prefix."""
+import hashlib
 import json
 import sys
 import uuid
@@ -52,6 +53,12 @@ def run_shift(disk, destination, options):
     return report
 
 
+def research_hashes(disk):
+    keys = {item.key for prefix in ("briefs/", "notebook/") for item in disk.list_objects(prefix).objects}
+    keys.update(key for key in ("beliefs.jsonl",) if disk.object_exists(key))
+    return {key: hashlib.sha256(disk.get_object(key)).hexdigest() for key in sorted(keys)}
+
+
 def main():
     destination = Path(sys.argv[1]).resolve()
     destination.mkdir(parents=True, exist_ok=True)
@@ -63,12 +70,22 @@ def main():
         "--watchlist", "NVDA", "--as-of", "2026-11-16", "--lookback", "45",
         "--no-insiders", "--shards", "1",
     ])
-    live = run_shift(disk, destination / "live", ["--lookback", "45", "--shards", "1", "--site"])
+    live_options = ["--lookback", "45", "--shards", "1", "--site"]
+    live = run_shift(disk, destination / "live", live_options)
     assert not live["skipped_sources"] and live["tickers_confirmed_for_attempted_sources"] == 1
     assert (destination / "live/site/index.html").is_file()
+    before = research_hashes(disk)
+    assert before, "The seed and live shifts produced no research to compare"
+    repeat = run_shift(disk, destination / "repeat", live_options)
+    after = research_hashes(disk)
+    assert repeat["tickers_confirmed_for_attempted_sources"] == 1
+    assert not repeat["published"] and repeat["verified_changes"] == 0
+    assert repeat["attempt_id"] != live["attempt_id"]
+    assert before == after, "An unchanged shift modified the archived research"
     verification = archil_io.run_remote(disk, "verify")
-    assert verification["ok"] and verification["run_coverage"]["verified_runs"] == 2
-    evidence = {"seed": seed, "live": live, "archil_verification": verification}
+    assert verification["ok"] and verification["run_coverage"]["verified_runs"] == 3
+    evidence = {"seed": seed, "live": live, "repeat": repeat, "unchanged_research_hashes": after,
+                "archil_verification": verification}
     (destination / "verification.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
 
 
