@@ -228,6 +228,7 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path)
     historical = json.loads((examples / "mu-fy23q2.json").read_bytes())
     captured = json.loads((examples / "nvda-market-close-receipt.json").read_bytes())["windows"]["mu-fy23q2"]
     market = {**captured, "ticker": "MU", "benchmark": historical["benchmark"],
+              "captured_at": "2023-03-29T16:10:00-04:00",
               "window": historical["market_window"],
               "sources": {"equity": historical["sources"]["prices"], "benchmark": historical["sources"]["benchmark"]}}
     market_file, complete_file = tmp_path / "market.json", tmp_path / "complete.json"
@@ -238,6 +239,8 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path)
     assert round(float(completed["observed_relative_return_pp"]), 2) == 5.39
     assert json.loads(complete_file.read_bytes())["seal_cutoff"] == now.isoformat()
     assert completed["checked_release_archive"]
+    assert completed["market_evidence"]["closes"]["after_close"]["value"] == "63.54"
+    assert completed["market_evidence"]["documents"]["benchmark_close"]["url"] == historical["sources"]["benchmark"]["url"]
     market["benchmark"] = "Different benchmark"
     market_file.write_bytes(encode(market))
     with pytest.raises(ValueError, match="issuer or benchmark differs"):

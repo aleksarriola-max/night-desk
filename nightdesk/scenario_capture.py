@@ -303,6 +303,14 @@ def reconcile(receipt, outcome_raw, disk=None, *, release_only=False):
     if interval is not None:
         low, high = map(Decimal, interval)
         covered = low <= Decimal(relative_return) <= high
+    if market_receipt := case.get("market_receipt"):
+        result["market_evidence"] = {
+            **market_receipt,
+            "closes": {key: completed["observations"][key] for key in
+                       ("before_close", "after_close", "benchmark_before_close", "benchmark_after_close")},
+            "documents": {key: source for key, source in case["sources"].items()
+                          if key.startswith(("equity_close", "benchmark_close"))},
+        }
     return {
         **result, "sealed_range_pp": interval, "interval_covered": covered,
         "market_window": completed["market_window"], "benchmark": completed["benchmark"],
