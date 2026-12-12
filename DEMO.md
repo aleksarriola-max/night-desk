@@ -75,3 +75,20 @@ Attach a screenshot of the brief page. Post **hours** before the deadline, not m
 - [ ] `.env` is NOT committed (it is gitignored; rotate the Archil key after Dec 22)
 - [ ] Public/unlisted YouTube demo
 - [ ] X post with repo + video links, `@archildata`, `#ArchilHolidayHack`, live before 11:59 PM PT Dec 14
+
+## Alternate demo opening: NVIDIA earnings replay
+
+Use this sequence to make the evidence and the role of the disk visible in the first minute.
+
+| Time | On screen | Narration |
+| --- | --- | --- |
+| 0:00 | Before the release | “Night Desk starts with what the analyst knew at the cutoff: NVIDIA's own revenue guidance and a dated adjusted-EPS estimate from Argus.” |
+| 0:16 | Results published | “Revenue cleared the midpoint and adjusted EPS exceeded the Argus estimate by 9.39%. Open the SEC exhibit to check the figures.” |
+| 0:30 | Next session closed | “Over the same regular-session closes, NVIDIA fell 2.89% and the Nasdaq Composite gained 0.42%. The gap was 3.31 percentage points.” |
+| 0:45 | Call review | “The FY2028 growth outlook moved from about 70% to 75%. The two calls show the change. In the Q&A, management pointed to demand and additional supply.” |
+| 1:02 | Fresh CLI invocation with the pinned case hash | “A fresh Archil exec reads the pinned inputs on the mounted disk, verifies the case hash and regenerates the four stages.” |
+| 1:18 | Repo and closing card | “The evidence, timing rules and reproduction commands are in the repo.” |
+
+Record the Archil segment after successfully running the disk commands in the
+README. The local replay works independently for rehearsal. Use the archived
+November event label and leave the calculated price window on screen.

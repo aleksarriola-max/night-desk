@@ -106,7 +106,7 @@ def fetch_one(t, meta, as_of, lookback=30, max_new=25):
         path = p("corpus", t, "insider", f"{acc}.txt")
         os.makedirs(os.path.dirname(path), exist_ok=True)
         if not os.path.exists(path):  # immutable
-            with open(path, "w") as f:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
                 f.write(text)
         entry = {"acc": acc, "filed": filed, "sha256": sha(text), "lines": text.count("\n"), "url": url,
                  "buy_usd": round(sum(buy_value(x) for x in parsed["tx"]), 2), "fetched": now()}

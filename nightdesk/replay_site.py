@@ -1,0 +1,117 @@
+"""Static research brief for each visible phase of a historical replay."""
+from html import escape
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from .replay import phases
+
+PHASES = (
+    ("index.html", "Before the release"),
+    ("release.html", "Results published"),
+    ("market.html", "Next session closed"),
+    ("call.html", "Call review"),
+)
+OBSERVATIONS = {
+    "revenue_guidance": "Revenue guidance midpoint",
+    "guidance_band_pct": "Revenue guidance band",
+    "prior_gaap_eps": "Prior-quarter diluted EPS · GAAP",
+    "before_close": "Event-day regular close",
+    "adjusted_eps_reference": "Argus estimate · adjusted EPS",
+    "prior_fy28_growth": "FY2028 revenue growth outlook · Q2 call",
+    "current_fy28_growth": "FY2028 revenue growth outlook · Q3 call",
+    "revenue": "Reported revenue",
+    "gaap_eps": "Reported diluted EPS · GAAP",
+    "adjusted_eps": "Reported diluted EPS · adjusted",
+    "after_close": "Next-session regular close",
+    "benchmark_before_close": "Benchmark · event-day close",
+    "benchmark_after_close": "Benchmark · next-session close",
+}
+
+
+def build_replay_site(case_path, outdir):
+    return write_replay_site(phases(Path(case_path).read_bytes()), outdir)
+
+
+def write_replay_site(results, outdir):
+    outdir = Path(outdir)
+    outdir.mkdir(parents=True, exist_ok=True)
+    timeline = PHASES[:len(results)]
+    for phase, ((filename, _), data) in enumerate(zip(timeline, results, strict=True)):
+        (outdir / filename).write_text(render_phase(data, phase, timeline), encoding="utf-8")
+    return outdir / PHASES[0][0]
+
+
+def render_phase(data, phase, timeline):
+    ticker, quarter = escape(data["ticker"]), escape(data["quarter"])
+    _, title = PHASES[phase]
+    nav = "".join(
+        f'<a href="{page}"{" aria-current=step" if phase == i else ""}>{label}</a>'
+        for i, (page, label) in enumerate(timeline)
+    )
+    metrics = data["metrics"]
+    observations = data["observations"]
+    cards = []
+    if span := metrics.get("management_revenue_range_usd_bn"):
+        cards.append(("Management revenue guidance", f"${float(span[0]):,.2f}B to ${float(span[1]):,.2f}B"))
+    if change := metrics.get("revenue_vs_guidance_midpoint_pct"):
+        cards.append(("Reported revenue vs. guidance midpoint", f"{float(change):+.2f}%"))
+    if change := metrics.get("adjusted_eps_vs_estimate_pct"):
+        cards.append(("Adjusted EPS vs. Argus estimate", f"{float(change):+.2f}%"))
+    if change := metrics.get("close_to_close_return_pct"):
+        cards.append(("Observed next-session return", f"{float(change):+.2f}%"))
+    if difference := metrics.get("return_vs_benchmark_pp"):
+        benchmark = escape(data["benchmark"] or "Benchmark")
+        cards.append((f"{benchmark} return", f'{float(metrics["benchmark_return_pct"]):+.2f}%'))
+        cards.append((f"{ticker} vs. {benchmark}", f"{float(difference):+.2f} pp"))
+    if change := metrics.get("fy28_guidance_delta_pp"):
+        cards.append(("FY2028 growth outlook revision", f"{float(change):+.0f} pp"))
+    summary = "".join(f'<div><dt>{label}</dt><dd>{value}</dd></div>' for label, value in cards)
+    rows = []
+    for key, label in OBSERVATIONS.items():
+        if key not in observations:
+            continue
+        row = observations[key]
+        locator = escape(row["locator"])
+        url = urlsplit(row["url"])
+        source = f'<a href="{escape(row["url"])}">{locator}</a>' if url.scheme == "https" and url.hostname else locator
+        rows.append(f'<tr><th scope="row">{label}</th><td>{escape(row["value"])} '
+                    f'<span>{escape(row["unit"])}</span></td><td>{source}</td></tr>')
+    after = f'<a class="next" href="{timeline[phase + 1][0]}">{timeline[phase + 1][1]} &rarr;</a>' if phase + 1 < len(timeline) else ""
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{ticker} {quarter} · {title} · Night Desk</title>
+<style>
+:root {{color-scheme:dark;background:#161310;color:#f8eee1;font:16px/1.55 system-ui,sans-serif}}
+body {{margin:0;background:radial-gradient(ellipse at top,#37291c,transparent 58%)}}
+main {{width:min(65rem,calc(100% - 2rem));margin:auto;padding:2rem 0 4rem}}
+a {{color:#71331d;text-underline-offset:.2em}} a:focus-visible {{outline:3px solid #98562c;outline-offset:4px}}
+.brand {{font-weight:700;letter-spacing:.11em;color:#f1c984}}
+h1 {{font:normal clamp(2.7rem,8vw,6rem)/1 Georgia,serif;margin:.5em 0 .16em}}
+.subtitle {{color:#e1ceba;margin:0 0 1.5rem}}
+nav {{display:flex;flex-wrap:wrap;gap:.65rem;margin-bottom:1.5rem}}
+nav a,.next {{display:inline-block;border-radius:.45rem;border:1px solid #a17f5c;padding:.5rem .8rem}}
+nav a {{color:#fae6cb}} nav [aria-current] {{background:#f1c984;color:#261b12}}
+article {{color:#251e18;background:#f8efe2;border-radius:.7rem;padding:clamp(1rem,4vw,2.4rem)}}
+h2 {{font:normal 2rem Georgia,serif;margin:0 0 .7rem}}
+dl {{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.3rem 0 2rem}}
+dl div {{flex:1 1 12rem;border:1px solid #d5bc9e;padding:.85rem;border-radius:.4rem}}
+dd {{font:normal 1.65rem Georgia,serif;margin:.35rem 0 0;font-variant-numeric:tabular-nums}}
+table {{width:100%;border-collapse:collapse;table-layout:fixed;overflow-wrap:anywhere}}
+caption {{text-align:left;font:bold 1.14rem system-ui;margin-bottom:.75rem}}
+th,td {{text-align:left;border-bottom:1px solid #d5bc9e;padding:.58rem .35rem;vertical-align:top}}
+td span {{white-space:normal;color:#604f41}}
+footer {{margin-top:1rem;color:#5d4c3c}}
+code {{overflow-wrap:anywhere}}
+@media(max-width:460px) {{table {{font-size:.87rem}} nav a {{font-size:.9rem}}}}
+</style></head><body><main>
+<header><div class="brand">NIGHT DESK</div><h1>{ticker} · {quarter}</h1>
+<p class="subtitle">Historical earnings replay · CIK {escape(data["cik"])}</p></header>
+<nav aria-label="Replay timeline">{nav}</nav>
+<article><h2>{title}</h2><p>Available through <time datetime="{escape(data["as_of"])}">{escape(data["as_of"])}</time></p>
+<dl>{summary}</dl>
+<table><caption>Available observations and sources</caption><thead>
+<tr><th scope="col">Observation</th><th scope="col">Value</th><th scope="col">Source location</th></tr>
+</thead><tbody>{"".join(rows)}</tbody></table>
+<footer><p>Historical EPS consensus is unavailable. The market window includes other news that reached investors between the two closes.</p>
+<details><summary>Replay input SHA-256</summary><code>{escape(data["input_sha256"])}</code></details>
+<p>{after}</p></footer></article></main></body></html>"""

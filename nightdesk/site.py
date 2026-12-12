@@ -8,10 +8,10 @@ import nd_engine as G  # noqa: E402  (single source of truth for priorities and 
 
 esc = html.escape
 LABEL = {"restatement": ("RESTATEMENT?", "alert"), "filing_high": ("8-K · HIGH SIGNAL", "alert"), "risk_change": ("RISK LANGUAGE", "warm"),
-         "new_print": ("EARNINGS PRINT", "gold"), "estimate_revision": ("CONSENSUS MOVE", "gold"), "date_change": ("DATE MOVE", "gold"),
+         "eps_basis": ("EPS BASIS CHECK", "warm"), "new_print": ("EARNINGS PRINT", "gold"), "estimate_revision": ("CONSENSUS MOVE", "gold"), "date_change": ("DATE MOVE", "gold"),
          "new_filing": ("FILING", "cool"), "filing_batch": ("ROUTINE 8-Ks", "cool"), "insider_buy": ("INSIDER BUY", "warm"), "belief_change": ("VIEW CHANGED", "warm")}
 GROUP = {"restatement": "filings", "filing_high": "filings", "risk_change": "filings", "new_filing": "filings", "filing_batch": "filings", "insider_buy": "insiders", "belief_change": "earnings",
-         "new_print": "earnings", "estimate_revision": "earnings", "date_change": "earnings"}
+         "eps_basis": "earnings", "new_print": "earnings", "estimate_revision": "earnings", "date_change": "earnings"}
 
 
 def stamp(e):
@@ -102,9 +102,21 @@ def build_html(res, last_brief=None):
     names, series, dropped = res.get("names", {}), res.get("series", {}), res.get("dropped", [])
     n = len(changes)
     day = res["date"]
+    failed = (res.get("notes") or {}).get("failed")
+    stale = sorted(failed or [])
+    coverage = ""
+    if stale:
+        coverage = (f'<p class="coverage"><strong>Partial data refresh.</strong> '
+                    f'{len(stale)} of {res["tickers"]} companies could not be fully refreshed. '
+                    f'Last available data may be shown for {esc(", ".join(stale))}.</p>')
+    elif failed is None:
+        coverage = '<p class="coverage">Refresh coverage unavailable for this brief.</p>'
     if n:
         head = f'{n} thing{"s" if n != 1 else ""} <em>changed</em> overnight.'
         sub = "Every line below is a verified claim: re-derived from files on an Archil disk, with the evidence one hover away."
+    elif stale or dropped or failed is None:
+        head = "No verified changes."
+        sub = "Check the data refresh and verification status before drawing conclusions."
     else:
         head = "<em>Nothing</em> changed."
         sub = "No new filings, no estimate revisions, no reported prints. The verifier re-checked the disk, and silence is a result."
@@ -116,8 +128,8 @@ def build_html(res, last_brief=None):
     for t in order:
         items = "".join(f'<li data-group="{GROUP[c["kind"]]}"><span class="kind {LABEL[c["kind"]][1]}">{LABEL[c["kind"]][0]}</span><p>{esc(c["text"])}</p><div class="stamps">{stamps(c["evidence"])}</div></li>' for c in by[t])
         chg_html.append(f'<article class="tk"><header><span class="sym">{esc(t)}</span><span class="nm">{esc(names.get(t, ""))}</span></header><ul>{items}</ul></article>')
-    if not chg_html:
-        chg_html = [f'<div class="silence"><div class="big">No changes.</div><p>Verified against {res["tickers"]} dossiers. Nothing was written to the disk tonight.' + (f' Last brief with changes: <b>{esc(last_brief)}</b>.' if last_brief else "") + '</p></div>']
+    if not chg_html and last_brief:
+        chg_html.append(f'<p class="muted">Last brief with changes: <b>{esc(last_brief)}</b>.</p>')
     # setups
     sb = {}
     for c in setups:
@@ -128,44 +140,61 @@ def build_html(res, last_brief=None):
         cons, hist, rev, ver = k.get("setup_consensus"), k.get("setup_history"), k.get("setup_revisions"), k.get("setup_verdict")
         sr = series.get(t, {})
         days = cons["data"]["days"] if cons else "?"
-        vclass = (ver["data"]["verdict"] if ver else "mixed")
-        vlabel = {"conservative": "bar looks conservative", "high": "bar still looks high", "mixed": "no clear tilt", "unreliable": "history not informative"}[vclass]
+        vclass = ver["data"]["verdict"] if ver else "unavailable"
+        vlabel = {"conservative": "bar looks conservative", "high": "bar still looks high", "mixed": "no clear tilt", "unreliable": "history not informative", "unavailable": "verdict unavailable"}[vclass]
         bullets = "".join(f'<li><p>{esc(c["text"])}</p><div class="stamps">{stamps(c["evidence"], 5)}</div></li>' for c in (cons, hist, rev, ver) if c)
+        charts = (f'<div class="viz"><div>{range_viz(hist, sr.get("consensus"))}</div>'
+                  f'<div>{surprise_strip(sr.get("surprises", []))}</div><div>{spark(sr.get("snaps", []))}</div></div>') if sr else ""
         set_html.append(
             f'<article class="setup {vclass}"><header><span class="sym">{esc(t)}</span><span class="nm">{esc(names.get(t, ""))}</span>'
             f'<span class="when">reports {esc(cons["data"]["next"]) if cons else "?"} · in {days} day{"s" if days != 1 else ""}</span></header>'
-            f'<div class="viz"><div>{range_viz(hist, sr.get("consensus"))}</div><div>{surprise_strip(sr.get("surprises", []))}</div><div>{spark(sr.get("snaps", []))}</div></div>'
+            f'{charts}'
             f'<div class="verdict {vclass}"><b>Setup:</b> {esc(vlabel)}</div>'
             f'<details><summary>Evidence and rules</summary><ul>{bullets}</ul></details></article>')
     drop_html = "".join(f'<li><b>{esc(d["ticker"])}</b> {esc(d["kind"])}: {esc(d["reason"])}</li>' for d in dropped)
+    if "dropped" not in res:
+        verification = '<p class="muted">Details of dropped claims are unavailable in this archived view.</p>'
+    elif dropped:
+        verification = f'<ul class="drops">{drop_html}</ul>'
+    else:
+        verification = '<p class="muted">Nothing was dropped.</p>'
     nver = len(claims)
     limits = "".join(f"<li>{esc(x)}</li>" for x in G.LIMITS)
     return TEMPLATE.format(
-        title=f"Night Desk — {esc(day)}", day=esc(day), head=head, sub=esc(sub), run=esc(res["run_ts"]), tickers=res["tickers"], nver=nver, ndrop=len(dropped), dropcls=('bad' if dropped else ''),
-        changes="".join(chg_html), setups="".join(set_html) or '<p class="muted">No company reports within 30 days.</p>',
-        drops=(f'<ul class="drops">{drop_html}</ul>' if dropped else '<p class="muted">Nothing was dropped.</p>'), limits=limits,
+        title=f"Night Desk — {esc(day)}", day=esc(day), head=head, sub=esc(sub), run=esc(res["run_ts"]), tickers=res["tickers"], nver=nver, ndrop=len(dropped) if "dropped" in res else "—", dropcls=('bad' if dropped else ''),
+        coverage=coverage, changes="".join(chg_html), setups="".join(set_html) or '<p class="muted">No company reports within 30 days.</p>',
+        drops=verification, limits=limits,
         chips="" if not n else '<div class="chips" role="group" aria-label="Filter"><button class="chip on" data-f="all">All</button><button class="chip" data-f="filings">Filings</button><button class="chip" data-f="earnings">Earnings</button><button class="chip" data-f="insiders">Insiders</button></div>')
 
 
 def build(d, outdir, res=None, brief_file=None):
     """brief_file: render an ARCHIVED brief ('latest' or e.g. 2026-12-11.md) from the append-only claims ledger."""
     outdir = pathlib.Path(outdir); outdir.mkdir(parents=True, exist_ok=True)
-    if res is None:
+    keys = [o.key for o in d.list_objects("briefs/").objects if o.key.endswith(".md")]
+    if brief_file:
+        raw = A.read(d, "briefs/claims.jsonl") or ""
+        ledger = [json.loads(line) for line in raw.splitlines() if line.strip()]
+        if brief_file == "latest":
+            want = next((c["brief"] for c in reversed(ledger) if c["brief"] in keys), None)
+            if want is None:
+                raise SystemExit("no archived briefs")
+        else:
+            want = "briefs/" + brief_file.split("/")[-1]
+        sel = [c for c in ledger if c["brief"] == want]
+        brief = A.read(d, want)
+        if not sel or not brief:
+            raise SystemExit(f"no archived brief with verified claims for {want}")
+        run_ts = sel[0].get("run")
+        runs = [json.loads(line) for line in (A.read(d, "runs.jsonl") or "").splitlines() if line.strip()]
+        run = next((r for r in reversed(runs) if r.get("ts") == run_ts), {})
+        res = {"claims": sel, "notes": {"failed": run.get("failed")},
+               "tickers": run.get("tickers", "—"), "date": want[7:-3],
+               "run_ts": run_ts or "—", "brief": brief}
+    elif res is None:
         A.deploy(d)
         res = A.run_remote(d, "night --no-write")
-    if brief_file:
-        names_ = sorted(o.key for o in d.list_objects("briefs/").objects if o.key.endswith(".md"))
-        want = names_[-1] if brief_file == "latest" else "briefs/" + brief_file.split("/")[-1]
-        led = [json.loads(l) for l in (A.read(d, "briefs/claims.jsonl") or "").splitlines() if l.strip()]
-        sel = [c for c in led if c["brief"] == want]
-        if not sel:
-            raise SystemExit(f"no archived claims for {want}")
-        res = {**res, "claims": sel, "date": want.split("/")[-1].replace(".md", ""), "run_ts": sel[0].get("run", res["run_ts"]), "dropped": [],
-               "brief": A.read(d, want) or res["brief"]}
-    state = json.loads(A.read(d, "state.json") or "{}")
-    keys = sorted(o.key for o in d.list_objects("briefs/").objects if o.key.endswith(".md"))
-    (outdir / "index.html").write_text(build_html(res, keys[-1].split("/")[-1] if keys else None))
-    (outdir / "brief.md").write_text(res["brief"])
+    (outdir / "index.html").write_text(build_html(res, max(keys).split("/")[-1] if keys and not brief_file else None), encoding="utf-8")
+    (outdir / "brief.md").write_text(res["brief"], encoding="utf-8")
     return str(outdir / "index.html")
 
 
@@ -197,6 +226,7 @@ background-image:repeating-linear-gradient(0deg,rgba(80,60,30,.025) 0 1px,transp
 @keyframes rise{{from{{opacity:0;transform:translateY(14px)}}to{{opacity:1;transform:none}}}}
 .paper h2{{font-family:var(--serif);font-weight:400;font-size:34px;letter-spacing:-.01em;margin:0 0 4px}}
 .paper h2 + .sub{{color:#6f655f;font-size:13.5px;margin:0 0 20px}}
+.coverage{{border-left:3px solid #8a5b18;padding:10px 14px;background:#f3e6ca;margin:0 0 20px}}
 .sec{{margin-top:40px;padding-top:6px;border-top:1px solid var(--pl)}}
 .chips{{display:flex;gap:8px;margin:0 0 22px}}.chip{{font:inherit;font-size:13px;border:1px solid var(--pl);background:transparent;color:#5b514c;border-radius:999px;padding:5px 14px;cursor:pointer}}
 .chip.on{{background:var(--pi);color:var(--paper);border-color:var(--pi)}}.chip:focus-visible,.stamp:focus-visible,summary:focus-visible{{outline:2px solid var(--coral);outline-offset:2px}}
@@ -236,7 +266,7 @@ details{{margin:6px 0 4px}}summary{{cursor:pointer;font-size:13px;color:#6f655f}
 <div class="stats"><span class="pill"><b>{tickers}</b> companies watched</span><span class="pill ok"><b>{nver}</b> claims verified</span><span class="pill {dropcls}"><b>{ndrop}</b> dropped by the verifier</span><span class="pill">brief date <b>{day}</b></span></div>
 <main class="paper">
 <h2>Morning brief</h2><p class="sub">{day} · what changed, then the earnings setups. Every bullet ends in stamps that point to the exact line on the disk.</p>
-{chips}<section id="changes">{changes}</section>
+{coverage}{chips}<section id="changes">{changes}</section>
 <section class="sec"><h2>Earnings setups</h2><p class="sub">Companies reporting within 30 days. Ranges and rules are descriptive statistics, never a forecast and never advice.</p>{setups}</section>
 <section class="sec"><h2>Verification</h2><div class="ver"><div><p>The verifier re-opened every pointed line, checked its hash, and <b>re-derived</b> each number from the files. A claim that fails is dropped, never softened.</p></div><div>{drops}</div></div></section>
 </main>

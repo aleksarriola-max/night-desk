@@ -1,4 +1,5 @@
 import json, os
+from pathlib import Path
 import pytest
 from helpers import *
 from nd_common import p, jl_read, jload, jl_append
@@ -257,7 +258,7 @@ def put_form4(t, acc, filed, xml=F4):
     text = I.doc_text(acc, filed, parsed)
     path = p("corpus", t, "insider", f"{acc}.txt")
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    open(path, "w").write(text)
+    open(path, "w", encoding="utf-8", newline="\n").write(text)
     jl_append(p("corpus", t, "insider", "index.jsonl"), [{"acc": acc, "filed": filed, "sha256": sha(text), "lines": text.count("\n"),
               "url": "u", "buy_usd": round(sum(I.buy_value(x) for x in parsed["tx"]), 2), "fetched": "x"}])
     return path
@@ -418,3 +419,19 @@ def test_backtest_uses_only_earlier_prints_and_reports_intervals():
     assert out["prints_evaluated"] == 1 and rows["conservative"]["n"] == 1 and rows["conservative"]["beat_rate"] == 0.0
     assert rows["conservative"]["beat_ci95"][0] == 0.0 and rows["ALL"]["n"] == 1 and out["caveats"]
     assert B.wilson(0, 0) == (None, None) and B.wilson(5, 10)[0] < 0.5 < B.wilson(5, 10)[1]
+
+
+def test_failed_index_rebuild_preserves_published_index(monkeypatch):
+    setup_basic()
+    G.night()
+    index = Path(p("index.sqlite"))
+    before = index.read_bytes()
+
+    def fail_to_read_watchlist():
+        raise OSError("simulated source failure")
+
+    monkeypatch.setattr(G, "watchlist", fail_to_read_watchlist)
+    with pytest.raises(OSError, match="source failure"):
+        G.build_sqlite()
+    assert index.read_bytes() == before
+    assert list(index.parent.glob(".nd-index-*")) == []

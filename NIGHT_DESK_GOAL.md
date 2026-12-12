@@ -1,0 +1,73 @@
+# Night Desk — meta de producto y entrega
+
+## Resultado
+
+Un analista puede abrir el brief de la mañana y reconstruir qué sabía Night Desk antes del reporte, qué publicó la compañía, qué dijo la dirección, qué hizo la acción y qué evidencia cambiaría la tesis. Un segundo analista puede repetir el flujo con los mismos insumos y comprobar cada afirmación material.
+
+## Entrega de Archil
+
+Fecha límite: lunes 14 de diciembre, 11:59 p. m. PT. Prioridad: un replay íntegro de NVDA y una corrida real sobre Archil. Si una fuente del caso carece de historial verificable, la pantalla debe mostrar esa limitación junto al dato; cualquier escenario manual debe indicar autor y fecha del supuesto.
+
+| Orden | Entregable | Criterio de aceptación |
+| --- | --- | --- |
+| 1 | Base de release | Las correcciones de cobertura, EPS y vista previa pasan sus regresiones. Registrar resultado en Windows, Linux/CI y Archil como verificaciones independientes. |
+| 2 | Evento de referencia | Un trimestre de NVDA con hora de anuncio y fuente, comunicado, trimestre de contraste y precios de una ventana documentada. Guardar un manifiesto con procedencia, fechas, unidades, base y hashes. |
+| 3 | Antes del anuncio | El escenario queda fijado con fecha de corte y versión de insumos. Probar que un documento o estimación publicados después del corte no entran. Si falta un consenso histórico, mostrarlo como desconocido o usar un supuesto explícito para la demo. |
+| 4 | Después del anuncio | Recalcular EPS publicado, diferencia frente al escenario y retorno observado. Una cita abre el fragmento que respalda cada cifra material. La reacción del precio y la explicación de la tesis aparecen como campos distintos. |
+| 5 | Brief | La primera vista muestra el estado de la corrida, evento, dato principal y enlace a evidencia. Vista móvil y teclado permiten recorrer el flujo. Los estados completos, parciales y sin cambios se distinguen en texto. |
+| 6 | Prueba de Archil | Con un proceso nuevo, recuperar el contexto del disco. Ejecutar dos veces sobre los mismos insumos y comparar evidencia, resultados y registros. Documentar en README la versión ejecutada y el resultado observado. |
+| 7 | Presentación | README ejecutable, video de 60–90 segundos accesible por enlace y borrador de X con ambos enlaces, @archildata y #ArchilHolidayHack. Confirmar acceso anónimo al repo y video y registrar el enlace final de la entrega cuando se publique. |
+
+### Guion del caso
+
+1. Abrir el escenario fechado y mostrar los datos disponibles al corte.
+2. Ejecutar el replay y recuperar la memoria desde el disco de Archil.
+3. Mostrar una diferencia relevante entre el reporte actual y el trimestre de contraste.
+4. Abrir la evidencia de esa diferencia y la ventana del movimiento de mercado.
+5. Repetir la verificación. Enseñar el estado que aparece cuando falta una fuente.
+
+## Estándar de producto
+
+### Investigación financiera y evidencia
+
+- Entidad: ticker, identificador estable, trimestre fiscal, hora de publicación con zona horaria y hora de primera observación. Una revisión posterior conserva la versión anterior.
+- Afirmación: sujeto, métrica, valor, unidad, moneda, base GAAP o ajustada, período y evidencia. Una diferencia entre bases queda identificada antes de calcular una sorpresa.
+- Fuente: empezar con documentos de relaciones con inversionistas y SEC; agregar transcripciones con acceso y uso permitidos. Conservar URL, tipo, fragmento, localizador, fecha y hash.
+- Comparación: comunicado frente a consenso histórico, trimestre frente a trimestre, guía actual frente a guía anterior, y Q&A frente a los comentarios preparados. Mantener citas para ambos lados.
+- Tesis: hechos, interpretación, evidencia contraria, pregunta pendiente y condición que cambiaría la conclusión. Cada interpretación conserva su vínculo con los hechos que la sustentan.
+- Aceptación: fixtures con emisor equivocado, fechas posteriores al corte, dato ausente, cero explícito, EPS de distinta base, documento corregido y transcripción incompleta.
+
+### Escenarios y evaluación
+
+- Usar ventanas predefinidas según la hora del anuncio. Registrar el precio de referencia, el final de la ventana, la política de splits, el benchmark y el calendario de negociación.
+- Mostrar retorno bruto y retorno relativo al benchmark con sus insumos. Guardar la sorpresa del EPS como una variable aparte.
+- Estimar rangos solo después de definir casos comparables, tamaño de muestra y respaldo mínimo. Si falta evidencia, mostrar casos históricos y abstención.
+- Hacer evaluación walk-forward con los datos disponibles en cada evento. Comparar con el historial incondicional del emisor y un baseline agrupado; informar tamaño de muestra, cobertura de intervalos, amplitud y errores por régimen.
+- Aceptación: prueba que detecte fuga temporal, splits y anuncios antes/después del cierre; tabla reproducible de resultados fuera de muestra. Cualquier afirmación predictiva requiere evidencia frente al baseline.
+
+### Backend y operación
+
+- Identidad estable por evento y versión de documento. Versionar entradas, reglas y resultados; tratar SQLite como índice reconstruible.
+- Modelar captura, normalización, verificación y publicación como etapas con estados explícitos. Publicar el manifiesto de un brief cuando estén disponibles sus artefactos.
+- Ejercitar deduplicación, reintentos, dos ejecuciones simultáneas, revisión de una fuente y caída durante la publicación. Mantener el último brief completo disponible en una falla parcial.
+- Medir cobertura, tiempo por etapa, deduplicación, fallas por fuente y trabajo rehecho. Comparar la persistencia en Archil con una ejecución nueva usando los mismos insumos.
+- Aceptación: recuperar un fallo inducido sin perder evidencia ni duplicar resultados; rederivar desde el manifiesto en un proceso limpio.
+
+### Frontend y workflow
+
+- Entrada: brief con estado de actualización, cambio principal, acciones y evidencia. Navegación por empresa, evento y fecha.
+- Detalle: expectativa sellada, publicación, mercado y tesis en orden cronológico. Tabla textual equivalente para las gráficas. Evidencia visible al pulsar o con teclado.
+- Revisión: abrir fuente, revisar cálculo, exportar caso y comparar versiones. Una cita histórica conserva su significado al abrir el archivo días después.
+- Aceptación: recorrer el flujo con teclado y en móvil, comprobar foco visible y contraste, y probar consultas con fuentes parciales o archivos históricos.
+
+## Dominio demostrable
+
+| Disciplina | Evidencia de dominio |
+| --- | --- |
+| Análisis de resultados | Caso anotado que reconcilia bases de EPS, distingue guía de resultados y rastrea cambios de discurso con citas. |
+| Diseño cuantitativo | Replay sin fuga temporal, comparación con baselines y errores explicados por caso. |
+| Ingeniería de datos | Contratos de esquema, ejemplos de revisión y recuperación reproducible. |
+| Diseño de producto | Tres tareas observables: orientarse en el brief, comprobar una afirmación y reconstruir el escenario previo. Registrar dónde se atora el usuario y medir de nuevo tras corregir. |
+| Operación y comunicación | Runbook con comandos y fallas reales, evidencia de CI/Archil, demo que muestra el flujo y registro de limitaciones conocidas. |
+
+En cada entrega registrar commit, entrada y salida reproducibles, pruebas, entorno, fallas abiertas y responsable de cualquier paso externo. El estado inicial es revisión local con tres regresiones aprobadas; CI, corrida nueva de Archil, video y publicación se verifican en sus respectivos entornos.

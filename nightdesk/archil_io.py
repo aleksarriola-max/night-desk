@@ -84,3 +84,38 @@ def read(disk, key):
         return disk.get_object(key).decode("utf-8", "replace")
     except Exception:
         return None
+
+
+def store_replay(disk, raw):
+    """Pin a validated case by its content hash. An identical retry uses the same object."""
+    from hashlib import sha256
+
+    from .replay import phases
+
+    phases(raw)
+    digest = sha256(raw).hexdigest()
+    disk.put_object(f"replays/cases/{digest}.json", raw, "application/json")
+    return digest
+
+
+def run_replay(disk, digest):
+    """Read the pinned case from a mounted disk and compute every recorded phase in a fresh exec."""
+    import re
+    from hashlib import sha256
+
+    if not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError("Replay ID must be a lowercase SHA-256 hash")
+    engine = pathlib.Path(__file__).with_name("replay.py").read_bytes()
+    engine_key = f"replays/engines/{sha256(engine).hexdigest()}.py"
+    case_key = f"replays/cases/{digest}.json"
+    disk.put_object(engine_key, engine, "text/x-python")
+    process = disk.exec(
+        f"python3 /mnt/archil/{engine_key} /mnt/archil/{case_key} {digest}",
+        timeout_seconds=60,
+    )
+    if process.exit_code:
+        raise ValueError("Archil could not replay the pinned case")
+    results = json.loads(process.stdout)
+    if len(results) not in (3, 4) or any(row.get("input_sha256") != digest for row in results):
+        raise ValueError("Archil returned an incomplete or mismatched replay")
+    return results

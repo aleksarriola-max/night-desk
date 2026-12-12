@@ -193,3 +193,42 @@ python scripts/e2e.py                             # real EDGAR + Yahoo + a scrat
 4. X post tagging `@archildata` with `#ArchilHolidayHack`: draft in `DEMO.md`.
 
 MIT licensed. Code, design and brief were built during the hackathon window.
+
+## Earnings-event replay
+
+The bundled NVDA Q3 FY2027 case is a reconstruction from public observations.
+The prior comparison is NVIDIA management guidance, with availability set
+conservatively to midnight after the dated Q2 release. The 8-K acceptance
+timestamp is the observable release boundary used in this replay. The market
+window uses the regular-session Close column for November 17 and 18.
+
+```bash
+python -m nightdesk.cli replay examples/nvda-fy27q3.json --as-of 2026-11-17T16:00:00-05:00
+python -m nightdesk.cli replay examples/nvda-fy27q3.json --as-of 2026-11-17T16:20:51-05:00
+python -m nightdesk.cli replay examples/nvda-fy27q3.json --as-of 2026-11-18T16:00:00-05:00
+python -m nightdesk.cli replay examples/nvda-fy27q3.json
+```
+
+The four commands show the setup, reported results, next-session close, and call review.
+The transcript review uses a conservative day-after-print cutoff, because the
+exact publication time of the Q3 transcript was not captured. The output includes source URLs, table locators, and the hash of
+the curated input. This command currently runs locally from that input. The
+price change covers the full window, which can include other news. The Nasdaq Composite is the descriptive benchmark. Relative performance is the
+stock price return minus the index price return over the same regular closes.
+Historical EPS consensus remains unavailable in this case.
+
+For a browser walkthrough, generate the linked stages and open
+`out/replay/index.html`. Each page contains only the observations for its cutoff.
+
+```bash
+python -m nightdesk.cli replay examples/nvda-fy27q3.json --site out/replay
+```
+
+To rehearse with an existing Archil disk, pin the case once and then use its
+printed SHA-256 from a separate process. The remote engine rehashes the case
+before using it and evaluates every phase inside the mounted disk's exec.
+
+```bash
+CASE_SHA=$(python -m nightdesk.cli --disk nightdesk-demo replay examples/nvda-fy27q3.json --pin)
+python -m nightdesk.cli --disk nightdesk-demo replay "$CASE_SHA" --from-disk --site out/replay
+```

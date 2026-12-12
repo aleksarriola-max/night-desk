@@ -1,5 +1,5 @@
 """nightdesk — one command runs the whole night shift on an Archil disk."""
-import argparse, concurrent.futures as cf, datetime as dt, json, pathlib, sys, time
+import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, sys, time
 from . import archil_io as A
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -212,6 +212,35 @@ def cmd_site(a):
     print("site written:", site.build(d, OUT / "site", None, a.brief))
 
 
+def cmd_replay(a):
+    if a.pin and (a.site or a.as_of) or a.from_disk and a.as_of:
+        raise SystemExit("--pin takes only a file, and --from-disk evaluates all phases")
+    if a.pin or a.from_disk:
+        A.load_env()
+        if not os.environ.get("ARCHIL_API_KEY"):
+            raise SystemExit("Set ARCHIL_API_KEY to use the Archil replay")
+        disk = A.connect(a.disk, create=False)
+        if a.pin:
+            print(A.store_replay(disk, pathlib.Path(a.case).read_bytes()))
+        else:
+            results = A.run_replay(disk, a.case)
+            if a.site:
+                from .replay_site import write_replay_site
+
+                print(write_replay_site(results, a.site))
+            else:
+                print(json.dumps(results, indent=2))
+        return
+    if a.site:
+        from .replay_site import build_replay_site
+
+        print(build_replay_site(a.case, a.site))
+        return
+    from .replay import replay
+
+    print(json.dumps(replay(a.case, a.as_of), indent=2))
+
+
 def main():
     ap = argparse.ArgumentParser(prog="nightdesk", description="Overnight analyst agent whose memory is an Archil disk.")
     ap.add_argument("--disk", help="Archil disk name (default: nightdesk)")
@@ -233,6 +262,15 @@ def main():
     s = sp.add_parser("packet", help="research packet for one company: dossier, trails, filings, insiders, claims, with file:line refs"); s.add_argument("ticker"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_packet)
     s = sp.add_parser("backtest", help="how often did the history-only setup verdicts precede beats? (offline, honest sample sizes)"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_backtest)
     s = sp.add_parser("mcp", help="serve the disk to Claude Code / Codex as an MCP server over stdio"); s.set_defaults(f=cmd_mcp)
+    s = sp.add_parser("replay", help="replay a sourced historical earnings event")
+    s.add_argument("case", help="path to an event JSON file or, with --from-disk, the pinned SHA-256")
+    mode = s.add_mutually_exclusive_group()
+    mode.add_argument("--pin", action="store_true", help="store a case on an existing Archil disk")
+    mode.add_argument("--from-disk", action="store_true", help="evaluate a pinned case in an Archil exec")
+    fmt = s.add_mutually_exclusive_group()
+    fmt.add_argument("--as-of", help="ISO 8601 timestamp with UTC offset")
+    fmt.add_argument("--site", metavar="DIR", help="render linked replay pages in DIR")
+    s.set_defaults(f=cmd_replay)
     s = sp.add_parser("site", help="build the read-only static brief site"); s.add_argument("--brief", help="'latest' or a brief file name to render an archived brief"); s.set_defaults(f=cmd_site)
     a = ap.parse_args(); a.f(a)
 

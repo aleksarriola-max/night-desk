@@ -1,0 +1,54 @@
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from nightdesk import site
+
+
+def test_partial_refresh_does_not_claim_nothing_changed():
+    result = {
+        "date": "2026-12-11", "run_ts": "2026-12-11T05:00:00",
+        "tickers": 3, "claims": [], "notes": {"failed": {"NVDA": "timeout"}},
+    }
+    html = site.build_html(result)
+    assert "No verified changes." in html
+    assert "1 of 3 companies could not be fully refreshed." in html
+    assert "Last available data may be shown for NVDA." in html
+    assert "<em>Nothing</em> changed." not in html
+    result["notes"]["failed"] = {}
+    assert "<em>Nothing</em> changed." in site.build_html(result)
+
+
+def test_archived_eps_check_uses_the_matching_run(monkeypatch, tmp_path):
+    old, latest = "briefs/2026-12-11.md", "briefs/2026-12-11-2.md"
+    claim = {"ticker": "NVDA", "kind": "eps_basis", "text": "Yahoo vs SEC",
+             "data": {}, "evidence": []}
+    objects = {
+        old: "First brief", latest: "Second brief — EPS",
+        "briefs/claims.jsonl": "\n".join(json.dumps({**claim, "brief": path, "run": ts})
+                                          for path, ts in [(old, "first"), (latest, "second")]),
+        "runs.jsonl": json.dumps({"ts": "second", "tickers": 3, "failed": ["NVDA"]}),
+    }
+    disk = SimpleNamespace(list_objects=lambda _: SimpleNamespace(
+        objects=[SimpleNamespace(key=key) for key in (latest, old)]))
+    monkeypatch.setattr(site.A, "read", lambda _, key: objects.get(key))
+    monkeypatch.setattr(site.A, "run_remote", lambda *_: pytest.fail("Archive called live engine"))
+    monkeypatch.setattr(site.A, "deploy", lambda *_: pytest.fail("Archive deployed code"))
+    site.build(disk, tmp_path, brief_file="latest")
+    assert (tmp_path / "brief.md").read_text(encoding="utf-8") == objects[latest]
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert "EPS BASIS CHECK" in html
+    assert "1 of 3 companies could not be fully refreshed." in html
+    assert "Nothing was dropped." not in html
+
+
+def test_preview_does_not_append_to_disk(fresh_disk):
+    before = {path.relative_to(fresh_disk): path.read_bytes()
+              for path in Path(fresh_disk).rglob("*") if path.is_file()}
+    result = site.G.night(no_write=True)
+    after = {path.relative_to(fresh_disk): path.read_bytes()
+             for path in Path(fresh_disk).rglob("*") if path.is_file()}
+    assert result["wrote"] is False
+    assert before == after

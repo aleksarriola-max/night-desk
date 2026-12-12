@@ -1,0 +1,96 @@
+from pathlib import Path
+
+from nightdesk.replay import replay
+
+
+CASE = Path(__file__).resolve().parents[1] / "examples" / "nvda-fy27q3.json"
+
+
+def test_replay_reveals_reporting_and_market_data_in_order():
+    before = replay(CASE, "2026-11-17T16:00:00-05:00")
+    assert set(before["observations"]) == {
+        "revenue_guidance", "guidance_band_pct", "prior_gaap_eps", "adjusted_eps_reference", "prior_fy28_growth", "before_close", "benchmark_before_close",
+    }
+    after_release = replay(CASE, "2026-11-17T16:20:51-05:00")
+    assert after_release["metrics"]["revenue_vs_guidance_midpoint_pct"] == "7.22"
+    assert "close_to_close_return_pct" not in after_release["metrics"]
+    final = replay(CASE)
+    assert final["metrics"]["close_to_close_return_pct"] == "-2.89"
+    assert final["metrics"]["adjusted_eps_vs_estimate_pct"] == "9.39"
+    assert final["metrics"]["benchmark_return_pct"] == "0.42"
+    assert final["metrics"]["return_vs_benchmark_pp"] == "-3.31"
+    assert final["metrics"]["fy28_guidance_delta_pp"] == "5.00"
+    assert final["metrics"]["gaap_eps_qoq_pct"] == "9.76"
+    assert before["input_sha256"] == final["input_sha256"]
+
+
+def test_replay_rejects_guidance_first_observed_after_cutoff(tmp_path):
+    import json
+
+    import pytest
+
+    case = json.loads(CASE.read_text(encoding="utf-8-sig"))
+    case["observations"]["revenue_guidance"]["available"] = "2026-11-17T16:01:00-05:00"
+    path = tmp_path / "late-guidance.json"
+    path.write_text(json.dumps(case), encoding="utf-8")
+    with pytest.raises(ValueError, match="revenue_guidance was unavailable"):
+        replay(path)
+
+
+def test_site_renders_phase_specific_evidence(tmp_path):
+    from nightdesk.replay_site import build_replay_site
+
+    index = build_replay_site(CASE, tmp_path)
+    before = index.read_text(encoding="utf-8")
+    release = (tmp_path / "release.html").read_text(encoding="utf-8")
+    market = (tmp_path / "market.html").read_text(encoding="utf-8")
+    assert '<a href="index.html" aria-current=step>' in before
+    assert "$105.84B to $110.16B" in before
+    assert "q3fy27pr.htm" not in before
+    assert "+7.22%" in release and "q3fy27pr.htm" in release
+    assert "-2.89%" not in release and "150.96" not in release
+    assert "-2.89%" in market and "150.96" in market
+    assert "Nasdaq Composite" in market and "-3.31 pp" in market
+    assert "24429.88" not in release
+    assert "FY2028 growth outlook revision" not in market
+    call = (tmp_path / "call.html").read_text(encoding="utf-8")
+    assert "+5 pp" in call and "answer on demand and supply" in call
+
+
+
+def test_pinned_replay_reopens_in_fresh_process(tmp_path):
+    import subprocess
+    import sys
+    from types import SimpleNamespace
+
+    from nightdesk import archil_io
+    from nightdesk.replay import phases
+
+    class MountedDisk:
+        def put_object(self, key, content, content_type):
+            path = tmp_path / key
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content)
+
+        def exec(self, command, timeout_seconds):
+            executable, engine, case, digest = command.split()
+            assert executable == "python3"
+            proc = subprocess.run(
+                [sys.executable, tmp_path / engine.removeprefix("/mnt/archil/"),
+                 tmp_path / case.removeprefix("/mnt/archil/"), digest],
+                capture_output=True, text=True, timeout=timeout_seconds,
+            )
+            return SimpleNamespace(exit_code=proc.returncode, stdout=proc.stdout)
+
+    raw = CASE.read_bytes()
+    digest = archil_io.store_replay(MountedDisk(), raw)
+    assert digest == archil_io.store_replay(MountedDisk(), raw)
+    expected = list(phases(raw))
+    assert archil_io.run_replay(MountedDisk(), digest) == expected
+    assert archil_io.run_replay(MountedDisk(), digest) == expected
+    (tmp_path / f"replays/cases/{digest}.json").write_bytes(raw + b" ")
+
+    import pytest
+
+    with pytest.raises(ValueError, match="could not replay"):
+        archil_io.run_replay(MountedDisk(), digest)

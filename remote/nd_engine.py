@@ -1,6 +1,8 @@
 """Engine: diff -> claims -> templated brief -> RE-DERIVING verifier -> commit. No LLM anywhere: code computes and writes.
 Runs inside one exec (reads/writes only the Archil disk); pure helpers are importable for tests."""
-import datetime as dt, difflib, hashlib, json, os, re, sqlite3, shutil
+import datetime as dt, difflib, hashlib, json, os, re, sqlite3, tempfile
+from contextlib import closing
+from pathlib import Path
 from nd_common import *
 import nd_filings as F
 import nd_earnings as E
@@ -706,7 +708,9 @@ def night(day=None, no_write=False):
     res = {"ok": True, "date": day, "run_ts": run_ts, "tickers": len(wl), "names": names, "changes": len(ok_changes), "setups": len(ok_setups),
            "dropped": dropped, "wrote": False, "brief": brief, "claims": ok_changes + ok_setups, "notes": notes,
            "series": series_for(sorted({c["ticker"] for c in ok_setups}))}
-    if ok_changes and not no_write:
+    if no_write:
+        return res
+    if ok_changes:
         # ---- commit: briefs, claims ledger, notebook, state, sqlite. Nothing is touched on a no-change night.
         name = f"{day}.md"
         k = 2
@@ -733,7 +737,7 @@ def night(day=None, no_write=False):
         jsave(p("state.json"), state)
         ensure_sqlite()
         res.update({"wrote": True, "brief_path": f"briefs/{name}"})
-    elif not no_write:
+    else:
         # baseline bookkeeping only (e.g. first run of a ticker with nothing newsworthy)
         old = jload(p("state.json"))
         if old is None or any(not (old.get("tickers", {}).get(t) or {}).get("baselined") for t in wl):
@@ -764,11 +768,10 @@ def ensure_sqlite(force=False):
 
 def build_sqlite():
     """A real query layer over the disk: plain SQLite, rebuilt from the append-only files (the files stay the source of truth)."""
-    tmp = "/tmp/nd_index.sqlite"
-    if os.path.exists(tmp):
-        os.remove(tmp)
-    db = sqlite3.connect(tmp)
-    db.executescript("""
+    with tempfile.TemporaryDirectory(prefix=".nd-index-", dir=p()) as workdir:
+        tmp = os.path.join(workdir, "index.sqlite")
+        with closing(sqlite3.connect(tmp)) as db:
+            db.executescript("""
     CREATE TABLE filings(ticker, acc, form, filed, items, sha256, lines);
     CREATE TABLE snapshots(ticker, file, fetched, next_earnings, consensus_avg, consensus_low, consensus_high, analysts);
     CREATE TABLE history(ticker, d, est, rep, surprise_pct);
@@ -779,24 +782,24 @@ def build_sqlite():
     CREATE INDEX i_filings ON filings(ticker, filed); CREATE INDEX i_hist ON history(ticker, d); CREATE INDEX i_claims ON claims(ticker, kind);
     CREATE VIEW v_latest_consensus AS SELECT s.* FROM snapshots s JOIN (SELECT ticker, MAX(fetched) m FROM snapshots GROUP BY ticker) x ON x.ticker=s.ticker AND x.m=s.fetched;
     CREATE VIEW v_insider_buys AS SELECT * FROM insider WHERE buy_usd > 0 ORDER BY filed DESC;""")
-    for t in watchlist():
-        for acc, (_, r) in F.load_index(t).items():
-            db.execute("INSERT INTO filings VALUES(?,?,?,?,?,?,?)", (t, acc, r["form"], r["filed"], r["items"], r["sha256"], r["lines"]))
-        for f, s in E.snapshots(t):
-            c = s.get("consensus") or {}
-            db.execute("INSERT INTO snapshots VALUES(?,?,?,?,?,?,?,?)", (t, rel(f), s["fetched"], s.get("next_earnings"), c.get("avg"), c.get("low"), c.get("high"), c.get("analysts")))
-        for _, r in E.history_rows(t):
-            db.execute("INSERT INTO history VALUES(?,?,?,?,?)", (t, r["d"], r["est"], r["rep"], E.surprise_pct(r["est"], r["rep"])))
-        for ln, r in jl_read(p("corpus", t, "facts.jsonl")):
-            db.execute("INSERT INTO facts VALUES(?,?,?,?,?,?,?,?,?)", (t, r["c"], r["u"], r["s"], r["e"], r["v"], r["a"], r["filed"], ln))
-        for acc, (_, r) in I.load_index(t).items():
-            db.execute("INSERT INTO insider VALUES(?,?,?,?,?,?)", (t, acc, r["filed"], r["buy_usd"], r["lines"], r["sha256"]))
-    for _, c in jl_read(p("briefs", "claims.jsonl")):
-        db.execute("INSERT INTO claims VALUES(?,?,?,?,?,?,?)", (c["id"], c["brief"], c["ticker"], c["kind"], c["text"], json.dumps(c["evidence"]), c.get("run")))
-    for _, r in jl_read(p("runs.jsonl")):
-        db.execute("INSERT INTO runs VALUES(?,?,?,?,?,?,?)", (r["ts"], r.get("changes"), r.get("setups"), r.get("dropped"), int(bool(r.get("wrote"))), r.get("tickers"), json.dumps(r.get("failed", []))))
-    db.commit(); db.close()
-    shutil.copyfile(tmp, p("index.sqlite"))
+            for t in watchlist():
+                for acc, (_, r) in F.load_index(t).items():
+                    db.execute("INSERT INTO filings VALUES(?,?,?,?,?,?,?)", (t, acc, r["form"], r["filed"], r["items"], r["sha256"], r["lines"]))
+                for f, s in E.snapshots(t):
+                    c = s.get("consensus") or {}
+                    db.execute("INSERT INTO snapshots VALUES(?,?,?,?,?,?,?,?)", (t, rel(f), s["fetched"], s.get("next_earnings"), c.get("avg"), c.get("low"), c.get("high"), c.get("analysts")))
+                for _, r in E.history_rows(t):
+                    db.execute("INSERT INTO history VALUES(?,?,?,?,?)", (t, r["d"], r["est"], r["rep"], E.surprise_pct(r["est"], r["rep"])))
+                for ln, r in jl_read(p("corpus", t, "facts.jsonl")):
+                    db.execute("INSERT INTO facts VALUES(?,?,?,?,?,?,?,?,?)", (t, r["c"], r["u"], r["s"], r["e"], r["v"], r["a"], r["filed"], ln))
+                for acc, (_, r) in I.load_index(t).items():
+                    db.execute("INSERT INTO insider VALUES(?,?,?,?,?,?)", (t, acc, r["filed"], r["buy_usd"], r["lines"], r["sha256"]))
+            for _, c in jl_read(p("briefs", "claims.jsonl")):
+                db.execute("INSERT INTO claims VALUES(?,?,?,?,?,?,?)", (c["id"], c["brief"], c["ticker"], c["kind"], c["text"], json.dumps(c["evidence"]), c.get("run")))
+            for _, r in jl_read(p("runs.jsonl")):
+                db.execute("INSERT INTO runs VALUES(?,?,?,?,?,?,?)", (r["ts"], r.get("changes"), r.get("setups"), r.get("dropped"), int(bool(r.get("wrote"))), r.get("tickers"), json.dumps(r.get("failed", []))))
+            db.commit()
+        os.replace(tmp, p("index.sqlite"))
 
 
 def run_query(sql, limit=500):
@@ -804,12 +807,13 @@ def run_query(sql, limit=500):
     ensure_sqlite()
     if ";" in sql.strip().rstrip(";"):
         return {"ok": False, "error": "one statement only"}
-    db = sqlite3.connect(f"file:{p('index.sqlite')}?mode=ro", uri=True)
-    db.execute("PRAGMA query_only=1")
+    uri = Path(p("index.sqlite")).resolve().as_uri() + "?mode=ro"
     try:
-        cur = db.execute(sql.strip().rstrip(";"))
-        cols = [c[0] for c in cur.description or []]
-        rows = cur.fetchmany(limit + 1)
+        with closing(sqlite3.connect(uri, uri=True)) as db:
+            db.execute("PRAGMA query_only=1")
+            cur = db.execute(sql.strip().rstrip(";"))
+            cols = [c[0] for c in cur.description or []]
+            rows = cur.fetchmany(limit + 1)
     except sqlite3.Error as e:
         return {"ok": False, "error": f"{type(e).__name__}: {e}"}
     return {"ok": True, "columns": cols, "rows": [list(r) for r in rows[:limit]], "truncated": len(rows) > limit}

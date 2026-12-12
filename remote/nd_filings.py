@@ -88,7 +88,7 @@ def fetch_one(t, meta, as_of, lookback_days, max_new, keep_periodic=2):
         path = p("corpus", t, "filings", f"{acc}.txt")
         os.makedirs(os.path.dirname(path), exist_ok=True)
         if not os.path.exists(path):  # immutable corpus
-            with open(path, "w") as f:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
                 f.write(text)
         entry = {"acc": acc, "form": form, "filed": filed, "items": r["items"][i], "url": url,
                  "reportDate": r["reportDate"][i], "sha256": sha(text), "lines": text.count("\n"), "fetched": now()}
