@@ -240,6 +240,15 @@ def write_review_page(root):
         raise ValueError("The replay comparison is required for the review page")
     study = json.loads((root / "return-study.json").read_text(encoding="utf-8"))
     count = int(study["input_cases"])
+    showcase = ""
+    cases_path = root / "replay-cases.json"
+    if cases_path.is_file():
+        cases = json.loads(cases_path.read_bytes())
+        for case in cases:
+            if case["case"] == "nvda-fy27q3":
+                target = escape(Path(case["replay"]).with_name("index.html").as_posix())
+                showcase = f'<p><a href="{target}">Open NVIDIA Q3 FY2027, the demo replay</a></p>'
+                break
     evaluated = int(study["paired_folds"])
     noun = "event has" if evaluated == 1 else "events have"
     result = f"{evaluated} of {count} {noun} both benchmark-relative ranges available for scoring."
@@ -298,6 +307,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 <h1>Review Night Desk</h1>
 <p>Follow NVIDIA, AMD, Broadcom and Micron earnings from the pre-release cutoff to the next market close and the available call evidence.</p>
 <p><a href="compare.html">Compare {count} earnings events</a></p>
+{showcase}
 <h2>Scenario evaluation</h2>
 <p>{result} <a href="return-study.json">See the walk-forward study</a>.</p>
 {study_score_section(study)}

@@ -26,9 +26,13 @@ def test_review_page_links_available_evidence_before_sealing(tmp_path):
     (tmp_path / "compare.html").write_text("<html></html>", encoding="utf-8")
     (tmp_path / "return-study.json").write_text('{"input_cases":6,"paired_folds":0}', encoding="utf-8")
     (tmp_path / "consensus-receipts.json").write_text("[]", encoding="utf-8")
+    (tmp_path / "replay-cases.json").write_text(
+        '[{"case":"nvda-fy27q3","replay":"nvda/replay.json"}]', encoding="utf-8",
+    )
     write_review_page(tmp_path)
     html = (tmp_path / "review.html").read_text(encoding="utf-8")
     assert 'href="compare.html">Compare 6 earnings events' in html
+    assert 'href="nvda/index.html">Open NVIDIA Q3 FY2027, the demo replay' in html
     assert 'href="consensus-receipts.json"' in html
     assert 'href="sec-exhibit-receipt.json"' not in html
     assert "no events with ranges from both methods" in html
