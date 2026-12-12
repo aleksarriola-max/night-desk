@@ -1,5 +1,6 @@
 """Static research brief for each visible phase of a historical replay."""
 import json
+import math
 from decimal import Decimal
 from html import escape
 from pathlib import Path
@@ -391,12 +392,45 @@ def comparison_value(row, unit):
     return value
 
 
+def surprise_scatter(points):
+    if not points:
+        return ""
+
+    def limits(values):
+        return min(-5, 5 * math.floor(min(values) / 5)), max(5, 5 * math.ceil(max(values) / 5))
+
+    x_low, x_high = limits([point[0] for point in points])
+    y_low, y_high = limits([point[1] for point in points])
+    x_zero = 100 * -x_low / (x_high - x_low)
+    y_zero = 100 * y_high / (y_high - y_low)
+    markers = []
+    for surprise, move, name, href, attributes in points:
+        x = 100 * (surprise - x_low) / (x_high - x_low)
+        y = 100 * (y_high - move) / (y_high - y_low)
+        label = f"{name}, EPS surprise {surprise:+.2f}%, stock return {move:+.2f}%"
+        markers.append(f'<a class="plot-point" data-eps-point {attributes} href="{href}" '
+                       f'aria-label="{label}" title="{label}" style="--x:{x:.4f}%;--y:{y:.4f}%"></a>')
+    return f'''<figure class="surprise-chart" aria-label="EPS surprise and stock return chart">
+<figcaption>Stock return by EPS surprise</figcaption>
+<div class="plot-label">Stock return (%)</div>
+<div class="plot" style="--zero-x:{x_zero:.4f}%;--zero-y:{y_zero:.4f}%">
+<span class="plot-y-high" aria-hidden="true">{y_high:+d}%</span><span class="plot-y-low" aria-hidden="true">{y_low:+d}%</span>
+<span class="plot-x-low" aria-hidden="true">{x_low:+d}%</span><span class="plot-x-high" aria-hidden="true">{x_high:+d}%</span>
+{"".join(markers)}</div>
+<div class="plot-label plot-x-label">EPS surprise (%)</div>
+<p>Dashed lines mark zero. The chart includes only events with a positive EPS reference and a stock return.
+The table below provides the underlying values and identifies each reference source.</p>
+<p id="eps-point-detail" hidden></p>
+<p id="eps-plot-empty" hidden>No matching events can be plotted.</p></figure>'''
+
+
 def write_replay_comparison(bundles, destination):
     """Compare verified replay bundles without changing their event-specific timelines."""
     import os
 
     destination = Path(destination).resolve()
     rows, eps_rows, hyperscale_rows = [], [], []
+    eps_points = []
     issuers, years = set(), set()
     benchmark = None
     for bundle in bundles:
@@ -448,6 +482,10 @@ def write_replay_comparison(bundles, destination):
                 raw_return = Decimal(metrics.get("stock_return_unrounded_pct", metrics["close_to_close_return_pct"]))
                 reaction = "up" if raw_return > 0 else "down" if raw_return < 0 else "flat"
                 price_move = f'<a aria-label="{name} market evidence, {price_move}%" href="{market_link}">{price_move}%</a>'
+                if eps_key in metrics:
+                    eps_percent = difference / Decimal(reference["value"]) * 100
+                    point_filters = f'data-eps="{direction.lower()}" data-move="{reaction}" {filters}'
+                    eps_points.append((float(eps_percent), float(raw_return), name, market_link, point_filters))
             eps_rows.append(f'<tr data-eps="{direction.lower()}" data-move="{reaction}" {filters}>'
                             f'<th scope="row">{name}</th><td>{estimate}<br>{label}</td>' 
                             f'<td>{actual}</td><td>{surprise}</td><td>{price_move}</td></tr>')
@@ -467,6 +505,7 @@ def write_replay_comparison(bundles, destination):
 <option value="up">Up</option><option value="flat">Flat</option><option value="down">Down</option>
 <option value="unavailable">Unavailable</option></select></label>
 <p role="status" id="eps-matches"></p></form>
+{surprise_scatter(eps_points)}
 <table id="eps-comparison">
 <caption>Adjusted diluted EPS in USD per share and the stock return over the event window</caption>
 <thead><tr><th scope="col">Event</th><th scope="col">Pre-release estimate</th>
@@ -477,7 +516,20 @@ def write_replay_comparison(bundles, destination):
     filters_script = """<script>
 const caseFilters = document.getElementById("case-filters");
 const epsFilters = document.getElementById("eps-filters");
-const rows = document.querySelectorAll("tr[data-issuer]");
+const rows = document.querySelectorAll("tr[data-issuer], [data-eps-point]");
+const emptyPlot = document.getElementById("eps-plot-empty");
+const pointDetail = document.getElementById("eps-point-detail");
+let activePoint;
+function describePoint(event) {
+    const point = event.target.closest("[data-eps-point]");
+    if (!point) return;
+    activePoint = point;
+    pointDetail.textContent = point.getAttribute("aria-label");
+    pointDetail.hidden = false;
+}
+const plot = document.querySelector(".plot");
+plot?.addEventListener("focusin", describePoint);
+plot?.addEventListener("pointerover", describePoint);
 function match(value, expected) {
     return value === "" || value === expected;
 }
@@ -487,16 +539,20 @@ function showMatches() {
     const move = epsFilters?.elements.move.value ?? "";
     let events = 0;
     let epsEvents = 0;
+    let points = 0;
     for (const row of rows) {
         const isEps = "eps" in row.dataset;
         row.hidden = !match(issuer.value, row.dataset.issuer) || !match(year.value, row.dataset.year)
             || (isEps && (!match(eps, row.dataset.eps) || !match(move, row.dataset.move)));
         if (!row.hidden && row.closest("#event-comparison")) events += 1;
-        if (!row.hidden && isEps) epsEvents += 1;
+        if (!row.hidden && row.closest("#eps-comparison")) epsEvents += 1;
+        if (!row.hidden && "epsPoint" in row.dataset) points += 1;
     }
     document.getElementById("case-matches").textContent = events ? `${events} matching events` : "No matching events.";
     if (epsFilters) document.getElementById("eps-matches").textContent =
         epsEvents ? `${epsEvents} matching EPS events` : "No matching EPS events.";
+    if (emptyPlot) emptyPlot.hidden = points !== 0;
+    if (activePoint?.hidden) pointDetail.hidden = true;
 }
 for (const form of [caseFilters, epsFilters]) {
     if (!form) continue;
@@ -532,6 +588,20 @@ a {{color:#71331d;text-underline-offset:.2em}} a:focus-visible {{outline:3px sol
 form label {{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin:0 .5rem .35rem 0}}
 select {{font:inherit;color:inherit;background:#fffaf3;border:1px solid #916d47;border-radius:.25rem;padding:.25rem}}
 select:focus-visible {{outline:3px solid #98562c;outline-offset:3px}}
+.surprise-chart {{margin:1rem 0 1.6rem}}
+.surprise-chart figcaption {{font-weight:700;margin-bottom:.5rem}}
+.plot-label {{font-size:.85rem}}
+.plot-x-label {{text-align:center;margin-top:1.5rem}}
+.plot {{position:relative;height:clamp(13rem,38vw,20rem);margin:.4rem 1.7rem 0 2.4rem;border:1px solid #aa8e6e;background:#fcf5ea}}
+.plot::before,.plot::after {{content:"";position:absolute;pointer-events:none}}
+.plot::before {{left:var(--zero-x);height:100%;border-left:1px dashed #705b4e}}
+.plot::after {{top:var(--zero-y);width:100%;border-top:1px dashed #705b4e}}
+.plot-y-high,.plot-y-low,.plot-x-low,.plot-x-high {{position:absolute;font-size:.75rem;white-space:nowrap}}
+.plot-y-high,.plot-y-low {{right:calc(100% + .3rem)}} .plot-y-high {{top:0}} .plot-y-low {{bottom:0}}
+.plot-x-low,.plot-x-high {{top:calc(100% + .2rem)}} .plot-x-low {{left:0}} .plot-x-high {{right:0}}
+.plot-point {{position:absolute;z-index:1;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:.9rem;height:.9rem;border-radius:50%;background:#673620;border:2px solid #fcf5ea;box-shadow:0 0 0 1px #673620}}
+.plot-point[data-move="up"] {{background:#24624b;box-shadow:0 0 0 1px #24624b}}
+.plot-point:focus-visible,.plot-point:hover {{z-index:2}}
 @media(max-width:450px) {{table {{font-size:.83rem}}}}
 </style></head><body><main><small>NIGHT DESK</small><h1>Compare earnings replays</h1>
 <section><form id="case-filters" hidden>

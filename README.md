@@ -31,7 +31,10 @@ python -m pip install -r requirements.txt
 python scripts/build_replays.py out/replay --local
 ```
 
-Open `out/replay/compare.html` for the local comparison. The CI bundle adds
+Open `out/replay/compare.html` for the local comparison. Its EPS and stock-return
+chart shares the filters with the table and links each point to the market
+evidence. The table also includes absolute EPS surprises for nonpositive
+references. The CI bundle adds
 verified source receipts, the two real seals restored from Archil, and a
 file manifest. From the project directory, check an extracted bundle with
 `python scripts/replay_bundle.py verify path/to/extracted-bundle`. The verifier
