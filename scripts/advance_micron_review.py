@@ -2,10 +2,13 @@
 import argparse
 import hashlib
 import json
+import os
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -30,7 +33,60 @@ def review_identity(receipts):
     return identity.pop()
 
 
-def review_status(disk, *, registry=SEAL_REGISTRY, now=None):
+def fetch_edgar(url):
+    request = Request(url, headers={"User-Agent": "NightDesk verification " + os.environ["SEC_CONTACT"]})
+    with urlopen(request, timeout=20) as response:
+        if response.geturl() != url:
+            raise ValueError("EDGAR returned an unexpected redirect")
+        raw = response.read(5_000_001)
+    if len(raw) > 5_000_000:
+        raise ValueError("EDGAR returned an oversized document")
+    return raw
+
+
+def find_micron_edgar_release(quarter, scheduled, observed, fetch=fetch_edgar):
+    """Identify the quarterly EX-99.1 on EDGAR before the Archil shift sees it."""
+    from bs4 import BeautifulSoup
+
+    period = re.fullmatch(r"Q([1-4]) FY(20[0-9]{2})", quarter)
+    if period is None:
+        raise ValueError("Expected a Micron fiscal quarter")
+    number, year = period.groups()
+    filename = f"a{year}q{number}ex991-pressrelease.htm"
+    submissions = "https://data.sec.gov/submissions/CIK0000723125.json"
+    recent = json.loads(fetch(submissions))["filings"]["recent"]
+    candidates = []
+    for accession, form, items, stamp in zip(
+        recent["accessionNumber"], recent["form"], recent["items"], recent["acceptanceDateTime"], strict=True,
+    ):
+        if form != "8-K" or "2.02" not in {item.strip() for item in items.split(",")}:
+            continue
+        accepted = timestamp(stamp)
+        if scheduled <= accepted <= observed and re.fullmatch(r"0000723125-[0-9]{2}-[0-9]{6}", accession):
+            candidates.append((accession, accepted))
+    if len(candidates) > 12:
+        raise ValueError("Too many Micron earnings filings for automatic lookup")
+    matches = []
+    for accession, accepted in candidates:
+        folder = f"/Archives/edgar/data/723125/{accession.replace('-', '')}"
+        index = f"https://www.sec.gov{folder}/{accession}-index.htm"
+        expected_path = f"{folder}/{filename}"
+        raw = fetch(index)
+        for row in BeautifulSoup(raw, "html.parser").select("table tr"):
+            cells = row.find_all("td")
+            if len(cells) < 4 or cells[3].get_text(strip=True).upper() != "EX-99.1":
+                continue
+            link = cells[2].find("a", href=True)
+            if link and link["href"] == expected_path:
+                matches.append({"accession": accession, "edgar_accepted_at": accepted.isoformat(),
+                                "edgar_index": index, "edgar_exhibit": f"https://www.sec.gov{expected_path}",
+                                "index_sha256": hashlib.sha256(raw).hexdigest()})
+    if len(matches) > 1:
+        raise ValueError("Multiple EDGAR exhibits match the Micron quarter")
+    return matches[0] if matches else None
+
+
+def review_status(disk, *, registry=SEAL_REGISTRY, now=None, edgar_fetch=None):
     """Read both pinned seals and the committed exhibit without writing to the disk."""
     inventory = json.loads(registry.read_bytes())
     receipts = {name: read_seal(disk, digest) for name, digest in inventory.items()}
@@ -41,8 +97,15 @@ def review_status(disk, *, registry=SEAL_REGISTRY, now=None):
     try:
         release = json.loads(micron_release_from_archive(next(iter(receipts.values())), None, disk))
     except MicronReleasePending:
-        status = "awaiting_scheduled_release" if observed < timestamp(scheduled) else "awaiting_sec_archive"
-        return {**result, "status": status}
+        scheduled_at = timestamp(scheduled)
+        if observed < scheduled_at:
+            return {**result, "status": "awaiting_scheduled_release"}
+        if edgar_fetch is None:
+            return {**result, "status": "awaiting_sec_archive"}
+        candidate = find_micron_edgar_release(quarter, scheduled_at, observed, fetch=edgar_fetch)
+        if candidate is None:
+            return {**result, "status": "awaiting_edgar_release"}
+        return {**result, "status": "awaiting_sec_archive", **candidate}
     source = release["sources"]["release"]
     return {**result, "status": "release_verified", "accession": source["accession"],
             "edgar_accepted_at": source["available"]}
@@ -99,7 +162,10 @@ def main():
     parser.add_argument("--disk", help="Archil disk holding the pinned seals and SEC exhibit")
     parser.add_argument("--accession", help="select the EDGAR accession when multiple exhibits match")
     parser.add_argument("--calendar-document", type=Path, help="saved official Nasdaq market schedule")
+    parser.add_argument("--check-edgar", action="store_true", help="identify a public release while awaiting the Archil archive")
     args = parser.parse_args()
+    if args.stage != "status" and args.check_edgar:
+        parser.error("--check-edgar applies to status")
     if args.stage != "market" and args.calendar_document:
         parser.error("--calendar-document applies to the market stage")
     if args.stage == "status" and (args.destination or args.accession):
@@ -109,7 +175,7 @@ def main():
     try:
         disk = archil_io.connect(args.disk, create=False)
         if args.stage == "status":
-            result = review_status(disk)
+            result = review_status(disk, edgar_fetch=fetch_edgar if args.check_edgar else None)
         else:
             result = build_review(args.destination, disk, stage=args.stage, accession=args.accession,
                                   calendar_document=args.calendar_document)

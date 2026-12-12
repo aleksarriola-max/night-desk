@@ -252,12 +252,18 @@ primera operación cuando el comunicado esté archivado en Archil y la
 segunda al publicarse los cierres de la ventana.
 
 ```sh
-python scripts/advance_micron_review.py status
+python scripts/advance_micron_review.py status --check-edgar
 python scripts/advance_micron_review.py release out/micron-release-review
 python scripts/advance_micron_review.py market out/micron-market-review
 ```
 
-El estado consulta los dos sellos en Archil y devuelve JSON. Si todavía no
+El estado consulta los dos sellos en Archil y devuelve JSON. Tras el corte
+programado, `--check-edgar` distingue entre un comunicado que aún no aparece
+en el índice público y un EX-99.1 ya listado que espera su registro en
+Archil. Cuando hay coincidencia, devuelve el accession y el enlace para
+corroborar el trimestre. La consulta es de solo lectura.
+
+Si todavía no
 hay un comunicado archivado o faltan cierres, los comandos indican la espera
 en el campo `status`. Los errores de descarga e integridad siguen devolviendo
 un código de error. Usa `status: verified` para detectar un paquete terminado.

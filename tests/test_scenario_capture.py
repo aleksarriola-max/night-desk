@@ -573,3 +573,28 @@ def test_micron_market_verifies_retained_documents_and_rejects_changed_prices(tm
     (tmp_path / sha256(equity).hexdigest()).write_bytes(equity + b"\n")
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
         verify_documents(case, receipt, tmp_path)
+
+
+def test_micron_edgar_lookup_checks_period_and_cutoff_before_archive():
+    import json
+
+    from scripts.advance_micron_review import find_micron_edgar_release
+
+    accession = "0000723125-26-000018"
+    start = datetime.fromisoformat("2026-09-30T16:00:00-04:00")
+    accepted = "2026-09-30T20:02:22+00:00"
+    end = datetime.fromisoformat(accepted)
+    submissions = {"filings": {"recent": {
+        "accessionNumber": [accession], "form": ["8-K"], "items": ["2.02, 9.01"],
+        "acceptanceDateTime": [accepted],
+    }}}
+    folder = "/Archives/edgar/data/723125/000072312526000018"
+    path = f"{folder}/a2026q4ex991-pressrelease.htm"
+    html = f'<table><tr><td>2</td><td>Release</td><td><a href="{path}">PDF</a></td><td>EX-99.1</td></tr></table>'
+    sources = {"https://data.sec.gov/submissions/CIK0000723125.json": json.dumps(submissions).encode(),
+               f"https://www.sec.gov{folder}/{accession}-index.htm": html.encode()}
+    match = find_micron_edgar_release("Q4 FY2026", start, end, fetch=sources.__getitem__)
+    assert match["accession"] == accession and match["edgar_exhibit"] == "https://www.sec.gov" + path
+    assert match["edgar_accepted_at"] == accepted
+    assert find_micron_edgar_release("Q1 FY2027", start, end, fetch=sources.__getitem__) is None
+    assert find_micron_edgar_release("Q4 FY2026", start, start, fetch=sources.__getitem__) is None
