@@ -148,8 +148,8 @@ def earnings_hashes(disk):
     return {key: hashlib.sha256(disk.get_object(key)).hexdigest() for key in sorted(keys)}
 
 
-def verify_archived_fact_conflict(backing):
-    """Verify an isolated synthetic conflict and detect a changed source row."""
+def verify_archived_evidence(backing):
+    """Verify synthetic evidence and query historical EPS versions in Archil."""
     disk = IsolatedDisk(backing)
     archil_io.deploy(disk)
     path = "corpus/TEST/facts.jsonl"
@@ -171,7 +171,25 @@ def verify_archived_fact_conflict(backing):
         assert "evidence changed: corpus/TEST/facts.jsonl:L1" in tampered["fact_conflicts"]["errors"][0]["reason"]
     finally:
         disk.put_object(path, ("\n".join(rows) + "\n").encode(), "application/x-ndjson")
-    return {"intact": intact["fact_conflicts"], "altered": tampered["fact_conflicts"]}
+    disk.put_object("watchlist.json", b'{"tickers":{"TEST":{"name":"Synthetic issuer"}}}', "application/json")
+    history = [
+        {"d": "2026-12-09", "est": 1.05, "rep": value, "fetched": captured}
+        for value, captured in ((1.20, "2026-12-09T22:00:00Z"), (1.18, "2026-12-10T22:00:00Z"))
+    ]
+    disk.put_object("earnings/TEST/history.jsonl",
+                    "".join(json.dumps(row) + "\n" for row in history).encode(), "application/x-ndjson")
+    before = cli.get_packet(disk, "TEST", "2026-12-10T16:59:59-05:00")
+    after = cli.get_packet(disk, "TEST", "2026-12-10T17:00:00-05:00")
+    assert before["ok"] and after["ok"]
+    assert before["provider_eps_versions"] == []
+    assert [row["rep"] for row in before["surprise_history"]] == [1.20]
+    assert [row["rep"] for row in after["surprise_history"]] == [1.18]
+    versions, = after["provider_eps_versions"]
+    assert [row["ref"] for row in versions["observations"]] == [
+        "earnings/TEST/history.jsonl:L1", "earnings/TEST/history.jsonl:L2",
+    ]
+    return {"fact_conflict": {"intact": intact["fact_conflicts"], "altered": tampered["fact_conflicts"]},
+            "eps_cutoff": {"before": before, "after": after}}
 
 
 def main():
@@ -236,7 +254,7 @@ def main():
                 "provider_updates": provider_updates, "archived_view": archived_view,
                 "partial": partial, "withheld": withheld,
                 "archil_verification": verification,
-                "synthetic_fact_conflict": verify_archived_fact_conflict(backing)}
+                "synthetic_archive_evidence": verify_archived_evidence(backing)}
     (destination / "verification.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
 
 
