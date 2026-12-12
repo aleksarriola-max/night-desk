@@ -185,6 +185,12 @@ por debajo del Nasdaq Composite. La referencia temprana usa otra fuente y
 se mantiene fuera del grupo de consenso publicado por Newsquawk.
 [Referencia previa](https://www.interactivebrokers.com/campus/?p=217064) · [Comunicado de NVIDIA](https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25pr.htm)
 
+El comentario escrito de la CFO documenta $11.0 mil millones de ingresos de
+Blackwell y un margen bruto ajustado de 73.5%, frente a 75.0% en el trimestre
+anterior. El brief enlaza ambos datos. La condición de revisión de margen
+usa 70.5%, el límite inferior de la guía de 71.0% más o menos 50 puntos
+básicos. [Comentario de la CFO](https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25cfocommentary.htm)
+
 ## 5. Comprobar operación y preparar la entrega
 
 La [ejecución #39 de GitHub Actions](https://github.com/aleksarriola-max/night-desk/actions/runs/48970112484)

@@ -15,6 +15,11 @@ PHASES = (
     ("call.html", "Call review"),
 )
 OBSERVATIONS = {
+    "nvda_blackwell_revenue": "Blackwell architecture revenue",
+    "nvda_adjusted_gross_margin": "Quarterly gross margin · adjusted",
+    "nvda_prior_adjusted_gross_margin_recap": "Prior-quarter gross margin · adjusted, as cited",
+    "nvda_next_adjusted_gross_margin_guide": "Next-quarter gross margin guidance midpoint · adjusted",
+    "nvda_next_gross_margin_guide_band": "Next-quarter gross margin guidance band · basis points",
     "avgo_ai_semi_growth": "Broadcom AI semiconductor revenue growth year over year",
     "avgo_ai_revenue": "Broadcom AI revenue",
     "avgo_ai_revenue_growth": "Broadcom AI revenue growth year over year",

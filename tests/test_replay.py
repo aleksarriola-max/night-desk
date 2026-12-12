@@ -434,6 +434,19 @@ def test_eps_comparison_pairs_stock_reaction_with_both_kinds_of_beat(tmp_path):
     assert 'href="mu-fy24q2/market.html">+14.13%</a>' in output
 
 
+def test_nvidia_fy25q4_releases_written_cfo_evidence_after_cutoff(tmp_path):
+    from nightdesk.replay_site import build_replay_site
+
+    build_replay_site(CASE.with_name("nvda-fy25q4.json"), tmp_path)
+    before = (tmp_path / "index.html").read_text(encoding="utf-8")
+    report = (tmp_path / "release.html").read_text(encoding="utf-8")
+    assert "nvda_blackwell_revenue" not in before
+    assert ">11.0 <span>USD billions</span>" in report
+    assert '<a href="#obs-nvda_prior_adjusted_gross_margin_recap">' in report
+    assert "70.5% lower bound" in report
+    assert 'href="https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25cfocommentary.htm"' in report
+
+
 
 def test_micron_replay_shows_absolute_eps_difference_for_negative_guidance(tmp_path):
     from nightdesk.replay_site import build_replay_site

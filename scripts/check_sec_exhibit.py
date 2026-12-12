@@ -108,7 +108,10 @@ with TemporaryDirectory() as root:
             patterns[name] = ('For the quarter, ' + pattern, group)
     if period == 'fy25q4':
         metric_line = r'For the quarter, GAAP earnings per diluted share was \$([0-9.]+), .*?Non-GAAP earnings per diluted share was \$([0-9.]+),'
+        guidance_line = r'GAAP and non-GAAP gross margins are expected to be [0-9.]+% and ([0-9.]+)%, respectively, plus or minus ([0-9]+) basis points'
         patterns.update(gaap_eps=(metric_line, 1), adjusted_eps=(metric_line, 2))
+        patterns.update(nvda_next_adjusted_gross_margin_guide=(guidance_line, 1),
+                        nvda_next_gross_margin_guide_band=(guidance_line, 2))
     if period == 'fy26q3':
         equal_eps = (r'GAAP and non-GAAP earnings per diluted share were both \$([0-9]+\.[0-9]+)', 1)
         patterns.update(gaap_eps=equal_eps, adjusted_eps=equal_eps)
@@ -221,6 +224,27 @@ with TemporaryDirectory() as root:
         observations[name] = {'value': value, 'line': number, 'line_sha256': line_hash}
     observations['gaap_eps']['basis'] = 'gaap-diluted'
     observations['adjusted_eps']['basis'] = 'issuer-adjusted-diluted'
+    if period == 'fy25q4':
+        commentary = next(row for row in manifest['exhibits'] if row['url'] == f'{base}/q4fy25cfocommentary.htm')
+        cfo_text = Path(nd_common.p(commentary['path'])).read_bytes()
+        assert commentary['type'] == 'EX-99.2' and commentary['sha256'] == nd_common.sha(cfo_text)
+        patterns = {
+            'nvda_blackwell_revenue': (r'We delivered \$([0-9.]+) billion of Blackwell architecture revenue in the fourth quarter', 1),
+            'nvda_adjusted_gross_margin': (r'^Gross margin 73\.5\s*% 75\.0\s*% 76\.7\s*%', 0),
+        }
+        for name, (pattern, group) in patterns.items():
+            [(number, line, match)] = [(number, line, match)
+                                     for number, line in enumerate(cfo_text.decode('utf-8').splitlines(), 1)
+                                     if (match := re.search(pattern, line))]
+            evidence = {'line': number, 'line_sha256': nd_common.sha(line), 'url': commentary['url'],
+                        'document_sha256': commentary['sha256']}
+            if name == 'nvda_adjusted_gross_margin':
+                values = re.findall(r'([0-9.]+)\s*%', match.group())
+                observations[name] = dict(evidence, value=values[0], basis='issuer-adjusted-gross-margin')
+                observations['nvda_prior_adjusted_gross_margin_recap'] = dict(evidence, value=values[1], basis='issuer-adjusted-gross-margin')
+            else:
+                observations[name] = dict(evidence, value=match.group(group))
+        observations['nvda_next_adjusted_gross_margin_guide']['basis'] = 'issuer-adjusted-gross-margin'
     if ticker == 'NVDA' and fiscal_year == '27':
         commentary = next(row for row in manifest['exhibits']
                           if row['url'] == f'{base}/{period}fy27cfocommentary.htm')

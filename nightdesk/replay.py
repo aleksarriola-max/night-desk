@@ -23,6 +23,8 @@ RELEASE_OBSERVATIONS = {
     "gross_margin_q4_low", "gross_margin_q4_high", "q4_extra_weeks",
     "avgo_ai_revenue", "avgo_ai_revenue_growth", "avgo_ai_semi_growth", "avgo_next_revenue_guidance",
     "hyperscale_prior_recast", "hyperscale_revenue_reported",
+    "nvda_blackwell_revenue", "nvda_adjusted_gross_margin", "nvda_prior_adjusted_gross_margin_recap",
+    "nvda_next_adjusted_gross_margin_guide", "nvda_next_gross_margin_guide_band",
 }
 POST_RELEASE_OBSERVATIONS = {
     "after_close", "benchmark_after_close", "current_fy28_growth", "preliminary_fy28_growth",
