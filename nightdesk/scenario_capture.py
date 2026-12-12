@@ -140,6 +140,10 @@ def micron_revenue_highlight(lines, path):
             "locator": f"{path}:L{number}"}
 
 
+class MicronReleasePending(ValueError):
+    """The watched fiscal quarter has no committed SEC exhibit yet."""
+
+
 def micron_release_from_archive(receipt, accession, disk):
     """Build a release-only replay from the verified text of one archived SEC exhibit."""
     verify_seal(receipt, disk=disk)
@@ -157,7 +161,7 @@ def micron_release_from_archive(receipt, accession, disk):
         matches = sorted(match[1] for key in keys if (match := re.fullmatch(pattern, key))
                          and f"{root}/{match[1]}.json" in keys)
         if not matches:
-            raise ValueError(f"No committed SEC exhibit found for Micron {scenario['quarter']}")
+            raise MicronReleasePending(f"No committed SEC exhibit found for Micron {scenario['quarter']}")
         if len(matches) != 1:
             raise ValueError("Multiple archived exhibits match the Micron quarter. Specify an SEC accession: " + ", ".join(matches))
         accession, = matches

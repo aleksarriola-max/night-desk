@@ -357,10 +357,17 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
     html = sealed_scenarios_section(review)
     assert html.count("stock +7.19%") == 2 and "Return scoring is pending" not in html
     assert html.count("Read the archived SEC exhibit") == 2
-    from scripts.advance_micron_review import build_review
+    from scripts.advance_micron_review import build_review, review_status
 
     registry = tmp_path / "seal-registry.json"
     registry.write_bytes(encode({name: Path(seal["archive_path"]).stem for name, seal in review_seals.items()}))
+    status = review_status(disk, registry=registry, now=now)
+    assert status["status"] == "release_verified" and status["seals_checked"] == 2
+    exhibit_bytes = objects.pop(archive)
+    assert review_status(disk, registry=registry, now=now)["status"] == "awaiting_scheduled_release"
+    after_schedule = datetime.fromisoformat("2023-03-28T17:00:00-04:00")
+    assert review_status(disk, registry=registry, now=after_schedule)["status"] == "awaiting_sec_archive"
+    objects[archive] = exhibit_bytes
     release_review = tmp_path / "release-review"
     market_review = tmp_path / "market-review"
     result = build_review(release_review, disk, stage="release", registry=registry)

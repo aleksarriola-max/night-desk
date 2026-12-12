@@ -120,21 +120,25 @@ def session_close(day, provided, exceptions):
     return scheduled
 
 
+class MarketClosesPending(ValueError):
+    """The release or one of the regular closing observations is still pending."""
+
+
 def capture(case, *, now, fetch=fetch_market_document, release_close=None, next_close=None, use_calendar=False):
     if (case["ticker"], case["benchmark"]) != ("MU", "Nasdaq Composite"):
         raise ValueError("This capture supports Micron and the Nasdaq Composite")
     release = timestamp(case["sources"]["release"]["available"]).astimezone(EASTERN)
     day = release.date()
     if release > now:
-        raise ValueError("The release time is still in the future")
+        raise MarketClosesPending("The release time is still in the future")
 
     index, benchmark_url, benchmark_raw = benchmark_closes(day, fetch)
     before = day.isoformat()
     if index.get(before, "") in ("", "."):
-        raise ValueError(f"Awaiting the Nasdaq Composite close for {before}")
+        raise MarketClosesPending(f"Awaiting the Nasdaq Composite close for {before}")
     after = next((key for key in sorted(index) if key > before and index[key] not in ("", ".")), None)
     if after is None:
-        raise ValueError("Awaiting the next published Nasdaq Composite close")
+        raise MarketClosesPending("Awaiting the next published Nasdaq Composite close")
     after_day = date.fromisoformat(after)
     calendar_document = {}
     exceptions = {}
@@ -157,7 +161,7 @@ def capture(case, *, now, fetch=fetch_market_document, release_close=None, next_
     if release <= first:
         raise ValueError("This capture requires an after-close release")
     if last > now:
-        raise ValueError("The next closing window is still in the future")
+        raise MarketClosesPending("The next closing window is still in the future")
 
     monthly, equity = [], {}
     for month in sorted({before[:7], after[:7]}):
@@ -166,7 +170,7 @@ def capture(case, *, now, fetch=fetch_market_document, release_close=None, next_
         equity.update(monthly_equity_closes(raw, month))
         monthly.append({"month": month, "url": url, "sha256": hashlib.sha256(raw).hexdigest()})
     if before not in equity or after not in equity:
-        raise ValueError("Awaiting Micron stock closes for both market sessions")
+        raise MarketClosesPending("Awaiting Micron stock closes for both market sessions")
 
     return {
         "ticker": "MU", "benchmark": "Nasdaq Composite", "captured_at": now.isoformat(),

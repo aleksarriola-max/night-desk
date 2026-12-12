@@ -82,6 +82,10 @@ jobs:
       - name: Restore verified pre-release seals from Archil
         if: steps.replay.outputs.checked == 'true'
         run: python scripts/restore_review_seals.py out/replay
+      - name: Check the status of the pinned Micron seals
+        if: steps.replay.outputs.checked == 'true'
+        shell: bash
+        run: python scripts/advance_micron_review.py status | tee out/replay/micron-review-status.json
       - name: Verify pre-release EPS references
         if: steps.replay.outputs.checked == 'true'
         shell: bash

@@ -252,9 +252,15 @@ primera operación cuando el comunicado esté archivado en Archil y la
 segunda al publicarse los cierres de la ventana.
 
 ```sh
+python scripts/advance_micron_review.py status
 python scripts/advance_micron_review.py release out/micron-release-review
 python scripts/advance_micron_review.py market out/micron-market-review
 ```
+
+El estado consulta los dos sellos en Archil y devuelve JSON. Si todavía no
+hay un comunicado archivado o faltan cierres, los comandos indican la espera
+en el campo `status`. Los errores de descarga e integridad siguen devolviendo
+un código de error. Usa `status: verified` para detectar un paquete terminado.
 
 Ambas operaciones usan el registro de los dos sellos y generan su propia
 página `review.html`. El directorio de salida aparece cuando el paquete
