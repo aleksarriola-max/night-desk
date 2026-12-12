@@ -83,29 +83,48 @@ def benchmark_closes(day, fetch):
     return {row["observation_date"]: row["NASDAQCOM"] for row in rows}, url, raw
 
 
-def nasdaq_closed_dates(raw):
+def nasdaq_calendar_exceptions(raw):
     from bs4 import BeautifulSoup
 
-    closed = set()
+    exceptions = {}
     for table in BeautifulSoup(raw, "html.parser").find_all("table"):
         rows = [[cell.get_text(" ", strip=True) for cell in row.find_all(("th", "td"), recursive=False)]
                 for row in table.find_all("tr")]
         if not rows or [cell.casefold() for cell in rows[0]] != ["holiday", "date", "market status"]:
             continue
         for cells in rows[1:]:
-            if len(cells) == 3 and cells[2].casefold() == "closed":
-                closed.add(datetime.strptime(cells[1], "%B %d, %Y").date().isoformat())
-    return closed
+            if len(cells) != 3:
+                continue
+            holiday, date_text, status = cells
+            day = datetime.strptime(date_text, "%B %d, %Y").date().isoformat()
+            if status.casefold() == "closed":
+                exceptions[day] = None
+            elif hours := re.fullmatch(r"(\d{1,2}):(\d{2})\s*([ap])\.?m\.?(?:\s+ET)?", status, re.IGNORECASE):
+                hour, minute, meridiem = hours.groups()
+                exceptions[day] = time(int(hour) % 12 + (12 if meridiem.casefold() == "p" else 0), int(minute))
+            elif "early close" in holiday.casefold():
+                raise ValueError(f"Unrecognized Nasdaq early close time on {day}")
+    if not exceptions:
+        raise ValueError("Nasdaq calendar contains no recognized session exceptions")
+    return exceptions
 
 
-def capture(case, *, now, fetch=fetch_market_document, release_close=time(16), next_close=time(16)):
+def session_close(day, provided, exceptions):
+    if day not in exceptions:
+        return provided or time(16)
+    scheduled = exceptions[day]
+    if scheduled is None:
+        raise ValueError(f"Nasdaq calendar shows no regular session on {day}")
+    if provided is not None and provided != scheduled:
+        raise ValueError(f"Requested close differs from the Nasdaq calendar on {day}")
+    return scheduled
+
+
+def capture(case, *, now, fetch=fetch_market_document, release_close=None, next_close=None, use_calendar=False):
     if (case["ticker"], case["benchmark"]) != ("MU", "Nasdaq Composite"):
         raise ValueError("This capture supports Micron and the Nasdaq Composite")
     release = timestamp(case["sources"]["release"]["available"]).astimezone(EASTERN)
     day = release.date()
-    first = datetime.combine(day, release_close, EASTERN)
-    if release <= first:
-        raise ValueError("This capture requires an after-close release")
     if release > now:
         raise ValueError("The release time is still in the future")
 
@@ -117,15 +136,14 @@ def capture(case, *, now, fetch=fetch_market_document, release_close=time(16), n
     if after is None:
         raise ValueError("Awaiting the next published Nasdaq Composite close")
     after_day = date.fromisoformat(after)
-    last = datetime.combine(after_day, next_close, EASTERN)
-    if last > now:
-        raise ValueError("The next closing window is still in the future")
     calendar_document = {}
+    exceptions = {}
     intervening = [day + timedelta(days=offset) for offset in range(1, (after_day - day).days)]
     weekdays = {candidate.isoformat() for candidate in intervening if candidate.weekday() < 5}
-    if weekdays:
+    if weekdays or use_calendar:
         raw = fetch(CALENDAR)
-        unconfirmed = sorted(weekdays - nasdaq_closed_dates(raw))
+        exceptions = nasdaq_calendar_exceptions(raw)
+        unconfirmed = sorted(weekdays - {key for key, close in exceptions.items() if close is None})
         if unconfirmed:
             raise ValueError("Nasdaq calendar does not confirm closure on " + ", ".join(unconfirmed))
         for key in weekdays:
@@ -134,6 +152,12 @@ def capture(case, *, now, fetch=fetch_market_document, release_close=time(16), n
         calendar_document = {"calendar": {"url": CALENDAR, "sha256": hashlib.sha256(raw).hexdigest(),
                                           "confirmed_closed_dates": sorted(weekdays)}}
     closed = closed_weekdays_between(before, after, index)
+    first = datetime.combine(day, session_close(before, release_close, exceptions), EASTERN)
+    last = datetime.combine(after_day, session_close(after, next_close, exceptions), EASTERN)
+    if release <= first:
+        raise ValueError("This capture requires an after-close release")
+    if last > now:
+        raise ValueError("The next closing window is still in the future")
 
     monthly, equity = [], {}
     for month in sorted({before[:7], after[:7]}):
@@ -170,8 +194,8 @@ def main():
     parser.add_argument("--documents-dir", type=Path, help="retain source bytes under their SHA-256 hashes")
     parser.add_argument("--verify", action="store_true", help="rebuild the existing receipt from retained bytes without network access")
     parser.add_argument("--calendar-document", type=Path, help="use a saved copy of Nasdaq's published schedule")
-    parser.add_argument("--release-close", type=time.fromisoformat, default=time(16), help="release session close in Eastern time")
-    parser.add_argument("--next-close", type=time.fromisoformat, default=time(16), help="next session close in Eastern time")
+    parser.add_argument("--release-close", type=time.fromisoformat, help="release session close in Eastern time")
+    parser.add_argument("--next-close", type=time.fromisoformat, help="next session close in Eastern time")
     args = parser.parse_args()
     if args.verify and args.documents_dir is None:
         parser.error("--verify requires --documents-dir")
@@ -193,7 +217,8 @@ def main():
             return raw
 
         receipt = capture(case, now=datetime.now(EASTERN), fetch=fetch,
-                          release_close=args.release_close, next_close=args.next_close)
+                          release_close=args.release_close, next_close=args.next_close,
+                          use_calendar=args.calendar_document is not None)
     except (ValueError, OSError) as exc:
         parser.exit(1, f"{exc}\n")
     args.output.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
@@ -219,6 +244,7 @@ def verify_documents(case, receipt, directory):
 
     window = receipt["window"]
     rebuilt = capture(case, now=timestamp(receipt["captured_at"]), fetch=fetch,
+                      use_calendar=calendar is not None,
                       release_close=timestamp(window["before_close"]).astimezone(EASTERN).time(),
                       next_close=timestamp(window["after_close"]).astimezone(EASTERN).time())
     if rebuilt != receipt:

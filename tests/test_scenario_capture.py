@@ -320,9 +320,14 @@ def test_micron_capture_waits_for_the_next_session_and_both_stock_closes(tmp_pat
     assert capture(release, now=now, fetch=fetch)["intervening_closed_weekdays"] == {"2024-06-19": ""}
     published_calendar = calendar
     calendar = calendar.replace(b"Closed", b"1:00 p.m.")
-    with pytest.raises(ValueError, match="calendar does not confirm closure on 2024-06-19"):
+    with pytest.raises(ValueError, match="Nasdaq calendar does not confirm closure on 2024-06-19"):
         capture(release, now=now, fetch=fetch)
     calendar = published_calendar
+    early = b"<tr><td>Early Close</td><td>June 20, 2024</td><td>1:00 p.m. ET</td></tr>"
+    calendar = calendar.replace(b"</table>", early + b"</table>")
+    assert capture(release, now=now, fetch=fetch)["window"]["after_close"] == "2024-06-20T13:00:00-04:00"
+    with pytest.raises(ValueError, match="Requested close differs from the Nasdaq calendar on 2024-06-20"):
+        capture(release, now=now, fetch=fetch, next_close=datetime.strptime("16:00", "%H:%M").time())
     equity = equity.replace(b"<tr><th>Jun 20</th><td>105.00</td></tr>", b"")
     with pytest.raises(ValueError, match="Awaiting Micron stock closes"):
         capture(release, now=now, fetch=fetch)
