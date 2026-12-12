@@ -29,14 +29,28 @@ def failed_tickers(outs):
     return {e["ticker"]: e["error"] for o in outs for e in o.get("errors", []) if e.get("ticker")}
 
 
-def pexec_retry(d, stage, extra, n, today=None):
-    """Run a stage across shards; failed tickers get one patient second chance in a single microVM."""
+def pexec_retry(d, stage, extra, n, today=None, rounds=12):
+    """Run a stage across n parallel microVMs. A shard that runs out of its time budget defers the rest of its tickers;
+    deferred tickers are re-sharded and run again (so any watchlist size finishes), then failures get one patient retry."""
     outs = pexec(d, stage + " --shard {i}/{n}" + extra, n, today)
+    for _ in range(rounds):
+        pending = sorted({t for o in outs for t in o.get("deferred", [])} - {t for o in outs for t in [e.get("ticker") for e in o.get("errors", [])]})
+        done_now = {r["ticker"] for o in outs for r in o.get("results", [])}
+        pending = [t for t in pending if t not in done_now]
+        if not pending:
+            break
+        for o in outs:
+            o["deferred"] = []
+        groups = [pending[i::n] for i in range(min(n, len(pending)))]
+        outs += list(cf.ThreadPoolExecutor(len(groups)).map(lambda g: A.run_remote(d, f"{stage} --shard 0/1 --tickers {','.join(g)}{extra}", today=today), groups))
+    left = sorted({t for o in outs for t in o.get("deferred", [])})
+    if left:
+        outs.append({"ok": False, "errors": [{"ticker": t, "error": "out of time budget after all rounds"} for t in left]})
     bad = failed_tickers(outs)
     if bad:
         time.sleep(20)
-        outs.append(A.run_remote(d, f"{stage} --shard 0/1 --tickers {','.join(sorted(bad))}{extra}", today=today))
-        retry = outs[-1]
+        retry = A.run_remote(d, f"{stage} --shard 0/1 --tickers {','.join(sorted(bad))}{extra}", today=today)
+        outs.append(retry)
         still = failed_tickers([retry])
         for o in outs[:-1]:  # drop errors that the retry resolved
             o["errors"] = [e for e in o.get("errors", []) if e.get("ticker") in still or not e.get("ticker")]
@@ -47,7 +61,7 @@ def pexec_retry(d, stage, extra, n, today=None):
 
 def prepare(d, watchlist=None, today=None):
     A.deploy(d)
-    if not d.object_exists(".pylib/yfinance/__init__.py"):
+    if not d.object_exists(".pylib/.ok"):
         print("installing yfinance + bs4 onto the disk (once)...", flush=True)
         print(A.ensure_deps(d))
     if watchlist or not d.object_exists("watchlist.json"):

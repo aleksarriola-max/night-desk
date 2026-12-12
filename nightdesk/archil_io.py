@@ -1,5 +1,5 @@
 """Thin wrapper: the ONLY place the local orchestrator talks to Archil."""
-import json, os, pathlib
+import time, json, os, pathlib
 import archil
 
 DEFAULT_DISK = "nightdesk"
@@ -35,10 +35,21 @@ def deploy(disk):
         disk.put_object(f"app/{f.name}", f.read_bytes(), "text/x-python")
 
 
-def ensure_deps(disk):
-    r = disk.exec(f"test -d {PYLIB}/yfinance && echo ok || (pip install --target {PYLIB} -q yfinance beautifulsoup4 2>&1 | tail -2; echo installed)",
-                  timeout_seconds=280)
-    return r.stdout.strip()
+def ensure_deps(disk, attempts=3):
+    """Install yfinance + bs4 onto the disk once. A completion marker (not mere directory existence) says it worked,
+    so a timed-out half install is detected and retried rather than trusted."""
+    cmd = (f"export PYTHONPATH={PYLIB}; python3 -c 'import yfinance, bs4' 2>/dev/null && touch {PYLIB}/.ok && echo ok || "
+           f"(pip install --target {PYLIB} -q yfinance beautifulsoup4 2>&1 | tail -2; python3 -c 'import yfinance, bs4' && touch {PYLIB}/.ok && echo installed)")
+    last = None
+    for i in range(attempts):
+        try:
+            r = disk.exec(cmd, timeout_seconds=280)
+            if r.stdout.strip().endswith(("ok", "installed")):
+                return r.stdout.strip()
+            last = r.stdout.strip() or r.stderr
+        except Exception as e:  # exec timeout / transport blip: try again, pip resumes from what is already on the disk
+            last = f"{type(e).__name__}: {e}"
+    raise SystemExit(f"could not install dependencies after {attempts} attempts: {last}")
 
 
 def run_remote(disk, args: str, timeout=290, today=None):
@@ -47,8 +58,16 @@ def run_remote(disk, args: str, timeout=290, today=None):
     env = {"SEC_UA": ua}
     if today:
         env["ND_TODAY"] = today
-    p = disk.exec(f"PYTHONPATH={PYLIB} python3 {APP}/nd_remote.py {args}", env=env, stream=True, timeout_seconds=timeout)
-    res = p.wait()
+    idempotent = args.split()[0] in ("fetch-filings", "fetch-earnings", "fetch-insiders", "query", "packet", "verify", "init")  # safe to repeat after a transport failure
+    for attempt in range(2 if idempotent else 1):
+        try:
+            p = disk.exec(f"PYTHONPATH={PYLIB} python3 {APP}/nd_remote.py {args}", env=env, stream=True, timeout_seconds=timeout)
+            res = p.wait()
+            break
+        except Exception as e:
+            if attempt == 1 or not idempotent:
+                return {"ok": False, "error": f"exec failed: {type(e).__name__}: {str(e)[:200]}"}
+            time.sleep(10)
     lines = [l for l in (res.stdout or "").splitlines() if l.strip()]
     try:
         out = json.loads(lines[-1])

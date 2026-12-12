@@ -1,5 +1,7 @@
 # Night Desk
 
+[![ci](https://github.com/aleksarriola-max/night-desk/actions/workflows/ci.yml/badge.svg)](https://github.com/aleksarriola-max/night-desk/actions/workflows/ci.yml)
+
 **An overnight analyst agent whose memory is an [Archil](https://archil.com) disk.**
 It watches a list of public companies and tells you only **what changed**: new SEC filings, rewritten risk language, silent restatements, earnings-estimate revisions, and earnings prints. Every sentence in the morning brief links to the exact file and line on the disk it came from, and a verifier re-derives each claim before it is allowed into the brief. If nothing changed, the brief says so. Silence is a result.
 
@@ -46,6 +48,16 @@ How Archil is used, precisely:
 - **Serverless tool calls** (`disk.exec(..., stream=True)`): every fetch, diff, verification and commit runs *inside* a Firecracker microVM with the disk mounted at `/mnt/archil`. The local CLI is only an orchestrator. It uploads code and reads results through the disk's S3-compatible object API (`put_object` / `get_object`), which keeps exec calls to about 9 per night.
 - **Parallelism**: `fetch-filings` and `fetch-earnings` each fan out across shards of the watchlist, one microVM per shard.
 - Not used: persistent sandboxes and disk branches (a deliberate choice: nothing here needs a long-lived machine).
+
+## Scale and reliability (measured on real data)
+
+| Run | Tickers | Time | Result |
+|---|---|---|---|
+| Cold, scratch disk | 100 (98 on EDGAR) | 476 s | 560 filings, 646 Form 4s, 35 verified changes, 0 fetch errors |
+| Warm, nothing new | 100 | 82 s | `No changes`, nothing written |
+| Nightly Action (20 tickers) | 20 | 42 s | green on GitHub, brief in the job summary |
+
+Measured with `scripts/scale_test.py`; Archil usage stayed at $0.00 on the Developer plan. Design choices that make a long overnight job safe: a per-exec time budget (an exec is capped at 5 minutes, so big shards stop cleanly and defer the rest to further rounds), a 1.5 requests/second limiter per microVM (6 combined with 4 shards; SEC asks for under 10), one patient retry for failed tickers, a failure budget (the run exits non-zero if more than 25% of tickers fail), and an honest coverage line in every brief.
 
 ## Quickstart
 

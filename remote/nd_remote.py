@@ -6,6 +6,9 @@ from nd_common import *
 import nd_filings as F, nd_earnings as E, nd_engine as G, nd_insider as I
 
 
+BUDGET = float(os.environ.get("ND_BUDGET", "230"))  # seconds of work per exec: an exec is hard-capped at 5 minutes, so a big shard stops cleanly and defers the rest
+
+
 def shard(names, spec, only=None):
     i, n = (int(x) for x in spec.split("/"))
     mine = [t for k, t in enumerate(sorted(names)) if k % n == i]
@@ -34,8 +37,11 @@ def cmd_init(a):
 def cmd_fetch_filings(a):
     wl = jload(p("watchlist.json"), {"tickers": {}})["tickers"]
     as_of = dt.date.fromisoformat(a.as_of) if a.as_of else today()
-    res, errs = [], []
+    res, errs, deferred = [], [], []
+    dl = time.time() + BUDGET
     for t in shard(wl, a.shard, a.tickers):
+        if time.time() > dl:
+            deferred.append(t); continue
         try:
             r = F.fetch_one(t, wl[t], as_of, a.lookback, a.max_new)
             if any(e["form"] in F.PERIODIC for e in r["new"]) or not os.path.exists(p("corpus", t, "facts.jsonl")):
@@ -43,25 +49,34 @@ def cmd_fetch_filings(a):
             res.append(r)
         except Exception as e:  # one bad ticker must not sink the shard
             errs.append({"ticker": t, "error": f"{type(e).__name__}: {str(e)[:160]}"})
-    print(json.dumps({"ok": not errs, "shard": a.shard, "results": res, "errors": errs}))
+    print(json.dumps({"ok": not errs, "shard": a.shard, "results": res, "errors": errs, "deferred": deferred}))
 
 
 def cmd_fetch_earnings(a):
     wl = jload(p("watchlist.json"), {"tickers": {}})["tickers"]
-    res, errs = E.fetch_shard(shard(wl, a.shard, a.tickers), today(), a.backfill_days)
-    print(json.dumps({"ok": not errs, "shard": a.shard, "results": res, "errors": errs}))
+    mine, res, errs, deferred = shard(wl, a.shard, a.tickers), [], [], []
+    dl = time.time() + BUDGET
+    for k, t in enumerate(mine):
+        if time.time() > dl:
+            deferred += mine[k:]; break
+        r, e = E.fetch_shard([t], today(), a.backfill_days)
+        res += r; errs += e
+    print(json.dumps({"ok": not errs, "shard": a.shard, "results": res, "errors": errs, "deferred": deferred}))
 
 
 def cmd_fetch_insiders(a):
     wl = jload(p("watchlist.json"), {"tickers": {}})["tickers"]
     as_of = dt.date.fromisoformat(a.as_of) if a.as_of else today()
-    res, errs = [], []
+    res, errs, deferred = [], [], []
+    dl = time.time() + BUDGET
     for t in shard(wl, a.shard, a.tickers):
+        if time.time() > dl:
+            deferred.append(t); continue
         try:
             res.append(I.fetch_one(t, wl[t], as_of, min(a.lookback, 30), a.max_new))
         except Exception as e:
             errs.append({"ticker": t, "error": f"{type(e).__name__}: {str(e)[:160]}"})
-    print(json.dumps({"ok": not errs, "shard": a.shard, "results": res, "errors": errs}))
+    print(json.dumps({"ok": not errs, "shard": a.shard, "results": res, "errors": errs, "deferred": deferred}))
 
 
 def cmd_night(a):
