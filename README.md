@@ -294,3 +294,13 @@ python -m nightdesk.cli compare-replays out/replay-q2/replay.json out/replay/rep
 
 The Archil PR workflow packages both verified replays and the comparison in
 one artifact. Open compare.html after unzipping to navigate to either event.
+
+### Recovering an interrupted publication
+
+An exclusive directory on the Archil disk serializes publication. A journal
+records the research files and state before changes are attempted. Catchable
+errors restore those files immediately. If an exec is terminated abruptly,
+confirm through Archil that the publishing exec has ended, then remove only
+the empty `.night-publish` directory on that disk and rerun the shift.
+Leave `.night-publish.json` in place: the next writer uses it to restore the
+previous state before rebuilding the brief. Run `nightdesk verify` after the retry.

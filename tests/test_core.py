@@ -465,3 +465,29 @@ def test_overlapping_night_publish_is_rejected_then_can_retry(monkeypatch):
         assert publishing.result()["wrote"]
     assert not G.night()["wrote"]
     assert len(jl_read(p("briefs", "claims.jsonl"))) == 1
+
+
+def test_failed_publication_restores_previous_research_files(monkeypatch):
+    setup_basic()
+    first = G.night()
+    assert first["wrote"]
+    filing("AAA", "0001-26-000010", "8-K", "2026-12-11", "5.02")
+    before = tree_hash()
+    original_append = G.jl_append
+
+    def fail_after_run_log(path, rows):
+        original_append(path, rows)
+        if path == p("runs.jsonl"):
+            raise OSError("simulated interruption after publication writes")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(G, "jl_append", fail_after_run_log)
+        with pytest.raises(OSError, match="simulated interruption"):
+            G.night()
+
+    assert tree_hash() == before
+    assert len(jl_read(p("runs.jsonl"))) == 1
+    second = G.night()
+    assert second["wrote"]
+    assert len(jl_read(p("briefs", "claims.jsonl"))) == 2
+    assert G.verify_all()["ok"]

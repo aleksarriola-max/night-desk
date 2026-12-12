@@ -1,5 +1,6 @@
 """Engine: diff -> claims -> templated brief -> RE-DERIVING verifier -> commit. No LLM anywhere: code computes and writes.
 Runs inside one exec (reads/writes only the Archil disk); pure helpers are importable for tests."""
+import base64
 import datetime as dt, difflib, hashlib, json, os, re, sqlite3, tempfile
 from contextlib import closing
 from pathlib import Path
@@ -679,6 +680,30 @@ def series_for(tickers):
     return out
 
 
+def recover_publication():
+    """Undo writes from an interrupted publication before computing a replacement."""
+    journal = Path(p(".night-publish.json"))
+    record = jload(journal)
+    if record is None:
+        return
+    for relpath, size in record["append_files"].items():
+        path = Path(p(relpath))
+        if size is None:
+            path.unlink(missing_ok=True)
+        else:
+            with path.open("r+b") as file:
+                file.truncate(size)
+    state = Path(p("state.json"))
+    previous = record["state"]
+    if previous is None:
+        state.unlink(missing_ok=True)
+    else:
+        temp = state.with_suffix(".restore")
+        temp.write_bytes(base64.b64decode(previous))
+        temp.replace(state)
+    journal.unlink()
+
+
 def night(day=None, no_write=False):
     if no_write:
         return calculate_night(day, no_write=True)
@@ -688,7 +713,12 @@ def night(day=None, no_write=False):
     except FileExistsError:
         return {"ok": False, "error": "A night shift is already publishing. Retry after it finishes."}
     try:
-        return calculate_night(day)
+        recover_publication()
+        try:
+            return calculate_night(day)
+        except Exception:
+            recover_publication()
+            raise
     finally:
         lock.rmdir()
 
@@ -730,13 +760,22 @@ def calculate_night(day=None, no_write=False):
         k = 2
         while os.path.exists(p("briefs", name)):
             name = f"{day}-{k}.md"; k += 1
-        os.makedirs(p("briefs"), exist_ok=True)
-        with open(p("briefs", name), "w") as f:
-            f.write(brief)
-        jl_append(p("briefs", "claims.jsonl"), [{**c, "brief": f"briefs/{name}", "run": run_ts} for c in ok_changes + ok_setups])
         by = {}
         for c in ok_changes:
             by.setdefault(c["ticker"], []).append(c)
+        backup_paths = [f"briefs/{name}", "briefs/claims.jsonl", "beliefs.jsonl", "runs.jsonl"]
+        backup_paths.extend(f"notebook/{t}.md" for t in by)
+        append_files = {
+            relpath: os.path.getsize(p(relpath)) if os.path.exists(p(relpath)) else None
+            for relpath in backup_paths
+        }
+        state_path = Path(p("state.json"))
+        previous = base64.b64encode(state_path.read_bytes()).decode("ascii") if state_path.exists() else None
+        jsave(p(".night-publish.json"), {"state": previous, "append_files": append_files})
+        os.makedirs(p("briefs"), exist_ok=True)
+        with open(p("briefs", name), "w", encoding="utf-8") as f:
+            f.write(brief)
+        jl_append(p("briefs", "claims.jsonl"), [{**c, "brief": f"briefs/{name}", "run": run_ts} for c in ok_changes + ok_setups])
         for t, cs in by.items():
             nb = p("notebook", f"{t}.md")
             os.makedirs(os.path.dirname(nb), exist_ok=True)
@@ -761,6 +800,7 @@ def calculate_night(day=None, no_write=False):
         "failed": sorted(notes["failed"]), "tickers": len(wl),
     }])
     if res["wrote"]:
+        Path(p(".night-publish.json")).unlink()
         ensure_sqlite()
     return res
 
