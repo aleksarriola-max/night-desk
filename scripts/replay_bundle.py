@@ -112,6 +112,25 @@ def verify_consensus_receipt(row, replay):
         raise ValueError(f"consensus: captured timing differs from replay for {row['case']}")
 
 
+def verify_sec_receipt(row, replay):
+    from nightdesk.replay import timestamp
+
+    accepted = timestamp(row["accepted_at"])
+    for key in ("revenue", "gaap_eps", "adjusted_eps"):
+        observed = replay["observations"][key]
+        recorded = row["observations"][key]
+        if (Decimal(recorded["value"]) != Decimal(observed["value"])
+                or recorded["unit"] != observed["unit"] or recorded.get("basis") != observed.get("basis")):
+            raise ValueError(f"sec: captured {key} value, unit or basis differs from replay for {row['case']}")
+        if recorded.get("url", row["url"]) != observed["url"] or accepted != timestamp(observed["available"]):
+            raise ValueError(f"sec: captured {key} source or timing differs from replay for {row['case']}")
+    if guidance := row.get("guidance"):
+        reference = replay["observations"]["adjusted_eps_reference"]
+        if (Decimal(guidance["value"]) != Decimal(reference["value"]) or guidance["url"] != reference["url"]
+                or timestamp(guidance["accepted_at"]) != timestamp(reference["available"])):
+            raise ValueError(f"sec: captured issuer guidance differs from replay for {row['case']}")
+
+
 def verify_evidence_coverage(root, *, include_transcript=True):
     index = json.loads((root / "replay-cases.json").read_text(encoding="utf-8"))
     expected = {case["case"]: case["input_sha256"] for case in index}
@@ -147,12 +166,10 @@ def verify_evidence_coverage(root, *, include_transcript=True):
                             if expected.get(case) != captured.get(case))
         if mismatched:
             raise ValueError(f"{name}: missing, unexpected or stale receipts for " + ", ".join(mismatched))
-        if name == "market":
-            for row in rows:
-                verify_market_receipt(row, last_phase[row["case"]])
-        elif name == "consensus":
-            for row in rows:
-                verify_consensus_receipt(row, last_phase[row["case"]])
+        validate_receipt = {"sec": verify_sec_receipt, "market": verify_market_receipt,
+                            "consensus": verify_consensus_receipt}[name]
+        for row in rows:
+            validate_receipt(row, last_phase[row["case"]])
         coverage[name] = {"verified": len(captured), "status": "complete"}
     if not include_transcript:
         return {"case_count": len(expected), "coverage": coverage}

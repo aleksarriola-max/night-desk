@@ -115,6 +115,18 @@ def test_evidence_coverage_rejects_missing_and_stale_case_receipts(tmp_path):
     assert coverage["sec"] == {"verified": 0, "status": "unavailable"}
     assert coverage["transcript"]["status"] == "unavailable"
 
+    sec_path = tmp_path / "sec-exhibit-receipt.json"
+    reported = {key: dict(completed["observations"][key]) for key in ("revenue", "gaap_eps", "adjusted_eps")}
+    sec_row = {**row, "url": reported["revenue"]["url"], "accepted_at": reported["revenue"]["available"],
+               "observations": reported}
+    sec_path.write_text(json.dumps({"q1": sec_row}), encoding="utf-8")
+    assert verify_evidence_coverage(tmp_path)["coverage"]["sec"]["verified"] == 1
+    reported["adjusted_eps"]["basis"] = "gaap-diluted"
+    sec_path.write_text(json.dumps({"q1": sec_row}), encoding="utf-8")
+    with pytest.raises(ValueError, match="sec: captured adjusted_eps value, unit or basis differs"):
+        verify_evidence_coverage(tmp_path)
+    sec_path.unlink()
+
     report = tmp_path / "evidence-coverage.json"
     report.write_text(json.dumps({"case_count": 1, "coverage": coverage}), encoding="utf-8")
     create_manifest(tmp_path)
