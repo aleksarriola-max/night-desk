@@ -191,7 +191,7 @@ def test_two_verified_replays_are_linked_in_comparison(tmp_path):
     assert "48.710" in output and "60.1" in output
     assert "Pre-release estimate" in output and "Newsquawk consensus" in output
     assert ">2.09</a>" in output and ">2.47</a>" in output
-    assert ">2.68</a>" in output and ">+8.50</td>" in output
+    assert ">2.68</a>" in output and "+8.50%</td>" in output
 
 
 def test_replay_site_explains_scenario_abstention_before_release(tmp_path):
@@ -335,3 +335,18 @@ def test_amd_call_evidence_is_only_available_after_its_verified_capture():
     assert observed["observations"]["amd_data_center_growth"]["value"] == "22"
     mi308 = observed["observations"]["amd_mi308_revenue_in_guidance"]
     assert mi308["value"] == "0" and mi308["source_receipt"]["page"] == 14
+
+
+def test_eps_comparison_pairs_stock_reaction_with_both_kinds_of_beat(tmp_path):
+    from nightdesk.replay_site import build_replay_site, write_replay_comparison
+
+    cases = ("avgo-fy25q4", "mu-fy24q2")
+    for case in cases:
+        build_replay_site(CASE.with_name(case + ".json"), tmp_path / case)
+    output = write_replay_comparison(
+        [tmp_path / case / "replay.json" for case in cases], tmp_path / "compare.html",
+    ).read_text(encoding="utf-8")
+    assert 'Beat<br>+0.08 USD/share<br>+4.28%' in output
+    assert 'href="avgo-fy25q4/market.html">-11.43%</a>' in output
+    assert 'Beat<br>+0.70 USD/share</td>' in output
+    assert 'href="mu-fy24q2/market.html">+14.13%</a>' in output

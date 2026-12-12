@@ -303,13 +303,22 @@ def write_replay_comparison(bundles, destination):
         reference = observations.get("study_eps_reference") or observations.get("adjusted_eps_reference")
         eps_key = ("adjusted_eps_vs_study_reference_pct" if "study_eps_reference" in observations
                    else "adjusted_eps_vs_estimate_pct")
-        if reference and observations.get("adjusted_eps"):
+        reported_eps = observations.get("adjusted_eps")
+        if reference and reported_eps and reference["unit"] == reported_eps["unit"] == "USD/share":
             label = escape(reference.get("label", "Pre-release EPS reference"))
             estimate = comparison_value(reference, "USD/share")
-            actual = comparison_value(observations.get("adjusted_eps"), "USD/share")
-            surprise = f"{float(metrics[eps_key]):+.2f}" if eps_key in metrics else "Unavailable"
+            actual = comparison_value(reported_eps, "USD/share")
+            difference = Decimal(reported_eps["value"]) - Decimal(reference["value"])
+            direction = "Beat" if difference > 0 else "Miss" if difference < 0 else "Met"
+            surprise = f'{direction}<br>{difference:+.2f} USD/share'
+            if eps_key in metrics:
+                surprise += f'<br>{Decimal(metrics[eps_key]):+.2f}%'
+            market_link = escape(Path(link).with_name("market.html").as_posix())
+            price_move = values[1]
+            if price_move != "Unavailable":
+                price_move = f'<a aria-label="{name} market evidence, {price_move}%" href="{market_link}">{price_move}%</a>'
             eps_rows.append(f'<tr><th scope="row">{name}</th><td>{estimate}<br>{label}</td>'
-                            f'<td>{actual}</td><td>{surprise}</td></tr>')
+                            f'<td>{actual}</td><td>{surprise}</td><td>{price_move}</td></tr>')
         if reported := observations.get("hyperscale_revenue_reported"):
             cells = [
                 f'<td>{comparison_value(row, "USD billions")}</td>'
@@ -318,11 +327,13 @@ def write_replay_comparison(bundles, destination):
             hyperscale_rows.append(f'<tr><th scope="row">{name}</th>{"".join(cells)}</tr>')
     eps = ""
     if eps_rows:
-        eps = f"""<h2>Adjusted diluted EPS</h2><table>
-<caption>USD per share, compared with the estimate available before the release</caption>
+        eps = f"""<h2>EPS surprise and stock reaction</h2><table>
+<caption>Adjusted diluted EPS in USD per share and the next-session stock return</caption>
 <thead><tr><th scope="col">Event</th><th scope="col">Pre-release estimate</th>
-<th scope="col">Reported</th><th scope="col">Surprise (%)</th></tr></thead>
-<tbody>{"".join(eps_rows)}</tbody></table>"""
+<th scope="col">Reported EPS</th><th scope="col">EPS surprise</th>
+<th scope="col">Stock return</th></tr></thead>
+<tbody>{"".join(eps_rows)}</tbody></table>
+<p>Percentage surprise requires a positive reference. Each row identifies its EPS reference source.</p>"""
     hyperscale = ""
     if hyperscale_rows:
         body = "".join(hyperscale_rows)
