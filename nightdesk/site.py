@@ -9,8 +9,8 @@ import nd_engine as G  # noqa: E402  (single source of truth for priorities and 
 esc = html.escape
 LABEL = {"restatement": ("RESTATEMENT?", "alert"), "filing_high": ("8-K · HIGH SIGNAL", "alert"), "risk_change": ("RISK LANGUAGE", "warm"),
          "new_print": ("EARNINGS PRINT", "gold"), "estimate_revision": ("CONSENSUS MOVE", "gold"), "date_change": ("DATE MOVE", "gold"),
-         "new_filing": ("FILING", "cool"), "filing_batch": ("ROUTINE 8-Ks", "cool"), "insider_buy": ("INSIDER BUY", "warm")}
-GROUP = {"restatement": "filings", "filing_high": "filings", "risk_change": "filings", "new_filing": "filings", "filing_batch": "filings", "insider_buy": "insiders",
+         "new_filing": ("FILING", "cool"), "filing_batch": ("ROUTINE 8-Ks", "cool"), "insider_buy": ("INSIDER BUY", "warm"), "belief_change": ("VIEW CHANGED", "warm")}
+GROUP = {"restatement": "filings", "filing_high": "filings", "risk_change": "filings", "new_filing": "filings", "filing_batch": "filings", "insider_buy": "insiders", "belief_change": "earnings",
          "new_print": "earnings", "estimate_revision": "earnings", "date_change": "earnings"}
 
 

@@ -308,3 +308,40 @@ def test_packet_dedupes_history_and_orders_by_date(fresh_disk):
     h = G.packet("ZZZ")["surprise_history"]
     assert [x["d"] for x in h] == ["2025-10-01", "2026-01-01"] and h[-1]["rep"] == 1.2
     assert not G.packet("NOPE")["ok"]
+
+
+# ---------------------------------------------------------------- belief ledger
+def _setup_aaa():
+    watch("AAA")
+    history("AAA", [(f"2026-0{i}-15", 1.0, 1.05 + i * 0.01) for i in range(1, 9)])
+    snapshot("AAA", "2026-12-10T10:00:00Z", 2.0, nxt="2026-12-15", trend={"current": 2.0, "7d": 2.0, "30d": 2.0, "60d": 2.0, "90d": 2.0})
+
+
+def _plant_belief(verdict="mixed", why="Rule 3: no rule fired", day="2026-11-01"):
+    jl_append(p("beliefs.jsonl"), [{"t": "AAA", "day": day, "run": "x", "verdict": verdict, "why": why, "snap": "s"}])
+
+
+def test_belief_change_flagged_verified_and_ledger_updated():
+    _setup_aaa(); _plant_belief()
+    r = G.night(day="2026-12-11")
+    bc = [c for c in r["claims"] if c["kind"] == "belief_change"]
+    assert len(bc) == 1 and "2026-11-01" in bc[0]["text"] and "Rule 3" in bc[0]["text"] and r["dropped"] == [] and r["wrote"]
+    assert [b["verdict"] for _, b in jl_read(p("beliefs.jsonl"))][-1] == bc[0]["data"]["now"]["verdict"]
+    assert "AAA setup changed since this dossier last recorded it" in open(p("notebook", "AAA.md")).read()
+    again = G.night(day="2026-12-11")  # nothing new: the new belief is now the last belief
+    assert not [c for c in again["claims"] if c["kind"] == "belief_change"] and not again["wrote"]
+
+
+def test_unchanged_belief_is_not_a_claim():
+    _setup_aaa()
+    v, w = E.setup_verdict(E.stats([r for _, r in E.history_rows("AAA")]), "flat")
+    _plant_belief(verdict=v, why=w)
+    assert not [c for c in G.night(day="2026-12-11", no_write=True)["claims"] if c["kind"] == "belief_change"]
+
+
+def test_belief_claim_dropped_if_ledger_line_is_tampered():
+    _setup_aaa(); _plant_belief()
+    c = [c for c in G.night(day="2026-12-11", no_write=True)["claims"] if c["kind"] == "belief_change"][0]
+    open(p("beliefs.jsonl"), "w").write(open(p("beliefs.jsonl")).read().replace("Rule 3: no rule fired", "Rule 9: edited"))
+    ok, dropped = G.Verifier().verify([c])
+    assert ok == [] and dropped[0]["kind"] == "belief_change"

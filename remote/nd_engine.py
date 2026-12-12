@@ -8,7 +8,7 @@ import nd_insider as I
 
 SETUP_WINDOW_DAYS = 30
 FIRST_RUN_WINDOW_DAYS = 7
-PRIORITY = {"restatement": 0, "filing_high": 1, "insider_buy": 2, "risk_change": 3, "new_print": 4, "estimate_revision": 5, "date_change": 6, "new_filing": 7, "filing_batch": 8}
+PRIORITY = {"restatement": 0, "filing_high": 1, "insider_buy": 2, "risk_change": 3, "new_print": 4, "belief_change": 4.5, "estimate_revision": 5, "date_change": 6, "new_filing": 7, "filing_batch": 8}
 
 
 # ============================================================ evidence + claims
@@ -321,6 +321,45 @@ def build_setup_claims(t, name, tdy):
     return out
 
 
+# ============================================================ belief ledger: what the dossier believed last time
+def last_belief(t):
+    rows = [(ln, r) for ln, r in jl_read(p("beliefs.jsonl")) if r["t"] == t]
+    return rows[-1] if rows else None
+
+
+def build_belief_claims(ok_setups, tdy):
+    """Flag a company whose earnings setup now differs from what this disk said the last time it was written down.
+    Evidence = the earlier ledger line (immutable) + the evidence of the current setup; the verifier re-derives the new verdict from the rules."""
+    out = []
+    for c in ok_setups:
+        if c["kind"] != "setup_verdict":
+            continue
+        t, prev = c["ticker"], last_belief(c["ticker"])
+        if not prev:
+            continue
+        ln, r = prev
+        if r["day"] >= tdy.isoformat() or r["verdict"] == c["data"]["verdict"]:
+            continue
+        text = (f"{t} setup changed since this dossier last recorded it on {r['day']}: then \"{r['why']}\"; now \"{c['data']['why']}\" "
+                f"(descriptive, from stated rules; not a recommendation).")
+        out.append(mk("belief_change", t, text, evs("beliefs.jsonl", [ln]) + c["evidence"],
+                      {"prev_ln": ln, "prev_day": r["day"], "prev_verdict": r["verdict"], "prev_why": r["why"], "now": c["data"]}))
+    return out
+
+
+def record_beliefs(ok_setups, day, run_ts):
+    """Append what we believe now, only when it differs from the last line, so the ledger stays small and every line is a real change."""
+    new = []
+    for c in ok_setups:
+        if c["kind"] != "setup_verdict":
+            continue
+        last = last_belief(c["ticker"])
+        if not last or (last[1]["verdict"], last[1]["why"]) != (c["data"]["verdict"], c["data"]["why"]):
+            new.append({"t": c["ticker"], "day": day, "run": run_ts, "verdict": c["data"]["verdict"], "why": c["data"]["why"], "snap": c["data"]["snap"]})
+    if new:
+        jl_append(p("beliefs.jsonl"), new)
+
+
 # ============================================================ verifier (re-derives; never just "file exists")
 class Verifier:
     def __init__(self):
@@ -368,6 +407,17 @@ class Verifier:
             ix = I.load_index(t).get(d["acc"])
             if not ix or ix[1]["sha256"] != d["sha256"] or ix[1]["filed"] != d["filed"]:
                 return "insider index differs from claim"
+        elif k == "belief_change":
+            ln, n = d["prev_ln"], d["now"]
+            row = next((r for l, r in jl_read(p("beliefs.jsonl")) if l == ln), None)
+            if not row or row["t"] != t or (row["day"], row["verdict"], row["why"]) != (d["prev_day"], d["prev_verdict"], d["prev_why"]):
+                return "earlier belief line does not match the ledger"
+            rows = [r for l, r in E.history_rows(t) if l <= n["hist_upto"]]
+            v, w = E.setup_verdict(E.stats(rows), E.revision_dir(jload(p(n["snap"])).get("trend"))[0])
+            if (v, w) != (n["verdict"], n["why"]):
+                return "current verdict does not re-derive from stated rules"
+            if v == d["prev_verdict"]:
+                return "verdict did not actually change"
         elif k == "filing_batch":
             idx = F.load_index(t)
             for acc in d["accs"]:
@@ -449,7 +499,7 @@ def render_brief(day, run_ts, n_tickers, names, changes, setups, dropped, notes,
     if changes:
         from collections import Counter
         lab = {"restatement": "restatement candidates", "filing_high": "high-signal 8-Ks", "risk_change": "risk-language rewrites", "new_print": "earnings prints",
-               "estimate_revision": "consensus revisions", "date_change": "earnings-date moves", "new_filing": "new filings", "filing_batch": "batched routine 8-Ks", "insider_buy": "insider open-market purchases"}
+               "estimate_revision": "consensus revisions", "date_change": "earnings-date moves", "new_filing": "new filings", "filing_batch": "batched routine 8-Ks", "insider_buy": "insider open-market purchases", "belief_change": "setups that changed versus the dossier"}
         cnt = Counter(c["kind"] for c in changes)
         L += ["**At a glance:** " + " · ".join(f"{cnt[k]} {lab[k]}" for k in PRIORITY if cnt.get(k)) + ".", ""]
     L += ["## What changed", ""]
@@ -559,6 +609,8 @@ def night(day=None, no_write=False):
     ok_changes, d1 = V.verify(changes)
     ok_setups, d2 = V.verify(setups)
     dropped = d1 + d2
+    ok_b, d3 = V.verify(build_belief_claims(ok_setups, tdy))
+    ok_changes += ok_b; dropped += d3
     cov = jload(p("coverage.json"), {"failed": {}})
     notes["failed"] = cov.get("failed", {})
     brief = render_brief(day, run_ts, len(wl), names, ok_changes, ok_setups, dropped, notes)
@@ -586,6 +638,7 @@ def night(day=None, no_write=False):
                     f.write(f"# {t} — {names[t]}\n\n*Living dossier on an Archil disk. Append-only; every line cites evidence.*\n")
             with open(nb, "a") as f:
                 f.write(f"\n## {day} · run {run_ts}\n\n" + "\n".join(f"- {c['text']} {fmt_refs(c['evidence'])}" for c in sorted(cs, key=lambda c: PRIORITY[c['kind']])) + "\n")
+        record_beliefs(ok_setups, day, run_ts)
         apply_marks(state, ok_changes)
         state["last_run"] = run_ts
         jsave(p("state.json"), state)
