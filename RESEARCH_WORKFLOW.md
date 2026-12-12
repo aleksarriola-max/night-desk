@@ -102,6 +102,40 @@ descomprimirlo, ejecuta:
 python scripts/replay_bundle.py verify path/to/unzipped-bundle
 ```
 
+### Diagnosticar un turno desde su recibo
+
+La integración del 12 de diciembre usó AMD, AVGO, MU y NVDA, con dos grupos
+paralelos por fuente y un espacio aislado en Archil. Los tiempos son los
+observados en esa ejecución. [Registro de CI](https://github.com/aleksarriola-max/night-desk/actions/runs/49004477790)
+
+| Corrida | Cobertura de emisores | Resultado observado |
+| --- | --- | --- |
+| Turno completo | 4 de 4 | 123 cambios verificados y brief publicado en 26.0 s |
+| Repetición con las mismas entradas | 4 de 4 | 0 cambios en 8.5 s. El archivo de investigación conservó sus huellas |
+| Falla simulada de AMD y aviso de EPS ambiguo para MU | 3 de 4 | 0 cambios en 28.4 s. El aviso aparece en el sitio y en el recibo de cobertura. El último brief con cambios sigue disponible |
+| Fallas simuladas de AMD y AVGO | 2 de 4 | Vista previa en 27.5 s, salida 3 y recibo de retención confirmado en Archil. El archivo de investigación conservó sus huellas |
+
+Descarga el artefacto `night-desk-live-cli-verification` y abre
+`verification.json`. Para rastrear un intento, busca su
+`attempt_id` y `coverage_sha256` en el `run-report.json` correspondiente.
+El informe de la corrida parcial conserva el emisor y la fecha en
+`ambiguous_eps`. Ese aviso documenta el dato en disputa mientras la
+cobertura sigue reflejando qué emisores devolvieron una respuesta.
+[Artefacto de verificación](https://github.com/aleksarriola-max/night-desk/actions/runs/49004477790/artifacts/16629448257)
+
+Desde un entorno con acceso al mismo disco, `check-run` vuelve a consultar
+el recibo archivado y `verify` coteja la cobertura y la evidencia del archivo.
+
+```bash
+nightdesk --disk NOMBRE check-run ruta/al/run-report.json
+nightdesk --disk NOMBRE verify
+```
+
+El turno programado en `main` se verifica por separado en el historial del
+workflow, mediante una corrida con evento `schedule` y un log que confirme
+la ejecución en Archil.
+[Historial del turno nocturno](https://github.com/aleksarriola-max/night-desk/actions/workflows/nightly.yml)
+
 Usa [DEMO.md](DEMO.md) para revisar la grabación y el texto de la entrada.
 Antes de enviar, abre desde una sesión anónima el repositorio y el video
 de YouTube. Guarda el enlace de la publicación en X como comprobante
