@@ -1,24 +1,32 @@
 {
   "micron_monthly_sources": {
+    "2024-09": {
+      "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2024-09",
+      "body_sha256": "c7ed35541001b7f09293de9e5a7ad9206844b2aec3e516ddc19210990123e430"
+    },
     "2025-03": {
       "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2025-03",
-      "body_sha256": "cc065fc284f1995bed1026f8aa620674507c2914b66c2c4fb15f16e8f3fa51b1"
+      "body_sha256": "6a9e1679ffc4df7fa9fd04e7d2e3965b7bd693b37e039cf84b27ff617c018959"
     },
     "2025-06": {
       "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2025-06",
-      "body_sha256": "633000697874e77411a4f0ccf111385b00ea0227626c22a2f120f9305befdd4e"
+      "body_sha256": "b76242a80321d8725271c4b8e6ad50b9ad9cc4e0b781b45509b784c7abaeca81"
+    },
+    "2024-12": {
+      "url": "https://query1.finance.yahoo.com/v8/finance/chart/MU?period1=1734480000&period2=1734652800&interval=1d",
+      "body_sha256": "dbfc2fa95ca91bc425dc3103d2ef252de01a9e12a0341492647d8168f780ecf1"
     }
   },
   "equity_source": "https://chartexchange.com/symbol/nasdaq-nvda/historical/",
-  "equity_body_sha256": "ae4c1567f597144788552b0e9796e15460c018738dc7a0875648c19ed7754ba6",
+  "equity_body_sha256": "3478b13a1156c2612bcffecf570eb01df9a4b493e3127c2805d7cf47e06ca591",
   "peer_equity_source": "https://chartexchange.com/symbol/nasdaq-amd/historical/",
-  "peer_equity_body_sha256": "d9ee3e4134808797f1dd27e823ea98de49e21bcec1cfd18523f9c47dbfada992",
+  "peer_equity_body_sha256": "2c5ce925557acd681ae1eba388dab9a11adf2c52f054567c37eff982007c24bf",
   "second_peer_equity_source": "https://chartexchange.com/symbol/nasdaq-avgo/historical/",
-  "second_peer_equity_body_sha256": "95ba38012770bab2eea1e37881782b3952ebadd6c2e50ce7460283043c453a5b",
+  "second_peer_equity_body_sha256": "8fca87ab3104d8c93e78588866f06fb9b2b2d387081dc7885f68e373475df4d7",
   "micron_equity_source": "https://chartexchange.com/symbol/nasdaq-mu/historical/",
-  "micron_equity_body_sha256": "8e114f3bb72cee83e2c0ee96bd3098fd3593aa2a085a533809185123b76b73ff",
-  "index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2025-03-20&coed=2026-11-18",
-  "index_body_sha256": "7de7fb99fb6d810b32feaec75ca2656edef321ceab38a2e9d62acb30e30d0143",
+  "micron_equity_body_sha256": "6dff915b0ce20079d237aedd2576294681790f48822a6d07d8092a3b4fb57570",
+  "index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-09-25&coed=2026-11-18",
+  "index_body_sha256": "9acfe6607dda202b55e0125266430ffd8f5ec7aa72d078afcc4de9bfc26407d8",
   "windows": {
     "fy26q2": {
       "case": "nvda-fy26q2",
@@ -138,6 +146,46 @@
         "close_to_close_return_pct": "-2.89",
         "benchmark_return_pct": "0.42",
         "return_vs_benchmark_pp": "-3.31"
+      }
+    },
+    "mu-fy24q4": {
+      "case": "mu-fy24q4",
+      "input_sha256": "e2290da3f2bd9017508d3165c3e1e85482fdbc5a6a864029e84424f66a47bd06",
+      "dates": [
+        "2024-09-25",
+        "2024-09-26"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "95.77",
+        "after_close": "109.88",
+        "benchmark_before_close": "18082.210",
+        "benchmark_after_close": "18190.290"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "14.73",
+        "benchmark_return_pct": "0.60",
+        "return_vs_benchmark_pp": "14.14"
+      }
+    },
+    "mu-fy25q1": {
+      "case": "mu-fy25q1",
+      "input_sha256": "8209703d362c55e3a3f385f952f67680635f8e80db9622082c5fb68f6e188686",
+      "dates": [
+        "2024-12-18",
+        "2024-12-19"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "103.90",
+        "after_close": "87.09",
+        "benchmark_before_close": "19392.690",
+        "benchmark_after_close": "19372.770"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "-16.18",
+        "benchmark_return_pct": "-0.10",
+        "return_vs_benchmark_pp": "-16.08"
       }
     },
     "mu-fy25q2": {

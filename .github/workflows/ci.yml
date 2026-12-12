@@ -86,10 +86,11 @@ jobs:
         shell: bash
         run: |
           target=examples/upcoming/mu-fy27q1.json
-          if [[ -z "$(git diff-tree --no-commit-id --name-only -r "$NIGHTDESK_PR_HEAD" -- "$target" 'examples/mu-fy*.json')" ]]; then
+          if [[ -z "$(git diff-tree --no-commit-id --name-only -r "$NIGHTDESK_PR_HEAD" -- "$target" examples/upcoming/mu-fy27q1-beat.json 'examples/mu-fy*.json')" ]]; then
             exit 0
           fi
           python -m nightdesk.cli seal-scenarios "$target" examples/*-fy??q?.json > out/replay/micron-pre-release-seal.json
+          python -m nightdesk.cli seal-scenarios examples/upcoming/mu-fy27q1-beat.json examples/*-fy??q?.json > out/replay/micron-any-beat-pre-release-seal.json
       - name: Verify pre-release EPS references
         if: steps.replay.outputs.checked == 'true'
         shell: bash

@@ -5,7 +5,7 @@ import hashlib
 import io
 import json
 import sys
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -20,15 +20,17 @@ EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-nvda/historical/"
 PEER_EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-amd/historical/"
 SECOND_PEER_EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-avgo/historical/"
 MICRON_URL = "https://chartexchange.com/symbol/nasdaq-mu/historical/"
-MICRON_MONTHS = ("2025-03", "2025-06")
+MICRON_MONTHS = ("2024-09", "2025-03", "2025-06")
+MICRON_DECEMBER_URL = ("https://query1.finance.yahoo.com/v8/finance/chart/MU"
+                       "?period1=1734480000&period2=1734652800&interval=1d")
 MICRON_MONTHLY_SOURCE = "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/"
-PEERS = {"mu-fy25q2": "MU", "mu-fy25q3": "MU", "amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
+PEERS = {"mu-fy24q4": "MU", "mu-fy25q1": "MU", "mu-fy25q2": "MU", "mu-fy25q3": "MU", "amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
 PERIODS = ("fy26q2", "fy26q3", "q4", "q1", "q2", "q3", *PEERS)
-INDEX_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2025-03-20&coed=2026-11-18"
+INDEX_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-09-25&coed=2026-11-18"
 
 
-def download(url):
-    request = Request(url, headers={"User-Agent": "NightDesk verification/1.0"})
+def download(url, user_agent="NightDesk verification/1.0"):
+    request = Request(url, headers={"User-Agent": user_agent})
     with urlopen(request, timeout=30) as response:
         return response.read()
 
@@ -66,6 +68,17 @@ def monthly_equity_closes(raw, month):
     if not prices:
         raise ValueError(f"Missing monthly equity prices for {month}")
     return prices
+
+
+def yahoo_micron_closes(raw):
+    [series] = json.loads(raw)["chart"]["result"]
+    if series["meta"]["symbol"] != "MU" or series["meta"]["exchangeTimezoneName"] != "America/New_York":
+        raise ValueError("Unexpected issuer or session timezone in Yahoo prices")
+    [quote] = series["indicators"]["quote"]
+    return {
+        datetime.fromtimestamp(stamp, timezone.utc).date().isoformat(): rounded(Decimal(str(close)))
+        for stamp, close in zip(series["timestamp"], quote["close"], strict=True)
+    }
 
 
 def rounded(value):
@@ -169,6 +182,9 @@ def main():
                 raise ValueError(f"Micron close differs across price sources on {day}")
         equities["MU"].update(prices)
         supplements[month] = {"url": url, "body_sha256": hashlib.sha256(raw).hexdigest()}
+    december = download(MICRON_DECEMBER_URL, user_agent="Mozilla/5.0")
+    equities["MU"].update(yahoo_micron_closes(december))
+    supplements["2024-12"] = {"url": MICRON_DECEMBER_URL, "body_sha256": hashlib.sha256(december).hexdigest()}
     print(json.dumps({"micron_monthly_sources": supplements, "equity_source": EQUITY_URL, "equity_body_sha256": hashlib.sha256(equity_raw).hexdigest(),
                       "peer_equity_source": PEER_EQUITY_URL, "peer_equity_body_sha256": hashlib.sha256(peer_raw).hexdigest(),
                       "second_peer_equity_source": SECOND_PEER_EQUITY_URL,

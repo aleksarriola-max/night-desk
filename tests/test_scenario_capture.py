@@ -92,4 +92,14 @@ def test_micron_has_opposite_moves_after_large_guidance_beats():
     high = scenarios["at_least_threshold"]
     assert high["stock_directions"] == {"up": 2, "flat": 0, "down": 3}
     assert high["stock_range_pct"] is None
-    assert scenarios["below_threshold"]["stock_n"] == 2
+    assert scenarios["below_threshold"]["stock_n"] == 4
+
+    from nightdesk.replay import replay
+    from nightdesk.return_study import validate
+
+    study = validate([replay(case_path) for case_path in history])
+    latest = study["folds"][-1]
+    assert study["paired_folds"] == study["stock_return_comparison"]["paired_folds"] == 1
+    assert latest["quarter"] == "Q4 FY2026"
+    assert latest["scenarios"]["beat"]["stock_n"] == 8
+    assert latest["scenarios"]["beat"]["stock_range_pct"] is not None
