@@ -198,7 +198,7 @@ def test_dropped_claim_is_never_softened():
     setup_basic()
     os.remove(p("corpus", "AAA", "filings", "0001-26-000001.txt"))  # evidence vanishes
     r = G.night()
-    assert r["changes"] == 0 and len(r["dropped"]) == 1 and "No changes" in r["brief"] and "DROPPED" in r["brief"]
+    assert r["changes"] == 0 and len(r["dropped"]) == 1 and "No verified changes" in r["brief"] and "DROPPED" in r["brief"]
 
 
 def test_rounding_noise_is_not_a_revision_but_drift_accumulates():

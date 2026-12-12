@@ -108,7 +108,9 @@ def build_html(res, last_brief=None):
     names, series, dropped = res.get("names", {}), res.get("series", {}), res.get("dropped", [])
     n = len(changes)
     day = res["date"]
-    failed = (res.get("notes") or {}).get("failed")
+    notes = res.get("notes") or {}
+    failed = notes.get("failed")
+    skipped = notes.get("skipped_sources") or []
     stale = sorted(failed or [])
     coverage = ""
     if stale:
@@ -117,10 +119,12 @@ def build_html(res, last_brief=None):
                     f'Last available data may be shown for {esc(", ".join(stale))}.</p>')
     elif failed is None:
         coverage = '<p class="coverage">Refresh coverage unavailable for this brief.</p>'
+    if skipped:
+        coverage += f'<p class="coverage"><strong>Sources skipped:</strong> {esc(", ".join(skipped))}.</p>'
     if n:
         head = f'{n} thing{"s" if n != 1 else ""} <em>changed</em> overnight.'
         sub = "Every line below is a verified claim: re-derived from files on an Archil disk, with source details available in every evidence stamp."
-    elif stale or dropped or failed is None:
+    elif stale or skipped or dropped or failed is None:
         head = "No verified changes."
         sub = "Check the data refresh and verification status before drawing conclusions."
     else:
@@ -197,7 +201,7 @@ def build(d, outdir, res=None, brief_file=None):
             legacy = [r for r in runs if "brief" not in r and r.get("ts") == run_ts
                       and r.get("wrote", True)]
             run = legacy[0] if len(legacy) == 1 else {}
-        res = {"claims": sel, "notes": {"failed": run.get("failed")},
+        res = {"claims": sel, "notes": {"failed": run.get("failed"), "skipped_sources": run.get("skipped_sources")},
                "tickers": run.get("tickers", "—"), "date": want[7:-3],
                "run_ts": run_ts or "—", "brief": brief}
     elif res is None:

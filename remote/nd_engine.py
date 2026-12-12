@@ -605,7 +605,9 @@ def render_brief(day, run_ts, n_tickers, names, changes, setups, dropped, notes,
         cnt = Counter(c["kind"] for c in changes)
         L += ["**At a glance:** " + " · ".join(f"{cnt[k]} {lab[k]}" for k in PRIORITY if cnt.get(k)) + ".", ""]
     L += ["## What changed", ""]
-    if not changes:
+    if not changes and (notes.get("failed") or notes.get("skipped_sources") or dropped):
+        L += ["**No verified changes.** See the refresh coverage and verification results below.", ""]
+    elif not changes:
         L += ["**No changes.** No new filings, estimate revisions, date moves or reported prints since the last verified run. Silence is a result.", ""]
     else:
         by = {}
@@ -632,8 +634,10 @@ def render_brief(day, run_ts, n_tickers, names, changes, setups, dropped, notes,
     L += [f"- {x}" for x in notes.get("extra", [])]
     if notes.get("failed"):
         L += [f"- COVERAGE GAP: {len(notes['failed'])} of {n_tickers} tickers could not be fully refreshed tonight ({', '.join(sorted(notes['failed']))}); their sections show the last good data. Silence about them is not a result."]
-    else:
+    elif not notes.get("skipped_sources"):
         L += [f"- Coverage: all {n_tickers} tickers refreshed."]
+    if skipped := notes.get("skipped_sources"):
+        L += [f"- Sources skipped for this run: {', '.join(skipped)}."]
     L += [""]
     if limits:
         L += ["## Sources and honest limits", ""] + [f"- {x}" for x in LIMITS] + [""]
@@ -763,6 +767,7 @@ def calculate_night(day=None, no_write=False):
     ok_changes += ok_b; dropped += d3
     cov = jload(p("coverage.json"), {"failed": {}})
     notes["failed"] = cov.get("failed", {})
+    notes["skipped_sources"] = cov.get("skipped_sources", [])
     brief = render_brief(day, run_ts, len(wl), names, ok_changes, ok_setups, dropped, notes)
     res = {"ok": True, "date": day, "run_ts": run_ts, "tickers": len(wl), "names": names, "changes": len(ok_changes), "setups": len(ok_setups),
            "dropped": dropped, "wrote": False, "brief": brief, "claims": ok_changes + ok_setups, "notes": notes,
@@ -812,7 +817,7 @@ def calculate_night(day=None, no_write=False):
     jl_append(p("runs.jsonl"), [{
         "ts": run_ts, "brief": res.get("brief_path"), "changes": len(ok_changes),
         "setups": len(ok_setups), "dropped": len(dropped), "wrote": res["wrote"],
-        "failed": sorted(notes["failed"]), "tickers": len(wl),
+        "failed": sorted(notes["failed"]), "skipped_sources": notes["skipped_sources"], "tickers": len(wl),
     }])
     if res["wrote"]:
         Path(p(".night-publish.json")).unlink()

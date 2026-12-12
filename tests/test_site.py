@@ -71,3 +71,14 @@ def test_evidence_stamp_is_an_expandable_source_with_escaped_text():
     assert "&lt;tag&gt; plain source text" in html
     assert "corpus/NVDA/filings/demo.txt:L8" in html
     assert "a" * 64 in html
+
+
+def test_skipped_sources_prevent_a_complete_refresh_claim(fresh_disk):
+    site.G.jsave(site.G.p("coverage.json"), {"failed": {}, "skipped_sources": ["earnings", "insiders"]})
+    report = site.G.night(no_write=True)
+    assert "**No verified changes.**" in report["brief"]
+    assert "Sources skipped for this run: earnings, insiders." in report["brief"]
+    assert "all 0 tickers refreshed" not in report["brief"]
+    html = site.build_html(report)
+    assert "<strong>Sources skipped:</strong> earnings, insiders." in html
+    assert "No verified changes." in html

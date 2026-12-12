@@ -28,5 +28,10 @@ jobs:
         if: success() || failure()
         run: test -f out/latest_brief.md && cat out/latest_brief.md >> "$GITHUB_STEP_SUMMARY" || echo 'No brief produced (see the run step for the failure budget message).' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v5
-        if: success()
-        with: { name: night-desk-site, path: out/site }
+        if: ${{ !cancelled() && hashFiles('out/run-report.json') != '' }}
+        with:
+          name: night-desk-site
+          path: |
+            out/site
+            out/latest_brief.md
+            out/run-report.json

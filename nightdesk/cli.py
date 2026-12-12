@@ -146,8 +146,9 @@ def cmd_run(a):
     for source, failures in source_failures.items():
         for ticker, reason in failures.items():
             failed.setdefault(ticker, []).append(f"{source}: {reason}")
-    cov = json.dumps({"failed": {ticker: " | ".join(reasons) for ticker, reasons in failed.items()}},
-                     sort_keys=True, indent=1)
+    skipped_sources = sorted(source for source, stage in timings.items() if stage["skipped"])
+    cov = json.dumps({"failed": {ticker: " | ".join(reasons) for ticker, reasons in failed.items()},
+                      "skipped_sources": skipped_sources}, sort_keys=True, indent=1)
     errs = [error for stage in outcomes.values() for error in errs_of(stage)]
     new = sum(len(row["new"]) for result in outcomes["filings"] for row in result.get("results", []))
     if (A.read(d, "coverage.json") or "") != cov:  # Only write the coverage snapshot when it changes.
@@ -160,7 +161,9 @@ def cmd_run(a):
     OUT.mkdir(exist_ok=True)
     report = {"run": n_out["run_ts"], "ticker_count": len(expected),
               "seconds": round(time.monotonic() - t0, 3), "stages": timings,
-              "source_failures": source_failures, "verified_changes": n_out["changes"],
+              "source_failures": source_failures, "skipped_sources": skipped_sources,
+              "tickers_confirmed_for_attempted_sources": len(expected) - len(failed),
+              "verified_changes": n_out["changes"],
               "published": n_out["wrote"]}
     (OUT / "run-report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     (OUT / "latest_brief.md").write_text(n_out["brief"], encoding="utf-8")
@@ -169,7 +172,7 @@ def cmd_run(a):
     for e in errs:
         print("  fetch error:", e)
     n_ins = sum(len(r["new"]) for o in outcomes["insiders"] for r in o.get("results", []))
-    print(f"--- insiders: {n_ins} new Form 4 file(s) read · coverage: {n_out['tickers'] - len(failed)}/{n_out['tickers']} tickers fully refreshed")
+    print(f"--- insiders: {n_ins} new Form 4 file(s) read · coverage: {n_out['tickers'] - len(failed)}/{n_out['tickers']} tickers confirmed for attempted sources")
     if a.site:
         from . import site
         print("site:", site.build(d, OUT / "site", n_out))
