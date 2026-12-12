@@ -23,6 +23,10 @@
     "2024-03": {
       "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2024-03",
       "body_sha256": "09c7f15651ba47c1177fcad1557766f6b6b5734263100248ff024deededca4eb"
+    },
+    "2023-12": {
+      "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2023-12",
+      "body_sha256": "b4541a8cfcd17fd67f35a7505cc934daa9c8622c5e444bb93f8d074689f7290a"
     }
   },
   "equity_source": "https://chartexchange.com/symbol/nasdaq-nvda/historical/",
@@ -154,6 +158,26 @@
         "close_to_close_return_pct": "-2.89",
         "benchmark_return_pct": "0.42",
         "return_vs_benchmark_pp": "-3.31"
+      }
+    },
+    "mu-fy24q1": {
+      "case": "mu-fy24q1",
+      "input_sha256": "9559d6b082bc853517bc0fb7b02461eb8edac9026f48a822f1d6a9f008f8ccdf",
+      "dates": [
+        "2023-12-20",
+        "2023-12-21"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "78.69",
+        "after_close": "85.48",
+        "benchmark_before_close": "14777.940",
+        "benchmark_after_close": "14963.870"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "8.63",
+        "benchmark_return_pct": "1.26",
+        "return_vs_benchmark_pp": "7.37"
       }
     },
     "mu-fy24q2": {
@@ -448,5 +472,7 @@
   "avgo_q4_index_snapshot": {
     "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2025-12-11&coed=2025-12-12",
     "sha256": "a8855a45a48e4d5c3f13bccb570b9b206a7a00b925476b5c5ac0fffafed13131"
-  }
+  },
+  "dec_2023_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-12-20&coed=2023-12-21",
+  "dec_2023_index_body_sha256": "adeebb5ac5244223e7a0f0c19de3524a5aef2c76c5b29e1b2c8a09a15cad2b28"
 }

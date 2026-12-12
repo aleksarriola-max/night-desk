@@ -31,6 +31,7 @@ def acceptance(manifest):
 
 period = sys.argv[1]
 accession, filing_date, description = {
+    'mu-fy24q1': ('0000723125-23-000071', '2023-12-20', 'first quarter'),
     'mu-fy24q2': ('0000723125-24-000004', '2024-03-20', 'second quarter'),
     'mu-fy24q3': ('0000723125-24-000016', '2024-06-26', 'third quarter'),
     'mu-fy24q4': ('0000723125-24-000023', '2024-09-25', 'fourth quarter'),
@@ -58,6 +59,7 @@ ticker, cik = {
     'avgo-fy25q3': ('AVGO', '1730168'),
     'mu-fy26q4': ('MU', '723125'),
     'mu-fy26q3': ('MU', '723125'),
+    'mu-fy24q1': ('MU', '723125'),
     'mu-fy24q2': ('MU', '723125'),
     'mu-fy24q3': ('MU', '723125'),
     'mu-fy24q4': ('MU', '723125'),
@@ -118,8 +120,10 @@ with TemporaryDirectory() as root:
             patterns['avgo_ai_semi_growth'] = (r'AI semiconductor revenue increasing ([0-9]+)% year-over-year', 1)
     guidance = None
     if ticker == 'MU':
+        net_result = 'loss' if period == 'mu-fy24q1' else 'income'
         year, quarter = period[-4:-2], period[-1]
         prior_acc, prior_filed, prior_period, gaap_income, adjusted_income = {
+            '24q1': ('0000723125-23-000051', '2023-09-27', '2023q4', '1.23', '1.05'),
             '24q2': ('0000723125-23-000071', '2023-12-20', '2024q1', '793', '476'),
             '24q3': ('0000723125-24-000004', '2024-03-20', '2024q2', '332', '702'),
             '24q4': ('0000723125-24-000016', '2024-06-26', '2024q3', '887', '1.34'),
@@ -134,8 +138,8 @@ with TemporaryDirectory() as root:
         }[period[-4:]]
         patterns = {
             'revenue': (r'Revenue of \$([0-9]+\.[0-9]+) billion versus \$[0-9]+\.[0-9]+ billion for the prior quarter', 1),
-            'gaap_eps': (rf'^.?GAAP net income of \${re.escape(gaap_income)} (?:million|billion), or \$([0-9]+\.[0-9]+) per diluted share', 1),
-            'adjusted_eps': (rf'Non-GAAP net income of \${re.escape(adjusted_income)} (?:million|billion), or \$([0-9]+\.[0-9]+) per diluted share', 1),
+            'gaap_eps': (rf'^.?GAAP net {net_result} of \${re.escape(gaap_income)} (?:million|billion), or \$([0-9]+\.[0-9]+) per diluted share', 1),
+            'adjusted_eps': (rf'Non-GAAP net {net_result} of \${re.escape(adjusted_income)} (?:million|billion), or \$([0-9]+\.[0-9]+) per diluted share', 1),
         }
         prior_base = f'https://www.sec.gov/Archives/edgar/data/{cik}/' + prior_acc.replace('-', '')
         prior_filename = f"mu-{prior_filed.replace('-', '')}.htm"
@@ -188,6 +192,8 @@ with TemporaryDirectory() as root:
         number, value, line_hash = matches[0]
         if ticker == 'AVGO' and name == 'revenue':
             value = str(Decimal(value.replace(',', '')) / 1000)
+        if period == 'mu-fy24q1' and name in ('gaap_eps', 'adjusted_eps'):
+            value = '-' + value
         observations[name] = {'value': value, 'line': number, 'line_sha256': line_hash}
     observations['gaap_eps']['basis'] = 'gaap-diluted'
     observations['adjusted_eps']['basis'] = 'issuer-adjusted-diluted'
@@ -244,7 +250,7 @@ def main():
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     checks = {}
-    for period in ("mu-fy24q2", "mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "avgo-fy25q4", "amd-fy25q3", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
+    for period in ("mu-fy24q1", "mu-fy24q2", "mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "avgo-fy25q4", "amd-fy25q3", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
         result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
                            stream=True, timeout_seconds=150).wait()
         if result.exit_code:

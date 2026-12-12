@@ -160,7 +160,7 @@ def test_micron_has_opposite_moves_after_large_guidance_beats():
 
     study = validate([replay(case_path) for case_path in history])
     latest = study["folds"][-1]
-    assert study["paired_folds"] == study["stock_return_comparison"]["paired_folds"] == 3
+    assert study["paired_folds"] == study["stock_return_comparison"]["paired_folds"] == 4
     assert latest["quarter"] == "Q4 FY2026"
-    assert latest["scenarios"]["beat"]["stock_n"] == 10
+    assert latest["scenarios"]["beat"]["stock_n"] == 11
     assert latest["scenarios"]["beat"]["stock_range_pct"] is not None

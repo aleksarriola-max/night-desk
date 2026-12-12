@@ -258,3 +258,8 @@ def test_micron_loss_guidance_is_comparable_only_in_the_directional_study():
     assert result["metrics"]["close_to_close_return_pct"] == "14.13"
     assert validate([result])["folds"][0]["realized_scenario"] == "beat"
     assert validate([result], threshold_pct=10)["eligible_cases"] == 0
+    loss = replay(examples / "mu-fy24q1.json")
+    assert loss["observations"]["adjusted_eps"]["value"] == "-0.95"
+    assert loss["observations"]["adjusted_eps_reference"]["value"] == "-1.07"
+    assert validate([loss])["folds"][0]["realized_scenario"] == "beat"
+    assert validate([loss], threshold_pct=10)["eligible_cases"] == 0
