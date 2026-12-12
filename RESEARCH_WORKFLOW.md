@@ -346,3 +346,10 @@ es distinta de la fecha de publicación del PDF. Para registrar un hallazgo
 en Archil, se debe verificar la página con el plan de transcripciones.
 La opción del turno se ejecuta si AMD está en la lista y registra el resultado
 en `out/run-report.json`.
+
+
+Un localizador AMD puede omitir `source` para resolverlo por trimestre en
+el índice oficial. Los campos `page`, `evidence` y `available_at` siguen
+siendo necesarios para verificar la evidencia. El reporte conserva el hash
+del índice y cuándo se observó el enlace. Un trimestre sin enlace único
+falla en descubrimiento y el lote sigue procesando los demás localizadores.

@@ -56,11 +56,15 @@ def main():
     locator = {"ticker": row["ticker"], "fiscal_quarter": row["document_fiscal_quarter"],
                "source": receipt["source"], "available_at": receipt["available_at"],
                "page": receipt["page"], "evidence": EVIDENCE[key][-1]}
-    refreshed, missing = refresh_transcripts(
-        scratch, [locator, {**locator, "page": 1_000_000}]
+    discovered_locator = {field: value for field, value in locator.items() if field != "source"}
+    refreshed, missing, unlisted = refresh_transcripts(
+        scratch, [discovered_locator, {**locator, "page": 1_000_000},
+                  {**discovered_locator, "fiscal_quarter": "2099Q1"}]
     )
     assert refreshed["status"] == "verified" and refreshed["archive_path"] == expected[key], refreshed
+    assert len(refreshed["index_sha256"]) == 64 and refreshed["index_observed_at"]
     assert missing["status"] == "failed" and missing["stage"] == "verify", missing
+    assert unlisted["stage"] == "discovery" and unlisted["error"] == "unlisted", unlisted
     scratch.put_object("watchlist.json", json.dumps({"tickers": tickers}).encode(), "application/json")
 
     available = {key: datetime.fromisoformat(row["receipt"]["available_at"])

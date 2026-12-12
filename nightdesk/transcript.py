@@ -98,29 +98,51 @@ def read_plan(path):
     rows = json.loads(Path(path).read_text(encoding="utf-8-sig"))
     if not isinstance(rows, list) or not 1 <= len(rows) <= 50:
         raise ValueError("Provide a plan with 1 to 50 transcript locators")
-    fields = {"ticker", "fiscal_quarter", "source", "available_at", "page", "evidence"}
+    fields = {"ticker", "fiscal_quarter", "available_at", "page", "evidence"}
     now = datetime.now(timezone.utc)
     for index, row in enumerate(rows, 1):
-        if (not isinstance(row, dict) or row.keys() != fields
+        if (not isinstance(row, dict) or row.keys() - {"source"} != fields
                 or any(not isinstance(row[key], str) for key in fields - {"page"})
                 or type(row["page"]) is not int or row["page"] < 1
                 or not row["evidence"].strip()
                 or not re.fullmatch(r"[0-9]{4}Q[1-4]", row["fiscal_quarter"])):
             raise ValueError(f"Invalid transcript locator at row {index}")
-        publisher_target(row["ticker"], row["source"])
+        if "source" in row:
+            if not isinstance(row["source"], str):
+                raise ValueError(f"Invalid transcript source at row {index}")
+            publisher_target(row["ticker"], row["source"])
+        elif row["ticker"] != "AMD":
+            raise ValueError(f"Supply a publisher PDF URL at row {index}")
         if timestamp(row["available_at"]) > now:
             raise ValueError(f"Transcript availability is in the future at row {index}")
     return rows
 
 
-def refresh_transcripts(disk, rows):
+def refresh_transcripts(disk, rows, discovery=None):
     """Recheck each locator and save verified receipts. Isolate errors to their source or locator."""
+    if discovery is None and any("source" not in row for row in rows):
+        try:
+            discovery = discover_amd_transcripts()
+        except (OSError, ValueError) as exc:
+            discovery = {"status": "failed", "error": type(exc).__name__}
+    documents = {entry["fiscal_quarter"]: entry for entry in (discovery or {}).get("documents", [])}
     downloads = {}
     results = []
     for index, row in enumerate(rows, 1):
-        ticker, quarter, source = row["ticker"], row["fiscal_quarter"], row["source"]
+        ticker, quarter, source = row["ticker"], row["fiscal_quarter"], row.get("source")
         result = {"row": index, "ticker": ticker, "fiscal_quarter": quarter,
                   "source": source, "page": row["page"]}
+        if source is None:
+            entry = documents.get(quarter, {})
+            source = entry.get("source")
+            if source is None:
+                reason = entry.get("status", "unlisted")
+                if discovery.get("status") in ("failed", "skipped"):
+                    reason = "index_unavailable"
+                results.append({**result, "status": "failed", "stage": "discovery", "error": reason})
+                continue
+            result.update(source=source, index_sha256=discovery["index_sha256"],
+                          index_observed_at=discovery["observed_at"])
         if source not in downloads:
             try:
                 downloads[source] = download(*publisher_target(ticker, source))

@@ -199,7 +199,7 @@ def cmd_run(a):
     transcript_results = None
     if transcript_rows is not None:
         start = time.monotonic()
-        transcript_results = refresh_transcripts(d, transcript_rows)
+        transcript_results = refresh_transcripts(d, transcript_rows, discovery=transcript_discovery)
         timings["transcripts"] = {"seconds": round(time.monotonic() - start, 3),
                                   "attempted": len(transcript_results),
                                   "confirmed": sum(row["status"] == "verified" for row in transcript_results)}
