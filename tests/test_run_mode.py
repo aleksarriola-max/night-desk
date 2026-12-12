@@ -40,3 +40,51 @@ def test_historical_run_rejects_a_legacy_disk_with_live_data():
     with pytest.raises(SystemExit, match="Existing data"):
         prepare_run_mode(disk, "2026-11-17")
     assert disk.objects == before
+
+
+def test_stage_coverage_marks_missing_and_partial_shard_results():
+    from nightdesk.cli import stage_coverage
+
+    result = stage_coverage(["AAA", "BBB", "CCC", "DDD"], [
+        {"ok": False, "error": "transport interrupted"},
+        {"ok": True, "results": [{"ticker": "AAA", "status": "ok"},
+                                 {"ticker": "BBB", "status": "ok", "partial": "TimeoutError"},
+                                 {"ticker": "CCC", "status": "no_data"}]},
+    ])
+    assert result == {
+        "BBB": "partial result (TimeoutError)",
+        "CCC": "no_data",
+        "DDD": "no confirmed result from this source",
+    }
+
+
+def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch, tmp_path):
+    import json
+
+    from nightdesk import cli
+
+    disk = Disk()
+    disk.objects["watchlist.json"] = b'{"tickers":{"AAA":{},"BBB":{}}}'
+    monkeypatch.setattr(cli, "OUT", tmp_path)
+    monkeypatch.setattr(cli.A, "load_env", lambda: None)
+    monkeypatch.setattr(cli.A, "connect", lambda _: disk)
+    monkeypatch.setattr(cli.A, "read", lambda *_: None)
+    monkeypatch.setattr(cli, "prepare", lambda *_: None)
+    monkeypatch.setattr(cli, "pexec_retry", lambda *args: [
+        {"ok": True, "results": [{"ticker": "AAA", "new": []}]},
+        {"ok": False, "error": "exec disappeared"},
+    ])
+    monkeypatch.setattr(cli.A, "run_remote", lambda *args, **kwargs: {
+        "ok": True, "brief": "Partial brief", "changes": 0, "wrote": False,
+        "tickers": 2, "run_ts": "2026-12-12T10:00:00Z",
+    })
+    args = SimpleNamespace(disk="demo", as_of=None, seed_estimates=None, watchlist=None,
+                           lookback=45, shards=2, no_earnings=True, no_insiders=True,
+                           dry=False, site=False)
+    with pytest.raises(SystemExit) as failure:
+        cli.cmd_run(args)
+    assert failure.value.code == 3
+    assert "BBB" in json.loads(disk.get_object("coverage.json"))["failed"]
+    report = json.loads((tmp_path / "run-report.json").read_text(encoding="utf-8"))
+    assert report["stages"]["earnings"]["skipped"]
+    assert report["source_failures"]["filings"]["BBB"] == "no confirmed result from this source"

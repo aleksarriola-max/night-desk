@@ -369,3 +369,8 @@ enough comparable events exist across at least two other issuers. It keeps
 the pooled comparison on the same folds for all three models and reports
 the underlying case hashes. The bundled NVIDIA events alone cannot support
 this comparison. The CI artifact includes the resulting `return-study.json`.
+
+The local night-shift runner writes `out/run-report.json` with elapsed time
+and failures per source. A missing shard response counts as incomplete
+coverage for each ticker without a confirmed result. Explicitly skipped
+sources remain visible in the report.

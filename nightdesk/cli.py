@@ -29,6 +29,23 @@ def failed_tickers(outs):
     return {e["ticker"]: e["error"] for o in outs for e in o.get("errors", []) if e.get("ticker")}
 
 
+def stage_coverage(expected, outcomes):
+    """A ticker needs a confirmed result even when a shard dies before naming it."""
+    completed = {row["ticker"]: row for result in outcomes for row in (result.get("results") or [])}
+    failures = failed_tickers(outcomes)
+    for ticker in sorted(expected):
+        if ticker not in completed:
+            failures.setdefault(ticker, "no confirmed result from this source")
+            continue
+        row = completed[ticker]
+        status = row.get("status", "ok")
+        if status != "ok":
+            failures.setdefault(ticker, status)
+        elif row.get("partial"):
+            failures.setdefault(ticker, f"partial result ({row['partial']})")
+    return failures
+
+
 def pexec_retry(d, stage, extra, n, today=None, rounds=12):
     """Run a stage across n parallel microVMs. A shard that runs out of its time budget defers the rest of its tickers;
     deferred tickers are re-sharded and run again (so any watchlist size finishes), then failures get one patient retry."""
@@ -96,7 +113,7 @@ def prepare_run_mode(disk, as_of):
 
 
 def cmd_run(a):
-    t0 = time.time()
+    t0 = time.monotonic()
     if a.seed_estimates is not None and not a.as_of:
         raise SystemExit("--seed-estimates requires --as-of")
     if a.as_of:
@@ -112,27 +129,46 @@ def cmd_run(a):
     prepare_run_mode(d, a.as_of)
     prepare(d, a.watchlist, a.as_of)
     extra = (f" --as-of {a.as_of}" if a.as_of else "") + f" --lookback {a.lookback}"
-    f_out = pexec_retry(d, "fetch-filings", extra, a.shards, a.as_of)
-    new = sum(len(r["new"]) for o in f_out for r in o.get("results", []))
+    expected = json.loads(d.get_object("watchlist.json"))["tickers"]
+    timings, outcomes, source_failures = {}, {}, {}
     seed = f" --backfill-days {a.seed_estimates}" if a.seed_estimates else ""
     omit_earnings = a.no_earnings or (a.as_of and not a.seed_estimates)
-    e_out = [] if omit_earnings else pexec_retry(d, "fetch-earnings", seed, a.shards, a.as_of)
-    i_out = [] if a.no_insiders else pexec_retry(d, "fetch-insiders", extra, a.shards, a.as_of)
-    errs = errs_of(f_out) + errs_of(e_out) + errs_of(i_out)
-    failed = {**failed_tickers(f_out), **failed_tickers(e_out), **failed_tickers(i_out)}
-    cov = json.dumps({"failed": failed}, sort_keys=True, indent=1)
+    for source, args, skipped in (
+        ("filings", extra, False), ("earnings", seed, omit_earnings),
+        ("insiders", extra, a.no_insiders),
+    ):
+        start = time.monotonic()
+        outcomes[source] = [] if skipped else pexec_retry(d, f"fetch-{source}", args, a.shards, a.as_of)
+        timings[source] = {"skipped": bool(skipped), "seconds": round(time.monotonic() - start, 3)}
+        source_failures[source] = {} if skipped else stage_coverage(expected, outcomes[source])
+
+    failed = {}
+    for source, failures in source_failures.items():
+        for ticker, reason in failures.items():
+            failed.setdefault(ticker, []).append(f"{source}: {reason}")
+    cov = json.dumps({"failed": {ticker: " | ".join(reasons) for ticker, reasons in failed.items()}},
+                     sort_keys=True, indent=1)
+    errs = [error for stage in outcomes.values() for error in errs_of(stage)]
+    new = sum(len(row["new"]) for result in outcomes["filings"] for row in result.get("results", []))
     if (A.read(d, "coverage.json") or "") != cov:  # Only write the coverage snapshot when it changes.
-        d.put_object("coverage.json", cov.encode())
+        d.put_object("coverage.json", cov.encode(), "application/json")
+    start = time.monotonic()
     n_out = A.run_remote(d, "night" + (f" --day {a.as_of}" if a.as_of else "") + (" --no-write" if a.dry else ""), today=a.as_of)
     if not n_out.get("ok", True) or "brief" not in n_out:
         print("night stage failed:", json.dumps(n_out)[:1200]); sys.exit(1)
+    timings["publish"] = {"seconds": round(time.monotonic() - start, 3)}
     OUT.mkdir(exist_ok=True)
+    report = {"run": n_out["run_ts"], "ticker_count": len(expected),
+              "seconds": round(time.monotonic() - t0, 3), "stages": timings,
+              "source_failures": source_failures, "verified_changes": n_out["changes"],
+              "published": n_out["wrote"]}
+    (OUT / "run-report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     (OUT / "latest_brief.md").write_text(n_out["brief"], encoding="utf-8")
     print(n_out["brief"])
-    print(f"--- fetched {new} new filing(s) · {len(errs)} fetch error(s) · {n_out['changes']} verified change(s) · wrote={n_out['wrote']} · {time.time()-t0:.1f}s")
+    print(f"--- fetched {new} new filing(s) · {len(errs)} fetch error(s) · {n_out['changes']} verified change(s) · wrote={n_out['wrote']} · {time.monotonic()-t0:.1f}s")
     for e in errs:
         print("  fetch error:", e)
-    n_ins = sum(len(r["new"]) for o in i_out for r in o.get("results", []))
+    n_ins = sum(len(r["new"]) for o in outcomes["insiders"] for r in o.get("results", []))
     print(f"--- insiders: {n_ins} new Form 4 file(s) read · coverage: {n_out['tickers'] - len(failed)}/{n_out['tickers']} tickers fully refreshed")
     if a.site:
         from . import site
