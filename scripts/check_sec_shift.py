@@ -65,12 +65,14 @@ else:
         assert 'all 1 tickers refreshed' not in result['brief']
 verification = engine.verify_all()
 assert verification['ok']
+assert verification['run_coverage']['verified_runs'] == len(common.jl_read(common.p('runs.jsonl')))
 print(json.dumps({'cutoff': day.isoformat(), 'filings_added': len(fetched['new']),
                   'published': result['wrote'], 'changes': result['changes'],
                   'verified_claims': verification['verified'],
                   'verified_exhibits': verification['earnings_exhibits']['verified'],
                   'skipped_sources': run_log['skipped_sources'], 'failed_tickers': run_log['failed'],
-                  'coverage_gap': 'COVERAGE GAP' in result['brief'], 'archive_unchanged': before == after, 'coverage_sha256': coverage_id}))
+                  'coverage_gap': 'COVERAGE GAP' in result['brief'], 'archive_unchanged': before == after, 'coverage_sha256': coverage_id,
+                  'verified_coverage_runs': verification['run_coverage']['verified_runs']}))
 """
 
 

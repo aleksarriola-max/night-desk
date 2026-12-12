@@ -734,7 +734,11 @@ def load_run_coverage(coverage_id):
     raw = path.read_bytes()
     if sha(raw) != coverage_id:
         raise ValueError("Coverage snapshot hash mismatch")
-    return json.loads(raw)
+    snapshot = json.loads(raw)
+    if (not isinstance(snapshot, dict) or not isinstance(snapshot.get("failed"), dict)
+            or not isinstance(snapshot.get("skipped_sources"), list)):
+        raise ValueError("Coverage snapshot has an invalid structure")
+    return snapshot
 
 
 def night(day=None, no_write=False, coverage_id=None):
@@ -949,11 +953,36 @@ def packet(t):
             "how_to_cite": "Cite file:line from this disk. Re-verify a claim with `nightdesk verify`. Distinguish what the files say from your inference."}
 
 
+def verify_run_coverage():
+    verified, legacy, errors = 0, 0, []
+    snapshots = {}
+    for line, run in jl_read(p("runs.jsonl")):
+        digest = run.get("coverage_sha256")
+        if digest is None:
+            legacy += 1
+            continue
+        try:
+            if not isinstance(digest, str):
+                raise ValueError("Invalid coverage snapshot ID")
+            if digest not in snapshots:
+                snapshots[digest] = load_run_coverage(digest)
+            snapshot = snapshots[digest]
+            if (run.get("failed") != sorted(snapshot["failed"])
+                    or run.get("skipped_sources") != snapshot["skipped_sources"]):
+                raise ValueError("Run coverage disagrees with the pinned snapshot")
+            verified += 1
+        except (ValueError, OSError) as exc:
+            errors.append({"run_line": line, "reason": str(exc)})
+    return {"verified_runs": verified, "legacy_runs": legacy, "errors": errors}
+
+
 def verify_all():
     """Re-verify EVERY claim ever archived against the disk as it is now (the tamper test)."""
     V = Verifier()
     rows = [c for _, c in jl_read(p("briefs", "claims.jsonl"))]
     ok, dropped = V.verify(rows)
     exhibits = F.verify_earnings_exhibits()
-    return {"ok": not dropped and not exhibits["errors"], "claims": len(rows),
-            "verified": len(ok), "dropped": dropped, "earnings_exhibits": exhibits}
+    coverage = verify_run_coverage()
+    return {"ok": not dropped and not exhibits["errors"] and not coverage["errors"], "claims": len(rows),
+            "verified": len(ok), "dropped": dropped, "earnings_exhibits": exhibits,
+            "run_coverage": coverage}

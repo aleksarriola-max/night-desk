@@ -97,3 +97,31 @@ def test_pinned_coverage_isolated_from_a_concurrent_refresh(fresh_disk):
     record.write_bytes(b'{"failed":{}}')
     with pytest.raises(ValueError, match="Coverage snapshot hash mismatch"):
         site.G.night(no_write=True, coverage_id=digest)
+
+
+def test_verifier_reconciles_run_log_with_its_coverage_snapshot(fresh_disk):
+    raw = b'{"failed":{"NVDA":"timeout"},"skipped_sources":["insiders"]}'
+    digest = site.G.sha(raw)
+    path = Path(site.G.p("coverage", digest + ".json"))
+    path.parent.mkdir()
+    path.write_bytes(raw)
+    site.G.night()
+    site.G.night(coverage_id=digest)
+    report = site.G.verify_all()
+    assert report["ok"]
+    assert report["run_coverage"] == {"verified_runs": 1, "legacy_runs": 1, "errors": []}
+
+    runs_path = Path(site.G.p("runs.jsonl"))
+    runs = [json.loads(line) for line in runs_path.read_text(encoding="utf-8").splitlines()]
+    original = runs_path.read_text(encoding="utf-8")
+    runs[-1]["failed"] = []
+    runs_path.write_text("\n".join(map(json.dumps, runs)) + "\n", encoding="utf-8")
+    report = site.G.verify_all()
+    assert not report["ok"]
+    assert report["run_coverage"]["errors"][0]["reason"] == "Run coverage disagrees with the pinned snapshot"
+
+    runs_path.write_text(original, encoding="utf-8")
+    path.unlink()
+    report = site.G.verify_all()
+    assert not report["ok"]
+    assert report["run_coverage"]["errors"][0]["reason"] == "Coverage snapshot is missing"
