@@ -79,6 +79,16 @@ def test_evidence_coverage_rejects_missing_and_stale_case_receipts(tmp_path):
     assert coverage["market"] == {"verified": 1, "status": "complete"}
     assert coverage["sec"] == {"verified": 0, "status": "unavailable"}
     assert coverage["transcript"]["status"] == "unavailable"
+
+    report = tmp_path / "evidence-coverage.json"
+    report.write_text(json.dumps({"case_count": 1, "coverage": coverage}), encoding="utf-8")
+    create_manifest(tmp_path)
+    verify_manifest(tmp_path)
+    coverage["market"]["verified"] = 0
+    report.write_text(json.dumps({"case_count": 1, "coverage": coverage}), encoding="utf-8")
+    create_manifest(tmp_path)
+    with pytest.raises(ValueError, match="Evidence coverage does not match"):
+        verify_manifest(tmp_path)
     pages = {"sample": {**row, "source_key": "current_call"}}
     (tmp_path / "transcript-receipts.json").write_text(json.dumps(pages), encoding="utf-8")
     (tmp_path / "transcript-archive-receipt.json").write_text(

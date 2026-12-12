@@ -27,7 +27,7 @@ def inventory(root):
     return result
 
 
-def verify_evidence_coverage(root):
+def verify_evidence_coverage(root, *, include_transcript=True):
     index = json.loads((root / "replay-cases.json").read_text(encoding="utf-8"))
     expected = {case["case"]: case["input_sha256"] for case in index}
     if not expected or len(expected) != len(index):
@@ -61,6 +61,8 @@ def verify_evidence_coverage(root):
         if mismatched:
             raise ValueError(f"{name}: missing, unexpected or stale receipts for " + ", ".join(mismatched))
         coverage[name] = {"verified": len(captured), "status": "complete"}
+    if not include_transcript:
+        return {"case_count": len(expected), "coverage": coverage}
     transcript_path = root / "transcript-receipts.json"
     transcript_roles = {}
     if transcript_path.is_file():
@@ -355,6 +357,12 @@ def verify_manifest(root):
                         if expected.get(name) != actual.get(name))
     if mismatched:
         raise ValueError("Replay bundle files changed: " + ", ".join(mismatched))
+    path = root / "evidence-coverage.json"
+    if path.is_file():
+        recorded = json.loads(path.read_bytes())
+        observed = verify_evidence_coverage(root, include_transcript="transcript" in recorded["coverage"])
+        if recorded != observed:
+            raise ValueError("Evidence coverage does not match the bundled source receipts")
     return manifest
 
 

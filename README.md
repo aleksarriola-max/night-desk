@@ -29,7 +29,9 @@ python scripts/build_replays.py out/replay --local
 Open `out/replay/compare.html` for the local comparison. The CI bundle adds
 verified source receipts, the two real seals restored from Archil, and a
 file manifest. From the project directory, check an extracted bundle with
-`python scripts/replay_bundle.py verify path/to/extracted-bundle`.
+`python scripts/replay_bundle.py verify path/to/extracted-bundle`. The verifier
+checks file hashes and recomputes the archived coverage counts against the
+replay inputs and the included receipts.
 
 
 ```
