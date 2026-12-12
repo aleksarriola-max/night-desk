@@ -422,12 +422,19 @@ def write_review_page(root):
             rows = [("Reference evidence", check["reference_evidence"][0])]
             rows.extend(("Guidance band evidence", item) for item in check["reference_evidence"][1:])
             observed = check.get("outcome_evidence")
-            detail = f'Threshold: {escape(threshold)}.'
+            comparator = "&lt;" if check["rule"] == "below_threshold" else "&gt;"
+            detail = f'Condition: reported value {comparator} {escape(threshold)}.'
             if observed:
                 detail += f' Reported: {escape(observed["value"])} {escape(observed["unit"])}.'
                 rows.append(("Reported evidence", observed))
             if implication := check.get("if_triggered"):
-                detail += f' If triggered: {escape(implication)}'
+                triggered = check.get("triggered")
+                if triggered is True:
+                    detail += f' Follow-up triggered: {escape(implication)}'
+                elif triggered is False:
+                    detail += f' Follow-up not triggered. Review rule: {escape(implication)}'
+                else:
+                    detail += f' Follow-up pending. If triggered: {escape(implication)}'
             citations = []
             for label, row in rows:
                 url = urlsplit(row["url"])
