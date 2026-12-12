@@ -286,3 +286,22 @@ def test_market_receipt_checks_intervening_sessions_and_holidays():
         closed_weekdays_between("2025-06-18", "2025-06-20", {"2025-06-19": "21821.34"})
     with pytest.raises(ValueError, match="Missing Nasdaq schedule evidence"):
         closed_weekdays_between("2025-06-18", "2025-06-20", {})
+
+
+def test_replay_threshold_panels_use_the_same_point_in_time_history(tmp_path):
+    import json
+
+    from nightdesk.replay_site import build_replay_site
+
+    history = [CASE.with_name(f"nvda-fy27q{i}.json") for i in (1, 2)]
+    before = build_replay_site(CASE, tmp_path, history).read_text(encoding="utf-8")
+    study = json.loads((tmp_path / "pre-release-scenarios.json").read_text(encoding="utf-8"))
+    alternatives = {row["surprise_threshold_pct"]: row for row in study["threshold_alternatives"]}
+    assert "EPS surprise of at least +10%" in before
+    assert alternatives["5"]["scenarios"]["at_least_threshold"]["stock_directions"] == {
+        "up": 1, "flat": 0, "down": 1,
+    }
+    assert alternatives["10"]["scenarios"]["at_least_threshold"]["n"] == 0
+    assert alternatives["20"]["scenarios"]["at_least_threshold"]["stock_range_pct"] is None
+    assert all(row["training_inputs"] == study["training_inputs"] for row in alternatives.values())
+    assert "Other surprise thresholds" not in (tmp_path / "release.html").read_text(encoding="utf-8")

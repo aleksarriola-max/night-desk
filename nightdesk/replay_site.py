@@ -46,31 +46,26 @@ def build_replay_site(case_path, outdir, history=None):
 def write_replay_site(results, outdir, history=None):
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
-    scenarios = None
+    scenarios, alternatives = None, []
     if history is not None:
-        scenarios = scenario_preview(results[0], [replay(path) for path in history])
+        prior = [replay(path) for path in history]
+        scenarios = scenario_preview(results[0], prior)
+        alternatives = [scenario_preview(results[0], prior, threshold_pct=pct) for pct in (5, 10, 20)]
         (outdir / "pre-release-scenarios.json").write_text(
-            json.dumps(scenarios, indent=2) + "\n", encoding="utf-8",
+            json.dumps({**scenarios, "threshold_alternatives": alternatives}, indent=2) + "\n",
+            encoding="utf-8",
         )
     timeline = PHASES[:len(results)]
     for phase, ((filename, _), data) in enumerate(zip(timeline, results, strict=True)):
-        (outdir / filename).write_text(render_phase(data, phase, timeline, scenarios if phase == 0 else None), encoding="utf-8")
+        panel = render_scenarios(scenarios, alternatives) if phase == 0 else ""
+        (outdir / filename).write_text(render_phase(data, phase, timeline, panel), encoding="utf-8")
     (outdir / "replay.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     return outdir / PHASES[0][0]
 
 
-def render_scenarios(data):
-    if data is None:
-        return ""
-    baseline = data["baseline"]
-    pooled = data["pooled_baseline"]
+def scenario_table(samples):
     rows = []
-    for name, sample in (
-        ("EPS beats the estimate", data["scenarios"]["beat"]),
-        ("EPS meets or misses the estimate", data["scenarios"]["meet_or_miss"]),
-        ("Company history", baseline),
-        ("Peer history", pooled),
-    ):
+    for name, sample in samples:
         interval = sample["range_pp"]
         span = f"{float(interval[0]):+.2f} to {float(interval[1]):+.2f} pp" if interval else "Insufficient comparable events"
         stock = sample.get("stock_range_pct")
@@ -82,7 +77,33 @@ def render_scenarios(data):
             ))
             stock_span += f'<br><span class="muted">{counts}</span>'
         count = sample["n"]
-        rows.append(f'<tr><th scope="row">{name}</th><td>{count}</td><td>{span}</td><td>{stock_span}</td></tr>')
+        rows.append(f'<tr><th scope="row">{escape(name)}</th><td>{count}</td><td>{span}</td><td>{stock_span}</td></tr>')
+    return ('<table><thead><tr><th scope="col">Scenario or reference</th><th scope="col">Events</th>'
+            '<th scope="col">Relative range</th><th scope="col">Stock range</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table>')
+
+
+def render_scenarios(data, alternatives=()):
+    if data is None:
+        return ""
+    pooled = data["pooled_baseline"]
+    table = scenario_table((
+        ("EPS beats the estimate", data["scenarios"]["beat"]),
+        ("EPS meets or misses the estimate", data["scenarios"]["meet_or_miss"]),
+        ("Company history", data["baseline"]),
+        ("Peer history", pooled),
+    ))
+    thresholds = []
+    for alternative in alternatives:
+        threshold = alternative["surprise_threshold_pct"]
+        table_at_threshold = scenario_table((
+            (f"At least +{threshold}%", alternative["scenarios"]["at_least_threshold"]),
+            (f"Below +{threshold}%", alternative["scenarios"]["below_threshold"]),
+        ))
+        thresholds.append(
+            f'<details><summary>EPS surprise of at least +{escape(threshold)}%</summary>{table_at_threshold}</details>'
+        )
+    threshold_panel = '<h3>Other surprise thresholds</h3>' + "".join(thresholds) if thresholds else ""
     issuer_count = len(pooled["issuers"])
     if issuer_count:
         issuer_label = "issuer" if issuer_count == 1 else "issuers"
@@ -116,13 +137,12 @@ def render_scenarios(data):
             f'<p>Middle 50% of historical stock returns and returns relative to {benchmark}. '
             f'Each range requires at least {data["minimum_comparables"]} comparable events. '
             'Direction counts describe observed stock moves.</p>'
-            '<table><thead><tr><th scope="col">Scenario or reference</th><th scope="col">Events</th>'
-            f'<th scope="col">Relative range</th><th scope="col">Stock range</th></tr></thead><tbody>{"".join(rows)}</tbody></table>'
+            f'{table}{threshold_panel}'
             f'<p>{peer_scope} A peer range requires at least {data["minimum_peer_issuers"]} distinct issuers.</p>'
             f'{excluded}<p><a href="pre-release-scenarios.json">Scenario inputs and counts (JSON)</a></p></section>')
 
 
-def render_phase(data, phase, timeline, scenarios=None):
+def render_phase(data, phase, timeline, scenario_panel=""):
     ticker, quarter = escape(data["ticker"]), escape(data["quarter"])
     _, title = PHASES[phase]
     nav = "".join(
@@ -215,7 +235,7 @@ code {{overflow-wrap:anywhere}}
 <nav aria-label="Replay timeline">{nav}</nav>
 <article><h2>{title}</h2><p>Available through <time datetime="{escape(data["as_of"])}">{escape(data["as_of"])}</time></p>
 <dl>{summary}</dl>
-{render_scenarios(scenarios)}
+{scenario_panel}
 <table><caption>Available observations and sources</caption><thead>
 <tr><th scope="col">Observation</th><th scope="col">Value</th><th scope="col">Source location</th></tr>
 </thead><tbody>{"".join(rows)}</tbody></table>
