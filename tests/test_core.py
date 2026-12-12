@@ -448,6 +448,19 @@ def test_eps_close_values_and_non_quarter_periods_are_ignored():
     assert not [c for c in G.night(day="2026-12-11", no_write=True)["claims"] if c["kind"] == "eps_basis"]
 
 
+def test_eps_cross_check_abstains_when_the_latest_sec_facts_conflict():
+    _eps_fixture()
+    path = p("corpus", "AAA", "facts.jsonl")
+    _, original = jl_read(path)[0]
+    jl_append(path, [{**original, "a": "same-day-copy"}])
+    assert len(G.eps_pairs("AAA")) == 1
+
+    jl_append(path, [{**original, "a": "same-day-conflict", "v": 0.75}])
+    assert G.eps_pairs("AAA") == []
+    assert not any(claim["kind"] == "eps_basis"
+                   for claim in G.night(day="2026-12-11", no_write=True)["claims"])
+
+
 def test_eps_claim_dropped_when_fact_line_is_tampered():
     _eps_fixture()
     c = [c for c in G.night(day="2026-12-11", no_write=True)["claims"] if c["kind"] == "eps_basis"][0]

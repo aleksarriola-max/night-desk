@@ -398,7 +398,11 @@ def eps_pairs(t):
         cands = [(ln, r) for ln, r in facts if 80 <= (_d(r["e"]) - _d(r["s"])).days <= 100 and 7 <= (_d(d) - _d(r["e"])).days <= 100]
         if not cands:
             continue
-        fln, f = max(cands, key=lambda x: (x[1]["e"], x[1]["filed"], x[0]))
+        latest = max((row["e"], row["filed"]) for _, row in cands)
+        same_day = [(line, row) for line, row in cands if (row["e"], row["filed"]) == latest]
+        if len({(row["s"], row["v"]) for _, row in same_day}) != 1:
+            continue
+        fln, f = same_day[-1]
         gaap = f["v"]
         if not gaap or abs(h["rep"] - gaap) < EPS_GAP_ABS or abs(h["rep"] - gaap) / abs(gaap) < EPS_GAP_REL:
             continue
