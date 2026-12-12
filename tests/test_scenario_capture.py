@@ -37,7 +37,7 @@ def test_capture_uses_only_sources_available_at_the_actual_cutoff():
         prepare(encode(target), [], now)
 
 
-def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing():
+def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing(tmp_path):
     import hashlib
     import json
     from types import SimpleNamespace
@@ -78,6 +78,18 @@ def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing():
     assert result["realized_scenario"] == "below_threshold"
     assert result["observed_equity_return_pct"] == "-5.46"
     assert result["interval_covered"] is None
+
+    from scripts.restore_review_seals import reconcile_available
+
+    name = "sample-pre-release-seal.json"
+    outcomes = tmp_path / "cases"
+    outcomes.mkdir()
+    reconcile_available(tmp_path, {name: receipt}, outcomes, disk)
+    outcome_path = tmp_path / "sample-pre-release-outcome.json"
+    assert not outcome_path.exists()
+    (outcomes / "nvda-fy26q4.json").write_bytes(actual_raw)
+    reconcile_available(tmp_path, {name: receipt}, outcomes, disk)
+    assert json.loads(outcome_path.read_bytes()) == result
 
     case["sources"]["release"]["available"] = "2026-02-25T15:59:31-05:00"
     with pytest.raises(ValueError, match="before the actual release"):

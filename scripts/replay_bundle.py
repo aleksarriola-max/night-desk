@@ -81,10 +81,21 @@ def sealed_scenarios_section(root):
         counts = ""
         if directions:
             counts = f' Observed moves: {int(directions["up"])} up, {int(directions["flat"])} flat, {int(directions["down"])} down.'
+        outcome = path.with_name(path.name.replace("-seal.json", "-outcome.json"))
+        result_line = "<br>Awaiting a verified release and market window."
+        if outcome.is_file():
+            result = json.loads(outcome.read_bytes())
+            eps = escape(result["reported_adjusted_eps"]["value"])
+            unit = escape(result["reported_adjusted_eps"]["unit"])
+            actual = float(result["observed_equity_return_unrounded_pct"])
+            relative = float(result["observed_relative_return_pp"])
+            result_line = (f'<br>Reported EPS {eps} {unit}. Stock {actual:+.2f}%, '
+                           f'{relative:+.2f} percentage points versus the benchmark. '
+                           f'<a href="{escape(outcome.name)}">Open the outcome receipt</a>.')
         rows.append(f'<li><strong>{escape(title)}</strong><br>{escape(condition)}. '
                     f'{int(sample["stock_n"])} comparable events. {spread}{counts}<br>'
                     f'Captured <time datetime="{escape(recorded)}">{escape(recorded)}</time> by Archil. '
-                    f'<a href="{escape(path.name)}">Open the seal receipt</a>.</li>')
+                    f'<a href="{escape(path.name)}">Open the seal receipt</a>.{result_line}</li>')
     return '<h2>Pre-release captures</h2><ul>' + "".join(rows) + "</ul>" if rows else ""
 
 
