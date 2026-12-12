@@ -119,6 +119,11 @@ def render_phase(data, phase, timeline, scenarios=None):
                      f'<p class="note-sources">{refs}</p></li>')
     commentary = f'<section class="research"><h2>Analyst notes</h2><ul>{"".join(notes)}</ul></section>' if notes else ""
     after = f'<a class="next" href="{timeline[phase + 1][0]}">{timeline[phase + 1][1]} &rarr;</a>' if phase + 1 < len(timeline) else ""
+    window = data.get("market_window")
+    window_note = ""
+    if window and "close_to_close_return_pct" in metrics:
+        start, end = escape(window["before_close"]), escape(window["after_close"])
+        window_note = f'<p>Regular-session window <time datetime="{start}">{start}</time> to <time datetime="{end}">{end}</time>.</p>'
     bundle = '<p><a href="replay.json">Review data for all stages (JSON)</a></p>' if phase + 1 == len(timeline) else ""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -158,7 +163,7 @@ code {{overflow-wrap:anywhere}}
 <tr><th scope="col">Observation</th><th scope="col">Value</th><th scope="col">Source location</th></tr>
 </thead><tbody>{"".join(rows)}</tbody></table>
 {commentary}
-<footer><p>Historical EPS consensus is unavailable. The market window includes other news that reached investors between the two closes.</p>
+<footer>{window_note}<p>Historical EPS consensus is unavailable. The market window includes other news that reached investors between the two closes.</p>
 {bundle}
 <details><summary>Replay input SHA-256</summary><code>{escape(data["input_sha256"])}</code></details>
 <p>{after}</p></footer></article></main></body></html>"""

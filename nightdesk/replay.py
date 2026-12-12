@@ -21,6 +21,41 @@ def timestamp(value):
     return instant
 
 
+def validate_market_window(window, observations, release):
+    """Return the multiplier needed to compare both prices on the same share basis."""
+    first, last = (timestamp(window[key]) for key in ("before_close", "after_close"))
+    opens, closes = (timestamp(window[key]) for key in ("release_session_open", "release_session_close"))
+    if not opens < closes or not first < release < last:
+        raise ValueError("Invalid regular-session release window")
+    if window["timing"] == "after_close":
+        valid = first == closes and release > closes
+    elif window["timing"] == "before_open":
+        valid = last == closes and release < opens
+    else:
+        valid = False
+    if not valid:
+        raise ValueError("Release timing does not match the selected market closes")
+
+    for keys, boundary in (
+        (("before_close", "benchmark_before_close"), first),
+        (("after_close", "benchmark_after_close"), last),
+    ):
+        for key in keys:
+            if key in observations and timestamp(observations[key]["available"]) != boundary:
+                raise ValueError(f"{key} does not match its market window")
+
+    split = Decimal(window["split_factor"])
+    if not split.is_finite() or split <= 0:
+        raise ValueError("Split factor must be positive and finite")
+    if window["quote_basis"] == "raw-close":
+        if split != 1 and not window.get("split_source"):
+            raise ValueError("A nontrivial raw-price split requires a source")
+        return split
+    if window["quote_basis"] == "split-adjusted-close" and split == 1:
+        return Decimal(1)
+    raise ValueError("Invalid price basis or duplicate split adjustment")
+
+
 def replay(path, as_of=None):
     raw = Path(path).read_bytes()
     return evaluate(raw, as_of)
@@ -67,6 +102,8 @@ def evaluate(raw, as_of=None):
                     raise ValueError(f"Transcript receipt does not match source {row['source']}")
                 visible[key]["source_receipt"] = receipt
 
+    window = case.get("market_window")
+    split_factor = validate_market_window(window, visible, release) if window else Decimal(1)
     metrics = {}
     if {"revenue_guidance", "guidance_band_pct"} <= visible.keys():
         if visible["revenue_guidance"]["unit"] != "USD billions" or visible["guidance_band_pct"]["unit"] != "%":
@@ -88,7 +125,10 @@ def evaluate(raw, as_of=None):
                 raise ValueError(f"Incompatible units for {name}")
             base = Decimal(before["value"])
             if base > 0:
-                changes[name] = (Decimal(after["value"]) / base - 1) * 100
+                closing = Decimal(after["value"])
+                if name == "close_to_close_return_pct":
+                    closing *= split_factor
+                changes[name] = (closing / base - 1) * 100
 
     if {"close_to_close_return_pct", "benchmark_return_pct"} <= changes.keys():
         if any(visible[equity]["available"] != visible[index]["available"] for equity, index in (
@@ -115,7 +155,7 @@ def evaluate(raw, as_of=None):
         "ticker": case["ticker"], "cik": case["cik"], "quarter": case["quarter"],
         "quarter_end": case["quarter_end"], "cutoff": cutoff.isoformat(),
         "as_of": as_of.isoformat(), "input_sha256": hashlib.sha256(raw).hexdigest(),
-        "benchmark": case.get("benchmark"), "study_cohort": case.get("study_cohort"), "observations": visible, "metrics": metrics, "research_notes": notes,
+        "benchmark": case.get("benchmark"), "market_window": window, "study_cohort": case.get("study_cohort"), "observations": visible, "metrics": metrics, "research_notes": notes,
     }
 
 

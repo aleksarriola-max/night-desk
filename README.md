@@ -355,3 +355,9 @@ To make a checked transcript citation available in the issuer's
 to `transcript-check` and select the existing Archil disk with `--disk`.
 The receipt is stored under its content hash, and repeating the same input
 uses the same key. The disk receives the metadata and hashes only.
+
+The NVIDIA cases pin the regular-session start and end timestamps and link
+to the exchange calendar. The replay validates the configured before-open
+or after-close timing and uses the same endpoints for equity and benchmark.
+When using raw prices through a split, supply a sourced split factor;
+already adjusted closes cannot be adjusted again.

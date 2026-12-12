@@ -203,5 +203,15 @@
       "unit": "USD/share",
       "available": "2026-11-18T16:00:00-05:00"
     }
+  },
+  "market_window": {
+    "timing": "after_close",
+    "before_close": "2026-11-17T16:00:00-05:00",
+    "after_close": "2026-11-18T16:00:00-05:00",
+    "release_session_open": "2026-11-17T09:30:00-05:00",
+    "release_session_close": "2026-11-17T16:00:00-05:00",
+    "quote_basis": "split-adjusted-close",
+    "split_factor": "1",
+    "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
   }
 }

@@ -205,3 +205,43 @@ def test_eps_with_same_units_and_wrong_accounting_basis_is_rejected(tmp_path):
     path.write_text(json.dumps(case), encoding="utf-8")
     with pytest.raises(ValueError, match="Incompatible EPS basis or unit"):
         replay(path)
+
+
+def test_market_window_validates_session_and_normalizes_a_raw_split(tmp_path):
+    import json
+
+    import pytest
+
+    case = json.loads(CASE.read_text(encoding="utf-8"))
+    path = tmp_path / "market-window.json"
+    case["market_window"]["timing"] = "before_open"
+    path.write_text(json.dumps(case), encoding="utf-8")
+    with pytest.raises(ValueError, match="Release timing"):
+        replay(path)
+
+    case["market_window"]["timing"] = "after_close"
+    case["market_window"]["split_factor"] = "2"
+    case["market_window"]["split_source"] = "https://example.org/synthetic-split"
+    case["observations"]["after_close"]["value"] = "75.48"
+    path.write_text(json.dumps(case), encoding="utf-8")
+    with pytest.raises(ValueError, match="duplicate split adjustment"):
+        replay(path)
+    case["market_window"]["quote_basis"] = "raw-close"
+    path.write_text(json.dumps(case), encoding="utf-8")
+    assert replay(path)["metrics"]["close_to_close_return_pct"] == "-2.89"
+
+
+def test_before_open_window_uses_the_release_days_regular_close():
+    from nightdesk.replay import timestamp, validate_market_window
+
+    window = {
+        "timing": "before_open",
+        "before_close": "2026-11-17T16:00:00-05:00",
+        "after_close": "2026-11-18T16:00:00-05:00",
+        "release_session_open": "2026-11-18T09:30:00-05:00",
+        "release_session_close": "2026-11-18T16:00:00-05:00",
+        "quote_basis": "split-adjusted-close",
+        "split_factor": "1",
+    }
+    release = timestamp("2026-11-18T08:00:00-05:00")
+    assert validate_market_window(window, {}, release) == 1

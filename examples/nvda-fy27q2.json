@@ -90,5 +90,15 @@
       "unit": "index points",
       "available": "2026-08-27T16:00:00-04:00"
     }
+  },
+  "market_window": {
+    "timing": "after_close",
+    "before_close": "2026-08-26T16:00:00-04:00",
+    "after_close": "2026-08-27T16:00:00-04:00",
+    "release_session_open": "2026-08-26T09:30:00-04:00",
+    "release_session_close": "2026-08-26T16:00:00-04:00",
+    "quote_basis": "split-adjusted-close",
+    "split_factor": "1",
+    "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
   }
 }
