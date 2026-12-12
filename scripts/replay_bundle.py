@@ -264,6 +264,14 @@ def study_score_section(study):
         if pairs:
             different = sum(baseline != conditional for _, baseline, conditional in pairs)
             stats.append(f"{different} of {len(pairs)} matched {label} intervals differ")
+        if len(pairs) > 1:
+            hits = [low <= actual <= high for actual, _, (low, high) in pairs]
+            count = len(hits)
+            total = sum(hits)
+            low = 100 * (total - max(hits)) / (count - 1)
+            high = 100 * (total - min(hits)) / (count - 1)
+            stats.append(f"Removing one scored event at a time gives {low:.1f}% to {high:.1f}% "
+                         f"observed coverage for the conditional {label} range")
     distinction = ""
     if stats:
         distinction = "<p>" + ". ".join(stats) + ".</p>"
@@ -278,7 +286,8 @@ The conditional method uses the realized EPS category and intervals computed usi
 <tr><th scope="col">Return and method</th><th scope="col">Inside range</th><th scope="col">Mean width</th>
 <th scope="col">Mean interval score</th></tr></thead><tbody>{"".join(rows)}</tbody></table>
 <p>The interval score penalizes wide intervals and misses. Lower is better within the same comparison.
-With few scored events, the hit count gives limited evidence about future coverage.</p>{distinction}{peer_note}"""
+With few scored events, the hit count gives limited evidence about future coverage.
+The omission check measures how much these observed hit rates depend on a single scored event. It keeps the original fitted ranges.</p>{distinction}{peer_note}"""
 
 
 def study_event_section(root, study):
