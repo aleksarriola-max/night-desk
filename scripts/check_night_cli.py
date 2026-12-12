@@ -56,6 +56,39 @@ def run_shift(disk, destination, options):
     return report
 
 
+def run_partial_shift(disk, destination, options):
+    """Hold one issuer's earnings response unavailable through its retry."""
+    original = archil_io.run_remote
+    unavailable = WATCHLIST[0]
+    unaffected = ",".join(WATCHLIST[SHARDS::SHARDS])
+    attempts = []
+
+    def fetch_with_gap(scope, command, **kwargs):
+        if command == f"fetch-earnings --shard 0/{SHARDS}":
+            result = original(scope, f"{command} --tickers {unaffected}", **kwargs)
+        elif command == f"fetch-earnings --shard 0/1 --tickers {unavailable}":
+            result = {"results": [], "errors": []}
+        else:
+            return original(scope, command, **kwargs)
+        attempts.append(command)
+        errors = result.get("errors", []) + [{"ticker": unavailable, "error": "simulated source timeout"}]
+        return {**result, "ok": False, "errors": errors}
+
+    with patch.object(archil_io, "run_remote", side_effect=fetch_with_gap):
+        report = run_shift(disk, destination, options)
+    assert len(attempts) == 2
+    assert report["source_failures"]["earnings"] == {unavailable: "simulated source timeout"}
+    assert report["source_coverage"]["earnings"] == {
+        "attempted": len(WATCHLIST), "confirmed": len(WATCHLIST) - 1, "skipped": False,
+    }
+    html = (destination / "site/index.html").read_text(encoding="utf-8")
+    assert "Partial data refresh" in html and f"Last available data may be shown for {unavailable}" in html
+    assert f"{len(WATCHLIST) - 1} of {len(WATCHLIST)} companies confirmed" in html
+    if not report["published"]:
+        assert 'href="last-change/index.html"' in html
+    return report
+
+
 def render_archived_shift(disk, destination, report, delivered_brief):
     archived = cli.find_committed_run(disk, report["attempt_id"], report["coverage_sha256"])
     if not archived or not archived["brief"]:
@@ -131,12 +164,16 @@ def main():
     archived_view = render_archived_shift(
         disk, destination / "archived", live, (destination / "live/latest_brief.md").read_bytes(),
     )
+    prior_brief = disk.get_object(archived_view["archived_path"])
+    partial = run_partial_shift(disk, destination / "partial", live_options)
+    assert disk.get_object(archived_view["archived_path"]) == prior_brief
     verification = archil_io.run_remote(disk, "verify")
-    expected_runs = 3 + len(provider_updates)
+    expected_runs = 4 + len(provider_updates)
     assert verification["ok"] and verification["run_coverage"]["verified_runs"] == expected_runs
     evidence = {"watchlist": WATCHLIST, "shards_per_source": SHARDS,
                 "seed": seed, "live": live, "repeat": repeat, "unchanged_research_hashes": after,
                 "provider_updates": provider_updates, "archived_view": archived_view,
+                "partial": partial,
                 "archil_verification": verification}
     (destination / "verification.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
 
