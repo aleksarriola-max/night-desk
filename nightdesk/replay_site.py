@@ -80,6 +80,12 @@ def render_phase(data, phase, timeline):
         locator = escape(row["locator"])
         url = urlsplit(row["url"])
         source = f'<a href="{escape(row["url"])}">{locator}</a>' if url.scheme == "https" and url.hostname else locator
+        receipt = row.get("source_receipt")
+        if receipt:
+            source += (f'<details><summary>Page {escape(str(receipt["page"]))} extraction receipt</summary>'
+                       f'<p>PDF SHA-256 <code>{escape(receipt["pdf_sha256"])}</code></p>'
+                       f'<p>Page text SHA-256 <code>{escape(receipt["page_text_sha256"])}</code></p>'
+                       f'<p>Extractor {escape(receipt["extractor"])}</p></details>')
         rows.append(f'<tr id="obs-{key}"><th scope="row">{label}</th><td>{escape(row["value"])} '
                     f'<span>{escape(row["unit"])}</span></td><td>{source}</td></tr>')
     notes = []

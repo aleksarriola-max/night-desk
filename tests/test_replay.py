@@ -134,3 +134,21 @@ def test_research_notes_follow_the_evidence_timeline():
     assert [note["kind"] for note in final["research_notes"]] == [
         "Interpretation", "Counterpoint", "What would change the view",
     ]
+
+
+def test_transcript_receipts_are_timed_and_bound_to_the_source(tmp_path):
+    import json
+
+    import pytest
+
+    before = replay(CASE, "2026-11-17T16:00:00-05:00")
+    assert before["observations"]["prior_fy28_growth"]["source_receipt"]["page"] == 7
+    assert "current_fy28_growth" not in before["observations"]
+    assert replay(CASE)["observations"]["current_fy28_growth"]["source_receipt"]["page"] == 8
+
+    case = json.loads(CASE.read_text(encoding="utf-8"))
+    case["sources"]["current_call"]["receipt"]["page_url"] = "https://example.org/different.pdf#page=8"
+    path = tmp_path / "mismatched-receipt.json"
+    path.write_text(json.dumps(case), encoding="utf-8")
+    with pytest.raises(ValueError, match="Transcript receipt does not match"):
+        replay(path)

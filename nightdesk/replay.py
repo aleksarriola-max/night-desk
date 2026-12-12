@@ -1,6 +1,7 @@
 """Deterministic historical event replay from a pinned observation file."""
 import hashlib
 import json
+import re
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
@@ -46,6 +47,15 @@ def evaluate(raw, as_of=None):
             raise ValueError(f"{key} must follow the report")
         if available <= as_of:
             visible[key] = {**row, "url": source["url"], "available": available.isoformat()}
+            if receipt := source.get("receipt"):
+                if (not isinstance(receipt["page"], int) or receipt["page"] < 1
+                        or receipt["page_url"] != f'{receipt["source"]}#page={receipt["page"]}'
+                        or receipt["page_url"] != source["url"]
+                        or timestamp(receipt["available_at"]) != available
+                        or not all(re.fullmatch(r"[a-f0-9]{64}", receipt[field]) for field in (
+                            "pdf_sha256", "page_text_sha256", "matched_text_sha256"))):
+                    raise ValueError(f"Transcript receipt does not match source {row['source']}")
+                visible[key]["source_receipt"] = receipt
 
     metrics = {}
     if {"revenue_guidance", "guidance_band_pct"} <= visible.keys():
