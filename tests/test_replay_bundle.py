@@ -194,6 +194,8 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert "Stock return (%)" in html and "Benchmark-relative return (pp)" in html
     assert "Issuer history by EPS outcome" in html
     assert html.count("of 4</td>") >= 4
+    assert "0 of 4 matched stock intervals differ" in html
+    assert "0 of 4 matched benchmark-relative intervals differ" in html
 
     cases = [{"input_sha256": row["input_sha256"], "replay": f'case-{i}/replay.json'}
              for i, row in enumerate(study["folds"])]

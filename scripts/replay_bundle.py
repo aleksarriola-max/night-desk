@@ -209,6 +209,18 @@ def study_score_section(study):
                             f'<td>{hits} of {int(count)}</td><td>{width:.2f}</td><td>{interval_score:.2f}</td></tr>')
     if not rows:
         return ""
+    from nightdesk.return_study import matched_intervals
+
+    stats = []
+    for stock_flag, label in ((True, "stock"), (False, "benchmark-relative")):
+        pairs = [pair for fold in study["folds"]
+                 if (pair := matched_intervals(fold, stock=stock_flag)) is not None]
+        if pairs:
+            different = sum(baseline != conditional for _, baseline, conditional in pairs)
+            stats.append(f"{different} of {len(pairs)} matched {label} intervals differ")
+    distinction = ""
+    if stats:
+        distinction = "<p>" + ". ".join(stats) + ".</p>"
     eligible = int(study["eligible_cases"])
     nominal = int(study["nominal_interval_pct"])
     peer_note = "" if pooled.get("paired_folds", 0) or stock.get("pooled_paired_folds", 0) else (
@@ -220,29 +232,25 @@ The conditional method uses the realized EPS category and intervals computed usi
 <tr><th scope="col">Return and method</th><th scope="col">Inside range</th><th scope="col">Mean width</th>
 <th scope="col">Mean interval score</th></tr></thead><tbody>{"".join(rows)}</tbody></table>
 <p>The interval score penalizes wide intervals and misses. Lower is better within the same comparison.
-With few scored events, the hit count gives limited evidence about future coverage.</p>{peer_note}"""
+With few scored events, the hit count gives limited evidence about future coverage.</p>{distinction}{peer_note}"""
 
 
 def study_event_section(root, study):
+    from nightdesk.return_study import matched_intervals
+
     if not study.get("paired_folds") and not study.get("stock_return_comparison", {}).get("paired_folds"):
         return ""
     index = json.loads((root / "replay-cases.json").read_bytes())
     paths = {row["input_sha256"]: Path(row["replay"]).with_name("market.html").as_posix() for row in index}
     rows = []
     for fold in study["folds"]:
-        baseline = fold["baseline"]
-        conditional = fold["scenarios"][fold["realized_scenario"]]
-        for label, range_key, observed_key in (
-            ("Stock (%)", "stock_range_pct", "observed_stock_return_pct"),
-            ("Relative (pp)", "range_pp", "observed_return_pp"),
-        ):
-            observed = fold[observed_key]
-            if observed is None or baseline.get(range_key) is None or conditional.get(range_key) is None:
+        for label, stock in (("Stock (%)", True), ("Relative (pp)", False)):
+            pair = matched_intervals(fold, stock=stock)
+            if pair is None:
                 continue
-            value = Decimal(observed)
+            value, baseline, conditional = pair
             intervals = []
-            for interval in (baseline[range_key], conditional[range_key]):
-                low, high = map(Decimal, interval)
+            for low, high in (baseline, conditional):
                 status = "Inside" if low <= value <= high else "Outside"
                 intervals.append(f'<td>{low:+.2f} to {high:+.2f}<br>{status}</td>')
             title = escape(f'{fold["ticker"]} {fold["quarter"]}')

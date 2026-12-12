@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from nightdesk.return_study import validate
+from nightdesk.return_study import matched_intervals, validate
 
 
 def case(i, *, delayed=False):
@@ -32,6 +32,8 @@ def test_walk_forward_scores_only_paired_folds_and_excludes_late_results():
     assert "case-0" not in last["training_inputs"]
     assert "case-19" not in last["training_inputs"]
     assert last["scenarios"]["beat"]["range_pp"] == ["3", "3"]
+    _, baseline, conditional = matched_intervals(last)
+    assert baseline != conditional
     assert study["paired_folds"] > 0
     assert study["scores"]["conditional"]["mean_absolute_error_pp"] == "0"
 

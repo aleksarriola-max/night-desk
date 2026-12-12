@@ -181,6 +181,18 @@ def scenario_preview(setup, results, *, threshold_pct=None):
     }
 
 
+def matched_intervals(fold, *, stock=False):
+    """Return the realized issuer-history and conditional intervals on the same event."""
+    range_key = "stock_range_pct" if stock else "range_pp"
+    observed_key = "observed_stock_return_pct" if stock else "observed_return_pp"
+    observed = fold[observed_key]
+    baseline = fold["baseline"].get(range_key)
+    conditional = fold["scenarios"][fold["realized_scenario"]].get(range_key)
+    if observed is None or baseline is None or conditional is None:
+        return None
+    return Decimal(observed), tuple(map(Decimal, baseline)), tuple(map(Decimal, conditional))
+
+
 def validate(results, *, threshold_pct=None):
     threshold = surprise_threshold(threshold_pct)
     events, excluded = eligible_events(results, threshold=threshold)
@@ -200,12 +212,9 @@ def validate(results, *, threshold_pct=None):
         }
         folds.append(fold)
 
-    paired = [f for f in folds if f["baseline"]["range_pp"] is not None
-              and f["scenarios"][f["realized_scenario"]]["range_pp"] is not None]
+    paired = [f for f in folds if matched_intervals(f) is not None]
     pooled_folds = [f for f in paired if f["pooled_baseline"]["range_pp"] is not None]
-    stock_paired = [f for f in folds if f["observed_stock_return_pct"] is not None
-                    and f["baseline"]["stock_range_pct"] is not None
-                    and f["scenarios"][f["realized_scenario"]]["stock_range_pct"] is not None]
+    stock_paired = [f for f in folds if matched_intervals(f, stock=True) is not None]
     stock_pooled = [f for f in stock_paired if f["pooled_baseline"]["stock_range_pct"] is not None]
     availability = {
         "baseline": sum(f["baseline"]["range_pp"] is not None for f in folds),
