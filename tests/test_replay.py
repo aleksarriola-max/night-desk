@@ -68,6 +68,8 @@ def test_site_renders_phase_specific_evidence(tmp_path):
     assert "FY2028 growth outlook revision" not in market
     call = (tmp_path / "call.html").read_text(encoding="utf-8")
     assert "+5 pp" in call and "answer on demand and supply" in call
+    assert '<h3>Questions and answers</h3><ul><li><a href="#obs-current_fy28_growth">' in call
+    assert '<h3>Prior call</h3><ul><li><a href="#obs-prior_fy28_growth">' in call
 
 
 
@@ -434,8 +436,9 @@ def test_micron_replay_shows_absolute_eps_difference_for_negative_guidance(tmp_p
 
 
 
-def test_amd_q3_2024_distinguishes_prepared_remarks_from_qa():
+def test_amd_q3_2024_distinguishes_prepared_remarks_from_qa(tmp_path):
     from nightdesk.replay import phases
+    from nightdesk.replay_site import write_replay_site
 
     before, release, market, call = phases(CASE.with_name("amd-fy24q3.json").read_bytes())
     assert all("amd_gpu_inference_emphasis" not in state["observations"] for state in (before, release, market))
@@ -445,3 +448,10 @@ def test_amd_q3_2024_distinguishes_prepared_remarks_from_qa():
     assert answer["source_receipt"]["page"] == 13
     assert outlook["source_receipt"]["pdf_sha256"] == answer["source_receipt"]["pdf_sha256"]
     assert outlook["source_timing"]["basis"] == "first_verified"
+    write_replay_site([before, release, market, call], tmp_path)
+    html = (tmp_path / "call.html").read_text(encoding="utf-8")
+    assert '<h3>Prepared remarks</h3><ul><li><a href="#obs-amd_data_center_gpu_outlook_floor">' in html
+    assert '<h3>Questions and answers</h3><ul><li><a href="#obs-amd_gpu_inference_emphasis">' in html
+    assert 'data center GPU revenue outlook · above this level</a> · page 4' in html
+    assert 'Primary use behind early GPU adoption</a> · page 13' in html
+    assert "Call evidence by section" not in (tmp_path / "market.html").read_text(encoding="utf-8")

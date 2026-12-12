@@ -49,6 +49,32 @@ OBSERVATIONS = {
     "benchmark_before_close": "Benchmark · event-day close",
     "benchmark_after_close": "Benchmark · next-session close",
 }
+PREPARED_REMARKS = {
+    "amd_data_center_gpu_outlook_floor", "amd_data_center_gpu_prior_outlook", "amd_data_center_growth",
+    "hyperscale_revenue", "next_quarter_adjusted_eps_guidance", "preliminary_fy28_growth",
+}
+
+
+def call_evidence_nav(observations):
+    groups = {"Prepared remarks": [], "Questions and answers": [], "Prior call": [], "Other call evidence": []}
+    for key, label in OBSERVATIONS.items():
+        row = observations.get(key, {})
+        if not (receipt := row.get("source_receipt")):
+            continue
+        if row["source"] == "prior_call":
+            group = "Prior call"
+        elif row["source"] == "call_qa" or key == "current_fy28_growth":
+            group = "Questions and answers"
+        elif key in PREPARED_REMARKS:
+            group = "Prepared remarks"
+        else:
+            group = "Other call evidence"
+        groups[group].append(f'<li><a href="#obs-{key}">{escape(label)}</a> · page {int(receipt["page"])}</li>')
+    if not any(groups.values()):
+        return ""
+    sections = "".join(f'<h3>{name}</h3><ul>{"".join(items)}</ul>' for name, items in groups.items() if items)
+    return (f'<section class="call-evidence" aria-labelledby="call-evidence-title">'
+            f'<h2 id="call-evidence-title">Call evidence by section</h2>{sections}</section>')
 
 
 def build_replay_site(case_path, outdir, history=None):
@@ -258,6 +284,7 @@ def render_phase(data, phase, timeline, scenario_panel=""):
         notes.append(f'<li><strong>{escape(note["kind"])}</strong> {escape(note["text"])}'
                      f'<p class="note-sources">{refs}</p></li>')
     commentary = f'<section class="research"><h2>Analyst notes</h2><ul>{"".join(notes)}</ul></section>' if notes else ""
+    call_contents = call_evidence_nav(observations) if title == "Call review" else ""
     after = f'<a class="next" href="{timeline[phase + 1][0]}">{timeline[phase + 1][1]} &rarr;</a>' if phase + 1 < len(timeline) else ""
     window_note = ""
     if window and "close_to_close_return_pct" in metrics:
@@ -301,6 +328,7 @@ caption {{text-align:left;font:bold 1.14rem system-ui;margin-bottom:.75rem}}
 th,td {{text-align:left;border-bottom:1px solid #d5bc9e;padding:.58rem .35rem;vertical-align:top}}
 td span {{white-space:normal;color:#604f41}}
 .research {{margin-top:2rem}} .research li {{margin:.75rem 0}} .note-sources {{margin:.3rem 0;font-size:.9rem}}
+.call-evidence {{margin:1.5rem 0}} .call-evidence h3 {{margin-bottom:.25rem}} .call-evidence ul {{margin-top:0;padding-left:1.4rem}}
 footer {{margin-top:1rem;color:#5d4c3c}}
 code {{overflow-wrap:anywhere}}
 @media(max-width:460px) {{table {{font-size:.87rem}} nav a {{font-size:.9rem}}}}
@@ -311,6 +339,7 @@ code {{overflow-wrap:anywhere}}
 <article><h2>{title}</h2><p>Available through <time datetime="{escape(data["as_of"])}">{escape(data["as_of"])}</time></p>
 <dl>{summary}</dl>
 {scenario_panel}
+{call_contents}
 <table><caption>Available observations and sources</caption><thead>
 <tr><th scope="col">Observation</th><th scope="col">Value</th><th scope="col">Source location</th></tr>
 </thead><tbody>{"".join(rows)}</tbody></table>
