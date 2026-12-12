@@ -214,9 +214,10 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
     base = "https://www.sec.gov/Archives/edgar/data/723125/000072312523000018"
     archive = f"corpus/MU/exhibits/{accession}-{filename}.txt"
     raw = (b"Micron announced results for its second quarter of fiscal 2023, which ended March 2, 2023.\n"
+           b"GAAP net loss of $2.31 billion, or $2.12 per diluted share\n"
            b"Non-GAAP net loss of $2.08 billion, or $1.91 per diluted share\n")
     exhibit = {"type": "EX-99.1", "url": f"{base}/{filename}", "path": archive,
-               "sha256": hashlib.sha256(raw).hexdigest(), "lines": 2}
+               "sha256": hashlib.sha256(raw).hexdigest(), "lines": 3}
     manifest = {"acc": accession, "index_url": f"{base}/{accession}-index.htm",
                 "accepted_eastern": "2023-03-28T16:01:45", "exhibits": [exhibit]}
     objects = {seal_path: encode(body), body["input_path"]: encode(packet),
@@ -247,7 +248,9 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
     objects[archive] = original
     outcome = reconcile(receipt, output.read_bytes(), disk=disk, release_only=True)
     assert outcome["reported_adjusted_eps"]["value"] == "-1.91"
-    assert outcome["reported_adjusted_eps"]["locator"] == f"{archive}:L2"
+    assert outcome["reported_adjusted_eps"]["locator"] == f"{archive}:L3"
+    assert outcome["reported_gaap_eps"]["value"] == "-2.12"
+    assert outcome["reported_gaap_eps"]["locator"] == f"{archive}:L2"
     assert outcome["actual_release"]["timing_basis"] == "sec_filing_acceptance"
     assert outcome["actual_release"]["available"] == "2023-03-28T16:01:45-04:00"
     assert outcome["eps_surprise_usd_per_share"] == "-1.29"
@@ -255,6 +258,10 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
     assert outcome["checked_release_archive"]
     changed = json.loads(output.read_bytes())
     changed["observations"]["adjusted_eps"]["value"] = "-1.92"
+    with pytest.raises(ValueError, match="differs from the archived SEC exhibit"):
+        reconcile(receipt, encode(changed), disk=disk, release_only=True)
+    changed = json.loads(output.read_bytes())
+    changed["observations"]["gaap_eps"]["value"] = "-1.91"
     with pytest.raises(ValueError, match="differs from the archived SEC exhibit"):
         reconcile(receipt, encode(changed), disk=disk, release_only=True)
 
@@ -346,6 +353,7 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
     html = sealed_scenarios_section(review)
     assert html.count("stock +7.19%") == 2 and "Return scoring is pending" not in html
     assert html.count("Read the archived SEC exhibit") == 2
+    assert html.count("GAAP diluted EPS -2.12 USD/share") == 2
     bundled_exhibit = review / "sealed-release" / Path(archive).name
     saved_exhibit = bundled_exhibit.read_bytes()
     bundled_exhibit.write_bytes(saved_exhibit.replace(b"1.91", b"1.92"))

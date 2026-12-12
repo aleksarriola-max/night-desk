@@ -111,6 +111,18 @@ def read_seal(disk, digest):
     return receipt
 
 
+def micron_eps_highlight(lines, path, prefix, basis):
+    pattern = prefix + r" net (income|loss) of \$[0-9,.]+ (?:million|billion), or \$([0-9]+\.[0-9]+) per diluted share"
+    figures = [(number, match) for number, line in enumerate(lines, 1)
+               for match in re.finditer(pattern, " ".join(line.split()), re.IGNORECASE)]
+    if len(figures) != 1:
+        return None
+    line, match = figures[0]
+    amount = ("-" if match[1].casefold() == "loss" else "") + match[2]
+    return {"source": "release", "value": amount, "unit": "USD/share", "basis": basis,
+            "locator": f"{path}:L{line}"}
+
+
 def micron_release_from_archive(receipt, accession, disk):
     """Build a release-only replay from the verified text of one archived SEC exhibit."""
     verify_seal(receipt, disk=disk)
@@ -154,12 +166,12 @@ def micron_release_from_archive(receipt, accession, disk):
                        r"([A-Z][a-z]+ [0-9]{1,2}, [0-9]{4})", text, re.IGNORECASE)
     if not period:
         raise ValueError("Archived exhibit does not identify the sealed fiscal quarter")
-    pattern = r"Non-GAAP net (income|loss) of \$[0-9,.]+ (?:million|billion), or \$([0-9]+\.[0-9]+) per diluted share"
-    figures = [(number, match) for number, line in enumerate(lines, 1) for match in re.finditer(pattern, line)]
-    if len(figures) != 1:
+    adjusted = micron_eps_highlight(lines, path, r"\bNon-GAAP", "issuer-adjusted-diluted")
+    if adjusted is None:
         raise ValueError("Archived exhibit does not contain a unique adjusted diluted EPS highlight")
-    line, match = figures[0]
-    amount = ("-" if match[1] == "loss" else "") + match[2]
+    observations = {"adjusted_eps": adjusted}
+    if gaap := micron_eps_highlight(lines, path, r"(?<!Non-)\bGAAP", "gaap-diluted"):
+        observations["gaap_eps"] = gaap
     accepted = datetime.fromisoformat(manifest["accepted_eastern"])
     if accepted.utcoffset() is not None:
         raise ValueError("Expected SEC acceptance in Eastern wall time")
@@ -173,8 +185,7 @@ def micron_release_from_archive(receipt, accession, disk):
         "sources": {"release": {"url": url, "available": accepted_at, "timing_basis": "sec_filing_acceptance",
                                 "index_url": manifest["index_url"], "accession": accession, "archive_path": path,
                                 "archive_sha256": exhibit["sha256"]}},
-        "observations": {"adjusted_eps": {"source": "release", "value": amount, "unit": "USD/share",
-                                          "basis": "issuer-adjusted-diluted", "locator": f"{path}:L{line}"}},
+        "observations": observations,
     }
     return encode(case)
 
@@ -261,6 +272,7 @@ def reconcile(receipt, outcome_raw, disk=None, *, release_only=False):
         archived = json.loads(micron_release_from_archive(receipt, release["accession"], disk))
         if (release != archived["sources"]["release"]
                 or case["observations"].get("adjusted_eps") != archived["observations"]["adjusted_eps"]
+                or ("gaap_eps" in case["observations"] and case["observations"]["gaap_eps"] != archived["observations"].get("gaap_eps"))
                 or case["quarter_end"] != archived["quarter_end"]):
             raise ValueError("Reported EPS or release metadata differs from the archived SEC exhibit")
         checked_release_archive = True
@@ -305,6 +317,8 @@ def reconcile(receipt, outcome_raw, disk=None, *, release_only=False):
     }
     if checked_release_archive:
         result["checked_release_archive"] = True
+    if release.get("timing_basis") == "sec_filing_acceptance" and (gaap := completed["observations"].get("gaap_eps")):
+        result["reported_gaap_eps"] = gaap
     if release_only:
         return {**result, "status": "market_not_evaluated"}
     interval = sample["range_pp"]

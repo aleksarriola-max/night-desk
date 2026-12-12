@@ -493,6 +493,9 @@ verifier reconstructs each release-stage receipt from the embedded input.
 For Micron, the bundle also includes the SEC manifest and the archived exhibit
 text. The verifier checks the exhibit hash and re-extracts its EPS before
 accepting the release input.
+When the exhibit contains a distinct GAAP diluted EPS highlight, the receipt
+reports it with its own line citation. Only the adjusted diluted EPS is
+compared with the sealed adjusted EPS reference.
 
 For an after-close Micron release, capture the equity closes from the public
 monthly history and the Nasdaq Composite closes from FRED.

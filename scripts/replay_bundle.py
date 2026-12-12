@@ -307,6 +307,8 @@ def sealed_scenarios_section(root):
                            f'{stock_result} {relative_result}<br>{release_link}'
                            f'<a href="{escape(outcome.name)}">Open the outcome receipt</a>.')
         if archived_release:
+            if gaap := result.get("reported_gaap_eps"):
+                result_line += f' GAAP diluted EPS {escape(gaap["value"])} {escape(gaap["unit"])}.'
             exhibit = Path("sealed-release") / Path(archived_release).name
             if (root / exhibit).is_file():
                 result_line += f' <a href="{escape(exhibit.as_posix())}">Read the archived SEC exhibit</a>.'
@@ -868,10 +870,12 @@ def verify_bundle_releases(root, seals):
 
             exhibit_archive = SimpleNamespace(get_object=read_bundled_object)
             try:
-                rebuilt = micron_release_from_archive(sealed, result["actual_release"]["accession"], exhibit_archive)
+                rebuilt = json.loads(micron_release_from_archive(sealed, result["actual_release"]["accession"], exhibit_archive))
             except (ValueError, OSError, KeyError) as exc:
                 raise ValueError(f"{source.name}: bundled SEC exhibit failed verification: {exc}") from exc
-            if json.loads(rebuilt) != case:
+            if "gaap_eps" not in case["observations"]:
+                rebuilt["observations"].pop("gaap_eps", None)
+            if rebuilt != case:
                 raise ValueError(f"{source.name}: release input differs from the bundled SEC exhibit")
             result["checked_release_archive"] = True
         if {**result, "checked_on_archil": True} != recorded:
