@@ -270,3 +270,19 @@ def test_q4_replay_shows_why_two_real_peer_events_yield_no_range(tmp_path):
     assert "Peer history includes 2 issuers (AMD, AVGO)." in html
     assert "Each range requires at least 8 comparable events." in html
     assert "A peer range requires at least 2 distinct issuers." in html
+
+
+def test_market_receipt_checks_intervening_sessions_and_holidays():
+    import pytest
+
+    from scripts.check_market_closes import closed_weekdays_between
+
+    # June 19 is a weekday closure in the source series.
+    assert closed_weekdays_between("2025-06-18", "2025-06-20", {"2025-06-19": "."}) == {
+        "2025-06-19": ".",
+    }
+    assert closed_weekdays_between("2025-06-20", "2025-06-23", {}) == {}
+    with pytest.raises(ValueError, match="skips a Nasdaq session"):
+        closed_weekdays_between("2025-06-18", "2025-06-20", {"2025-06-19": "21821.34"})
+    with pytest.raises(ValueError, match="Missing Nasdaq schedule evidence"):
+        closed_weekdays_between("2025-06-18", "2025-06-20", {})

@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import sys
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -45,6 +46,25 @@ def rounded(value):
     return str(value.quantize(Decimal("0.01")))
 
 
+def closed_weekdays_between(before, after, index):
+    """Require affirmative evidence of closure for intervening weekdays."""
+    first, last = date.fromisoformat(before), date.fromisoformat(after)
+    if first >= last or first.weekday() >= 5 or last.weekday() >= 5:
+        raise ValueError("Market window must use two ordered weekday closes")
+    closed = {}
+    for offset in range(1, (last - first).days):
+        day = first + timedelta(days=offset)
+        if day.weekday() >= 5:
+            continue
+        key = day.isoformat()
+        if key not in index:
+            raise ValueError(f"Missing Nasdaq schedule evidence for {key}")
+        if index[key] not in ("", "."):
+            raise ValueError(f"Market window skips a Nasdaq session on {key}")
+        closed[key] = index[key]
+    return closed
+
+
 def receipts(equities, index):
     windows = {}
     for period in PERIODS:
@@ -70,8 +90,10 @@ def receipts(equities, index):
                   "return_vs_benchmark_pp": rounded(stock_return - market_return)}
         if any(case["metrics"][k] != v for k, v in actual.items()):
             raise ValueError(f"{period}: independently computed return differs")
+        dates = [case["observations"][key]["available"][:10] for key in ("before_close", "after_close")]
         windows[period] = {
-            "dates": [case["observations"][key]["available"][:10] for key in ("before_close", "after_close")],
+            "dates": dates,
+            "intervening_closed_weekdays": closed_weekdays_between(*dates, index),
             "source_rows": {key: str(value) for key, value in values.items()},
             "metrics": actual,
         }
@@ -85,6 +107,7 @@ def verify_saved(path):
         row = captured["windows"][period]
         before, after = row["dates"]
         equities[PEERS.get(period, "NVDA")].update({before: row["source_rows"]["before_close"], after: row["source_rows"]["after_close"]})
+        index.update(row["intervening_closed_weekdays"])
         index.update({before: row["source_rows"]["benchmark_before_close"],
                       after: row["source_rows"]["benchmark_after_close"]})
     if receipts(equities, index) != captured["windows"]:

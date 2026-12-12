@@ -1,10 +1,10 @@
 {
   "equity_source": "https://chartexchange.com/symbol/nasdaq-nvda/historical/",
-  "equity_body_sha256": "7186744f3a800ec19040bca47c6b21b5c160c58713c5336eb7781c996b474cf7",
+  "equity_body_sha256": "ee0e74b3d0a1738ae433ea427d9c5e760893c3a879f66110902b3b085fb0841b",
   "peer_equity_source": "https://chartexchange.com/symbol/nasdaq-amd/historical/",
-  "peer_equity_body_sha256": "591e4875c4bdee265fc289eb1ccc11beda9f8e9be03f1d5b67c9da6360746652",
+  "peer_equity_body_sha256": "bbf462f81d9a58a316fd2724b2e0ad196f5e8df3c7ca4cd058c066954615855e",
   "second_peer_equity_source": "https://chartexchange.com/symbol/nasdaq-avgo/historical/",
-  "second_peer_equity_body_sha256": "df8e790991c985e150425252bc70017723017ecf1f7e29ee8637670867c769d7",
+  "second_peer_equity_body_sha256": "386f4d51d7b6fd6bf714092b47647aa4ed288cb46d23d8ffe03e7de1c11df87f",
   "index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2025-08-27&coed=2026-11-18",
   "index_body_sha256": "7c73f2b3f234ca1ffd3a5f3f0a5cb75825b8f76170e049c64a0b7a44ee98a9d8",
   "windows": {
@@ -13,6 +13,7 @@
         "2025-08-27",
         "2025-08-28"
       ],
+      "intervening_closed_weekdays": {},
       "source_rows": {
         "before_close": "181.60",
         "after_close": "180.17",
@@ -30,6 +31,7 @@
         "2025-11-19",
         "2025-11-20"
       ],
+      "intervening_closed_weekdays": {},
       "source_rows": {
         "before_close": "186.52",
         "after_close": "180.64",
@@ -47,6 +49,7 @@
         "2026-02-25",
         "2026-02-26"
       ],
+      "intervening_closed_weekdays": {},
       "source_rows": {
         "before_close": "195.56",
         "after_close": "184.89",
@@ -64,6 +67,7 @@
         "2026-05-20",
         "2026-05-21"
       ],
+      "intervening_closed_weekdays": {},
       "source_rows": {
         "before_close": "223.47",
         "after_close": "219.51",
@@ -81,6 +85,7 @@
         "2026-08-26",
         "2026-08-27"
       ],
+      "intervening_closed_weekdays": {},
       "source_rows": {
         "before_close": "209.66",
         "after_close": "227.98",
@@ -98,6 +103,7 @@
         "2026-11-17",
         "2026-11-18"
       ],
+      "intervening_closed_weekdays": {},
       "source_rows": {
         "before_close": "155.46",
         "after_close": "150.96",
@@ -115,6 +121,7 @@
         "2025-11-04",
         "2025-11-05"
       ],
+      "intervening_closed_weekdays": {},
       "source_rows": {
         "before_close": "250.05",
         "after_close": "256.33",
@@ -132,6 +139,7 @@
         "2025-09-04",
         "2025-09-05"
       ],
+      "intervening_closed_weekdays": {},
       "source_rows": {
         "before_close": "306.10",
         "after_close": "334.89",
