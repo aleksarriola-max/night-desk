@@ -90,7 +90,17 @@ def test_evidence_coverage_rejects_missing_and_stale_case_receipts(tmp_path):
     (tmp_path / "replay-cases.json").write_text(json.dumps([{**row, "replay": "replay.json"}]), encoding="utf-8")
     (tmp_path / "replay.json").write_text(json.dumps([completed]), encoding="utf-8")
     consensus = tmp_path / "consensus-receipts.json"
-    consensus.write_text(json.dumps([row]), encoding="utf-8")
+    reference = completed["observations"]["adjusted_eps_reference"]
+    consensus_row = {**row, "source": reference["url"], "eps_usd": reference["value"],
+                     "available_for_replay": reference["available"], "cutoff": completed["cutoff"],
+                     "timestamp_kind": "sec_filing_acceptance", "document_timestamp": reference["available"]}
+    for changed, diagnostic in (({"eps_usd": "999"}, "EPS or source"),
+                                ({"document_timestamp": completed["cutoff"]}, "timing")):
+        # Keep the case hash fixed while altering the receipt's material fields.
+        consensus.write_text(json.dumps([{**consensus_row, **changed}]), encoding="utf-8")
+        with pytest.raises(ValueError, match=f"consensus: captured {diagnostic}"):
+            verify_evidence_coverage(tmp_path)
+    consensus.write_text(json.dumps([consensus_row]), encoding="utf-8")
     market = tmp_path / "market-close-receipt.json"
     market_row = {**captured, **row}
     market.write_text(json.dumps({"windows": {"q1": market_row}}), encoding="utf-8")

@@ -92,6 +92,26 @@ def verify_market_receipt(row, replay):
         raise ValueError(f"market: captured returns differ from replay for {case}")
 
 
+def verify_consensus_receipt(row, replay):
+    from nightdesk.replay import timestamp
+
+    observations = replay["observations"]
+    reference = observations.get("study_eps_reference") or observations["adjusted_eps_reference"]
+    available, cutoff = timestamp(row["available_for_replay"]), timestamp(row["cutoff"])
+    documented = timestamp(row["document_timestamp"])
+    kind = row["timestamp_kind"]
+    timing_ok = (
+        documented < available if kind == "document_creation_before_dated_issue"
+        else kind in ("publisher_publication", "sec_filing_acceptance") and documented == available
+    )
+    if (Decimal(row["eps_usd"]) != Decimal(reference["value"]) or row["source"] != reference["url"]
+            or reference["unit"] != "USD/share" or reference.get("basis") != "issuer-adjusted-diluted"):
+        raise ValueError(f"consensus: captured EPS or source differs from replay for {row['case']}")
+    if (available != timestamp(reference["available"]) or cutoff != timestamp(replay["cutoff"])
+            or available >= cutoff or not timing_ok):
+        raise ValueError(f"consensus: captured timing differs from replay for {row['case']}")
+
+
 def verify_evidence_coverage(root, *, include_transcript=True):
     index = json.loads((root / "replay-cases.json").read_text(encoding="utf-8"))
     expected = {case["case"]: case["input_sha256"] for case in index}
@@ -130,6 +150,9 @@ def verify_evidence_coverage(root, *, include_transcript=True):
         if name == "market":
             for row in rows:
                 verify_market_receipt(row, last_phase[row["case"]])
+        elif name == "consensus":
+            for row in rows:
+                verify_consensus_receipt(row, last_phase[row["case"]])
         coverage[name] = {"verified": len(captured), "status": "complete"}
     if not include_transcript:
         return {"case_count": len(expected), "coverage": coverage}
