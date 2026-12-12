@@ -135,6 +135,32 @@ def earnings_hashes(disk):
     return {key: hashlib.sha256(disk.get_object(key)).hexdigest() for key in sorted(keys)}
 
 
+def verify_archived_fact_conflict(backing):
+    """Verify an isolated synthetic conflict and detect a changed source row."""
+    disk = IsolatedDisk(backing)
+    archil_io.deploy(disk)
+    path = "corpus/TEST/facts.jsonl"
+    fact = {"c": "StockholdersEquity", "u": "USD", "s": None, "e": "2024-06-30", "filed": "2024-08-01"}
+    rows = [json.dumps({**fact, "a": accession, "v": value}) for accession, value in (("A1", 100), ("A2", 170))]
+    evidence = [{"path": path, "line": number, "line_sha256": hashlib.sha256(row.encode()).hexdigest()}
+                for number, row in enumerate(rows, 1)]
+    run = {"fact_conflicts": [{"label": "Synthetic same-day SEC conflict", "evidence": evidence}]}
+    disk.put_object(path, ("\n".join(rows) + "\n").encode(), "application/x-ndjson")
+    disk.put_object("runs.jsonl", (json.dumps(run) + "\n").encode(), "application/x-ndjson")
+    intact = archil_io.run_remote(disk, "verify")
+    assert intact["ok"] and intact["fact_conflicts"] == {"verified": 1, "errors": []}
+
+    altered = [json.dumps({**fact, "a": "A1", "v": 999}), rows[1]]
+    try:
+        disk.put_object(path, ("\n".join(altered) + "\n").encode(), "application/x-ndjson")
+        tampered = archil_io.run_remote(disk, "verify")
+        assert not tampered["ok"]
+        assert "evidence changed: corpus/TEST/facts.jsonl:L1" in tampered["fact_conflicts"]["errors"][0]["reason"]
+    finally:
+        disk.put_object(path, ("\n".join(rows) + "\n").encode(), "application/x-ndjson")
+    return {"intact": intact["fact_conflicts"], "altered": tampered["fact_conflicts"]}
+
+
 def main():
     destination = Path(sys.argv[1]).resolve()
     destination.mkdir(parents=True, exist_ok=True)
@@ -196,7 +222,8 @@ def main():
                 "seed": seed, "live": live, "repeat": repeat, "unchanged_research_hashes": after,
                 "provider_updates": provider_updates, "archived_view": archived_view,
                 "partial": partial, "withheld": withheld,
-                "archil_verification": verification}
+                "archil_verification": verification,
+                "synthetic_fact_conflict": verify_archived_fact_conflict(backing)}
     (destination / "verification.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
 
 
