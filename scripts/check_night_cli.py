@@ -154,7 +154,7 @@ def earnings_hashes(disk):
 def verify_historical_micron_release(disk):
     """Use a synthetic seal and a real SEC exhibit within the isolated test disk."""
     from nightdesk.scenario_capture import complete_market_replay, encode, micron_release_from_archive, prepare, reconcile
-    from scripts.capture_micron_market import capture
+    from scripts.capture_micron_market import MICRON_MONTHLY_SOURCE, capture
 
     accession = "0000723125-23-000018"
     filing = f"https://www.sec.gov/Archives/edgar/data/723125/000072312523000018/mu-20230328.htm"
@@ -194,15 +194,30 @@ def verify_historical_micron_release(disk):
     assert outcome["reported_adjusted_eps"]["value"] == case["observations"]["adjusted_eps"]["value"]
     assert outcome["eps_surprise_usd_per_share"] == "-1.29" and outcome["checked_on_archil"] and outcome["checked_release_archive"]
     print("Archived Micron exhibit: reconciled adjusted EPS of -1.91, release only (synthetic seal).")
-    market = capture(json.loads(raw), now=datetime.now(tz=observed.tzinfo))
+    benchmark_url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-03-28&coed=2023-04-04"
+    equity_url = MICRON_MONTHLY_SOURCE + "2023-03"
+    # Use the captured historical rows to keep the Archil check independent of quote feeds.
+    sources = {
+        benchmark_url: (
+            b"observation_date,NASDAQCOM\n2023-03-28,11716.080\n2023-03-29,11926.240\n"
+            b"2023-03-30,12013.470\n2023-03-31,12221.910\n2023-04-03,12189.450\n2023-04-04,12126.330\n"
+        ),
+        equity_url: (
+            b"<table><tr><th>Date</th><th>Close</th></tr><tr><th>Mar 28</th><td>59.28</td></tr>"
+            b"<tr><th>Mar 29</th><td>63.54</td></tr></table>"
+        ),
+    }
+    market = capture(json.loads(raw), now=datetime.now(tz=observed.tzinfo), fetch=sources.__getitem__)
+    market["sources"]["equity"]["documents"][0]["format"] = "normalized two-row HTML excerpt"
     completed = complete_market_replay(raw, market)
     scored = reconcile(receipt, completed, disk=disk)
     assert scored["reported_adjusted_eps"] == outcome["reported_adjusted_eps"]
     assert scored["observed_equity_return_pct"] == "7.19"
     assert round(float(scored["observed_relative_return_pp"]), 2) == 5.39
     assert len(scored["market_evidence"]["closes"]) == 4
-    print("Completed Micron replay: stock +7.19%, Nasdaq-relative +5.39 pp, sources retained.")
+    print("Completed Micron replay with captured prices: stock +7.19%, Nasdaq-relative +5.39 pp.")
     return {"synthetic_seal": True, "real_sec_exhibit": True, "outcome": outcome,
+            "market_acquisition": "historical snapshots; no live quote download in this check",
             "market_receipt": market, "completed_replay": json.loads(completed), "reconciled_outcome": scored}
 
 
