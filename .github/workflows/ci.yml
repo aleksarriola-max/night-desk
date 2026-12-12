@@ -13,3 +13,39 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements.txt pytest
       - run: bash scripts/guard.sh
+  archil-replay:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/nvidia-earnings-replay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    env:
+      ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
+      ARCHIL_REGION: aws-us-east-1
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Recover and verify the pinned replay in fresh Archil execs
+        id: replay
+        shell: bash
+        run: |
+          if [[ -z "$ARCHIL_API_KEY" ]]; then
+            echo 'Archil replay skipped: repository secret is unavailable.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          case_file=examples/nvda-fy27q3.json
+          digest=$(python -m nightdesk.cli replay "$case_file" --pin)
+          python -m nightdesk.cli replay "$digest" --from-disk --site out/replay
+          python -m nightdesk.cli replay "$digest" --from-disk > out/archil-replayed.json
+          cmp out/replay/replay.json out/archil-replayed.json
+          python -m nightdesk.cli replay "$case_file" --verify out/replay/replay.json
+          echo "checked=true" >> "$GITHUB_OUTPUT"
+          echo "Two fresh Archil execs recovered and verified case $digest." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v5
+        if: steps.replay.outputs.checked == 'true'
+        with:
+          name: night-desk-verified-archil-replay
+          path: out/replay
