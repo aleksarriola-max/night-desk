@@ -18,7 +18,8 @@ OBSERVATIONS = {
     "guidance_band_pct": "Revenue guidance band",
     "prior_gaap_eps": "Prior-quarter diluted EPS · GAAP",
     "before_close": "Event-day regular close",
-    "adjusted_eps_reference": "Argus estimate · adjusted EPS",
+    "adjusted_eps_reference": "Adjusted EPS reference",
+    "study_eps_reference": "Adjusted EPS reference for study",
     "prior_fy28_growth": "FY2028 revenue growth outlook · Q2 call",
     "current_fy28_growth": "FY2028 revenue growth outlook · Q3 call",
     "revenue": "Reported revenue",
@@ -91,7 +92,11 @@ def render_phase(data, phase, timeline, scenarios=None):
     if change := metrics.get("revenue_vs_guidance_midpoint_pct"):
         cards.append(("Reported revenue vs. guidance midpoint", f"{float(change):+.2f}%"))
     if change := metrics.get("adjusted_eps_vs_estimate_pct"):
-        cards.append(("Adjusted EPS vs. Argus estimate", f"{float(change):+.2f}%"))
+        reference_label = escape(observations["adjusted_eps_reference"].get("label", "reference"))
+        cards.append((f"Adjusted EPS vs. {reference_label}", f"{float(change):+.2f}%"))
+    if change := metrics.get("adjusted_eps_vs_study_reference_pct"):
+        reference_label = escape(observations["study_eps_reference"].get("label", "study reference"))
+        cards.append((f"Adjusted EPS vs. {reference_label}", f"{float(change):+.2f}%"))
     if change := metrics.get("close_to_close_return_pct"):
         cards.append(("Observed next-session return", f"{float(change):+.2f}%"))
     if difference := metrics.get("return_vs_benchmark_pp"):
@@ -106,6 +111,7 @@ def render_phase(data, phase, timeline, scenarios=None):
         if key not in observations:
             continue
         row = observations[key]
+        label = escape(row.get("label", label))
         locator = escape(row["locator"])
         url = urlsplit(row["url"])
         source = f'<a href="{escape(row["url"])}">{locator}</a>' if url.scheme == "https" and url.hostname else locator
@@ -169,7 +175,7 @@ code {{overflow-wrap:anywhere}}
 <tr><th scope="col">Observation</th><th scope="col">Value</th><th scope="col">Source location</th></tr>
 </thead><tbody>{"".join(rows)}</tbody></table>
 {commentary}
-<footer>{window_note}<p>Historical EPS consensus is unavailable. The market window includes other news that reached investors between the two closes.</p>
+<footer>{window_note}<p>The market window includes other news that reached investors between the two closes.</p>
 {bundle}
 <details><summary>Replay input SHA-256</summary><code>{escape(data["input_sha256"])}</code></details>
 <p>{after}</p></footer></article></main></body></html>"""

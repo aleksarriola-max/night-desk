@@ -20,6 +20,10 @@
     },
     "benchmark": {
       "url": "https://www.statmuse.com/money/ask/nasdaq-composite-close-each-day-august-2026"
+    },
+    "newsquawk": {
+      "url": "https://www.newsquawk.com/headlines/earnings-primer-nvidia-nvda-earnings-due-26th-august-at-2120bst1620edt",
+      "available": "2026-08-26T15:50:00Z"
     }
   },
   "observations": {
@@ -89,6 +93,14 @@
       "value": "26541.35",
       "unit": "index points",
       "available": "2026-08-27T16:00:00-04:00"
+    },
+    "adjusted_eps_reference": {
+      "source": "newsquawk",
+      "locator": "Pre-release Expectations, adjusted EPS",
+      "value": "2.09",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted",
+      "label": "Newsquawk consensus"
     }
   },
   "market_window": {
@@ -100,5 +112,11 @@
     "quote_basis": "split-adjusted-close",
     "split_factor": "1",
     "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+  },
+  "study_cohort": {
+    "eps_basis": "issuer-adjusted-diluted",
+    "estimate_method": "newsquawk-reported-consensus",
+    "market_window": "regular-close-to-next-regular-close",
+    "price_basis": "regular-close-split-adjusted"
   }
 }

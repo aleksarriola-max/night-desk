@@ -22,9 +22,11 @@ def event(result):
     cohort = comparison_cohort(result)
     metrics = result["metrics"]
     reasons = []
-    if "adjusted_eps_reference" not in rows:
+    reference_row = rows.get("study_eps_reference") or rows.get("adjusted_eps_reference")
+    comparison = "adjusted_eps_vs_study_reference_pct" if "study_eps_reference" in rows else "adjusted_eps_vs_estimate_pct"
+    if reference_row is None:
         reasons.append("missing_pre_release_eps_reference")
-    elif "adjusted_eps_vs_estimate_pct" not in metrics:
+    elif comparison not in metrics:
         reasons.append("unavailable_adjusted_eps_comparison")
     if "return_vs_benchmark_pp" not in metrics:
         reasons.append("unavailable_relative_return")
@@ -33,7 +35,7 @@ def event(result):
     if reasons:
         return None, reasons
     actual = Decimal(rows["adjusted_eps"]["value"])
-    reference = Decimal(rows["adjusted_eps_reference"]["value"])
+    reference = Decimal(reference_row["value"])
     return {
         "ticker": result["ticker"],
         "quarter": result["quarter"],
@@ -113,7 +115,7 @@ def scenario_preview(setup, results):
     if timestamp(setup["as_of"]) != cutoff:
         raise ValueError("Scenario input must be the cutoff-stage snapshot")
     cohort = comparison_cohort(setup)
-    reference = setup["observations"].get("adjusted_eps_reference")
+    reference = setup["observations"].get("study_eps_reference") or setup["observations"].get("adjusted_eps_reference")
     if cohort is None or reference is None:
         raise ValueError("A comparable estimate available by the cutoff is required")
     events, excluded = eligible_events(results)

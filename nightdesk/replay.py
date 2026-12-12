@@ -11,6 +11,7 @@ EPS_BASES = {
     "gaap_eps": "gaap-diluted", "prior_gaap_eps": "gaap-diluted",
     "adjusted_eps": "issuer-adjusted-diluted",
     "adjusted_eps_reference": "issuer-adjusted-diluted",
+    "study_eps_reference": "issuer-adjusted-diluted",
 }
 
 
@@ -84,7 +85,7 @@ def evaluate(raw, as_of=None):
         if not availability:
             raise ValueError(f"No availability timestamp for {key}")
         available = max(availability)
-        if key in ("revenue_guidance", "guidance_band_pct", "prior_gaap_eps", "adjusted_eps_reference", "prior_fy28_growth", "before_close", "benchmark_before_close") and available > cutoff:
+        if key in ("revenue_guidance", "guidance_band_pct", "prior_gaap_eps", "adjusted_eps_reference", "study_eps_reference", "prior_fy28_growth", "before_close", "benchmark_before_close") and available > cutoff:
             raise ValueError(f"{key} was unavailable at the cutoff")
         if key in not_before_release and available < release:
             raise ValueError(f"{key} predates the report")
@@ -115,6 +116,7 @@ def evaluate(raw, as_of=None):
     for name, observed, reference in (
         ("revenue_vs_guidance_midpoint_pct", "revenue", "revenue_guidance"),
         ("adjusted_eps_vs_estimate_pct", "adjusted_eps", "adjusted_eps_reference"),
+        ("adjusted_eps_vs_study_reference_pct", "adjusted_eps", "study_eps_reference"),
         ("gaap_eps_qoq_pct", "gaap_eps", "prior_gaap_eps"),
         ("close_to_close_return_pct", "after_close", "before_close"),
         ("benchmark_return_pct", "benchmark_after_close", "benchmark_before_close"),

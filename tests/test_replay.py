@@ -9,7 +9,7 @@ CASE = Path(__file__).resolve().parents[1] / "examples" / "nvda-fy27q3.json"
 def test_replay_reveals_reporting_and_market_data_in_order():
     before = replay(CASE, "2026-11-17T16:00:00-05:00")
     assert set(before["observations"]) == {
-        "revenue_guidance", "guidance_band_pct", "prior_gaap_eps", "adjusted_eps_reference", "prior_fy28_growth", "before_close", "benchmark_before_close",
+        "revenue_guidance", "guidance_band_pct", "prior_gaap_eps", "adjusted_eps_reference", "study_eps_reference", "prior_fy28_growth", "before_close", "benchmark_before_close",
     }
     after_release = replay(CASE, "2026-11-17T16:20:51-05:00")
     assert after_release["metrics"]["revenue_vs_guidance_midpoint_pct"] == "7.22"
@@ -154,7 +154,7 @@ def test_transcript_receipts_are_timed_and_bound_to_the_source(tmp_path):
         replay(path)
 
 
-def test_second_nvidia_event_replays_without_assuming_an_eps_reference(tmp_path):
+def test_second_nvidia_event_replays_with_dated_consensus(tmp_path):
     from nightdesk.replay_site import build_replay_site
 
     q2 = CASE.with_name("nvda-fy27q2.json")
@@ -162,7 +162,7 @@ def test_second_nvidia_event_replays_without_assuming_an_eps_reference(tmp_path)
     assert result["metrics"]["revenue_vs_guidance_midpoint_pct"] == "5.71"
     assert result["metrics"]["close_to_close_return_pct"] == "8.74"
     assert result["metrics"]["return_vs_benchmark_pp"] == "7.16"
-    assert "adjusted_eps_vs_estimate_pct" not in result["metrics"]
+    assert result["metrics"]["adjusted_eps_vs_estimate_pct"] == "6.22"
     build_replay_site(q2, tmp_path)
     assert sorted(p.name for p in tmp_path.glob("*.html")) == ["index.html", "market.html", "release.html"]
 

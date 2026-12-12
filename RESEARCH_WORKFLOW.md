@@ -70,9 +70,9 @@ python -m nightdesk.cli return-scenarios examples/nvda-fy27q3.json examples/nvda
 python -m nightdesk.cli return-study examples/nvda-fy27q2.json examples/nvda-fy27q3.json
 ```
 
-**Comprobación.** El escenario real de Q3 tiene cero comparables elegibles y
-la evaluación tiene cero eventos puntuables en común. El caso de Q2
-carece de un EPS previo con corte verificable. Para ampliar el estudio,
+**Comprobación.** El escenario de Q3 tiene un comparable elegible, Q2, porque ambos tienen
+consenso previo publicado por Newsquawk. La evaluación todavía tiene cero
+eventos puntuables en común. Para ampliar el estudio,
 incorpora eventos de la misma base de EPS, método de estimación y ventana,
 con marca de disponibilidad y ambos cierres del mercado. Evalúa en orden
 cronológico y compara los rangos en los mismos eventos antes de informar

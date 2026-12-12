@@ -88,3 +88,18 @@ def test_return_study_explains_both_input_and_cutoff_exclusions():
     assert result["excluded_input_cases"][0]["reasons"] == ["missing_pre_release_eps_reference"]
     assert result["folds"][-1]["excluded_candidate_counts"]["outcome_unknown_at_cutoff"] == 1
     assert result["folds"][-1]["excluded_candidate_counts"]["target_event"] == 1
+
+
+def test_real_nvidia_scenarios_use_shared_newsquawk_method():
+    from pathlib import Path
+
+    from nightdesk.replay import phases, replay
+    from nightdesk.return_study import scenario_preview
+
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    q2 = replay(examples / "nvda-fy27q2.json")
+    q3 = phases((examples / "nvda-fy27q3.json").read_bytes())[0]
+    result = scenario_preview(q3, [q2])
+    assert result["eps_reference"]["value"] == "2.47"
+    assert result["baseline"]["n"] == 1 and result["scenarios"]["beat"]["n"] == 1
+    assert result["scenarios"]["beat"]["range_pp"] is None

@@ -217,7 +217,8 @@ exact publication time of the Q3 transcript was not captured. The output include
 the curated input. This command currently runs locally from that input. The
 price change covers the full window, which can include other news. The Nasdaq Composite is the descriptive benchmark. Relative performance is the
 stock price return minus the index price return over the same regular closes.
-Historical EPS consensus remains unavailable in this case.
+The Argus estimate is displayed as an analyst reference. The return study uses
+the separate, dated Newsquawk consensus reference for comparability across Q2 and Q3.
 
 For a browser walkthrough, generate the linked stages and open
 `out/replay/index.html`. Each page contains only the observations for its cutoff.
@@ -254,8 +255,7 @@ A range requires eight eligible observations. Scores compare both methods on
 the same folds and show interval hits, width and absolute median-prediction
 error averaged across folds (mean absolute error). A conditional result grades
 the range for the scenario that happened; it does not predict which scenario
-will happen. The bundled NVDA event has zero paired folds and produces no
-range. The chronology and scoring regression uses synthetic fixtures.
+will happen. The bundled NVDA events yield zero paired folds and no range. The chronology and scoring regression uses synthetic fixtures.
 
 The final stage links to the machine-readable replay bundle. Recompute its
 observations and metrics against your pinned input with:
@@ -284,9 +284,8 @@ python -m nightdesk.cli transcript-check call.pdf --source https://example.com/c
 
 The second case, `examples/nvda-fy27q2.json`, uses the same release-to-market
 workflow for the August event. Both Q2 and Q3 exceeded their management
-revenue guidance midpoint, with opposite next-session returns. Q2 has no
-pinned pre-release EPS estimate with a verified cutoff, so it is available
-as a descriptive comparison and excluded from the EPS-conditioned study.
+revenue guidance midpoint, with opposite next-session returns. Both cases now include Newsquawk consensus references available before their
+cutoffs. The comparison still provides only one eligible prior event for Q3.
 
 After verifying both replay bundles, build a single comparison page:
 
@@ -328,7 +327,7 @@ python -m nightdesk.cli return-scenarios examples/nvda-fy27q3.json examples/nvda
 The target's EPS reference is read at its cutoff. The tool never uses its
 realized surprise or return to choose a scenario. It shows both scenarios
 and the source hashes of the prior cases considered. With the bundled input
-there are no eligible prior EPS comparables, so both ranges are unavailable.
+there is one eligible prior event, a beat in Q2. Both ranges remain unavailable.
 
 Replay schema 2 requires an explicit accounting basis on EPS observations
 and checks dollars per share independently. The older schema 1 remains

@@ -8,7 +8,7 @@
   "benchmark": "Nasdaq Composite",
   "study_cohort": {
     "eps_basis": "issuer-adjusted-diluted",
-    "estimate_method": "argus-single-analyst",
+    "estimate_method": "newsquawk-reported-consensus",
     "market_window": "regular-close-to-next-regular-close",
     "price_basis": "regular-close-split-adjusted"
   },
@@ -58,6 +58,10 @@
     },
     "prices": {
       "url": "https://stockanalysis.com/stocks/nvda/history/?period=daily"
+    },
+    "newsquawk": {
+      "url": "https://www.newsquawk.com/headlines/newsquawk-daily-us-earnings-estimates---17th-november-hd-dis-nvda",
+      "available": "2026-11-16T16:17:00Z"
     }
   },
   "research_notes": [
@@ -117,7 +121,8 @@
       "locator": "Page 4 · Argus non-GAAP EPS estimate",
       "value": "2.45",
       "unit": "USD/share",
-      "basis": "issuer-adjusted-diluted"
+      "basis": "issuer-adjusted-diluted",
+      "label": "Argus estimate"
     },
     "prior_fy28_growth": {
       "source": "prior_call",
@@ -202,6 +207,14 @@
       "value": "150.96",
       "unit": "USD/share",
       "available": "2026-11-18T16:00:00-05:00"
+    },
+    "study_eps_reference": {
+      "source": "newsquawk",
+      "locator": "Daily US Earnings Estimates, NVDA EPS row",
+      "value": "2.47",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted",
+      "label": "Newsquawk consensus"
     }
   },
   "market_window": {
