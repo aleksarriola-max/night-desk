@@ -615,6 +615,26 @@
         "benchmark_return_pct": "0.39",
         "return_vs_benchmark_pp": "2.86"
       }
+    },
+    "amd-fy26q3": {
+      "case": "amd-fy26q3",
+      "input_sha256": "a6505925792a9929eaf00e8327c4b7f4e73ff9a56072681607703190984b5879",
+      "dates": [
+        "2026-11-03",
+        "2026-11-04"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "483.90",
+        "after_close": "488.78",
+        "benchmark_before_close": "25372.010",
+        "benchmark_after_close": "25736.510"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "1.01",
+        "benchmark_return_pct": "1.44",
+        "return_vs_benchmark_pp": "-0.43"
+      }
     }
   },
   "early_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-06-26&coed=2024-06-27",
@@ -646,5 +666,12 @@
   "nvidia_february_source": "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?period1=1740528000&period2=1740700800&interval=1d",
   "nvidia_february_body_sha256": "62b24e15079986caaa0084c12c3e751c4948ea2872ee75374c39adf7a30565b4",
   "nvidia_may_source": "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?period1=1748390400&period2=1748563200&interval=1d",
-  "nvidia_may_body_sha256": "5d27ddf6db1f3069fd8e15db8d24980211239ddb50a0fbc5582ebbddb55c4b08"
+  "nvidia_may_body_sha256": "5d27ddf6db1f3069fd8e15db8d24980211239ddb50a0fbc5582ebbddb55c4b08",
+  "amd_fy26q3_supplement": {
+    "observed_at": "2026-12-12T23:04:24.095085+00:00",
+    "equity_url": "https://chartexchange.com/symbol/nasdaq-amd/historical/",
+    "equity_body_sha256": "05139ecee7b0673e99f9a536e77232f2c99120981219e1799c22a3e0b163c396",
+    "index_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2026-11-03&coed=2026-11-04",
+    "index_body_sha256": "b6c6b8515d26049e261f2ad69fd02ab6812f7a746956bc9fb48d629b34f9e802"
+  }
 }
