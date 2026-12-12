@@ -191,7 +191,7 @@ def complete_market_replay(release_raw, market):
     for name, group in (("equity_close", "equity"), ("benchmark_close", "benchmark")):
         source = market["sources"][group]
         require_public_source(source)
-        case["sources"][name] = {"url": source["url"]}
+        case["sources"][name] = dict(source)
     for name, source, unit, field in (
         ("before_close", "equity_close", "USD/share", "before_close"),
         ("after_close", "equity_close", "USD/share", "after_close"),
@@ -202,10 +202,23 @@ def complete_market_replay(release_raw, market):
         if not price.is_finite() or price <= 0:
             raise ValueError(f"Invalid close for {name}")
         available = timestamp(window[field]).astimezone(zones)
+        if source == "equity_close" and (documents := market["sources"]["equity"].get("documents")):
+            month = available.date().isoformat()[:7]
+            matches = [document for document in documents if document["month"] == month]
+            if len(matches) != 1:
+                raise ValueError(f"Missing or repeated equity document for {month}")
+            document, = matches
+            require_public_source(document)
+            source = f"equity_close_{month}"
+            case["sources"][source] = document
         case["observations"][name] = {
             "source": source, "value": str(price), "unit": unit,
             "available": available.isoformat(), "locator": f"{available.date()} regular close",
         }
+    if captured_at := market.get("captured_at"):
+        if timestamp(captured_at) < timestamp(window["after_close"]):
+            raise ValueError("The market receipt predates its final close")
+        case["market_receipt"] = {"captured_at": captured_at, "intervening_closed_weekdays": closed}
     case["market_window"] = window
     # The pre-release market observation can occur after the scenario was sealed.
     case["seal_cutoff"] = case["cutoff"]

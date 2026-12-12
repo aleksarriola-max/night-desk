@@ -246,3 +246,29 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path)
     objects[archive] = raw.replace(b"1.91", b"1.92")
     with pytest.raises(ValueError, match="integrity check"):
         cli.cmd_prepare_micron_release(args)
+
+
+
+def test_micron_capture_waits_for_the_next_session_and_both_stock_closes():
+    from scripts.capture_micron_market import capture
+
+    release = {"ticker": "MU", "benchmark": "Nasdaq Composite",
+               "sources": {"release": {"available": "2024-06-18T16:02:00-04:00"}}}
+    now = datetime.fromisoformat("2024-06-20T17:00:00-04:00")
+    fred = b"observation_date,NASDAQCOM\n2024-06-18,17000\n2024-06-19,.\n2024-06-20,17100\n"
+    equity = (b"<table><tr><th>Date</th><th>Close</th></tr>"
+              b"<tr><th>Jun 18</th><td>101.25</td></tr><tr><th>Jun 20</th><td>105.00</td></tr></table>")
+
+    def fetch(url):
+        return fred if "fred.stlouisfed.org" in url else equity
+
+    receipt = capture(release, now=now, fetch=fetch)
+    assert receipt["window"]["after_close"] == "2024-06-20T16:00:00-04:00"
+    assert receipt["intervening_closed_weekdays"] == {"2024-06-19": "."}
+    assert receipt["source_rows"]["after_close"] == "105.00"
+    equity = equity.replace(b"<tr><th>Jun 20</th><td>105.00</td></tr>", b"")
+    with pytest.raises(ValueError, match="Awaiting Micron stock closes"):
+        capture(release, now=now, fetch=fetch)
+    fred = fred.split(b"2024-06-20")[0]
+    with pytest.raises(ValueError, match="Awaiting the next published Nasdaq Composite close"):
+        capture(release, now=now, fetch=fetch)

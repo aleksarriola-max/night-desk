@@ -482,6 +482,19 @@ surprise and identify the realized EPS scenario with just the official release
 and pre-release inputs. This mode returns `market_not_evaluated` and supplies
 no return or range coverage verdict.
 
+For an after-close Micron release, capture the equity closes from the public
+monthly history and the Nasdaq Composite closes from FRED.
+
+```bash
+python -m pip install beautifulsoup4
+python scripts/capture_micron_market.py RELEASE.json --output MARKET.json
+```
+
+The capture waits for both prices and requires data for the first subsequent
+published Nasdaq session. Its close times default to 16:00 Eastern. Use
+`--release-close` or `--next-close` if the published session schedule gives a
+different closing time.
+
 After independently capturing the stock and benchmark closes, use
 `nightdesk complete-market-replay RELEASE.json MARKET.json --output OUTCOME.json`.
 The market JSON carries `ticker`, `benchmark`, a replay-format `window`,
