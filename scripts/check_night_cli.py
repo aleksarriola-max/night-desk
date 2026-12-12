@@ -62,6 +62,12 @@ def research_hashes(disk):
     return {key: hashlib.sha256(disk.get_object(key)).hexdigest() for key in sorted(keys)}
 
 
+def earnings_hashes(disk):
+    keys = [item.key for item in disk.list_objects("earnings/").objects
+            if item.key.endswith("/history.jsonl") or "/snapshots/" in item.key]
+    return {key: hashlib.sha256(disk.get_object(key)).hexdigest() for key in sorted(keys)}
+
+
 def main():
     destination = Path(sys.argv[1]).resolve()
     destination.mkdir(parents=True, exist_ok=True)
@@ -79,17 +85,31 @@ def main():
     assert (destination / "live/site/index.html").is_file()
     before = research_hashes(disk)
     assert before, "The seed and live shifts produced no research to compare"
-    repeat = run_shift(disk, destination / "repeat", live_options)
-    after = research_hashes(disk)
-    assert repeat["tickers_confirmed_for_attempted_sources"] == len(WATCHLIST)
-    assert not repeat["published"] and repeat["verified_changes"] == 0
-    assert repeat["attempt_id"] != live["attempt_id"]
-    assert before == after, "An unchanged shift modified the archived research"
+    source_before = earnings_hashes(disk)
+    provider_updates = []
+    for number in range(1, 4):
+        repeat = run_shift(disk, destination / f"repeat-{number}", live_options)
+        after = research_hashes(disk)
+        source_after = earnings_hashes(disk)
+        assert repeat["tickers_confirmed_for_attempted_sources"] == len(WATCHLIST)
+        assert repeat["attempt_id"] != live["attempt_id"]
+        if source_before == source_after:
+            assert not repeat["published"] and repeat["verified_changes"] == 0
+            assert before == after, "An unchanged shift modified the archived research"
+            break
+        changed_keys = sorted(key for key in source_before.keys() | source_after.keys()
+                              if source_before.get(key) != source_after.get(key))
+        provider_updates.append({"report": repeat, "changed_earnings_inputs": changed_keys})
+        before, source_before = after, source_after
+    else:
+        raise SystemExit("Provider inputs changed on all three repeat runs")
+
     verification = archil_io.run_remote(disk, "verify")
-    assert verification["ok"] and verification["run_coverage"]["verified_runs"] == 3
+    expected_runs = 3 + len(provider_updates)
+    assert verification["ok"] and verification["run_coverage"]["verified_runs"] == expected_runs
     evidence = {"watchlist": WATCHLIST, "shards_per_source": SHARDS,
                 "seed": seed, "live": live, "repeat": repeat, "unchanged_research_hashes": after,
-                "archil_verification": verification}
+                "provider_updates": provider_updates, "archil_verification": verification}
     (destination / "verification.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
 
 
