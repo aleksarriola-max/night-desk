@@ -144,6 +144,7 @@ def sealed_scenarios_section(root):
     for path in sorted(root.glob("*-pre-release-seal.json")):
         receipt = json.loads(path.read_bytes())
         scenario = receipt["packet"]["scenario"]
+        schedule = receipt["packet"]["scheduled_release"]
         threshold = scenario.get("surprise_threshold_pct")
         bucket = "at_least_threshold" if threshold is not None else "beat"
         sample = scenario["scenarios"][bucket]
@@ -152,6 +153,16 @@ def sealed_scenarios_section(root):
         reference = scenario["eps_reference"]
         reference_label = escape(f'{reference["value"]} {reference["unit"]}')
         recorded = receipt["proof"]["observed_by_archil"]
+        deadline = escape(schedule["at"])
+        timing_basis = escape(schedule.get("timing_basis", ""))
+        plan = f'Seal deadline <time datetime="{deadline}">{deadline}</time>.'
+        for caption, url in (("Announcement source", schedule["url"]),
+                             ("EPS reference source", reference["url"])):
+            parsed = urlsplit(url)
+            if parsed.scheme == "https" and parsed.hostname and not parsed.username and not parsed.password:
+                plan += f' <a href="{escape(url)}">{caption}</a>.'
+        if timing_basis:
+            plan += f' {timing_basis}'
         stock = sample.get("stock_range_pct")
         spread = (f"Middle 50% of historical stock returns: {float(stock[0]):+.2f}% to {float(stock[1]):+.2f}%."
                   if stock is not None else "Range unavailable at this sample size.")
@@ -160,7 +171,8 @@ def sealed_scenarios_section(root):
         if directions:
             counts = f' Observed moves: {int(directions["up"])} up, {int(directions["flat"])} flat, {int(directions["down"])} down.'
         outcome = path.with_name(path.name.replace("-seal.json", "-outcome.json"))
-        result_line = "<br>Awaiting a verified release and market window."
+        result_line = ('<br>Awaiting the official release to classify the EPS surprise. '
+                       'Return scoring requires the completed market window.')
         if outcome.is_file():
             result = json.loads(outcome.read_bytes())
             eps = escape(result["reported_adjusted_eps"]["value"])
@@ -196,7 +208,7 @@ def sealed_scenarios_section(root):
         rows.append(f'<li><strong>{escape(title)}</strong><br>{escape(condition)} ({reference_label}). '
                     f'{int(sample["stock_n"])} comparable events. {spread}{counts}<br>'
                     f'Captured <time datetime="{escape(recorded)}">{escape(recorded)}</time> by Archil. '
-                    f'<a href="{escape(path.name)}">Open the seal receipt</a>.{result_line}</li>')
+                    f'<a href="{escape(path.name)}">Open the seal receipt</a>.<br>{plan}{result_line}</li>')
     return '<h2>Pre-release captures</h2><ul>' + "".join(rows) + "</ul>" if rows else ""
 
 
@@ -226,7 +238,7 @@ def transcript_coverage_section(root, total):
             date_note = ""
             if row.get("timing", {}).get("basis") == "first_verified":
                 date_note = f' (PDF first verified {escape(receipt["available_at"][:10])})'
-            rows.append(f'<li>{names[row["case"]]} &middot; <a href="{escape(url)}">' 
+            rows.append(f'<li>{names[row["case"]]} &middot; <a href="{escape(url)}">'
                         f'{label}, page {int(receipt["page"])}</a>{date_note}</li>')
     listing = "<ul>" + "".join(rows) + "</ul>" if rows else ""
     return (f"<h2>Publisher call evidence</h2><p>Verified pages for {count} of {total} cases. "
