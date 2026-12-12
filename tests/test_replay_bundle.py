@@ -29,6 +29,8 @@ def test_review_page_links_available_evidence_before_sealing(tmp_path):
     (tmp_path / "replay-cases.json").write_text(
         '[{"case":"nvda-fy27q3","replay":"nvda/replay.json"}]', encoding="utf-8",
     )
+    (tmp_path / "nvda").mkdir()
+    (tmp_path / "nvda/index.html").write_text("<html></html>", encoding="utf-8")
     write_review_page(tmp_path)
     html = (tmp_path / "review.html").read_text(encoding="utf-8")
     assert 'href="compare.html">Compare 6 earnings events' in html
@@ -258,3 +260,19 @@ def test_consensus_download_retries_transient_gateway_errors(monkeypatch):
     with pytest.raises(HTTPError) as exhausted:
         check_consensus.download(url)
     assert exhausted.value.code == 502 and waits == [1, 2, 1, 2]
+
+
+def test_bundle_rejects_offline_links_without_a_destination(tmp_path):
+    case = tmp_path / "case"
+    case.mkdir()
+    (tmp_path / "evidence.html").write_text('<p id="reported-eps">EPS</p>', encoding="utf-8")
+    page = case / "index.html"
+    page.write_text('<a href="../evidence.html#reported%2Deps">Evidence</a>', encoding="utf-8")
+    create_manifest(tmp_path)
+    verify_manifest(tmp_path)
+
+    page.write_text('<a href="../evidence.html#missing">Evidence</a>'
+                    '<a href="../missing.json">Receipt</a>', encoding="utf-8")
+    create_manifest(tmp_path)
+    with pytest.raises(ValueError, match=r"case/index.html: ../evidence.html#missing.*../missing.json"):
+        verify_manifest(tmp_path)

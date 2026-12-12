@@ -3,11 +3,13 @@ import argparse
 import hashlib
 import json
 import os
+import posixpath
 import sys
 from decimal import Decimal
 from html import escape
+from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 MANIFEST = "bundle-manifest.json"
 
@@ -26,6 +28,44 @@ def inventory(root):
     if not result:
         raise ValueError("Replay bundle contains no files")
     return result
+
+
+class ReviewPage(HTMLParser):
+    def __init__(self, html):
+        super().__init__()
+        self.anchors = set()
+        self.links = []
+        self.feed(html)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if attrs.get("id"):
+            self.anchors.add(attrs["id"])
+        if tag == "a" and attrs.get("href"):
+            self.links.append(attrs["href"])
+
+
+def verify_offline_links(root, files):
+    pages = {
+        name: ReviewPage((root / name).read_text(encoding="utf-8"))
+        for name in files if name.endswith(".html")
+    }
+    targets = files.keys() | {MANIFEST}
+    broken = []
+    for name, page in pages.items():
+        for href in page.links:
+            url = urlsplit(href)
+            if url.scheme in {"https", "http", "mailto"} or (not url.scheme and url.netloc):
+                continue
+            target = name
+            if url.path:
+                target = posixpath.normpath(posixpath.join(posixpath.dirname(name), unquote(url.path)))
+            missing_anchor = url.fragment and target in pages and unquote(url.fragment) not in pages[target].anchors
+            if url.scheme or target not in targets or missing_anchor:
+                broken.append(f"{name}: {href}")
+    if broken:
+        raise ValueError("Broken offline review links: " + ", ".join(broken))
 
 
 def verify_evidence_coverage(root, *, include_transcript=True):
@@ -501,6 +541,7 @@ def verify_manifest(root, *, seal_registry=None):
                         if expected.get(name) != actual.get(name))
     if mismatched:
         raise ValueError("Replay bundle files changed: " + ", ".join(mismatched))
+    verify_offline_links(root, actual)
     path = root / "evidence-coverage.json"
     if path.is_file():
         recorded = json.loads(path.read_bytes())
