@@ -11,6 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from nightdesk import archil_io, cli
 
+WATCHLIST = ("AMD", "AVGO", "MU", "NVDA")
+SHARDS = 2
+
 
 class IsolatedDisk:
     """Expose an isolated root while using the disk's installed dependencies."""
@@ -67,24 +70,25 @@ def main():
         raise SystemExit("The Archil disk needs its Night Desk dependencies installed")
     disk = IsolatedDisk(backing)
     seed = run_shift(disk, destination / "seed", [
-        "--watchlist", "NVDA", "--as-of", "2026-11-16", "--lookback", "45",
-        "--no-insiders", "--shards", "1",
+        "--watchlist", ",".join(WATCHLIST), "--as-of", "2026-11-16", "--lookback", "45",
+        "--no-insiders", "--shards", str(SHARDS),
     ])
-    live_options = ["--lookback", "45", "--shards", "1", "--site"]
+    live_options = ["--lookback", "45", "--shards", str(SHARDS), "--site"]
     live = run_shift(disk, destination / "live", live_options)
-    assert not live["skipped_sources"] and live["tickers_confirmed_for_attempted_sources"] == 1
+    assert not live["skipped_sources"] and live["tickers_confirmed_for_attempted_sources"] == len(WATCHLIST)
     assert (destination / "live/site/index.html").is_file()
     before = research_hashes(disk)
     assert before, "The seed and live shifts produced no research to compare"
     repeat = run_shift(disk, destination / "repeat", live_options)
     after = research_hashes(disk)
-    assert repeat["tickers_confirmed_for_attempted_sources"] == 1
+    assert repeat["tickers_confirmed_for_attempted_sources"] == len(WATCHLIST)
     assert not repeat["published"] and repeat["verified_changes"] == 0
     assert repeat["attempt_id"] != live["attempt_id"]
     assert before == after, "An unchanged shift modified the archived research"
     verification = archil_io.run_remote(disk, "verify")
     assert verification["ok"] and verification["run_coverage"]["verified_runs"] == 3
-    evidence = {"seed": seed, "live": live, "repeat": repeat, "unchanged_research_hashes": after,
+    evidence = {"watchlist": WATCHLIST, "shards_per_source": SHARDS,
+                "seed": seed, "live": live, "repeat": repeat, "unchanged_research_hashes": after,
                 "archil_verification": verification}
     (destination / "verification.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
 
