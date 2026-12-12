@@ -47,6 +47,11 @@ with TemporaryDirectory() as root:
         'gaap_eps': (r'GAAP and non-GAAP earnings per diluted share were \$([0-9.]+) and \$([0-9.]+), respectively', 1),
         'adjusted_eps': (r'GAAP and non-GAAP earnings per diluted share were \$([0-9.]+) and \$([0-9.]+), respectively', 2),
     }
+    if period == 'q4':
+        # The same paragraph also reports the full-year EPS.
+        for name in ('gaap_eps', 'adjusted_eps'):
+            pattern, group = patterns[name]
+            patterns[name] = ('For the quarter, ' + pattern, group)
     observations = {}
     for name, (pattern, group) in patterns.items():
         matches = [(number, match.group(group), nd_common.sha(line))
