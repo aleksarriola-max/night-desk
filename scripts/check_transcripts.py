@@ -1,0 +1,58 @@
+"""Check pinned NVIDIA transcript receipts against fresh publisher downloads."""
+import json
+import sys
+import tempfile
+from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from nightdesk.transcript import transcript_receipt
+
+MAX_PDF_BYTES = 12_000_000
+EVIDENCE = {
+    "prior_call": ("investor.nvidia.com", "/files/content_files/", "approximately 70%"),
+    "current_call": ("s201.q4cdn.com", "/141608511/files/content_files/", "75% growth"),
+}
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def download(url, hostname, prefix):
+    parts = urlsplit(url)
+    if (parts.scheme != "https" or parts.netloc != hostname or not parts.path.startswith(prefix)
+            or not parts.path.lower().endswith(".pdf") or parts.query or parts.fragment):
+        raise ValueError("Transcript URL is outside the configured publisher path")
+    if hostname == "investor.nvidia.com":
+        # The issuer redirects these files to its designated public CDN.
+        url = parts._replace(netloc="s201.q4cdn.com", path="/141608511" + parts.path).geturl()
+    req = Request(url, headers={"User-Agent": "NightDesk verification/1.0", "Accept": "application/pdf"})
+    with build_opener(NoRedirect()).open(req, timeout=30) as response:
+        raw = response.read(MAX_PDF_BYTES + 1)
+    if len(raw) > MAX_PDF_BYTES or not raw.startswith(b"%PDF-"):
+        raise ValueError("Source did not return a PDF within the size limit")
+    return raw
+
+
+def main():
+    case_path = ROOT / "examples" / "nvda-fy27q3.json"
+    case = json.loads(case_path.read_text(encoding="utf-8-sig"))
+    verified = {}
+    with tempfile.TemporaryDirectory() as temp:
+        for key, (hostname, prefix, excerpt) in EVIDENCE.items():
+            expected = case["sources"][key]["receipt"]
+            pdf = Path(temp) / f"{key}.pdf"
+            pdf.write_bytes(download(expected["source"], hostname, prefix))
+            actual = transcript_receipt(pdf, expected["source"], expected["available_at"], expected["page"], excerpt)
+            if actual != expected:
+                raise SystemExit(f"Publisher transcript or extraction receipt changed for {key}")
+            verified[key] = actual
+    print(json.dumps(verified, indent=2))
+
+
+if __name__ == "__main__":
+    main()
