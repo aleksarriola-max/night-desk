@@ -135,6 +135,12 @@ def build_html(res, last_brief=None, last_brief_href=None):
             rows.append(f"<li><strong>{label}</strong> · {status}</li>")
         if rows:
             coverage += '<details class="coverage"><summary>Coverage by source</summary><ul>' + "".join(rows) + "</ul></details>"
+    if ambiguous := notes.get("ambiguous_eps"):
+        rows = "".join(f'<li>{esc(ticker)} · {esc(", ".join(dates))}</li>'
+                       for ticker, dates in sorted(ambiguous.items()))
+        coverage += ('<details class="coverage"><summary>Conflicting provider EPS rows</summary>'
+                     '<p>Any displayed EPS for these dates comes from the prior archive.</p>'
+                     f'<ul>{rows}</ul></details>')
     if conflicts := notes.get("fact_conflicts"):
         rows = "".join(
             f'<li><p>{esc(item["label"])}</p><div class="stamps">{stamps(item["evidence"])}</div></li>'
@@ -237,7 +243,8 @@ def build(d, outdir, res=None, brief_file=None):
             run = legacy[0] if len(legacy) == 1 else {}
         res = {"claims": sel, "notes": {"failed": run.get("failed"), "skipped_sources": run.get("skipped_sources"),
                                            "by_source": run.get("by_source"),
-                                           "fact_conflicts": run.get("fact_conflicts")},
+                                           "fact_conflicts": run.get("fact_conflicts"),
+                                           "ambiguous_eps": run.get("ambiguous_eps")},
                "tickers": run.get("tickers", "—"), "date": want[7:-3],
                "run_ts": run_ts or "—", "brief": brief}
     elif res is None:

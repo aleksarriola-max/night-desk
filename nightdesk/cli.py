@@ -180,8 +180,12 @@ def cmd_run(a):
         attempted = 0 if source in skipped_sources else len(expected)
         source_coverage[source] = {"attempted": attempted, "confirmed": attempted - len(failures),
                                    "skipped": source in skipped_sources}
+    ambiguous_eps = {row["ticker"]: row["ambiguous_history_dates"]
+                     for result in outcomes["earnings"] for row in result.get("results", [])
+                     if row.get("ambiguous_history_dates")}
     cov = json.dumps({"failed": {ticker: " | ".join(reasons) for ticker, reasons in failed.items()},
-                      "skipped_sources": skipped_sources, "by_source": source_coverage},
+                      "skipped_sources": skipped_sources, "by_source": source_coverage,
+                      **({"ambiguous_eps": ambiguous_eps} if ambiguous_eps else {})},
                      sort_keys=True, indent=1)
     errs = [error for stage in outcomes.values() for error in errs_of(stage)]
     new = sum(len(row["new"]) for result in outcomes["filings"] for row in result.get("results", []))
@@ -207,7 +211,7 @@ def cmd_run(a):
     report = {"run": None, "attempt_id": attempt_id, "coverage_sha256": coverage_id, "ticker_count": len(expected),
               "workflow": workflow,
               "stages": timings, "source_failures": source_failures, "skipped_sources": skipped_sources,
-              "source_coverage": source_coverage,
+              "source_coverage": source_coverage, "ambiguous_eps": ambiguous_eps,
               "tickers_confirmed_for_attempted_sources": len(expected) - len(failed),
               "verified_changes": None, "published": None,
               "publication_withheld": over_budget}

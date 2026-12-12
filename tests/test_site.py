@@ -130,6 +130,7 @@ def test_verifier_reconciles_run_log_with_its_coverage_snapshot(fresh_disk):
 def test_brief_discloses_confirmed_and_skipped_sources(fresh_disk):
     site.G.jsave(site.G.p("coverage.json"), {
         "failed": {"NVDA": "timeout"}, "skipped_sources": ["insiders"],
+        "ambiguous_eps": {"AMD": ["2026-10-31"]},
         "by_source": {"filings": {"attempted": 4, "confirmed": 3, "skipped": False},
                       "earnings": {"attempted": 4, "confirmed": 4, "skipped": False},
                       "insiders": {"attempted": 0, "confirmed": 0, "skipped": True}},
@@ -137,6 +138,8 @@ def test_brief_discloses_confirmed_and_skipped_sources(fresh_disk):
     report = site.G.night(no_write=True)
     html = site.build_html(report)
     assert "Coverage by source" in html
+    assert "Conflicting provider EPS rows" in html and "AMD · 2026-10-31" in html
+    assert "conflicting EPS rows for 2026-10-31" in report["brief"]
     assert "3 of 4 companies confirmed" in html
     assert "4 of 4 companies confirmed" in html
     assert "<strong>Insider filings</strong>" in html and "Skipped</li>" in html

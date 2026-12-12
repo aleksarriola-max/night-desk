@@ -638,7 +638,7 @@ def render_brief(day, run_ts, n_tickers, names, changes, setups, dropped, notes,
         cnt = Counter(c["kind"] for c in changes)
         L += ["**At a glance:** " + " · ".join(f"{cnt[k]} {lab[k]}" for k in PRIORITY if cnt.get(k)) + ".", ""]
     L += ["## What changed", ""]
-    if not changes and (notes.get("failed") or notes.get("skipped_sources") or dropped):
+    if not changes and (notes.get("failed") or notes.get("skipped_sources") or notes.get("ambiguous_eps") or dropped):
         L += ["**No verified changes.** See the refresh coverage and verification results below.", ""]
     elif not changes:
         L += ["**No changes.** No new filings, estimate revisions, date moves or reported prints since the last verified run. Silence is a result.", ""]
@@ -664,6 +664,9 @@ def render_brief(day, run_ts, n_tickers, names, changes, setups, dropped, notes,
     L += [f"- Verified {len(changes) + len(setups)} claims; dropped {len(dropped)}."] + [f"- DROPPED {d['ticker']} {d['kind']}: {d['reason']}" for d in dropped]
     if notes.get("risk_compared"):
         L += [f"- Item 1A language compared for {notes['risk_compared']} periodic filing(s); {notes['risk_unchanged']} unchanged."]
+    for ticker, dates in sorted(notes.get("ambiguous_eps", {}).items()):
+        L.append(f"- {ticker}: the provider supplied conflicting EPS rows for {', '.join(dates)}. "
+                 "Any displayed EPS for those dates comes from the prior archive.")
     L += [f"- {x}" for x in notes.get("extra", [])]
     if notes.get("failed"):
         L += [f"- COVERAGE GAP: {len(notes['failed'])} of {n_tickers} tickers could not be fully refreshed tonight ({', '.join(sorted(notes['failed']))}); their sections show the last good data. Silence about them is not a result."]
@@ -823,6 +826,7 @@ def calculate_night(day=None, no_write=False, coverage_id=None, attempt_id=None)
     notes["failed"] = cov.get("failed", {})
     notes["skipped_sources"] = cov.get("skipped_sources", [])
     notes["by_source"] = cov.get("by_source")
+    notes["ambiguous_eps"] = cov.get("ambiguous_eps", {})
     brief = render_brief(day, run_ts, len(wl), names, ok_changes, ok_setups, dropped, notes)
     res = {"ok": True, "date": day, "run_ts": run_ts, "tickers": len(wl), "names": names, "changes": len(ok_changes), "setups": len(ok_setups),
            "dropped": dropped, "wrote": False, "brief": brief, "claims": ok_changes + ok_setups, "notes": notes,
@@ -873,6 +877,7 @@ def calculate_night(day=None, no_write=False, coverage_id=None, attempt_id=None)
         "ts": run_ts, "attempt_id": attempt_id, "brief": res.get("brief_path"), "changes": len(ok_changes),
         "setups": len(ok_setups), "dropped": len(dropped), "wrote": res["wrote"],
         "coverage_sha256": coverage_id, "by_source": notes["by_source"], "failed": sorted(notes["failed"]), "skipped_sources": notes["skipped_sources"], "tickers": len(wl),
+        **({"ambiguous_eps": notes["ambiguous_eps"]} if notes["ambiguous_eps"] else {}),
         **({"fact_conflicts": notes["fact_conflicts"]} if notes.get("fact_conflicts") else {}),
     }])
     if res["wrote"]:
@@ -1007,7 +1012,8 @@ def verify_run_coverage():
             snapshot = snapshots[digest]
             if (run.get("failed") != sorted(snapshot["failed"])
                     or run.get("skipped_sources") != snapshot["skipped_sources"]
-                    or run.get("by_source") != snapshot.get("by_source")):
+                    or run.get("by_source") != snapshot.get("by_source")
+                    or run.get("ambiguous_eps", {}) != snapshot.get("ambiguous_eps", {})):
                 raise ValueError("Run coverage disagrees with the pinned snapshot")
             verified += 1
         except (ValueError, OSError) as exc:
