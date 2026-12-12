@@ -23,6 +23,8 @@ def require_public_source(row):
 def prepare(raw, history, now):
     target = json.loads(raw.decode("utf-8-sig"))
     release = {key: target["scheduled_release"][key] for key in ("at", "url")}
+    if "timing_basis" in target["scheduled_release"]:
+        release["timing_basis"] = target["scheduled_release"]["timing_basis"]
     reference = {key: target["eps_reference"][key]
                  for key in ("available", "value", "unit", "basis", "url", "locator")}
     require_public_source(release)

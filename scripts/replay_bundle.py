@@ -84,6 +84,7 @@ def write_review_page(root):
         ("publication-recovery-receipt.json", "Interrupted publication recovery"),
         ("sec-night-shift-receipt.json", "EDGAR night shift and retry"),
         ("scenario-capture-smoke.json", "Pre-release Archil clock test (synthetic target)"),
+        ("micron-pre-release-seal.json", "Micron pre-release capture"),
     )
     links = "".join(
         f'<li><a href="{escape(name)}">{escape(label)}</a></li>'
