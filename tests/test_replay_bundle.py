@@ -131,8 +131,9 @@ def test_research_checkpoints_keep_prior_thresholds_and_pending_outcomes():
     examples = Path(__file__).resolve().parents[1] / "examples"
     spec = json.loads((examples / "research-checks.json").read_text(encoding="utf-8"))
     q3 = replay(examples / "nvda-fy27q3.json")
-    checks = evaluate_checks(spec, {"nvda-fy27q3": q3})
-    assert [(x["status"], x["threshold"]) for x in checks] == [("above", "110.16"), ("pending", "72"), ("pending", "75")]
+    avgo = replay(examples / "avgo-fy25q3.json")
+    checks = evaluate_checks(spec, {"nvda-fy27q3": q3, "avgo-fy25q3": avgo})
+    assert [(x["status"], x["threshold"]) for x in checks] == [("above", "110.16"), ("pending", "72"), ("pending", "75"), ("pending", "17.4")]
     assert checks[0]["outcome_evidence"]["value"] == "115.8"
     assert "outcome_evidence" not in checks[1]
 
@@ -141,15 +142,15 @@ def test_research_checkpoints_keep_prior_thresholds_and_pending_outcomes():
           "observations": {"current_fy28_growth": {
               "value": "74", "unit": "%", "available": "2027-02-25T17:30:00-05:00",
           }}}
-    result = evaluate_checks(spec, {"nvda-fy27q3": q3, "nvda-fy27q4": q4})[2]
+    result = evaluate_checks(spec, {"nvda-fy27q3": q3, "nvda-fy27q4": q4, "avgo-fy25q3": avgo})[2]
     assert result["triggered"] and result["status"] == "below"
     q4["observations"]["current_fy28_growth"]["value"] = "75"
-    result = evaluate_checks(spec, {"nvda-fy27q3": q3, "nvda-fy27q4": q4})[2]
+    result = evaluate_checks(spec, {"nvda-fy27q3": q3, "nvda-fy27q4": q4, "avgo-fy25q3": avgo})[2]
     assert not result["triggered"] and result["status"] == "at_or_above"
 
     q3["observations"]["revenue_guidance"]["available"] = "2026-11-17T17:00:00-05:00"
     with pytest.raises(ValueError, match="before the outcome cutoff"):
-        evaluate_checks(spec, {"nvda-fy27q3": q3})
+        evaluate_checks(spec, {"nvda-fy27q3": q3, "avgo-fy25q3": avgo})
 
 
 def test_review_indexes_verified_publisher_pages(tmp_path):

@@ -24,5 +24,14 @@
     "outcome_observation": "current_fy28_growth",
     "rule": "below_threshold",
     "if_triggered": "Revisit the stronger revenue outlook."
+  },
+  {
+    "label": "Broadcom Q4 total revenue below its Q3 outlook",
+    "reference_case": "avgo-fy25q3",
+    "reference_observation": "avgo_next_revenue_guidance",
+    "outcome_case": "avgo-fy25q4",
+    "outcome_observation": "revenue",
+    "rule": "below_threshold",
+    "if_triggered": "Revisit the growth interpretation."
   }
 ]

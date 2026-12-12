@@ -260,7 +260,7 @@ def write_review_page(root):
     checkpoints = ""
     path = root / "research-checks.json"
     if path.is_file():
-        statuses = {"pending": "Awaiting reported data", "above": "Above threshold", "at_or_below": "At or below threshold",
+        statuses = {"pending": "Outcome not yet verified in this bundle", "above": "Above threshold", "at_or_below": "At or below threshold",
                     "below": "Below threshold", "at_or_above": "At or above threshold"}
         items = []
         for check in json.loads(path.read_text(encoding="utf-8")):

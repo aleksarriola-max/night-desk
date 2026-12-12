@@ -95,6 +95,24 @@
       "value": "21700.39",
       "unit": "index points",
       "available": "2025-09-05T16:00:00-04:00"
+    },
+    "avgo_ai_revenue": {
+      "source": "release",
+      "locator": "CEO statement, Q3 AI revenue",
+      "value": "5.2",
+      "unit": "USD billions"
+    },
+    "avgo_ai_revenue_growth": {
+      "source": "release",
+      "locator": "CEO statement, Q3 year-over-year AI revenue growth",
+      "value": "63",
+      "unit": "%"
+    },
+    "avgo_next_revenue_guidance": {
+      "source": "release",
+      "locator": "Fiscal Q4 FY2025 outlook, revenue",
+      "value": "17.4",
+      "unit": "USD billions"
     }
   },
   "market_window": {
@@ -106,5 +124,22 @@
     "quote_basis": "split-adjusted-close",
     "split_factor": "1",
     "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
-  }
+  },
+  "research_notes": [
+    {
+      "kind": "Growth driver",
+      "text": "Management reported accelerated AI revenue growth and attributed the overall quarter to strength in custom AI accelerators, networking and VMware.",
+      "evidence": [
+        "avgo_ai_revenue",
+        "avgo_ai_revenue_growth"
+      ]
+    },
+    {
+      "kind": "What would change the view",
+      "text": "Revisit the growth interpretation if Q4 total revenue falls below management's Q4 outlook.",
+      "evidence": [
+        "avgo_next_revenue_guidance"
+      ]
+    }
+  ]
 }

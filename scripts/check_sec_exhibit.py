@@ -105,6 +105,9 @@ with TemporaryDirectory() as root:
             'revenue': (r'Revenue of \$([0-9,]+) million for the third quarter', 1),
             'gaap_eps': (r'GAAP diluted EPS of \$([0-9]+\.[0-9]+) for the third quarter;', 1),
             'adjusted_eps': (r'Non-GAAP diluted EPS of \$([0-9]+\.[0-9]+) for the third quarter', 1),
+            'avgo_ai_revenue': (r'Q3 AI revenue growth accelerated to [0-9]+% year-over-year to \$([0-9]+\.[0-9]+) billion', 1),
+            'avgo_ai_revenue_growth': (r'Q3 AI revenue growth accelerated to ([0-9]+)% year-over-year', 1),
+            'avgo_next_revenue_guidance': (r'Fourth quarter fiscal year 2025 revenue guidance of approximately \$([0-9]+\.[0-9]+) billion', 1),
         }
     guidance = None
     if ticker == 'MU':

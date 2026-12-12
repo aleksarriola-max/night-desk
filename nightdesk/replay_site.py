@@ -15,6 +15,9 @@ PHASES = (
     ("call.html", "Call review"),
 )
 OBSERVATIONS = {
+    "avgo_ai_revenue": "Broadcom AI revenue",
+    "avgo_ai_revenue_growth": "Broadcom AI revenue growth year over year",
+    "avgo_next_revenue_guidance": "Broadcom next-quarter total revenue outlook",
     "amd_data_center_growth": "AMD Data Center revenue growth year over year",
     "amd_mi308_revenue_in_guidance": "MI308 revenue included in Q4 guidance",
     "next_quarter_adjusted_eps_guidance": "Next-quarter adjusted EPS guidance midpoint",
