@@ -96,8 +96,11 @@ def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch
         "run": "https://github.com/example/night-desk/actions/runs/12",
     }
     assert report["skipped_sources"] == ["earnings", "insiders"]
+    assert report["source_coverage"]["filings"] == {"attempted": 2, "confirmed": 1, "skipped": False}
+    assert report["source_coverage"]["earnings"] == {"attempted": 0, "confirmed": 0, "skipped": True}
     snapshot = disk.get_object(f'coverage/{report["coverage_sha256"]}.json')
     assert json.loads(snapshot)["skipped_sources"] == report["skipped_sources"]
+    assert json.loads(snapshot)["by_source"] == report["source_coverage"]
     assert report["tickers_confirmed_for_attempted_sources"] == 1
     assert report["source_failures"]["filings"]["BBB"] == "no confirmed result from this source"
 

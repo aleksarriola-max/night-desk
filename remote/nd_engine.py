@@ -788,6 +788,7 @@ def calculate_night(day=None, no_write=False, coverage_id=None, attempt_id=None)
     ok_changes += ok_b; dropped += d3
     notes["failed"] = cov.get("failed", {})
     notes["skipped_sources"] = cov.get("skipped_sources", [])
+    notes["by_source"] = cov.get("by_source")
     brief = render_brief(day, run_ts, len(wl), names, ok_changes, ok_setups, dropped, notes)
     res = {"ok": True, "date": day, "run_ts": run_ts, "tickers": len(wl), "names": names, "changes": len(ok_changes), "setups": len(ok_setups),
            "dropped": dropped, "wrote": False, "brief": brief, "claims": ok_changes + ok_setups, "notes": notes,
@@ -837,7 +838,7 @@ def calculate_night(day=None, no_write=False, coverage_id=None, attempt_id=None)
     jl_append(p("runs.jsonl"), [{
         "ts": run_ts, "attempt_id": attempt_id, "brief": res.get("brief_path"), "changes": len(ok_changes),
         "setups": len(ok_setups), "dropped": len(dropped), "wrote": res["wrote"],
-        "coverage_sha256": coverage_id, "failed": sorted(notes["failed"]), "skipped_sources": notes["skipped_sources"], "tickers": len(wl),
+        "coverage_sha256": coverage_id, "by_source": notes["by_source"], "failed": sorted(notes["failed"]), "skipped_sources": notes["skipped_sources"], "tickers": len(wl),
     }])
     if res["wrote"]:
         Path(p(".night-publish.json")).unlink()
@@ -970,7 +971,8 @@ def verify_run_coverage():
                 snapshots[digest] = load_run_coverage(digest)
             snapshot = snapshots[digest]
             if (run.get("failed") != sorted(snapshot["failed"])
-                    or run.get("skipped_sources") != snapshot["skipped_sources"]):
+                    or run.get("skipped_sources") != snapshot["skipped_sources"]
+                    or run.get("by_source") != snapshot.get("by_source")):
                 raise ValueError("Run coverage disagrees with the pinned snapshot")
             verified += 1
         except (ValueError, OSError) as exc:

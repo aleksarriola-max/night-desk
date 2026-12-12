@@ -82,7 +82,11 @@ def main():
     live_options = ["--lookback", "45", "--shards", str(SHARDS), "--site"]
     live = run_shift(disk, destination / "live", live_options)
     assert not live["skipped_sources"] and live["tickers_confirmed_for_attempted_sources"] == len(WATCHLIST)
-    assert (destination / "live/site/index.html").is_file()
+    live_html = (destination / "live/site/index.html").read_text(encoding="utf-8")
+    assert "Coverage by source" in live_html
+    assert set(live["source_coverage"]) == {"filings", "earnings", "insiders"}
+    assert all(row == {"attempted": len(WATCHLIST), "confirmed": len(WATCHLIST), "skipped": False}
+               for row in live["source_coverage"].values())
     before = research_hashes(disk)
     assert before, "The seed and live shifts produced no research to compare"
     source_before = earnings_hashes(disk)

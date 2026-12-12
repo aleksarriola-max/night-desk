@@ -173,8 +173,14 @@ def cmd_run(a):
         for ticker, reason in failures.items():
             failed.setdefault(ticker, []).append(f"{source}: {reason}")
     skipped_sources = sorted(source for source, stage in timings.items() if stage["skipped"])
+    source_coverage = {}
+    for source, failures in source_failures.items():
+        attempted = 0 if source in skipped_sources else len(expected)
+        source_coverage[source] = {"attempted": attempted, "confirmed": attempted - len(failures),
+                                   "skipped": source in skipped_sources}
     cov = json.dumps({"failed": {ticker: " | ".join(reasons) for ticker, reasons in failed.items()},
-                      "skipped_sources": skipped_sources}, sort_keys=True, indent=1)
+                      "skipped_sources": skipped_sources, "by_source": source_coverage},
+                     sort_keys=True, indent=1)
     errs = [error for stage in outcomes.values() for error in errs_of(stage)]
     new = sum(len(row["new"]) for result in outcomes["filings"] for row in result.get("results", []))
     coverage_raw = cov.encode("utf-8")
@@ -199,6 +205,7 @@ def cmd_run(a):
     report = {"run": None, "attempt_id": attempt_id, "coverage_sha256": coverage_id, "ticker_count": len(expected),
               "workflow": workflow,
               "stages": timings, "source_failures": source_failures, "skipped_sources": skipped_sources,
+              "source_coverage": source_coverage,
               "tickers_confirmed_for_attempted_sources": len(expected) - len(failed),
               "verified_changes": None, "published": None}
 

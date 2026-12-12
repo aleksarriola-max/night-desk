@@ -121,6 +121,18 @@ def build_html(res, last_brief=None):
         coverage = '<p class="coverage">Refresh coverage unavailable for this brief.</p>'
     if skipped:
         coverage += f'<p class="coverage"><strong>Sources skipped:</strong> {esc(", ".join(skipped))}.</p>'
+    if sources := notes.get("by_source"):
+        source_labels = {"filings": "SEC filings", "earnings": "Earnings data", "insiders": "Insider filings"}
+        rows = []
+        for key, label in source_labels.items():
+            if key not in sources:
+                continue
+            source = sources[key]
+            attempted, confirmed = int(source["attempted"]), int(source["confirmed"])
+            status = "Skipped" if source["skipped"] else f"{confirmed} of {attempted} companies confirmed"
+            rows.append(f"<li><strong>{label}</strong> · {status}</li>")
+        if rows:
+            coverage += '<details class="coverage"><summary>Coverage by source</summary><ul>' + "".join(rows) + "</ul></details>"
     if n:
         head = f'{n} thing{"s" if n != 1 else ""} <em>changed</em> overnight.'
         sub = "Every line below is a verified claim: re-derived from files on an Archil disk, with source details available in every evidence stamp."
@@ -201,7 +213,8 @@ def build(d, outdir, res=None, brief_file=None):
             legacy = [r for r in runs if "brief" not in r and r.get("ts") == run_ts
                       and r.get("wrote", True)]
             run = legacy[0] if len(legacy) == 1 else {}
-        res = {"claims": sel, "notes": {"failed": run.get("failed"), "skipped_sources": run.get("skipped_sources")},
+        res = {"claims": sel, "notes": {"failed": run.get("failed"), "skipped_sources": run.get("skipped_sources"),
+                                           "by_source": run.get("by_source")},
                "tickers": run.get("tickers", "—"), "date": want[7:-3],
                "run_ts": run_ts or "—", "brief": brief}
     elif res is None:
