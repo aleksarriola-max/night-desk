@@ -104,7 +104,7 @@ with TemporaryDirectory() as root:
                 continue
             rows = [[cell.get_text(' ', strip=True) for cell in tr.find_all(['td', 'th'], recursive=False)]
                     for tr in table.find_all('tr')]
-            if not any(re.search(r'GAAP\s*\(1\)\s*Outlook', ' '.join(cells)) for cells in rows):
+            if not any('Non-GAAP' in ' '.join(cells) and 'Outlook' in ' '.join(cells) for cells in rows):
                 continue
             for cells in rows:
                 if not any(cell.startswith('Diluted earnings per share') for cell in cells):
