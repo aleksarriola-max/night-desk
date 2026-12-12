@@ -98,14 +98,6 @@ def filing_acceptance_time(index_html):
     return None
 
 
-def acceptance_timestamp(value):
-    try:
-        stamp = dt.datetime.fromisoformat((value or "").replace("Z", "+00:00"))
-    except (AttributeError, ValueError):
-        return None
-    return stamp if stamp.utcoffset() is not None else None
-
-
 def archived_filing_acceptance(entry, manifest):
     stamp = acceptance_timestamp(entry.get("accepted_at"))
     if stamp is not None:

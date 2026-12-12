@@ -404,7 +404,7 @@ def cmd_query(a):
     print(f"({len(rows)} row{'s' if len(rows) != 1 else ''}{', truncated' if o.get('truncated') else ''})")
 
 
-def get_packet(d, ticker, eps_as_of=None, transcripts_as_of=None, filings_as_of=None):
+def get_packet(d, ticker, eps_as_of=None, transcripts_as_of=None, filings_as_of=None, *, as_of=None):
     from shlex import quote
 
     A.deploy(d)
@@ -413,16 +413,21 @@ def get_packet(d, ticker, eps_as_of=None, transcripts_as_of=None, filings_as_of=
         time_filter += f" --transcripts-as-of={quote(transcripts_as_of)}"
     if filings_as_of:
         time_filter += f" --filings-as-of={quote(filings_as_of)}"
+    if as_of:
+        time_filter += f" --as-of={quote(as_of)}"
     return A.run_remote(d, f"packet {quote(ticker)}{time_filter}")
 
 
 def cmd_packet(a):
     d = A.connect(a.disk, create=False)
-    o = get_packet(d, a.ticker, a.eps_as_of, a.transcripts_as_of, a.filings_as_of)
+    o = get_packet(d, a.ticker, a.eps_as_of, a.transcripts_as_of, a.filings_as_of, as_of=a.as_of)
     if a.json or not o.get("ok"):
         print(json.dumps(o, indent=1)); return
-    L = [f"# Research packet: {o['ticker']} ({o['name']})", "", "## Dossier",
-         o["dossier"] or "(no dossier entries: nothing has changed for this company yet)", ""]
+    L = [f"# Research packet: {o['ticker']} ({o['name']})", ""]
+    if snapshot := o.get("as_of"):
+        L.append(f"Historical evidence through {snapshot}. The current view has the dossier and archived claims.")
+    else:
+        L += ["## Dossier", o["dossier"] or "(no dossier entries: nothing has changed for this company yet)", ""]
     if cutoff := o.get("eps_as_of"):
         L.append(f"Consensus and EPS history below use observations captured by {cutoff}.")
     L += ["", "## Consensus trail"]
@@ -471,8 +476,18 @@ def cmd_packet(a):
             L.append(f"- {item['fiscal_quarter']} · page {evidence['page']} · available {evidence['available_at']} "
                      f"[{item['path']}] {evidence['page_url']}")
     L += ["", "## Insider Form 4 files (filed, open-market buys USD)"]
-    L += [f"- {x[0]} ${x[1]:,.0f} [{x[2]}]" for x in o["insider_filings"]] + ["", "## Archived verified claims"]
-    L += [f"- ({c['kind']}) {c['text']} {c['evidence']}" for c in o["archived_claims"]] + ["", o["how_to_cite"]]
+    insider_timing = {row["path"]: row for row in o.get("insider_evidence", [])}
+    for filed, buy_usd, path in o["insider_filings"]:
+        timing = insider_timing.get(path, {})
+        accepted = timing.get("acceptance_at")
+        stamp = f" · EDGAR accepted {accepted} [{timing['index_ref']}]" if accepted else ""
+        L.append(f"- {filed} ${buy_usd:,.0f} [{path}]{stamp}")
+    if not o["insider_filings"]:
+        L.append("No archived Form 4 filings match this view.")
+    if not o.get("as_of"):
+        L += ["", "## Archived verified claims"]
+        L += [f"- ({c['kind']}) {c['text']} {c['evidence']}" for c in o["archived_claims"]]
+    L += ["", o["how_to_cite"]]
     print("\n".join(L))
 
 
@@ -711,7 +726,7 @@ def main():
     s = sp.add_parser("dossier", help="print a company's living notebook"); s.add_argument("ticker"); s.set_defaults(f=cmd_dossier)
     s = sp.add_parser("verify", help="re-verify every archived claim against the disk (tamper test)"); s.set_defaults(f=cmd_verify)
     s = sp.add_parser("query", help="read-only SQL over the disk's SQLite index (tables: filings snapshots history facts insider claims runs)"); s.add_argument("sql"); s.add_argument("--limit", type=int, default=200); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_query)
-    s = sp.add_parser("packet", help="research packet for one company: dossier, trails, filings, insiders, claims, with file:line refs"); s.add_argument("ticker"); s.add_argument("--json", action="store_true"); s.add_argument("--eps-as-of", help="limit consensus and EPS history to captures by an ISO 8601 timestamp"); s.add_argument("--transcripts-as-of", help="limit transcript pages by documented publisher availability"); s.add_argument("--filings-as-of", help="limit SEC filings and exhibits by EDGAR acceptance time"); s.set_defaults(f=cmd_packet)
+    s = sp.add_parser("packet", help="research packet for one company: dossier, trails, filings, insiders, claims, with file:line refs"); s.add_argument("ticker"); s.add_argument("--json", action="store_true"); s.add_argument("--eps-as-of", help="limit consensus and EPS history to captures by an ISO 8601 timestamp"); s.add_argument("--transcripts-as-of", help="limit transcript pages by documented publisher availability"); s.add_argument("--filings-as-of", help="limit SEC filings and exhibits by EDGAR acceptance time"); s.add_argument("--as-of", help="apply one historical cutoff to all packet evidence"); s.set_defaults(f=cmd_packet)
     s = sp.add_parser("backtest", help="how often did the history-only setup verdicts precede beats? (offline, honest sample sizes)"); s.add_argument("--json", action="store_true"); s.add_argument("--point-in-time", action="store_true"); s.set_defaults(f=cmd_backtest)
     s = sp.add_parser("mcp", help="serve the disk to Claude Code / Codex as an MCP server over stdio"); s.set_defaults(f=cmd_mcp)
     s = sp.add_parser("replay", help="replay a sourced historical earnings event")

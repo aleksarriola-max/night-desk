@@ -94,6 +94,7 @@ def fetch_one(t, meta, as_of, lookback=30, max_new=25):
     idx = load_index(t)
     todo = [i for i in range(len(r["accessionNumber"])) if r["form"][i] == "4" and cutoff <= r["filingDate"][i] <= as_of.isoformat() and r["accessionNumber"][i] not in idx]
     todo.sort(key=lambda i: r["filingDate"][i], reverse=True)  # newest first; the rest is picked up next run
+    acceptance_times = r.get("acceptanceDateTime") or []
     new = []
     for i in todo[:max_new]:
         acc, filed, doc = r["accessionNumber"][i], r["filingDate"][i], r["primaryDocument"][i].split("/")[-1]
@@ -110,6 +111,8 @@ def fetch_one(t, meta, as_of, lookback=30, max_new=25):
                 f.write(text)
         entry = {"acc": acc, "filed": filed, "sha256": sha(text), "lines": text.count("\n"), "url": url,
                  "buy_usd": round(sum(buy_value(x) for x in parsed["tx"]), 2), "fetched": now()}
+        if i < len(acceptance_times) and (accepted := acceptance_timestamp(acceptance_times[i])):
+            entry["accepted_at"] = accepted.isoformat()
         jl_append(p("corpus", t, "insider", "index.jsonl"), [entry])
         new.append(entry)
     return {"ticker": t, "new": new, "pending": max(0, len(todo) - max_new)}

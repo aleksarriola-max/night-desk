@@ -729,3 +729,39 @@ def test_packet_filings_cutoff_uses_acceptance_even_when_filing_dates_match():
     ]
     assert len(G.packet("AAA")["recent_filings"]) == 3
     assert not G.packet("AAA", filings_as_of="2026-08-04")["ok"]
+
+
+def test_full_packet_cutoff_excludes_later_insider_disclosures_and_current_narrative():
+    import datetime as dt
+
+    watch("AAA")
+    notebook = Path(p("notebook", "AAA.md"))
+    notebook.parent.mkdir(parents=True)
+    notebook.write_text("Later dossier conclusion", encoding="utf-8")
+    jl_append(p("briefs", "claims.jsonl"), [
+        {"ticker": "AAA", "id": "1", "kind": "filing", "text": "Later analysis", "evidence": []},
+    ])
+    entries = [
+        {"acc": accession, "filed": "2026-12-10", "buy_usd": 100_000, **timing}
+        for accession, timing in (
+            ("A1", {"accepted_at": "2026-12-10T22:00:00Z"}),
+            ("A2", {"accepted_at": "2026-12-10T22:00:01Z"}),
+            ("A3", {}),
+        )
+    ]
+    jl_append(p("corpus", "AAA", "insider", "index.jsonl"), entries)
+    before = G.packet("AAA", as_of="2026-12-10T21:59:59Z")
+    assert before["insider_filings"] == []
+    at = G.packet("AAA", as_of="2026-12-10T17:00:00-05:00")
+    assert at["insider_evidence"] == [{
+        "path": "corpus/AAA/insider/A1.txt", "acceptance_at": "2026-12-10T22:00:00+00:00",
+        "index_ref": "corpus/AAA/insider/index.jsonl:L1",
+    }]
+    for key in ("as_of", "eps_as_of", "transcripts_as_of", "filings_as_of"):
+        assert dt.datetime.fromisoformat(at[key]) == dt.datetime(2026, 12, 10, 22, tzinfo=dt.timezone.utc)
+    assert at["dossier"] is None and at["archived_claims"] == []
+    current = G.packet("AAA")
+    assert current["dossier"] == "Later dossier conclusion" and len(current["archived_claims"]) == 1
+    assert len(current["insider_filings"]) == 3
+    assert not G.packet("AAA", as_of="2026-12-10")["ok"]
+    assert not G.packet("AAA", as_of=at["as_of"], eps_as_of=at["as_of"])["ok"]

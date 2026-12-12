@@ -366,3 +366,18 @@ La verificación por plan exige que el PDF identifique al emisor y al
 trimestre antes de registrar el recibo. Los formatos comprobados son las
 llamadas de AMD y NVIDIA y las notas preparadas de Micron. Un documento
 con portada ambigua falla en la etapa de verificación.
+
+
+### Reconstruir un paquete de investigación histórico
+
+```sh
+nightdesk --disk NOMBRE packet NVDA --as-of 2026-11-17T16:00:00-05:00 --json
+```
+
+El corte común usa la hora de captura para consenso y EPS, la disponibilidad
+documentada para transcripciones y la aceptación en EDGAR para filings,
+anexos y Form 4. Los Form 4 se filtran por aceptación, aunque la transacción
+haya ocurrido antes. Los registros de insiders sin hora de aceptación quedan
+fuera de la vista histórica. El dossier y las conclusiones archivadas se
+consultan en la vista actual. El paquete reconstruye una vista del archivo
+disponible hoy y conserva los relojes de cada fuente.

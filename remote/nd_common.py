@@ -120,3 +120,11 @@ def get(url, rate=None, retries=4):
             if a == retries - 1:
                 raise
             time.sleep(1.5)
+
+
+def acceptance_timestamp(value):
+    try:
+        stamp = dt.datetime.fromisoformat((value or "").replace("Z", "+00:00"))
+    except (AttributeError, ValueError):
+        return None
+    return stamp if stamp.utcoffset() is not None else None

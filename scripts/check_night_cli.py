@@ -317,6 +317,18 @@ def verify_archived_evidence(backing, destination):
     assert before_filing["recent_filings"] == before_filing["earnings_exhibits"] == []
     assert len(at_filing["recent_filings"]) == 1 and at_filing["earnings_exhibits"] == [manifest]
     assert at_filing["filing_evidence"][0]["acceptance_ref"] == "corpus/TEST/exhibits/SEC-CUTOFF.json"
+    insider = {"acc": "FORM4", "filed": "2026-12-10", "buy_usd": 500_000,
+               "accepted_at": "2026-12-10T22:00:01Z"}
+    disk.put_object("corpus/TEST/insider/index.jsonl", (json.dumps(insider) + "\n").encode(), "application/x-ndjson")
+    disk.put_object("notebook/TEST.md", b"Current dossier", "text/markdown")
+    at_all = cli.get_packet(disk, "TEST", as_of="2026-12-10T22:00:00Z")
+    after_all = cli.get_packet(disk, "TEST", as_of="2026-12-10T22:00:01Z")
+    assert at_all["as_of"] == "2026-12-10T22:00:00+00:00"
+    assert at_all["recent_filings"] == at_filing["recent_filings"]
+    assert at_all["consensus_trail"] == after["consensus_trail"]
+    assert at_all["insider_filings"] == [] and at_all["dossier"] is None
+    assert len(after_all["insider_filings"]) == 1 and after_all["dossier"] is None
+    assert cli.get_packet(disk, "TEST")["dossier"] == "Current dossier"
     versions, = after["provider_eps_versions"]
     assert [row["ref"] for row in versions["observations"]] == [
         "earnings/TEST/history.jsonl:L1", "earnings/TEST/history.jsonl:L2",
@@ -324,6 +336,7 @@ def verify_archived_evidence(backing, destination):
     return {"fact_conflict": {"intact": intact["fact_conflicts"], "altered": tampered["fact_conflicts"]},
             "eps_cutoff": {"before": before, "after": after},
             "filing_cutoff": {"before": before_filing, "at": at_filing},
+            "historical_packet": {"at": at_all, "after": after_all},
             "micron_release": verify_historical_micron_release(disk, destination)}
 
 

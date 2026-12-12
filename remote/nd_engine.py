@@ -959,12 +959,19 @@ def run_query(sql, limit=500):
     return {"ok": True, "columns": cols, "rows": [list(r) for r in rows[:limit]], "truncated": len(rows) > limit}
 
 
-def packet(t, eps_as_of=None, transcripts_as_of=None, filings_as_of=None):
+def packet(t, eps_as_of=None, transcripts_as_of=None, filings_as_of=None, *, as_of=None):
     """Research packet: everything the disk knows about one company, with evidence pointers, for an analyst (human or agent)."""
     t = t.upper()
     wl = watchlist()
     if t not in wl:
         return {"ok": False, "error": f"{t} is not on the watchlist"}
+    packet_cutoff = acceptance_timestamp(as_of)
+    if as_of is not None:
+        if packet_cutoff is None:
+            return {"ok": False, "error": "Packet cutoff requires an ISO 8601 timestamp with UTC offset"}
+        if any(value is not None for value in (eps_as_of, transcripts_as_of, filings_as_of)):
+            return {"ok": False, "error": "Choose a packet cutoff or section cutoffs"}
+        eps_as_of = transcripts_as_of = filings_as_of = as_of
     cutoff = None
     if eps_as_of is not None:
         try:
@@ -981,7 +988,7 @@ def packet(t, eps_as_of=None, transcripts_as_of=None, filings_as_of=None):
                 raise ValueError
         except ValueError:
             return {"ok": False, "error": "Transcript cutoff requires an ISO 8601 timestamp with UTC offset"}
-    filing_cutoff = F.acceptance_timestamp(filings_as_of)
+    filing_cutoff = acceptance_timestamp(filings_as_of)
     if filings_as_of is not None and filing_cutoff is None:
         return {"ok": False, "error": "Filing cutoff requires an ISO 8601 timestamp with UTC offset"}
     nb = p("notebook", f"{t}.md")
@@ -1035,7 +1042,7 @@ def packet(t, eps_as_of=None, transcripts_as_of=None, filings_as_of=None):
         index_ref = f"corpus/{t}/index.jsonl:L{line}"
         acceptance_ref = None
         if accepted:
-            acceptance_ref = index_ref if F.acceptance_timestamp(filing.get("accepted_at")) else manifest_ref
+            acceptance_ref = index_ref if acceptance_timestamp(filing.get("accepted_at")) else manifest_ref
         filing_evidence.append({"path": filing_path, "acceptance_at": accepted.isoformat() if accepted else None,
                                 "index_ref": index_ref, "acceptance_ref": acceptance_ref})
         if manifest:
@@ -1058,13 +1065,30 @@ def packet(t, eps_as_of=None, transcripts_as_of=None, filings_as_of=None):
             continue
         receipts.append((available, path.name, {**item, "path": path.relative_to(p()).as_posix()}))
     receipts.sort(reverse=True)
-    ins = sorted(((r["filed"], r["buy_usd"], f"corpus/{t}/insider/{a}.txt") for a, (_, r) in I.load_index(t).items()), reverse=True)[:10]
-    claims = [c for _, c in jl_read(p("briefs", "claims.jsonl")) if c["ticker"] == t][-15:]
-    return {"ok": True, "ticker": t, "name": wl[t]["name"], "dossier": open(nb).read() if os.path.exists(nb) else None,
+    insiders = sorted(I.load_index(t).items(), key=lambda item: (item[1][1]["filed"], item[1][1]["buy_usd"], item[0]),
+                      reverse=True)
+    ins, insider_evidence = [], []
+    for accession, (line, row) in insiders:
+        accepted = acceptance_timestamp(row.get("accepted_at"))
+        if packet_cutoff and (accepted is None or accepted > packet_cutoff):
+            continue
+        path = f"corpus/{t}/insider/{accession}.txt"
+        ins.append((row["filed"], row["buy_usd"], path))
+        insider_evidence.append({"path": path, "acceptance_at": accepted.isoformat() if accepted else None,
+                                 "index_ref": f"corpus/{t}/insider/index.jsonl:L{line}"})
+        if len(ins) == 10:
+            break
+    dossier = None
+    claims = []
+    if packet_cutoff is None:
+        dossier = Path(nb).read_text(encoding="utf-8") if os.path.exists(nb) else None
+        claims = [c for _, c in jl_read(p("briefs", "claims.jsonl")) if c["ticker"] == t][-15:]
+    return {"ok": True, "ticker": t, "name": wl[t]["name"], "dossier": dossier,
+            "as_of": packet_cutoff.isoformat() if packet_cutoff else None,
             "eps_as_of": cutoff.isoformat() if cutoff else None,
             "transcripts_as_of": transcript_cutoff.isoformat() if transcript_cutoff else None,
             "filings_as_of": filing_cutoff.isoformat() if filing_cutoff else None,
-            "consensus_trail": snaps, "consensus_evidence": consensus_evidence, "surprise_history": hist[-8:], "provider_eps_versions": versions[-8:], "recent_filings": idx, "filing_evidence": filing_evidence, "earnings_exhibits": exhibits, "transcript_receipts": [item for _, _, item in receipts[:20]], "insider_filings": ins,
+            "consensus_trail": snaps, "consensus_evidence": consensus_evidence, "surprise_history": hist[-8:], "provider_eps_versions": versions[-8:], "recent_filings": idx, "filing_evidence": filing_evidence, "earnings_exhibits": exhibits, "transcript_receipts": [item for _, _, item in receipts[:20]], "insider_filings": ins, "insider_evidence": insider_evidence,
             "archived_claims": [{"id": c["id"], "kind": c["kind"], "text": c["text"], "evidence": [f"{e['path']}:L{e['line']}" for e in c["evidence"]]} for c in claims],
             "how_to_cite": "Cite file:line from this disk. Re-verify a claim with `nightdesk verify`. Distinguish what the files say from your inference."}
 
