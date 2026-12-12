@@ -255,6 +255,9 @@ def sealed_scenarios_section(root):
         if directions:
             counts = f' Observed moves: {int(directions["up"])} up, {int(directions["flat"])} flat, {int(directions["down"])} down.'
         outcome = path.with_name(path.name.replace("-seal.json", "-outcome.json"))
+        market_outcome = path.with_name(path.name.replace("-seal.json", "-market-receipt.json"))
+        if market_outcome.is_file():
+            outcome = market_outcome
         release_receipt = path.with_name(path.name.replace("-seal.json", "-release-receipt.json"))
         result_line = ('<br>Awaiting the official release to classify the EPS surprise. '
                        'Return scoring requires the completed market window.')
@@ -821,6 +824,7 @@ def verify_bundle_seals(root, registry=None):
     if registry is not None and observed != json.loads(registry.read_bytes()):
         raise ValueError("Scenario seals differ from the pinned registry")
     verify_bundle_releases(root, candidates)
+    verify_bundle_markets(root, candidates)
 
 
 def verify_bundle_releases(root, seals):
@@ -847,6 +851,41 @@ def verify_bundle_releases(root, seals):
     unexpected = {path.name for path in root.glob("*-pre-release-release-*.json")} - matched
     if unexpected:
         raise ValueError("Release-stage file has no matching seal: " + ", ".join(sorted(unexpected)))
+
+
+def verify_bundle_markets(root, seals):
+    recorded_paths = set(root.glob("*-pre-release-market-receipt.json"))
+    shared = root / "sealed-market"
+    if not recorded_paths and not shared.exists():
+        return
+
+    from nightdesk.market_capture import verify_documents
+    from nightdesk.scenario_capture import complete_market_replay, reconcile
+
+    matches = {seal.with_name(seal.name.replace("-seal.json", "-market-receipt.json")): seal for seal in seals}
+    if not recorded_paths or not recorded_paths <= matches.keys():
+        raise ValueError("Market-stage evidence has no matching seal")
+    market = json.loads((shared / "market.json").read_bytes())
+    first = json.loads(matches[min(recorded_paths)].read_bytes())["packet"]["scenario"]
+    expected_paths = set()
+    for path, seal in matches.items():
+        scenario = json.loads(seal.read_bytes())["packet"]["scenario"]
+        if (scenario["ticker"], scenario["quarter"]) == (first["ticker"], first["quarter"]):
+            expected_paths.add(path)
+    if recorded_paths != expected_paths:
+        raise ValueError("Market-stage evidence must cover every seal for the issuer and quarter")
+    for path in sorted(recorded_paths):
+        seal = matches[path]
+        release = seal.with_name(seal.name.replace("-seal.json", "-release-input.json"))
+        raw = release.read_bytes()
+        verify_documents(json.loads(raw), market, shared / "documents")
+        completed = complete_market_replay(raw, market)
+        result = reconcile(json.loads(seal.read_bytes()), completed)
+        if result["actual_release"].get("timing_basis") == "sec_filing_acceptance":
+            result["checked_release_archive"] = True
+        recorded = json.loads(path.read_bytes())
+        if {**result, "checked_on_archil": True, "checked_market_documents": True} != recorded:
+            raise ValueError(f"{path.name}: market receipt differs from the bundled evidence")
 
 
 def verify_manifest(root, *, seal_registry=None):

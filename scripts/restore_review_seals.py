@@ -44,9 +44,30 @@ def reconcile_release(destination, receipts, raw, disk):
         (destination / name.replace("-seal.json", "-release-input.json")).write_bytes(raw)
         (destination / name.replace("-seal.json", "-release-receipt.json")).write_text(
             json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    return matching
 
 
-def restore(destination, outcomes, release_only=None):
+def reconcile_market(destination, receipts, release_raw, market, documents, disk):
+    from nightdesk.market_capture import market_documents, verify_documents
+    from nightdesk.scenario_capture import complete_market_replay
+
+    verify_documents(json.loads(release_raw), market, documents)
+    completed = complete_market_replay(release_raw, market)
+    matching = reconcile_release(destination, receipts, release_raw, disk)
+    results = {name: reconcile(seal, completed, disk=disk) for name, seal in matching.items()}
+    shared = destination / "sealed-market"
+    retained = shared / "documents"
+    retained.mkdir(parents=True, exist_ok=True)
+    for digest in set(market_documents(market).values()):
+        (retained / digest).write_bytes((documents / digest).read_bytes())
+    (shared / "market.json").write_text(json.dumps(market, indent=2) + "\n", encoding="utf-8")
+    for name, result in results.items():
+        result["checked_market_documents"] = True
+        (destination / name.replace("-seal.json", "-market-receipt.json")).write_text(
+            json.dumps(result, indent=2) + "\n", encoding="utf-8")
+
+
+def restore(destination, outcomes, release_only=None, market_receipt=None, market_documents=None):
     inventory = json.loads((ROOT / "examples/upcoming/verified-seals.json").read_bytes())
     disk = archil_io.connect(create=False)
     receipts = {}
@@ -65,7 +86,10 @@ def restore(destination, outcomes, release_only=None):
             print(f"Restored {name}")
         receipts[name] = receipt
     reconcile_available(destination, receipts, outcomes, disk)
-    if release_only is not None:
+    if market_receipt is not None:
+        reconcile_market(destination, receipts, release_only.read_bytes(), json.loads(market_receipt.read_bytes()),
+                         market_documents, disk)
+    elif release_only is not None:
         reconcile_release(destination, receipts, release_only.read_bytes(), disk)
 
 
@@ -74,5 +98,9 @@ if __name__ == "__main__":
     parser.add_argument("destination", type=Path)
     parser.add_argument("--outcomes", type=Path, default=ROOT / "examples")
     parser.add_argument("--release-only", type=Path, help="include a verified release before the market closes")
+    parser.add_argument("--market-receipt", type=Path, help="add the completed market stage to the verified release")
+    parser.add_argument("--market-documents", type=Path, help="retained source documents for the market receipt")
     args = parser.parse_args()
-    restore(args.destination, args.outcomes, args.release_only)
+    if (args.market_receipt or args.market_documents) and not (args.release_only and args.market_receipt and args.market_documents):
+        parser.error("market reconciliation requires --release-only, --market-receipt and --market-documents")
+    restore(args.destination, args.outcomes, args.release_only, args.market_receipt, args.market_documents)

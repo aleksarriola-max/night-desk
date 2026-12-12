@@ -159,7 +159,7 @@ def verify_historical_micron_release(disk, destination):
     from nightdesk.scenario_capture import complete_market_replay, encode, micron_release_from_archive, prepare, reconcile
     from nightdesk.market_capture import MICRON_MONTHLY_SOURCE, capture
     from scripts.replay_bundle import sealed_scenarios_section, verify_bundle_seals
-    from scripts.restore_review_seals import reconcile_release
+    from scripts.restore_review_seals import reconcile_market, reconcile_release
 
     accession = "0000723125-23-000018"
     filing = f"https://www.sec.gov/Archives/edgar/data/723125/000072312523000018/mu-20230328.htm"
@@ -241,6 +241,12 @@ def verify_historical_micron_release(disk, destination):
     assert scored["observed_equity_return_pct"] == "7.19"
     assert round(float(scored["observed_relative_return_pp"]), 2) == 5.39
     assert len(scored["market_evidence"]["closes"]) == 4
+    market_stage = destination / "synthetic-seal-market-stage"
+    market_stage.mkdir(parents=True, exist_ok=True)
+    (market_stage / name).write_bytes(encode(receipt))
+    reconcile_market(market_stage, {name: receipt}, raw, market, documents, disk)
+    verify_bundle_seals(market_stage)
+    assert "stock +7.19%" in sealed_scenarios_section(market_stage)
     (destination / "reconciled.json").write_bytes(encode(scored))
     print("Completed Micron replay verified against the SEC exhibit and captured prices: stock +7.19%, Nasdaq-relative +5.39 pp.")
     return {"synthetic_seal": True, "real_sec_exhibit": True, "outcome": outcome,

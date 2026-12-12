@@ -331,6 +331,35 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
     assert threshold["realized_scenario"] == "below_threshold"
     assert all(result["checked_market_documents"] and result["checked_on_archil"] for result in (baseline, threshold))
     assert baseline["outcome_input_sha256"] == threshold["outcome_input_sha256"]
+    from scripts.replay_bundle import create_manifest, sealed_scenarios_section, verify_manifest
+    from scripts.restore_review_seals import reconcile_market
+
+    review = tmp_path / "review"
+    review.mkdir()
+    first_name, second_name = "any-beat-pre-release-seal.json", "threshold-pre-release-seal.json"
+    review_seals = {first_name: receipt, second_name: json.loads(threshold_file.read_bytes())}
+    for name, seal in review_seals.items():
+        (review / name).write_bytes(encode(seal))
+    reconcile_market(review, review_seals, output.read_bytes(), verified, tmp_path, disk)
+    create_manifest(review)
+    verify_manifest(review)
+    html = sealed_scenarios_section(review)
+    assert html.count("stock +7.19%") == 2 and "Return scoring is pending" not in html
+    second_market = review / "threshold-pre-release-market-receipt.json"
+    saved = second_market.read_bytes()
+    second_market.unlink()
+    create_manifest(review)
+    with pytest.raises(ValueError, match="cover every seal"):
+        verify_manifest(review)
+    second_market.write_bytes(saved)
+    quote_receipt = review / "sealed-market/market.json"
+    altered_market = json.loads(quote_receipt.read_bytes())
+    altered_market["source_rows"]["after_close"] = "63.55"
+    quote_receipt.write_bytes(encode(altered_market))
+    create_manifest(review)
+    with pytest.raises(ValueError, match="Market receipt differs"):
+        verify_manifest(review)
+
     reconcile_args.additional_seal = [seal_file]
     with pytest.raises(SystemExit, match="same scenario seal"):
         cli.cmd_reconcile_scenario(reconcile_args)

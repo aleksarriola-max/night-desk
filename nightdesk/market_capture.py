@@ -224,12 +224,16 @@ def main():
     args.output.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
 
 
-def verify_documents(case, receipt, directory):
+def market_documents(receipt):
     sources = receipt["sources"]
     source_docs = [sources["benchmark"], *sources["equity"]["documents"]]
     if calendar := sources.get("calendar"):
         source_docs.append(calendar)
-    documents = {item["url"]: item["sha256"] for item in source_docs}
+    return {item["url"]: item["sha256"] for item in source_docs}
+
+
+def verify_documents(case, receipt, directory):
+    documents = market_documents(receipt)
 
     def fetch(url):
         digest = documents.get(url)
@@ -244,7 +248,7 @@ def verify_documents(case, receipt, directory):
 
     window = receipt["window"]
     rebuilt = capture(case, now=timestamp(receipt["captured_at"]), fetch=fetch,
-                      use_calendar=calendar is not None,
+                      use_calendar="calendar" in receipt["sources"],
                       release_close=timestamp(window["before_close"]).astimezone(EASTERN).time(),
                       next_close=timestamp(window["after_close"]).astimezone(EASTERN).time())
     if rebuilt != receipt:

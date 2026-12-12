@@ -532,6 +532,11 @@ For a Micron outcome built from the archived SEC exhibit and captured prices,
 append `--market-receipt MARKET.json --market-documents MARKET-SOURCES` to
 reconstruct the outcome from both sets of sources before scoring the scenario.
 A successful reconciliation includes `checked_market_documents: true`.
+To include the verified market stage in a review bundle, run
+`python scripts/restore_review_seals.py BUNDLE --release-only RELEASE.json --market-receipt MARKET.json --market-documents MARKET-SOURCES`,
+then regenerate the review page and manifest. An offline verifier with
+`pip install -e '.[market]'` can rederive both outcomes from the packaged
+release inputs, market receipt and document hashes.
 Add `--additional-seal OTHER-SEAL.json` to evaluate both of the pinned Micron
 scenarios against a single release or market outcome. The command returns one
 result per seal in argument order. Each result records the shared outcome hash,
