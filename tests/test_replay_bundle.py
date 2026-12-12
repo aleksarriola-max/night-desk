@@ -137,12 +137,13 @@ def test_review_indexes_verified_publisher_pages(tmp_path):
     assert "MU Q3 FY2026" in html
     assert 'href="https://example.com/call.pdf#page=10">Questions and answers, page 10</a>' in html
 
-def test_review_shows_walk_forward_counts_and_scores_on_matched_events():
+def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path):
+    import json
     from pathlib import Path
 
     from nightdesk.replay import replay
     from nightdesk.return_study import validate
-    from scripts.replay_bundle import study_score_section
+    from scripts.replay_bundle import study_event_section, study_score_section
 
     examples = Path(__file__).resolve().parents[1] / "examples"
     study = validate([replay(path) for path in sorted(examples.glob("*-fy??q?.json"))])
@@ -151,3 +152,11 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events():
     assert "Stock return (%)" in html and "Benchmark-relative return (pp)" in html
     assert "Issuer history by EPS outcome" in html
     assert html.count("of 2</td>") >= 4
+
+    cases = [{"input_sha256": row["input_sha256"], "replay": f'case-{i}/replay.json'}
+             for i, row in enumerate(study["folds"])]
+    (tmp_path / "replay-cases.json").write_text(json.dumps(cases), encoding="utf-8")
+    events = study_event_section(tmp_path, study)
+    assert events.count("<br>Outside</td>") == events.count("<br>Inside</td>") == 4
+    assert "MU Q3 FY2026" in events and "MU Q4 FY2026" in events
+    assert "/market.html" in events

@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+from decimal import Decimal
 from html import escape
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -200,6 +201,39 @@ The conditional method uses the realized EPS category and intervals computed usi
 With few scored events, the hit count gives limited evidence about future coverage.</p>{peer_note}"""
 
 
+def study_event_section(root, study):
+    if not study.get("paired_folds") and not study.get("stock_return_comparison", {}).get("paired_folds"):
+        return ""
+    index = json.loads((root / "replay-cases.json").read_bytes())
+    paths = {row["input_sha256"]: Path(row["replay"]).with_name("market.html").as_posix() for row in index}
+    rows = []
+    for fold in study["folds"]:
+        baseline = fold["baseline"]
+        conditional = fold["scenarios"][fold["realized_scenario"]]
+        for label, range_key, observed_key in (
+            ("Stock (%)", "stock_range_pct", "observed_stock_return_pct"),
+            ("Relative (pp)", "range_pp", "observed_return_pp"),
+        ):
+            observed = fold[observed_key]
+            if observed is None or baseline.get(range_key) is None or conditional.get(range_key) is None:
+                continue
+            value = Decimal(observed)
+            intervals = []
+            for interval in (baseline[range_key], conditional[range_key]):
+                low, high = map(Decimal, interval)
+                status = "Inside" if low <= value <= high else "Outside"
+                intervals.append(f'<td>{low:+.2f} to {high:+.2f}<br>{status}</td>')
+            title = escape(f'{fold["ticker"]} {fold["quarter"]}')
+            target = escape(paths[fold["input_sha256"]])
+            rows.append(f'<tr><th scope="row"><a href="{target}">{title}</a><br>{label}</th>'
+                        f'<td>{value:+.2f}</td>{"".join(intervals)}</tr>')
+    return f"""<table><caption>Observed returns in the matched walk-forward comparisons</caption>
+<thead><tr><th scope="col">Event and return</th><th scope="col">Observed</th>
+<th scope="col">Issuer history</th><th scope="col">History by EPS outcome</th></tr></thead>
+<tbody>{"".join(rows)}</tbody></table>
+<p>Coverage uses full-precision returns and bounds. Values here are rounded for display.</p>"""
+
+
 def write_review_page(root):
     comparison = root / "compare.html"
     if not comparison.is_file():
@@ -267,6 +301,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 <h2>Scenario evaluation</h2>
 <p>{result} <a href="return-study.json">See the walk-forward study</a>.</p>
 {study_score_section(study)}
+{study_event_section(root, study)}
 {sealed_scenarios_section(root)}
 {checkpoints}
 {transcript_coverage_section(root, count)}
