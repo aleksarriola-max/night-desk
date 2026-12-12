@@ -63,6 +63,31 @@ def verify_evidence_coverage(root):
     return {"case_count": len(expected), "coverage": coverage}
 
 
+def sealed_scenarios_section(root):
+    rows = []
+    for path in sorted(root.glob("*-pre-release-seal.json")):
+        receipt = json.loads(path.read_bytes())
+        scenario = receipt["packet"]["scenario"]
+        threshold = scenario.get("surprise_threshold_pct")
+        bucket = "at_least_threshold" if threshold is not None else "beat"
+        sample = scenario["scenarios"][bucket]
+        title = f'{scenario["ticker"]} {scenario["quarter"]}'
+        condition = f"EPS at least +{threshold}% versus the reference" if threshold is not None else "EPS above the reference"
+        recorded = receipt["proof"]["observed_by_archil"]
+        stock = sample.get("stock_range_pct")
+        spread = (f"Middle 50% of historical stock returns: {float(stock[0]):+.2f}% to {float(stock[1]):+.2f}%."
+                  if stock is not None else "Range unavailable at this sample size.")
+        directions = sample.get("stock_directions")
+        counts = ""
+        if directions:
+            counts = f' Observed moves: {int(directions["up"])} up, {int(directions["flat"])} flat, {int(directions["down"])} down.'
+        rows.append(f'<li><strong>{escape(title)}</strong><br>{escape(condition)}. '
+                    f'{int(sample["stock_n"])} comparable events. {spread}{counts}<br>'
+                    f'Captured <time datetime="{escape(recorded)}">{escape(recorded)}</time> by Archil. '
+                    f'<a href="{escape(path.name)}">Open the seal receipt</a>.</li>')
+    return '<h2>Pre-release captures</h2><ul>' + "".join(rows) + "</ul>" if rows else ""
+
+
 def write_review_page(root):
     comparison = root / "compare.html"
     if not comparison.is_file():
@@ -107,8 +132,6 @@ def write_review_page(root):
         ("publication-recovery-receipt.json", "Interrupted publication recovery"),
         ("sec-night-shift-receipt.json", "EDGAR night shift and retry"),
         ("scenario-capture-smoke.json", "Pre-release Archil clock test (synthetic target)"),
-        ("micron-pre-release-seal.json", "Micron pre-release capture at +10%"),
-        ("micron-any-beat-pre-release-seal.json", "Micron pre-release capture for any guidance beat"),
     )
     links = "".join(
         f'<li><a href="{escape(name)}">{escape(label)}</a></li>'
@@ -131,6 +154,7 @@ li {{margin:.45rem 0}}
 <p><a href="compare.html">Compare {count} earnings events</a></p>
 <h2>Scenario evaluation</h2>
 <p>{result} <a href="return-study.json">See the walk-forward study</a>.</p>
+{sealed_scenarios_section(root)}
 {checkpoints}
 <h2>Verification receipts</h2>
 <ul>{links}</ul>

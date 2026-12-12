@@ -1,6 +1,7 @@
 """Prepare and seal a scenario before an announced earnings release."""
 import hashlib
 import json
+import re
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -74,11 +75,8 @@ def seal(disk, target, history):
     disk.put_object(receipt_key, receipt_raw, "application/json")
     return {**receipt, "archive_path": receipt_key}
 
-def reconcile(receipt, outcome_raw, disk=None):
-    """Review a sealed scenario against a completed, independently sourced replay."""
-    from .replay import phases
-    from .return_study import comparison_cohort
-
+def verify_seal(receipt, disk=None):
+    """Check a historical seal's content hashes, clock, and optional Archil copies."""
     packet, proof = receipt["packet"], receipt["proof"]
     scenario = packet["scenario"]
     digest = hashlib.sha256(encode(packet)).hexdigest()
@@ -93,13 +91,38 @@ def reconcile(receipt, outcome_raw, disk=None):
         if disk.get_object(archive_path) != archived or disk.get_object(input_path) != encode(packet):
             raise ValueError("Scenario seal differs from its copy on Archil")
 
-    case = json.loads(outcome_raw.decode("utf-8-sig"))
-    release = case["sources"]["release"]
-    require_public_source(release)
     observed_at = timestamp(proof["observed_by_archil"])
     earliest = timestamp(scenario["cutoff"])
     if not earliest <= observed_at < timestamp(packet["scheduled_release"]["at"]):
         raise ValueError("Scenario observation is outside its declared capture window")
+    return archive_path
+
+
+def read_seal(disk, digest):
+    if not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError("Scenario seal ID must be a lowercase SHA-256 hash")
+    path = f"replays/scenario-seals/{digest}.json"
+    raw = disk.get_object(path)
+    if hashlib.sha256(raw).hexdigest() != digest:
+        raise ValueError("Scenario seal archive hash mismatch")
+    receipt = {**json.loads(raw), "archive_path": path}
+    verify_seal(receipt, disk=disk)
+    return receipt
+
+
+def reconcile(receipt, outcome_raw, disk=None):
+    """Review a sealed scenario against a completed, independently sourced replay."""
+    from .replay import phases
+    from .return_study import comparison_cohort
+
+    archive_path = verify_seal(receipt, disk=disk)
+    packet, proof = receipt["packet"], receipt["proof"]
+    scenario = packet["scenario"]
+    digest = proof["payload_sha256"]
+    case = json.loads(outcome_raw.decode("utf-8-sig"))
+    release = case["sources"]["release"]
+    require_public_source(release)
+    observed_at = timestamp(proof["observed_by_archil"])
     if observed_at >= timestamp(release["available"]):
         raise ValueError("Archil did not observe the seal before the actual release")
 

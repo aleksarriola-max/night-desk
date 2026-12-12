@@ -91,6 +91,9 @@ jobs:
           fi
           python -m nightdesk.cli seal-scenarios "$target" examples/*-fy??q?.json > out/replay/micron-pre-release-seal.json
           python -m nightdesk.cli seal-scenarios examples/upcoming/mu-fy27q1-beat.json examples/*-fy??q?.json > out/replay/micron-any-beat-pre-release-seal.json
+      - name: Restore verified pre-release seals from Archil
+        if: steps.replay.outputs.checked == 'true'
+        run: python scripts/restore_review_seals.py out/replay
       - name: Verify pre-release EPS references
         if: steps.replay.outputs.checked == 'true'
         shell: bash

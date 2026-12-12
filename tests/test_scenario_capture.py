@@ -67,7 +67,11 @@ def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing():
     seal_digest = hashlib.sha256(encode(body)).hexdigest()
     receipt = {**body, "archive_path": f"replays/scenario-seals/{seal_digest}.json"}
     files = {receipt["archive_path"]: encode(body), body["input_path"]: encode(packet)}
-    result = reconcile(receipt, actual_raw, disk=SimpleNamespace(get_object=files.__getitem__))
+    disk = SimpleNamespace(get_object=files.__getitem__)
+    from nightdesk.scenario_capture import read_seal
+
+    assert read_seal(disk, seal_digest) == receipt
+    result = reconcile(receipt, actual_raw, disk=disk)
     assert result["checked_on_archil"] is True
     assert result["sealed_eps_reference"]["value"] == "1.61"
     assert result["reported_adjusted_eps"]["value"] == "1.62"
