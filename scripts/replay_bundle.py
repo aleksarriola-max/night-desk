@@ -259,10 +259,12 @@ def sealed_scenarios_section(root):
         if market_outcome.is_file():
             outcome = market_outcome
         release_receipt = path.with_name(path.name.replace("-seal.json", "-release-receipt.json"))
+        archived_release = None
         result_line = ('<br>Awaiting the official release to classify the EPS surprise. '
                        'Return scoring requires the completed market window.')
         if release_receipt.is_file():
             result = json.loads(release_receipt.read_bytes())
+            archived_release = result["actual_release"].get("archive_path")
             eps = escape(result["reported_adjusted_eps"]["value"])
             unit = escape(result["reported_adjusted_eps"]["unit"])
             delta = Decimal(result["eps_surprise_usd_per_share"])
@@ -304,6 +306,10 @@ def sealed_scenarios_section(root):
                            f'Relative to {benchmark}: {relative:+.2f} percentage points. '
                            f'{stock_result} {relative_result}<br>{release_link}'
                            f'<a href="{escape(outcome.name)}">Open the outcome receipt</a>.')
+        if archived_release:
+            exhibit = Path("sealed-release") / Path(archived_release).name
+            if (root / exhibit).is_file():
+                result_line += f' <a href="{escape(exhibit.as_posix())}">Read the archived SEC exhibit</a>.'
         rows.append(f'<li><strong>{escape(title)}</strong><br>{escape(condition)} ({reference_label}). '
                     f'{int(sample["stock_n"])} comparable events. {spread}{counts}<br>'
                     f'Captured <time datetime="{escape(recorded)}">{escape(recorded)}</time> by Archil. '
@@ -828,9 +834,11 @@ def verify_bundle_seals(root, registry=None):
 
 
 def verify_bundle_releases(root, seals):
-    from nightdesk.scenario_capture import reconcile
+    from types import SimpleNamespace
+    from nightdesk.scenario_capture import encode, micron_release_from_archive, reconcile
 
     matched = set()
+    exhibits = set()
     for seal in seals:
         source, receipt = (seal.with_name(seal.name.replace("-seal.json", f"-release-{kind}.json"))
                            for kind in ("input", "receipt"))
@@ -839,11 +847,32 @@ def verify_bundle_releases(root, seals):
         if not source.is_file() or not receipt.is_file():
             raise ValueError(f"Missing release-stage input or receipt for {seal.name}")
         raw = source.read_bytes()
-        if json.loads(raw).get("market_window"):
+        case = json.loads(raw)
+        if case.get("market_window"):
             raise ValueError(f"{source.name}: expected release-only data")
-        result = reconcile(json.loads(seal.read_bytes()), raw, release_only=True)
+        sealed = json.loads(seal.read_bytes())
+        result = reconcile(sealed, raw, release_only=True)
         recorded = json.loads(receipt.read_bytes())
         if result["actual_release"].get("timing_basis") == "sec_filing_acceptance":
+            seal_objects = {
+                sealed["archive_path"]: encode({key: value for key, value in sealed.items() if key != "archive_path"}),
+                sealed["input_path"]: encode(sealed["packet"]),
+            }
+
+            def read_bundled_object(key):
+                if key in seal_objects:
+                    return seal_objects[key]
+                path = root / "sealed-release" / Path(key).name
+                exhibits.add(path)
+                return path.read_bytes()
+
+            exhibit_archive = SimpleNamespace(get_object=read_bundled_object)
+            try:
+                rebuilt = micron_release_from_archive(sealed, result["actual_release"]["accession"], exhibit_archive)
+            except (ValueError, OSError, KeyError) as exc:
+                raise ValueError(f"{source.name}: bundled SEC exhibit failed verification: {exc}") from exc
+            if json.loads(rebuilt) != case:
+                raise ValueError(f"{source.name}: release input differs from the bundled SEC exhibit")
             result["checked_release_archive"] = True
         if {**result, "checked_on_archil": True} != recorded:
             raise ValueError(f"{receipt.name}: release receipt differs from the bundled input")
@@ -851,6 +880,8 @@ def verify_bundle_releases(root, seals):
     unexpected = {path.name for path in root.glob("*-pre-release-release-*.json")} - matched
     if unexpected:
         raise ValueError("Release-stage file has no matching seal: " + ", ".join(sorted(unexpected)))
+    if set((root / "sealed-release").glob("*")) != exhibits:
+        raise ValueError("Unexpected file in the bundled SEC exhibit archive")
 
 
 def verify_bundle_markets(root, seals):

@@ -490,6 +490,9 @@ To include this stage in an existing review bundle, run
 then regenerate `review.html` and the manifest with
 `python scripts/replay_bundle.py create BUNDLE --review-page`. The bundle
 verifier reconstructs each release-stage receipt from the embedded input.
+For Micron, the bundle also includes the SEC manifest and the archived exhibit
+text. The verifier checks the exhibit hash and re-extracts its EPS before
+accepting the release input.
 
 For an after-close Micron release, capture the equity closes from the public
 monthly history and the Nasdaq Composite closes from FRED.

@@ -40,6 +40,14 @@ def reconcile_release(destination, receipts, raw, disk):
     if case.get("market_window"):
         raise ValueError("The release-stage input must precede market reconciliation")
     results = {name: reconcile(seal, raw, disk=disk, release_only=True) for name, seal in matching.items()}
+    release = case["sources"]["release"]
+    if release.get("timing_basis") == "sec_filing_acceptance":
+        manifest = f'corpus/MU/exhibits/{release["accession"]}.json'
+        exhibits = {Path(key).name: disk.get_object(key) for key in (manifest, release["archive_path"])}
+        shared = destination / "sealed-release"
+        shared.mkdir(parents=True, exist_ok=True)
+        for name, content in exhibits.items():
+            (shared / name).write_bytes(content)
     for name, result in results.items():
         (destination / name.replace("-seal.json", "-release-input.json")).write_bytes(raw)
         (destination / name.replace("-seal.json", "-release-receipt.json")).write_text(

@@ -345,6 +345,14 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
     verify_manifest(review)
     html = sealed_scenarios_section(review)
     assert html.count("stock +7.19%") == 2 and "Return scoring is pending" not in html
+    assert html.count("Read the archived SEC exhibit") == 2
+    bundled_exhibit = review / "sealed-release" / Path(archive).name
+    saved_exhibit = bundled_exhibit.read_bytes()
+    bundled_exhibit.write_bytes(saved_exhibit.replace(b"1.91", b"1.92"))
+    create_manifest(review)
+    with pytest.raises(ValueError, match="bundled SEC exhibit failed verification"):
+        verify_manifest(review)
+    bundled_exhibit.write_bytes(saved_exhibit)
     second_market = review / "threshold-pre-release-market-receipt.json"
     saved = second_market.read_bytes()
     second_market.unlink()
