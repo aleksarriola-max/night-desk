@@ -56,3 +56,27 @@ def test_collection_discovers_cases_and_uses_only_earlier_cutoffs(tmp_path):
     assert json.loads(before.read_text(encoding="utf-8"))["pooled_baseline"]["issuers"] == ["AMD", "AVGO"]
     assert (destination / "replay.json").is_file()
     assert json.loads((destination / "return-study.json").read_text(encoding="utf-8"))["input_cases"] == 4
+
+
+def test_evidence_coverage_rejects_missing_and_stale_case_receipts(tmp_path):
+    import json
+
+    from scripts.replay_bundle import verify_evidence_coverage
+
+    row = {"case": "case-one", "input_sha256": "pinned"}
+    (tmp_path / "replay-cases.json").write_text(json.dumps([{**row, "replay": "replay.json"}]), encoding="utf-8")
+    (tmp_path / "replay.json").write_text(json.dumps([row]), encoding="utf-8")
+    consensus = tmp_path / "consensus-receipts.json"
+    consensus.write_text(json.dumps([row]), encoding="utf-8")
+    market = tmp_path / "market-close-receipt.json"
+    market.write_text(json.dumps({"windows": {"q1": row}}), encoding="utf-8")
+
+    coverage = verify_evidence_coverage(tmp_path)["coverage"]
+    assert coverage["market"] == {"verified": 1, "status": "complete"}
+    assert coverage["sec"] == {"verified": 0, "status": "unavailable"}
+    market.write_text('{"windows": {}}', encoding="utf-8")
+    with pytest.raises(ValueError, match="market.*case-one"):
+        verify_evidence_coverage(tmp_path)
+    consensus.write_text(json.dumps([{**row, "input_sha256": "stale"}]), encoding="utf-8")
+    with pytest.raises(ValueError, match="consensus.*case-one"):
+        verify_evidence_coverage(tmp_path)

@@ -31,7 +31,7 @@ def build_collection(source, destination, disk=None):
     if not any(path.stem == SHOWCASE for _, path, _ in cases):
         raise ValueError(f"The showcase case {SHOWCASE} is missing")
 
-    bundles, completed, history = [], [], []
+    bundles, completed, history, cases_index = [], [], [], []
     for cutoff, path, raw in cases:
         is_showcase = path.stem == SHOWCASE
         case_dir = destination if is_showcase else destination / path.stem
@@ -49,11 +49,18 @@ def build_collection(source, destination, disk=None):
         verify_phases(raw, report)
         bundles.append(published)
         completed.append(report[-1])
+        cases_index.append({
+            "case": path.stem, "input_sha256": report[0]["input_sha256"],
+            "replay": published.relative_to(destination).as_posix(),
+        })
         history.append((cutoff, path))
 
     write_replay_comparison(bundles, destination / "compare.html")
     (destination / "return-study.json").write_text(
         json.dumps(validate(completed), indent=2) + "\n", encoding="utf-8",
+    )
+    (destination / "replay-cases.json").write_text(
+        json.dumps(cases_index, indent=2) + "\n", encoding="utf-8",
     )
     return len(bundles)
 

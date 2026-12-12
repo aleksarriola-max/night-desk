@@ -150,7 +150,8 @@ def main():
         fiscal_year = "26" if period == "q4" else "27"
         case_id = period if period.startswith("fy") else f"fy{fiscal_year}{period}"
         filename = f"{period}.json" if period.startswith(("amd-", "avgo-")) else f"nvda-{case_id}.json"
-        case = json.loads((ROOT / "examples" / filename).read_text(encoding="utf-8-sig"))
+        case_raw = (ROOT / "examples" / filename).read_bytes()
+        case = json.loads(case_raw.decode("utf-8-sig"))
         if receipt["url"] != case["sources"]["release"]["url"]:
             raise SystemExit(f"SEC exhibit source disagrees with the curated case for {period}")
         for name, extracted in receipt["observations"].items():
@@ -161,6 +162,8 @@ def main():
                     or extracted.get("basis") != expected.get("basis")):
                 raise SystemExit(f"SEC exhibit disagrees with the curated case on {period} {name}")
             extracted["unit"] = expected["unit"]
+        receipt["case"] = Path(filename).stem
+        receipt["input_sha256"] = hashlib.sha256(case_raw).hexdigest()
         checks[period] = receipt
     print(json.dumps(checks, indent=2))
 

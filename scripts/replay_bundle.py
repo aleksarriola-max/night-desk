@@ -25,6 +25,43 @@ def inventory(root):
     return result
 
 
+def verify_evidence_coverage(root):
+    index = json.loads((root / "replay-cases.json").read_text(encoding="utf-8"))
+    expected = {case["case"]: case["input_sha256"] for case in index}
+    if not expected or len(expected) != len(index):
+        raise ValueError("Expected a unique and non-empty replay case inventory")
+    for case in index:
+        report = json.loads((root / case["replay"]).read_text(encoding="utf-8"))
+        if not report or any(row["input_sha256"] != case["input_sha256"] for row in report):
+            raise ValueError(f"Replay input hash differs for {case['case']}")
+    coverage = {}
+    for name, filename in (
+        ("sec", "sec-exhibit-receipt.json"),
+        ("consensus", "consensus-receipts.json"),
+        ("market", "market-close-receipt.json"),
+    ):
+        path = root / filename
+        if name == "sec" and not path.is_file():
+            coverage[name] = {"verified": 0, "status": "unavailable"}
+            continue
+        document = json.loads(path.read_text(encoding="utf-8"))
+        if name == "sec":
+            rows = list(document.values())
+        elif name == "market":
+            rows = list(document["windows"].values())
+        else:
+            rows = document
+        captured = {row["case"]: row["input_sha256"] for row in rows}
+        if len(captured) != len(rows):
+            raise ValueError(f"{name}: duplicate case receipts")
+        mismatched = sorted(case for case in expected.keys() | captured.keys()
+                            if expected.get(case) != captured.get(case))
+        if mismatched:
+            raise ValueError(f"{name}: missing, unexpected or stale receipts for " + ", ".join(mismatched))
+        coverage[name] = {"verified": len(captured), "status": "complete"}
+    return {"case_count": len(expected), "coverage": coverage}
+
+
 def write_review_page(root):
     comparison = root / "compare.html"
     if not comparison.is_file():
@@ -35,6 +72,9 @@ def write_review_page(root):
     result = f"{evaluated} events can be scored across both methods."
     if not evaluated:
         result = "The sample has no events with ranges from both methods to score."
+    coverage_link = ""
+    if (root / "evidence-coverage.json").is_file():
+        coverage_link = '<p><a href="evidence-coverage.json">Evidence coverage by case inventory</a></p>'
     receipts = (
         ("sec-exhibit-receipt.json", "SEC figures and disclosure lines"),
         ("consensus-receipts.json", "Pre-release EPS estimates and timestamps"),
@@ -67,6 +107,7 @@ li {{margin:.45rem 0}}
 <p>{result} <a href="return-study.json">See the walk-forward study</a>.</p>
 <h2>Verification receipts</h2>
 <ul>{links}</ul>
+{coverage_link}
 <p><a href="{MANIFEST}">Bundle manifest with the workflow run, commit and file hashes</a></p>
 </main></body></html>
 """, encoding="utf-8")
@@ -107,8 +148,14 @@ def main():
     parser.add_argument("mode", choices=("create", "verify"))
     parser.add_argument("directory", type=Path)
     parser.add_argument("--review-page", action="store_true", help="include the offline review page when creating")
+    parser.add_argument("--check-evidence", action="store_true", help="match source receipts to all replay cases")
     args = parser.parse_args()
     if args.mode == "create":
+        if args.check_evidence:
+            coverage = verify_evidence_coverage(args.directory)
+            (args.directory / "evidence-coverage.json").write_text(
+                json.dumps(coverage, indent=2) + "\n", encoding="utf-8",
+            )
         if args.review_page:
             write_review_page(args.directory)
         manifest = create_manifest(args.directory)

@@ -1,14 +1,16 @@
 {
   "equity_source": "https://chartexchange.com/symbol/nasdaq-nvda/historical/",
-  "equity_body_sha256": "ee0e74b3d0a1738ae433ea427d9c5e760893c3a879f66110902b3b085fb0841b",
+  "equity_body_sha256": "ee31336169fa4f728e2b36f1e3d8a1a0dedda73e95566cf83a93402a4587abba",
   "peer_equity_source": "https://chartexchange.com/symbol/nasdaq-amd/historical/",
-  "peer_equity_body_sha256": "bbf462f81d9a58a316fd2724b2e0ad196f5e8df3c7ca4cd058c066954615855e",
+  "peer_equity_body_sha256": "224776e54f57b1e8a091dffc42b2095f776ec0e9ac39de9972d9b68548a0eace",
   "second_peer_equity_source": "https://chartexchange.com/symbol/nasdaq-avgo/historical/",
-  "second_peer_equity_body_sha256": "386f4d51d7b6fd6bf714092b47647aa4ed288cb46d23d8ffe03e7de1c11df87f",
+  "second_peer_equity_body_sha256": "742a1856a52d8e5dd1ff7b0bbc4979b35d90c01d96caa7e38581e16488502a14",
   "index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2025-08-27&coed=2026-11-18",
   "index_body_sha256": "7c73f2b3f234ca1ffd3a5f3f0a5cb75825b8f76170e049c64a0b7a44ee98a9d8",
   "windows": {
     "fy26q2": {
+      "case": "nvda-fy26q2",
+      "input_sha256": "ab75ac371d6566dc13ba7216bb3b11f8ddfc3ce69d4cb86fbe68eded413927b2",
       "dates": [
         "2025-08-27",
         "2025-08-28"
@@ -27,6 +29,8 @@
       }
     },
     "fy26q3": {
+      "case": "nvda-fy26q3",
+      "input_sha256": "f6cee65e45b00cbe72228840987fbd2223b39a9db3e1312666acc40458d50574",
       "dates": [
         "2025-11-19",
         "2025-11-20"
@@ -45,6 +49,8 @@
       }
     },
     "q4": {
+      "case": "nvda-fy26q4",
+      "input_sha256": "7ebca04c8b1ee5c074fa7c544573246fc31777f31f728686f0eddaa13aa892ee",
       "dates": [
         "2026-02-25",
         "2026-02-26"
@@ -63,6 +69,8 @@
       }
     },
     "q1": {
+      "case": "nvda-fy27q1",
+      "input_sha256": "e326ce2041fb2000ed7db31ab92f39a63df5daa7a86713dccfd8e237633bdbdd",
       "dates": [
         "2026-05-20",
         "2026-05-21"
@@ -81,6 +89,8 @@
       }
     },
     "q2": {
+      "case": "nvda-fy27q2",
+      "input_sha256": "e357a8bf90784996aff0129c26e217d40fae776440e5572c38a390a93165378b",
       "dates": [
         "2026-08-26",
         "2026-08-27"
@@ -99,6 +109,8 @@
       }
     },
     "q3": {
+      "case": "nvda-fy27q3",
+      "input_sha256": "cc0f9cbd907168944c4e87e03a308f806fb06ed687e05251e60f1849e05e05e0",
       "dates": [
         "2026-11-17",
         "2026-11-18"
@@ -117,6 +129,8 @@
       }
     },
     "amd-fy25q3": {
+      "case": "amd-fy25q3",
+      "input_sha256": "d25b8b051f8d2a9a88b2a7fe05218042d8ae8ff35494053a6219d49dd8ba9d67",
       "dates": [
         "2025-11-04",
         "2025-11-05"
@@ -135,6 +149,8 @@
       }
     },
     "avgo-fy25q3": {
+      "case": "avgo-fy25q3",
+      "input_sha256": "8f5f5d0320fbb6858e374bdd8fe186b8e847f9cef555db6ff0e58aebdccf4d1e",
       "dates": [
         "2025-09-04",
         "2025-09-05"

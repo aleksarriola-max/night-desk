@@ -88,7 +88,7 @@ jobs:
         env:
           NIGHTDESK_PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          python scripts/replay_bundle.py create out/replay --review-page
+          python scripts/replay_bundle.py create out/replay --check-evidence --review-page
           python scripts/replay_bundle.py verify out/replay
       - uses: actions/upload-artifact@v5
         if: steps.replay.outputs.checked == 'true'

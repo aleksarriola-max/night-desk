@@ -70,7 +70,8 @@ def receipts(equities, index):
     for period in PERIODS:
         fiscal_year = "26" if period == "q4" else "27"
         case_id = period if period.startswith("fy") else f"fy{fiscal_year}{period}"
-        case = replay(ROOT / "examples" / (f"{period}.json" if period in PEERS else f"nvda-{case_id}.json"))
+        case_name = period if period in PEERS else f"nvda-{case_id}"
+        case = replay(ROOT / "examples" / f"{case_name}.json")
         equity = equities[case["ticker"]]
         values = {}
         for key, table in (
@@ -92,6 +93,8 @@ def receipts(equities, index):
             raise ValueError(f"{period}: independently computed return differs")
         dates = [case["observations"][key]["available"][:10] for key in ("before_close", "after_close")]
         windows[period] = {
+            "case": case_name,
+            "input_sha256": case["input_sha256"],
             "dates": dates,
             "intervening_closed_weekdays": closed_weekdays_between(*dates, index),
             "source_rows": {key: str(value) for key, value in values.items()},

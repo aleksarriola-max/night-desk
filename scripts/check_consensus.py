@@ -71,7 +71,8 @@ def weekly_pdf_evidence(raw, page_number, issuer):
 
 
 def verify(path, captures):
-    case = json.loads(path.read_text(encoding="utf-8-sig"))
+    case_raw = path.read_bytes()
+    case = json.loads(case_raw.decode("utf-8-sig"))
     rows = case["observations"]
     estimate = rows.get("study_eps_reference") or rows["adjusted_eps_reference"]
     source = case["sources"][estimate["source"]]
@@ -103,7 +104,7 @@ def verify(path, captures):
             raise ValueError(f"{path.stem}: published timestamp differs from the pinned case")
     if Decimal(value) != Decimal(estimate["value"]) or available >= source_time(case["cutoff"]):
         raise ValueError(f"{path.stem}: value differs or publication is beyond the cutoff")
-    return {"case": path.stem, "source": source["url"], "eps_usd": value,
+    return {"case": path.stem, "input_sha256": digest(case_raw), "source": source["url"], "eps_usd": value,
             "timestamp_kind": timestamp_kind, "document_timestamp": stamp.isoformat(),
             "available_for_replay": available.isoformat(), "cutoff": case["cutoff"],
             "body_sha256": digest(raw), "matched_evidence_sha256": digest(evidence.encode())}
