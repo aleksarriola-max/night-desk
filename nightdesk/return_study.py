@@ -5,6 +5,7 @@ from statistics import median, quantiles
 from .replay import timestamp
 
 
+NOMINAL_INTERVAL_PCT = 50
 MIN_HISTORY = 8
 MIN_POOLED_ISSUERS = 2
 COHORT_KEYS = ("eps_basis", "eps_adjustment_policy", "estimate_method", "market_window", "price_basis")
@@ -128,7 +129,7 @@ def scenario_preview(setup, results):
         "cutoff": cutoff.isoformat(), "target_input_sha256": setup["input_sha256"],
         "benchmark": setup["benchmark"], "study_cohort": cohort,
         "eps_reference": reference, "minimum_comparables": MIN_HISTORY,
-        "nominal_interval_pct": 50,
+        "nominal_interval_pct": NOMINAL_INTERVAL_PCT,
         **ranges_before(events, setup["ticker"], setup["quarter"],
                         setup["benchmark"], cohort, cutoff),
     }
@@ -154,9 +155,14 @@ def validate(results):
     paired = [f for f in folds if f["baseline"]["range_pp"] is not None
               and f["scenarios"][f["realized_scenario"]]["range_pp"] is not None]
     pooled_folds = [f for f in paired if f["pooled_baseline"]["range_pp"] is not None]
+    availability = {
+        "baseline": sum(f["baseline"]["range_pp"] is not None for f in folds),
+        "conditional": sum(f["scenarios"][f["realized_scenario"]]["range_pp"] is not None for f in folds),
+        "pooled_baseline": sum(f["pooled_baseline"]["range_pp"] is not None for f in folds),
+    }
     return {"input_cases": len(results), "eligible_cases": len(events), "excluded_input_cases": excluded,
-            "minimum_comparables": MIN_HISTORY, "paired_folds": len(paired),
-            "nominal_interval_pct": 50, "scores": score_folds(paired, ("baseline", "conditional")),
+            "minimum_comparables": MIN_HISTORY, "available_folds": availability, "paired_folds": len(paired),
+            "nominal_interval_pct": NOMINAL_INTERVAL_PCT, "scores": score_folds(paired, ("baseline", "conditional")),
             "pooled_comparison": {
                 "paired_folds": len(pooled_folds),
                 "minimum_peer_issuers": MIN_POOLED_ISSUERS,
@@ -167,18 +173,22 @@ def validate(results):
 
 def score_folds(paired, models):
     scores = {}
+    penalty = Decimal(200) / (100 - NOMINAL_INTERVAL_PCT)
     for model in models:
-        hits, widths, errors = 0, [], []
+        hits, widths, errors, interval_scores = 0, [], [], []
         for fold in paired:
             sample = fold["scenarios"][fold["realized_scenario"]] if model == "conditional" else fold[model]
             lo, hi = map(Decimal, sample["range_pp"])
             actual = Decimal(fold["observed_return_pp"])
             hits += lo <= actual <= hi
-            widths.append(hi - lo)
+            width = hi - lo
+            widths.append(width)
+            interval_scores.append(width + penalty * max(lo - actual, actual - hi, Decimal(0)))
             errors.append(abs(actual - Decimal(sample["median_pp"])))
         scores[model] = {
             "interval_hits": hits,
             "interval_coverage_pct": round(100 * hits / len(paired), 2) if paired else None,
+            "mean_interval_score_pp": str(sum(interval_scores) / len(paired)) if paired else None,
             "mean_width_pp": str(sum(widths) / len(paired)) if paired else None,
             "mean_absolute_error_pp": str(sum(errors) / len(paired)) if paired else None,
         }

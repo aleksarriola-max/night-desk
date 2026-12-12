@@ -142,3 +142,21 @@ def test_walk_forward_scores_at_precision_of_source_closes():
     assert result["paired_folds"] == 1
     assert result["scores"]["conditional"]["interval_hits"] == 0
     assert result["scores"]["conditional"]["mean_absolute_error_pp"] == "0.0001"
+
+
+def test_interval_score_penalizes_misses_and_reports_availability():
+    from nightdesk.return_study import score_folds
+
+    folds = [
+        {"baseline": {"range_pp": ["-1", "1"], "median_pp": "0"}, "observed_return_pp": str(actual)}
+        for actual in (1, -2, 3)
+    ]
+    score = score_folds(folds, ("baseline",))["baseline"]
+    assert score["interval_hits"] == 1
+    assert score["mean_width_pp"] == "2"
+    assert score["mean_interval_score_pp"] == "6"
+    assert score_folds([], ("baseline",))["baseline"]["mean_interval_score_pp"] is None
+
+    result = validate([case(i) for i in range(17)])
+    assert result["available_folds"] == {"baseline": 9, "conditional": 1, "pooled_baseline": 0}
+    assert result["paired_folds"] == 1

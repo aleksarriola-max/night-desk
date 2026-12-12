@@ -83,6 +83,13 @@ con marca de disponibilidad y ambos cierres del mercado. Evalúa en orden
 cronológico y compara los rangos en los mismos eventos antes de informar
 un resultado predictivo.
 
+El estudio informa cuántos eventos tuvieron un rango disponible para cada método en `available_folds`.
+La comparación usa los eventos donde ambos métodos producen un rango. En
+`mean_interval_score_pp`, un valor menor indica mejor desempeño. Para el
+intervalo central del 50%, la métrica suma al ancho cuatro veces la
+distancia al límite más cercano cuando el retorno queda fuera.
+[Referencia metodológica](https://sites.stat.washington.edu/raftery/Research/PDF/Gneiting2007jasa.pdf#page=13)
+
 ## 5. Comprobar operación y preparar la entrega
 
 La [ejecución #39 de GitHub Actions](https://github.com/aleksarriola-max/night-desk/actions/runs/48970112484)
