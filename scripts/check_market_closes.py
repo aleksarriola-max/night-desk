@@ -24,7 +24,7 @@ MICRON_MONTHS = ("2024-03", "2024-06", "2024-09", "2025-03", "2025-06")
 MICRON_DECEMBER_URL = ("https://query1.finance.yahoo.com/v8/finance/chart/MU"
                        "?period1=1734480000&period2=1734652800&interval=1d")
 MICRON_MONTHLY_SOURCE = "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/"
-PEERS = {"mu-fy24q2": "MU", "mu-fy24q3": "MU", "mu-fy24q4": "MU", "mu-fy25q1": "MU", "mu-fy25q2": "MU", "mu-fy25q3": "MU", "amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
+PEERS = {"mu-fy24q2": "MU", "mu-fy24q3": "MU", "mu-fy24q4": "MU", "mu-fy25q1": "MU", "mu-fy25q2": "MU", "mu-fy25q3": "MU", "amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "avgo-fy25q4": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
 PERIODS = ("fy26q2", "fy26q3", "q4", "q1", "q2", "q3", *PEERS)
 INDEX_MARCH_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-03-20&coed=2024-03-21"
 INDEX_EARLY_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-06-26&coed=2024-06-27"

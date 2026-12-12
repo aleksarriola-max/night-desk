@@ -316,6 +316,26 @@
         "return_vs_benchmark_pp": "9.44"
       }
     },
+    "avgo-fy25q4": {
+      "case": "avgo-fy25q4",
+      "input_sha256": "caa1474298f13381e43e2fb8324f0bf7a9114ab2ea597bb98f8adb990030a1d2",
+      "dates": [
+        "2025-12-11",
+        "2025-12-12"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "406.37",
+        "after_close": "359.93",
+        "benchmark_before_close": "23593.860",
+        "benchmark_after_close": "23195.170"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "-11.43",
+        "benchmark_return_pct": "-1.69",
+        "return_vs_benchmark_pp": "-9.74"
+      }
+    },
     "mu-fy25q4": {
       "case": "mu-fy25q4",
       "input_sha256": "1d0fce942d6da6e638ea9e1100fdb0a4311aa88acfb6bc722add42ec30a6987b",
@@ -420,5 +440,13 @@
   "early_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-06-26&coed=2024-06-27",
   "early_index_body_sha256": "092c2c36698d370efaaf3a1f1f91c3911123c76e151ddf30224846dbd045dfbe",
   "march_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-03-20&coed=2024-03-21",
-  "march_index_body_sha256": "e2279171fa976ca5dd68e397bc5c0f97f1dc203494dde5549588ac97cb2ea30a"
+  "march_index_body_sha256": "e2279171fa976ca5dd68e397bc5c0f97f1dc203494dde5549588ac97cb2ea30a",
+  "avgo_q4_equity_snapshot": {
+    "url": "https://chartexchange.com/symbol/nasdaq-avgo/historical/",
+    "sha256": "9aa8e75922ad86a8e0a5e14d59954cb08a58dd8a35bddd36de1172241a981baf"
+  },
+  "avgo_q4_index_snapshot": {
+    "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2025-12-11&coed=2025-12-12",
+    "sha256": "a8855a45a48e4d5c3f13bccb570b9b206a7a00b925476b5c5ac0fffafed13131"
+  }
 }

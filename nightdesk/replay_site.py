@@ -15,6 +15,7 @@ PHASES = (
     ("call.html", "Call review"),
 )
 OBSERVATIONS = {
+    "avgo_ai_semi_growth": "Broadcom AI semiconductor revenue growth year over year",
     "avgo_ai_revenue": "Broadcom AI revenue",
     "avgo_ai_revenue_growth": "Broadcom AI revenue growth year over year",
     "avgo_next_revenue_guidance": "Broadcom next-quarter total revenue outlook",

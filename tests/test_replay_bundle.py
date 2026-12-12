@@ -138,6 +138,11 @@ def test_research_checkpoints_keep_prior_thresholds_and_pending_outcomes():
     assert "outcome_evidence" not in checks[1]
 
     assert "triggered" not in checks[2]
+    real_q4 = replay(examples / "avgo-fy25q4.json")
+    result = evaluate_checks([spec[-1]], {"avgo-fy25q3": avgo, "avgo-fy25q4": real_q4})[0]
+    assert result["status"] == "at_or_above" and not result["triggered"]
+    assert result["outcome_evidence"]["value"] == "18.015"
+    assert real_q4["metrics"]["close_to_close_return_pct"] == "-11.43"
     q4 = {**q3, "cutoff": "2027-02-25T16:00:00-05:00", "input_sha256": "q4",
           "observations": {"current_fy28_growth": {
               "value": "74", "unit": "%", "available": "2027-02-25T17:30:00-05:00",
@@ -185,7 +190,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     examples = Path(__file__).resolve().parents[1] / "examples"
     study = validate([replay(path) for path in sorted(examples.glob("*-fy??q?.json"))])
     html = study_score_section(study)
-    assert "19 eligible events" in html
+    assert "20 eligible events" in html
     assert "Stock return (%)" in html and "Benchmark-relative return (pp)" in html
     assert "Issuer history by EPS outcome" in html
     assert html.count("of 3</td>") >= 4
