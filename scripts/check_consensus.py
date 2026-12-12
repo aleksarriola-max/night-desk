@@ -137,5 +137,5 @@ if __name__ == "__main__":
     receipts = [verify(path, args.captures) for path in sorted([*EXAMPLES.glob("nvda-fy*.json"), EXAMPLES / "amd-fy25q3.json", EXAMPLES / "avgo-fy25q3.json"])]
     if args.sec_receipt:
         sec = json.loads(args.sec_receipt.read_text(encoding="utf-8"))
-        receipts.append(issuer_guidance_receipt(EXAMPLES / "mu-fy26q4.json", sec))
+        receipts.extend(issuer_guidance_receipt(path, sec) for path in sorted(EXAMPLES.glob("mu-fy*.json")))
     print(json.dumps(receipts, indent=2))

@@ -24,6 +24,7 @@ import nd_filings
 
 period = sys.argv[1]
 accession, filing_date, description = {
+    'mu-fy26q3': ('0000723125-26-000013', '2026-06-24', 'third quarter'),
     'mu-fy26q4': ('0000723125-26-000018', '2026-09-30', 'fourth quarter'),
     'avgo-fy25q3': ('0001730168-25-000094', '2025-09-04', 'third quarter of 2025'),
     'amd-fy25q3': ('0000002488-25-000163', '2025-11-04', 'third quarter of 2025'),
@@ -38,6 +39,7 @@ ticker, cik = {
     'amd-fy25q3': ('AMD', '2488'),
     'avgo-fy25q3': ('AVGO', '1730168'),
     'mu-fy26q4': ('MU', '723125'),
+    'mu-fy26q3': ('MU', '723125'),
 }.get(period, ('NVDA', '1045810'))
 base = f'https://www.sec.gov/Archives/edgar/data/{cik}/' + accession.replace('-', '')
 entry = {'acc': accession, 'filed': filing_date,
@@ -47,7 +49,7 @@ with TemporaryDirectory() as root:
     nd_filings.archive_earnings_exhibits(ticker, entry)
     manifest = nd_common.jload(nd_common.p('corpus', ticker, 'exhibits', accession + '.json'))
     fiscal_year = '26' if period in ('fy26q2', 'fy26q3', 'q4') else '27'
-    filename = {'AMD': 'q32025991.htm', 'AVGO': 'avgo-08032025x8kxex99.htm', 'MU': 'a2026q4ex991-pressrelease.htm'}.get(
+    filename = {'AMD': 'q32025991.htm', 'AVGO': 'avgo-08032025x8kxex99.htm', 'MU': f'a2026q{period[-1]}ex991-pressrelease.htm'}.get(
         ticker, f'{period[-2:]}fy{fiscal_year}pr.htm')
     release = next(row for row in manifest['exhibits'] if row['url'] == f'{base}/{filename}')
     text = Path(nd_common.p(release['path'])).read_bytes()
@@ -81,18 +83,23 @@ with TemporaryDirectory() as root:
         }
     guidance = None
     if ticker == 'MU':
+        quarter = int(period[-1])
+        prior_acc, prior_filed, gaap_income, adjusted_income = {
+            3: ('0000723125-26-000004', '2026-03-18', '28.24', '28.86'),
+            4: ('0000723125-26-000013', '2026-06-24', '37.70', '38.40'),
+        }[quarter]
         patterns = {
             'revenue': (r'Revenue of \$([0-9]+\.[0-9]+) billion versus \$[0-9]+\.[0-9]+ billion for the prior quarter', 1),
-            'gaap_eps': (r'^.?GAAP net income of \$37\.70 billion, or \$([0-9]+\.[0-9]+) per diluted share', 1),
-            'adjusted_eps': (r'Non-GAAP net income of \$38\.40 billion, or \$([0-9]+\.[0-9]+) per diluted share', 1),
+            'gaap_eps': (rf'^.?GAAP net income of \${re.escape(gaap_income)} billion, or \$([0-9]+\.[0-9]+) per diluted share', 1),
+            'adjusted_eps': (rf'Non-GAAP net income of \${re.escape(adjusted_income)} billion, or \$([0-9]+\.[0-9]+) per diluted share', 1),
         }
-        prior_acc = '0000723125-26-000013'
         prior_base = f'https://www.sec.gov/Archives/edgar/data/{cik}/' + prior_acc.replace('-', '')
+        prior_filename = f"mu-{prior_filed.replace('-', '')}.htm"
         nd_filings.archive_earnings_exhibits(ticker, {
-            'acc': prior_acc, 'filed': '2026-06-24', 'url': f'{prior_base}/mu-20260624.htm',
+            'acc': prior_acc, 'filed': prior_filed, 'url': f'{prior_base}/mu-{prior_filename}',
         })
         prior = nd_common.jload(nd_common.p('corpus', ticker, 'exhibits', prior_acc + '.json'))
-        exhibit = next(row for row in prior['exhibits'] if row['url'].endswith('a2026q3ex991-pressrelease.htm'))
+        exhibit = next(row for row in prior['exhibits'] if row['url'].endswith(f'a2026q{quarter - 1}ex991-pressrelease.htm'))
         prior_bytes = Path(nd_common.p(exhibit['path'])).read_bytes()
         # Read the column layout from the issuer's original HTML table.
         from bs4 import BeautifulSoup
@@ -100,7 +107,7 @@ with TemporaryDirectory() as root:
         html = BeautifulSoup(nd_filings.get(exhibit['url']), 'html.parser')
         guidance_rows = []
         for table in html.find_all('table'):
-            if 'FQ4-26' not in table.get_text(' ', strip=True):
+            if f'FQ{quarter}-26' not in table.get_text(' ', strip=True):
                 continue
             rows = [[cell.get_text(' ', strip=True) for cell in tr.find_all(['td', 'th'], recursive=False)]
                     for tr in table.find_all('tr')]
@@ -182,7 +189,7 @@ def main():
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     checks = {}
-    for period in ("mu-fy26q4", "avgo-fy25q3", "amd-fy25q3", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
+    for period in ("mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "amd-fy25q3", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
         result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
                            stream=True, timeout_seconds=150).wait()
         if result.exit_code:
