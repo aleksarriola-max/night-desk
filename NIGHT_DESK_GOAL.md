@@ -70,4 +70,18 @@ Fecha límite: lunes 14 de diciembre, 11:59 p. m. PT. Prioridad: un replay ínte
 | Diseño de producto | Tres tareas observables: orientarse en el brief, comprobar una afirmación y reconstruir el escenario previo. Registrar dónde se atora el usuario y medir de nuevo tras corregir. |
 | Operación y comunicación | Runbook con comandos y fallas reales, evidencia de CI/Archil, demo que muestra el flujo y registro de limitaciones conocidas. |
 
-En cada entrega registrar commit, entrada y salida reproducibles, pruebas, entorno, fallas abiertas y responsable de cualquier paso externo. El estado inicial es revisión local con tres regresiones aprobadas; CI, corrida nueva de Archil, video y publicación se verifican en sus respectivos entornos.
+En cada entrega registrar commit, entrada y salida reproducibles, pruebas, entorno, fallas abiertas y responsable de cualquier paso externo. CI, las corridas nuevas de Archil, el video y la publicación se verifican en sus respectivos entornos.
+
+## Evidencia de la entrega al 12 de diciembre de 2026
+
+Archil pide usar su plataforma, ofrecer un repositorio público con instrucciones, publicar una demo en YouTube accesible por enlace y registrar la entrada en X. La entrada en X debe estar visible antes de las 11:59 p. m., hora del Pacífico, del 14 de diciembre. [Reglas oficiales](https://archil.com/holiday-hackathon)
+
+| Criterio | Evidencia disponible | Estado |
+| --- | --- | --- |
+| Uso de Archil | La ejecución fijada verifica los resultados de la SEC, recupera los dos sellos y prueba la recuperación de una publicación interrumpida. [CI y Archil](https://github.com/aleksarriola-max/night-desk/actions/runs/48995767447) | Verificado para esta revisión |
+| Código e instrucciones | El README de la revisión fijada se leyó sin iniciar sesión. El flujo local reconstruye los casos a partir de JSON. [Revisión del código](https://github.com/aleksarriola-max/night-desk/tree/e1a0e23e116ad773d1626bb0bc5f04c3280eaab9) | Acceso público comprobado |
+| Evidencia de la demo | El ZIP coincide con la huella de GitHub Actions. Se verificaron sus 150 archivos, los 21 casos, los resultados históricos y los dos sellos fijados. [Paquete de revisión](https://github.com/aleksarriola-max/night-desk/actions/runs/48995767447/artifacts/16625489718) | Verificado. GitHub solicita iniciar sesión para descargar el ZIP |
+| YouTube | Video local de 62 segundos con narración y subtítulos. SHA-256 del MP4 con subtítulos impresos: `230654717147209410877bce8ee2819c4467fdb99e5f3aca20af4b3ad0757b17`. | Falta autorización, carga y verificación de reproducción por enlace |
+| X | Borrador con el repositorio, la mención a @archildata y #ArchilHolidayHack. | Falta autorización, enlace de YouTube y verificación del post publicado |
+| Registro personal | La página del concurso ofrece el registro mediante Archil. | Estado sin verificar |
+| Micron Q1 FY2027 | Los dos sellos fijados aparecen en el ZIP. | Pendiente del comunicado y del siguiente cierre regular |
