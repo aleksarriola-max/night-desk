@@ -186,7 +186,11 @@ def build(d, outdir, res=None, brief_file=None):
             raise SystemExit(f"no archived brief with verified claims for {want}")
         run_ts = sel[0].get("run")
         runs = [json.loads(line) for line in (A.read(d, "runs.jsonl") or "").splitlines() if line.strip()]
-        run = next((r for r in reversed(runs) if r.get("ts") == run_ts), {})
+        run = next((r for r in reversed(runs) if r.get("brief") == want), None)
+        if run is None:
+            legacy = [r for r in runs if "brief" not in r and r.get("ts") == run_ts
+                      and r.get("wrote", True)]
+            run = legacy[0] if len(legacy) == 1 else {}
         res = {"claims": sel, "notes": {"failed": run.get("failed")},
                "tickers": run.get("tickers", "—"), "date": want[7:-3],
                "run_ts": run_ts or "—", "brief": brief}

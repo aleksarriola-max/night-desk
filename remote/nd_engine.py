@@ -711,7 +711,7 @@ def night(day=None, no_write=False):
     if no_write:
         return res
     if ok_changes:
-        # ---- commit: briefs, claims ledger, notebook, state, sqlite. Nothing is touched on a no-change night.
+        # Publish research files only when there are changes to report.
         name = f"{day}.md"
         k = 2
         while os.path.exists(p("briefs", name)):
@@ -735,14 +735,19 @@ def night(day=None, no_write=False):
         apply_marks(state, ok_changes)
         state["last_run"] = run_ts
         jsave(p("state.json"), state)
-        ensure_sqlite()
         res.update({"wrote": True, "brief_path": f"briefs/{name}"})
     else:
         # baseline bookkeeping only (e.g. first run of a ticker with nothing newsworthy)
         old = jload(p("state.json"))
         if old is None or any(not (old.get("tickers", {}).get(t) or {}).get("baselined") for t in wl):
             jsave(p("state.json"), state)
-    jl_append(p("runs.jsonl"), [{"ts": run_ts, "changes": len(ok_changes), "setups": len(ok_setups), "dropped": len(dropped), "wrote": res["wrote"], "failed": sorted(notes["failed"]), "tickers": len(wl)}])
+    jl_append(p("runs.jsonl"), [{
+        "ts": run_ts, "brief": res.get("brief_path"), "changes": len(ok_changes),
+        "setups": len(ok_setups), "dropped": len(dropped), "wrote": res["wrote"],
+        "failed": sorted(notes["failed"]), "tickers": len(wl),
+    }])
+    if res["wrote"]:
+        ensure_sqlite()
     return res
 
 

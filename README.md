@@ -39,7 +39,7 @@ The insight is **change detection over a compounding corpus**, not "AI summarize
 | Nothing to diff a new 10-Q against: the previous one is gone | Immutable filing text from every prior night sits on the disk, so Item 1A is compared paragraph by paragraph |
 | Consensus-estimate **revision trail** cannot exist: free sources only expose today's number | Each change is a snapshot file; the trail grows every night and cannot be recovered later |
 | Evidence pointers would rot (files change or vanish) | Corpus files are immutable or append-only, so `file:line` keeps resolving and hashes keep matching |
-| "Nothing changed" is unprovable | A second run leaves the disk byte-identical, and a test proves it |
+| "Nothing changed" is unprovable | A second run leaves the research corpus and archived briefs byte-identical while recording coverage in the run log |
 | Fetching 20 companies serially in one process | The watchlist is sharded across parallel `disk.exec()` microVMs, each with the same disk mounted |
 
 How Archil is used, precisely:
@@ -54,7 +54,7 @@ How Archil is used, precisely:
 | Run | Tickers | Time | Result |
 |---|---|---|---|
 | Cold, scratch disk | 100 (98 on EDGAR) | 476 s | 560 filings, 646 Form 4s, 35 verified changes, 0 fetch errors |
-| Warm, nothing new | 100 | 82 s | `No changes`, nothing written |
+| Warm, nothing new | 100 | 82 s | `No changes`, research artifacts unchanged |
 | Nightly Action (20 tickers) | 20 | 42 s | green on GitHub, brief in the job summary |
 
 Measured with `scripts/scale_test.py`; Archil usage stayed at $0.00 on the Developer plan. Design choices that make a long overnight job safe: a per-exec time budget (an exec is capped at 5 minutes, so big shards stop cleanly and defer the rest to further rounds), a 1.5 requests/second limiter per microVM (6 combined with 4 shards; SEC asks for under 10), one patient retry for failed tickers, a failure budget (the run exits non-zero if more than 25% of tickers fail), and an honest coverage line in every brief.
@@ -166,7 +166,7 @@ The range is the consensus moved by the company's own interquartile surprise. It
 
 ```bash
 pip install pytest beautifulsoup4 && python -m pytest tests -q
-python scripts/e2e.py                             # real EDGAR + Yahoo + a scratch Archil disk: seed, live run, no-change run (disk byte-identical), tamper test
+python scripts/e2e.py                             # real EDGAR + Yahoo + a scratch Archil disk: seed, live run, no-change run (research artifacts byte-identical), tamper test
 ```
 
 ## Measured on the real thing

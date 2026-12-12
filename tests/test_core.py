@@ -91,13 +91,16 @@ def test_new_filing_claim_verified_and_written():
     assert os.path.exists(p("notebook", "AAA.md")) and os.path.exists(p("index.sqlite"))
 
 
-def test_idempotent_second_run_touches_nothing():
+def test_idempotent_second_run_only_records_operational_telemetry():
     setup_basic()
-    G.night()
+    first = G.night()
     before = tree_hash()
     r = G.night()
     assert r["changes"] == 0 and not r["wrote"] and "**No changes.**" in r["brief"]
     assert tree_hash() == before
+    first_run, second_run = [row for _, row in jl_read(p("runs.jsonl"))]
+    assert first_run["brief"] == first["brief_path"]
+    assert second_run["brief"] is None and second_run["changes"] == 0
 
 
 def test_first_run_baseline_hides_old_filings():

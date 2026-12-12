@@ -29,7 +29,11 @@ def test_archived_eps_check_uses_the_matching_run(monkeypatch, tmp_path):
         old: "First brief", latest: "Second brief — EPS",
         "briefs/claims.jsonl": "\n".join(json.dumps({**claim, "brief": path, "run": ts})
                                           for path, ts in [(old, "first"), (latest, "second")]),
-        "runs.jsonl": json.dumps({"ts": "second", "tickers": 3, "failed": ["NVDA"]}),
+        "runs.jsonl": "\n".join(json.dumps(run) for run in [
+            {"ts": "first", "brief": old, "tickers": 3, "failed": []},
+            {"ts": "second", "brief": latest, "tickers": 3, "failed": ["NVDA"]},
+            {"ts": "second", "brief": None, "tickers": 4, "failed": []},
+        ]),
     }
     disk = SimpleNamespace(list_objects=lambda _: SimpleNamespace(
         objects=[SimpleNamespace(key=key) for key in (latest, old)]))

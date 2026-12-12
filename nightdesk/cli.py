@@ -91,7 +91,7 @@ def cmd_run(a):
     errs = errs_of(f_out) + errs_of(e_out) + errs_of(i_out)
     failed = {**failed_tickers(f_out), **failed_tickers(e_out), **failed_tickers(i_out)}
     cov = json.dumps({"failed": failed}, sort_keys=True, indent=1)
-    if (A.read(d, "coverage.json") or "") != cov:  # only write on change: a quiet night leaves the disk byte-identical
+    if (A.read(d, "coverage.json") or "") != cov:  # Only write the coverage snapshot when it changes.
         d.put_object("coverage.json", cov.encode())
     n_out = A.run_remote(d, "night" + (f" --day {a.as_of}" if a.as_of else "") + (" --no-write" if a.dry else ""), today=a.as_of)
     if not n_out.get("ok", True) or "brief" not in n_out:

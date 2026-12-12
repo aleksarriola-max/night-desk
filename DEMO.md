@@ -40,7 +40,7 @@ python -m nightdesk.cli --disk nightdesk-film packet PLTR                       
 | 0:30 | Brief in the browser: hero "N things changed", scroll the paper | "Only what changed: a new 5.02 officer departure, 98 rewritten paragraphs of NVIDIA's risk factors, an estimate revision." |
 | 0:42 | Hover an evidence stamp → tooltip shows the line | "Every claim links to the exact line on the disk. No claim without evidence." |
 | 0:50 | Earnings setup card: range bar, surprise strip, revision trail | "Earnings setup from the company's own surprise history. n shown, never a forecast. And a revision trail that only a persistent disk can keep." |
-| 1:05 | Terminal: `nightdesk run` again → "No changes." | "Run it again: nothing changed, nothing touched. Silence is a result." |
+| 1:05 | Terminal: `nightdesk run` again → "No changes." | "Run it again: the research archive stays the same, and the run log records the check." |
 | 1:12 | Terminal: edit one char in a stored filing via `disk.exec`, `nightdesk verify` → FAILED, claim named | "And the verifier re-derives every claim. Change one character in the corpus and it catches it." |
 | 1:22 | README section "What breaks without Archil" | "Without the disk there is no corpus, no revision trail, no diff, no proof. That is the product." |
 | 1:30 | End card: repo link, `@archildata` `#ArchilHolidayHack` | |
