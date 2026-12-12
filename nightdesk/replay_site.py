@@ -191,11 +191,20 @@ def render_phase(data, phase, timeline, scenario_panel=""):
         ("adjusted_eps_vs_estimate_pct", "adjusted_eps_reference", "reference"),
         ("adjusted_eps_vs_study_reference_pct", "study_eps_reference", "study reference"),
     ):
+        if observation not in observations or "adjusted_eps" not in observations:
+            continue
+        reference = observations[observation]
+        reference_label = escape(reference.get("label", fallback))
         if change := metrics.get(metric):
-            reference_label = escape(observations[observation].get("label", fallback))
-            cards.append((f"Adjusted EPS vs. {reference_label}",
-                          f'{float(change):+.2f}%<br><a href="#obs-adjusted_eps">Reported EPS</a>'
-                          f' · <a href="#obs-{observation}">{reference_label}</a>'))
+            display = f"{float(change):+.2f}%"
+        elif Decimal(reference["value"]) <= 0:
+            difference = Decimal(observations["adjusted_eps"]["value"]) - Decimal(reference["value"])
+            display = f"{difference:+.2f} USD/share"
+        else:
+            continue
+        cards.append((f"Adjusted EPS vs. {reference_label}",
+                      f'{display}<br><a href="#obs-adjusted_eps">Reported EPS</a>'
+                      f' · <a href="#obs-{observation}">{reference_label}</a>'))
     if change := metrics.get("close_to_close_return_pct"):
         cards.append(("Observed regular-session return",
                       f'{float(change):+.2f}%<br><a href="#obs-before_close">Start close</a>'

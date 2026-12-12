@@ -200,7 +200,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     examples = Path(__file__).resolve().parents[1] / "examples"
     study = validate([replay(path) for path in sorted(examples.glob("*-fy??q?.json"))])
     html = study_score_section(study)
-    assert "23 eligible events" in html
+    assert "24 eligible events" in html
     amd = next(fold for fold in study["folds"] if fold["ticker"] == "AMD" and fold["quarter"] == "Q3 FY2024")
     assert amd["realized_scenario"] == "meet_or_miss"
     micron = next(fold for fold in study["folds"] if fold["ticker"] == "MU" and fold["quarter"] == "Q1 FY2023")
@@ -227,7 +227,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     (tmp_path / "return-threshold-study.json").write_text(json.dumps(sensitivity), encoding="utf-8")
     at_ten = sensitivity["comparisons"][1]
     assert at_ten["threshold_pct"] == 10
-    assert at_ten["excluded_nonpositive_references"] == 2
+    assert at_ten["excluded_nonpositive_references"] == 3
     assert at_ten["regimes"]["at_least_threshold"] == {
         "events": 6, "paired_relative": 0, "paired_stock": 0,
     }

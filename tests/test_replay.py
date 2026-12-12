@@ -385,3 +385,16 @@ def test_eps_comparison_pairs_stock_reaction_with_both_kinds_of_beat(tmp_path):
     assert 'href="avgo-fy25q4/market.html">-11.43%</a>' in output
     assert 'Beat<br>+0.70 USD/share</td>' in output
     assert 'href="mu-fy24q2/market.html">+14.13%</a>' in output
+
+
+
+def test_micron_replay_shows_absolute_eps_difference_for_negative_guidance(tmp_path):
+    from nightdesk.replay_site import build_replay_site
+
+    path = CASE.with_name("mu-fy23q2.json")
+    build_replay_site(path, tmp_path)
+    release = (tmp_path / "release.html").read_text(encoding="utf-8")
+    assert "-1.29 USD/share" in release
+    assert 'href="#obs-adjusted_eps_reference">Issuer non-GAAP guidance midpoint</a>' in release
+    assert "adjusted_eps_vs_estimate_pct" not in replay(path)["metrics"]
+    assert replay(path)["metrics"]["close_to_close_return_pct"] == "7.19"
