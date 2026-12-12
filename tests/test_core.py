@@ -372,3 +372,36 @@ def test_risk_change_without_theme_words_has_no_themes():
     _risk_pair(["the company may face changes in the preferences of its customers that are difficult to predict and could lower demand for its offerings overall"])
     rc = [c for c in G.night(day="2026-12-11", no_write=True)["claims"] if c["kind"] == "risk_change"][0]
     assert "themes" not in rc["data"] and "touch:" not in rc["text"]
+
+
+# ---------------------------------------------------------------- EPS basis cross-check
+def _eps_fixture(rep=1.52, gaap=0.98, start="2026-07-01", end="2026-09-30"):
+    watch("AAA")
+    history("AAA", [("2026-11-20", 1.4, rep)])
+    jl_append(p("corpus", "AAA", "facts.jsonl"), [{"c": "EarningsPerShareDiluted", "u": "USD/shares", "s": start, "e": end, "v": gaap, "a": "0001-26-00000q", "fp": "Q3", "fy": 2026, "form": "10-Q", "filed": "2026-11-05"}])
+    jsave(p("state.json"), {"created": "x", "tickers": {"AAA": {"baselined": True, "eps_briefed": [], "insider_briefed": []}}})
+
+
+def test_eps_basis_gap_is_reported_labelled_and_verified():
+    _eps_fixture()
+    r = G.night(day="2026-12-11")
+    c = [c for c in r["claims"] if c["kind"] == "eps_basis"]
+    assert len(c) == 1 and "+55%" in c[0]["text"] and "not by itself an error" in c[0]["text"] and r["dropped"] == [] and r["wrote"]
+    assert not [x for x in G.night(day="2026-12-11")["claims"] if x["kind"] == "eps_basis"]  # reported once
+
+
+def test_eps_close_values_and_non_quarter_periods_are_ignored():
+    _eps_fixture(rep=1.00, gaap=0.98)
+    assert not [c for c in G.night(day="2026-12-11", no_write=True)["claims"] if c["kind"] == "eps_basis"]
+    import shutil
+    for d in ("corpus", "earnings"):
+        shutil.rmtree(p(d), ignore_errors=True)  # start the second scenario from a clean disk
+    _eps_fixture(start="2026-01-01", end="2026-09-30")  # nine-month year-to-date is a different period
+    assert not [c for c in G.night(day="2026-12-11", no_write=True)["claims"] if c["kind"] == "eps_basis"]
+
+
+def test_eps_claim_dropped_when_fact_line_is_tampered():
+    _eps_fixture()
+    c = [c for c in G.night(day="2026-12-11", no_write=True)["claims"] if c["kind"] == "eps_basis"][0]
+    open(p("corpus", "AAA", "facts.jsonl"), "w").write(open(p("corpus", "AAA", "facts.jsonl")).read().replace("0.98", "1.50"))
+    ok, dropped = G.Verifier().verify([c]); assert dropped and not ok

@@ -8,7 +8,7 @@ import nd_insider as I
 
 SETUP_WINDOW_DAYS = 30
 FIRST_RUN_WINDOW_DAYS = 7
-PRIORITY = {"restatement": 0, "filing_high": 1, "insider_buy": 2, "risk_change": 3, "new_print": 4, "belief_change": 4.5, "estimate_revision": 5, "date_change": 6, "new_filing": 7, "filing_batch": 8}
+PRIORITY = {"restatement": 0, "filing_high": 1, "insider_buy": 2, "risk_change": 3, "new_print": 4, "belief_change": 4.5, "eps_basis": 5.5, "estimate_revision": 5, "date_change": 6, "new_filing": 7, "filing_batch": 8}
 
 
 # ============================================================ evidence + claims
@@ -257,6 +257,7 @@ def build_change_claims(t, name, state, tdy):
             data.update({"our_snap": rel(pf), "our_est": mine, "our_sur": sp2})
         claims.append(mk("new_print", t, text, evidence, data, {"hist": [t, ln]}))
     claims += build_insider_claims(t, ts, tdy)
+    claims += build_eps_basis_claims(t, ts)
     return claims, notes
 
 
@@ -348,6 +349,49 @@ def build_setup_claims(t, name, tdy):
     return out
 
 
+# ============================================================ EPS basis cross-check (Yahoo reported EPS vs SEC XBRL GAAP diluted EPS)
+EPS_GAP_REL, EPS_GAP_ABS = 0.15, 0.05
+
+
+def _d(x):
+    return dt.date.fromisoformat(x)
+
+
+def eps_pairs(t):
+    """Match each Yahoo-reported quarterly EPS to the SEC GAAP diluted EPS for the quarter that ended 7-100 days before the print.
+    Only quarterly (80-100 day) durations qualify: annual and year-to-date values are a different period, never compared."""
+    facts = [(ln, r) for ln, r in jl_read(p("corpus", t, "facts.jsonl")) if r["c"] == "EarningsPerShareDiluted" and r["u"] == "USD/shares" and r.get("s")]
+    by = {}
+    for ln, r in E.history_rows(t):
+        by[r["d"]] = (ln, r)  # latest line per print date
+    out = []
+    for d, (hln, h) in sorted(by.items()):
+        if h.get("rep") is None:
+            continue
+        cands = [(ln, r) for ln, r in facts if 80 <= (_d(r["e"]) - _d(r["s"])).days <= 100 and 7 <= (_d(d) - _d(r["e"])).days <= 100]
+        if not cands:
+            continue
+        fln, f = max(cands, key=lambda x: (x[1]["e"], x[1]["filed"], x[0]))
+        gaap = f["v"]
+        if not gaap or abs(h["rep"] - gaap) < EPS_GAP_ABS or abs(h["rep"] - gaap) / abs(gaap) < EPS_GAP_REL:
+            continue
+        out.append({"key": f"{t}|{d}", "d": d, "hln": hln, "fln": fln, "rep": h["rep"], "gaap": gaap, "end": f["e"], "acc": f["a"], "gap": (h["rep"] - gaap) / abs(gaap)})
+    return out
+
+
+def build_eps_basis_claims(t, ts):
+    done = set(ts.get("eps_briefed", []))
+    out = []
+    for x in eps_pairs(t):
+        if x["key"] in done:
+            continue
+        text = (f"{t} print of {x['d']}: Yahoo reports EPS {x['rep']:g}, while SEC XBRL GAAP diluted EPS for the quarter ended {x['end']} is {x['gaap']:g} "
+                f"(filing {x['acc']}), a gap of {x['gap']*100:+.0f}%. A gap this size usually means the two use different bases (adjusted versus GAAP); it is not by itself an error in either source.")
+        out.append(mk("eps_basis", t, text, evs(f"earnings/{t}/history.jsonl", [x["hln"]]) + evs(f"corpus/{t}/facts.jsonl", [x["fln"]]),
+                      {k: x[k] for k in ("d", "hln", "fln", "rep", "gaap", "end", "acc")}, {"eps": [t, x["key"]]}))
+    return out
+
+
 # ============================================================ belief ledger: what the dossier believed last time
 def last_belief(t):
     rows = [(ln, r) for ln, r in jl_read(p("beliefs.jsonl")) if r["t"] == t]
@@ -434,6 +478,15 @@ class Verifier:
             ix = I.load_index(t).get(d["acc"])
             if not ix or ix[1]["sha256"] != d["sha256"] or ix[1]["filed"] != d["filed"]:
                 return "insider index differs from claim"
+        elif k == "eps_basis":
+            hist, fact = dict(E.history_rows(t)), dict(jl_read(p("corpus", t, "facts.jsonl")))
+            h, f = hist.get(d["hln"]), fact.get(d["fln"])
+            if not h or not f or h["d"] != d["d"] or h.get("rep") != d["rep"] or f["c"] != "EarningsPerShareDiluted" or f["v"] != d["gaap"] or f["e"] != d["end"] or f["a"] != d["acc"]:
+                return "EPS pair does not match the evidence lines"
+            if not (80 <= (_d(f["e"]) - _d(f["s"])).days <= 100) or not (7 <= (_d(h["d"]) - _d(f["e"])).days <= 100):
+                return "periods are not comparable quarters"
+            if abs(d["rep"] - d["gaap"]) < EPS_GAP_ABS or abs(d["rep"] - d["gaap"]) / abs(d["gaap"]) < EPS_GAP_REL:
+                return "gap is below the reporting threshold"
         elif k == "belief_change":
             ln, n = d["prev_ln"], d["now"]
             row = next((r for l, r in jl_read(p("beliefs.jsonl")) if l == ln), None)
@@ -530,7 +583,7 @@ def render_brief(day, run_ts, n_tickers, names, changes, setups, dropped, notes,
     if changes:
         from collections import Counter
         lab = {"restatement": "restatement candidates", "filing_high": "high-signal 8-Ks", "risk_change": "risk-language rewrites", "new_print": "earnings prints",
-               "estimate_revision": "consensus revisions", "date_change": "earnings-date moves", "new_filing": "new filings", "filing_batch": "batched routine 8-Ks", "insider_buy": "insider open-market purchases", "belief_change": "setups that changed versus the dossier"}
+               "estimate_revision": "consensus revisions", "date_change": "earnings-date moves", "new_filing": "new filings", "filing_batch": "batched routine 8-Ks", "insider_buy": "insider open-market purchases", "belief_change": "setups that changed versus the dossier", "eps_basis": "EPS basis gaps (Yahoo vs SEC)"}
         cnt = Counter(c["kind"] for c in changes)
         L += ["**At a glance:** " + " · ".join(f"{cnt[k]} {lab[k]}" for k in PRIORITY if cnt.get(k)) + ".", ""]
     L += ["## What changed", ""]
@@ -577,6 +630,8 @@ def first_run_baseline(state, tdy):
     for t in watchlist():
         ts = state["tickers"].setdefault(t, {})
         if ts.get("baselined"):
+            if "eps_briefed" not in ts:  # existing basis gaps are history, not news
+                ts["eps_briefed"] = sorted(x["key"] for x in eps_pairs(t))
             if "insider_briefed" not in ts:  # disk predates the insider module: old Form 4s are history, not news
                 ts["insider_briefed"] = sorted(a for a, (_, r) in I.load_index(t).items() if r["filed"] < cut)
             continue
@@ -586,6 +641,7 @@ def first_run_baseline(state, tdy):
         ts["snap"] = os.path.basename(snaps[0][0]) if snaps else None  # first snapshot is the baseline, not a change
         ts["hist"] = max([ln for ln, r in E.history_rows(t) if r["d"] < cut], default=0)
         ts["insider_briefed"] = sorted(a for a, (_, r) in I.load_index(t).items() if r["filed"] < cut)
+        ts["eps_briefed"] = sorted(x["key"] for x in eps_pairs(t))
         ts["baselined"] = True
 
 
@@ -597,6 +653,8 @@ def apply_marks(state, claims):
             ts.setdefault("briefed", []).append(m["briefed"][1])
         if "briefed_many" in m:
             ts.setdefault("briefed", []).extend(m["briefed_many"][1])
+        if "eps" in m:
+            ts.setdefault("eps_briefed", []).append(m["eps"][1])
         if "insider" in m:
             ts.setdefault("insider_briefed", []).append(m["insider"][1])
         if "snap" in m:
