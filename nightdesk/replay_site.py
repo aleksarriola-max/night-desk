@@ -315,9 +315,13 @@ def write_replay_comparison(bundles, destination):
                 surprise += f'<br>{Decimal(metrics[eps_key]):+.2f}%'
             market_link = escape(Path(link).with_name("market.html").as_posix())
             price_move = values[1]
+            reaction = "unavailable"
             if price_move != "Unavailable":
+                raw_return = Decimal(metrics.get("stock_return_unrounded_pct", metrics["close_to_close_return_pct"]))
+                reaction = "up" if raw_return > 0 else "down" if raw_return < 0 else "flat"
                 price_move = f'<a aria-label="{name} market evidence, {price_move}%" href="{market_link}">{price_move}%</a>'
-            eps_rows.append(f'<tr><th scope="row">{name}</th><td>{estimate}<br>{label}</td>'
+            eps_rows.append(f'<tr data-eps="{direction.lower()}" data-move="{reaction}">'
+                            f'<th scope="row">{name}</th><td>{estimate}<br>{label}</td>' 
                             f'<td>{actual}</td><td>{surprise}</td><td>{price_move}</td></tr>')
         if reported := observations.get("hyperscale_revenue_reported"):
             cells = [
@@ -327,13 +331,39 @@ def write_replay_comparison(bundles, destination):
             hyperscale_rows.append(f'<tr><th scope="row">{name}</th>{"".join(cells)}</tr>')
     eps = ""
     if eps_rows:
-        eps = f"""<h2>EPS surprise and stock reaction</h2><table>
+        eps = f"""<h2>EPS surprise and stock reaction</h2>
+<form id="eps-filters" hidden>
+<label>EPS outcome <select name="eps"><option value="">All EPS outcomes</option>
+<option value="beat">Beat</option><option value="met">Met</option><option value="miss">Miss</option></select></label>
+<label>Stock move <select name="move"><option value="">All stock moves</option>
+<option value="up">Up</option><option value="flat">Flat</option><option value="down">Down</option>
+<option value="unavailable">Unavailable</option></select></label>
+<p role="status" id="eps-matches"></p></form>
+<table id="eps-comparison">
 <caption>Adjusted diluted EPS in USD per share and the next-session stock return</caption>
 <thead><tr><th scope="col">Event</th><th scope="col">Pre-release estimate</th>
 <th scope="col">Reported EPS</th><th scope="col">EPS surprise</th>
 <th scope="col">Stock return</th></tr></thead>
 <tbody>{"".join(eps_rows)}</tbody></table>
 <p>Percentage surprise requires a positive reference. Each row identifies its EPS reference source.</p>"""
+        eps += """<script>
+const filters = document.getElementById("eps-filters");
+const eventRows = document.querySelectorAll("#eps-comparison tbody tr");
+function showMatches() {
+    const {eps, move} = filters.elements;
+    let visible = 0;
+    for (const row of eventRows) {
+        row.hidden = (eps.value !== "" && row.dataset.eps !== eps.value)
+            || (move.value !== "" && row.dataset.move !== move.value);
+        if (!row.hidden) visible += 1;
+    }
+    document.getElementById("eps-matches").textContent =
+        visible === 0 ? "No matching events." : `${visible} of ${eventRows.length} events`;
+}
+filters.addEventListener("change", showMatches);
+filters.hidden = false;
+showMatches();
+</script>"""
     hyperscale = ""
     if hyperscale_rows:
         body = "".join(hyperscale_rows)
@@ -356,6 +386,9 @@ section {{background:#f8efe2;color:#251e18;padding:clamp(.7rem,4vw,2rem);border-
 table {{width:100%;table-layout:fixed;border-collapse:collapse;overflow-wrap:anywhere}}
 th,td {{text-align:left;border-bottom:1px solid #d5bc9e;padding:.65rem .35rem;vertical-align:top}}
 a {{color:#71331d;text-underline-offset:.2em}} a:focus-visible {{outline:3px solid #98562c;outline-offset:3px}}
+#eps-filters label {{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin:0 .5rem .35rem 0}}
+select {{font:inherit;color:inherit;background:#fffaf3;border:1px solid #916d47;border-radius:.25rem;padding:.25rem}}
+select:focus-visible {{outline:3px solid #98562c;outline-offset:3px}}
 @media(max-width:450px) {{table {{font-size:.83rem}}}}
 </style></head><body><main><small>NIGHT DESK</small><h1>Compare earnings replays</h1>
 <section><table><thead><tr><th scope="col">Event</th><th scope="col">Revenue vs. guidance midpoint (%)</th>

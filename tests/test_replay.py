@@ -346,6 +346,8 @@ def test_eps_comparison_pairs_stock_reaction_with_both_kinds_of_beat(tmp_path):
     output = write_replay_comparison(
         [tmp_path / case / "replay.json" for case in cases], tmp_path / "compare.html",
     ).read_text(encoding="utf-8")
+    assert 'data-eps="beat" data-move="down"' in output
+    assert 'data-eps="beat" data-move="up"' in output
     assert 'Beat<br>+0.08 USD/share<br>+4.28%' in output
     assert 'href="avgo-fy25q4/market.html">-11.43%</a>' in output
     assert 'Beat<br>+0.70 USD/share</td>' in output
