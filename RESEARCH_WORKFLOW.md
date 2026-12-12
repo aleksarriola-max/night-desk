@@ -353,3 +353,6 @@ el índice oficial. Los campos `page`, `evidence` y `available_at` siguen
 siendo necesarios para verificar la evidencia. El reporte conserva el hash
 del índice y cuándo se observó el enlace. Un trimestre sin enlace único
 falla en descubrimiento y el lote sigue procesando los demás localizadores.
+
+Cuando el enlace AMD se resuelve automáticamente, el trimestre del índice
+debe coincidir con el de la portada del PDF antes de registrar el recibo.

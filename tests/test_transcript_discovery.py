@@ -23,3 +23,18 @@ def test_amd_discovery_keeps_fiscal_identity_and_marks_ambiguous_links(monkeypat
     assert latest["fiscal_quarter"] == "2026Q3" and latest["source"] == base + "q3.pdf"
     assert older["fiscal_quarter"] == "2025Q4" and older["status"] == "ambiguous"
     assert older["source"] is None and len(older["candidates"]) == 2
+
+
+
+def test_amd_cover_quarter_reads_only_title():
+    covers = [
+        ("AMD Q3 2026 Earnings Call", "2026Q3"),
+        ("  \n \nAMD 2Q26 Earnings Call Transcript", "2026Q2"),
+        ("2025-02-04 AMD 4Q 2024 Earnings Call", "2024Q4"),
+        ("AMD 1Q 2026 Earnings", "2026Q1"),
+        ("AMD Fiscal Fourth Quarter and Full Year 2025 Financial Results", "2025Q4"),
+        ("AMD Fiscal Third Quarter 2025 Financial Results", "2025Q3"),
+        ("AMD Financial Results\nAMD Q3 2026 is mentioned later", None),
+    ]
+    for cover, expected in covers:
+        assert transcript.amd_cover_quarter(cover) == expected

@@ -19,7 +19,28 @@ def transcript_receipt(pdf, source, available_at, page, evidence):
     return receipt_from_bytes(Path(pdf).read_bytes(), source, available_at, page, evidence)
 
 
-def receipt_from_bytes(raw, source, available_at, page, evidence):
+class TranscriptIdentityError(ValueError):
+    """The downloaded document has no matching fiscal quarter on its cover."""
+
+
+def amd_cover_quarter(text):
+    title = next((" ".join(line.split()) for line in text.splitlines() if line.strip()), "")
+    title = re.sub(r"^20[0-9]{2}-[0-9]{2}-[0-9]{2} ", "", title)
+    match = re.match(
+        r"AMD (?:Fiscal )?(First|Second|Third|Fourth) Quarter(?: and Full Year)? (20[0-9]{2})\b",
+        title, flags=re.IGNORECASE,
+    )
+    if match:
+        quarters = ("first", "second", "third", "fourth")
+        return f"{match[2]}Q{quarters.index(match[1].lower()) + 1}"
+    match = re.match(r"AMD (?:Q([1-4]) (20[0-9]{2})|([1-4])Q\s*(20[0-9]{2}|[0-9]{2}))\b", title, flags=re.IGNORECASE)
+    if match:
+        quarter, year = match.group(1, 2) if match[1] else match.group(3, 4)
+        return f"{'20' if len(year) == 2 else ''}{year}Q{quarter}"
+    return None
+
+
+def receipt_from_bytes(raw, source, available_at, page, evidence, *, amd_quarter=None):
     from pypdf import PdfReader
 
     url = urlsplit(source)
@@ -31,6 +52,8 @@ def receipt_from_bytes(raw, source, available_at, page, evidence):
     reader = PdfReader(io.BytesIO(raw))
     if page > len(reader.pages):
         raise ValueError(f"Transcript has only {len(reader.pages)} pages")
+    if amd_quarter is not None and amd_cover_quarter(reader.pages[0].extract_text()) != amd_quarter:
+        raise TranscriptIdentityError("AMD PDF cover does not match the requested fiscal quarter")
     text = re.sub(r"\s+", " ", reader.pages[page - 1].extract_text()).strip()
     if not text:
         raise ValueError("No searchable text on this page")
@@ -153,7 +176,10 @@ def refresh_transcripts(disk, rows, discovery=None):
             results.append({**result, "status": "failed", "stage": "download", "error": raw})
             continue
         try:
-            receipt = receipt_from_bytes(raw, source, row["available_at"], row["page"], row["evidence"])
+            receipt = receipt_from_bytes(
+                raw, source, row["available_at"], row["page"], row["evidence"],
+                amd_quarter=quarter if "source" not in row else None,
+            )
         except Exception as exc:
             results.append({**result, "status": "failed", "stage": "verify", "error": type(exc).__name__})
             continue
