@@ -114,3 +114,25 @@ def test_research_checkpoints_keep_prior_thresholds_and_pending_outcomes():
     q3["observations"]["revenue_guidance"]["available"] = "2026-11-17T17:00:00-05:00"
     with pytest.raises(ValueError, match="before the outcome cutoff"):
         evaluate_checks(spec, {"nvda-fy27q3": q3})
+
+
+def test_review_indexes_verified_publisher_pages(tmp_path):
+    import json
+
+    from scripts.replay_bundle import transcript_coverage_section
+
+    files = {
+        "evidence-coverage.json": {"coverage": {"transcript": {"verified": 1}}},
+        "replay-cases.json": [{"case": "mu", "replay": "replay.json"}],
+        "replay.json": [{"ticker": "MU", "quarter": "Q3 FY2026"}],
+        "transcript-receipts.json": {"qa": {
+            "case": "mu", "source_key": "call_qa",
+            "receipt": {"page_url": "https://example.com/call.pdf#page=10", "page": 10},
+        }},
+    }
+    for name, body in files.items():
+        (tmp_path / name).write_text(json.dumps(body), encoding="utf-8")
+    html = transcript_coverage_section(tmp_path, 2)
+    assert "Verified pages for 1 of 2 cases." in html
+    assert "MU Q3 FY2026" in html
+    assert 'href="https://example.com/call.pdf#page=10">Questions and answers, page 10</a>' in html

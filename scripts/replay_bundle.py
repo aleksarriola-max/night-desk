@@ -134,6 +134,36 @@ def sealed_scenarios_section(root):
     return '<h2>Pre-release captures</h2><ul>' + "".join(rows) + "</ul>" if rows else ""
 
 
+def transcript_coverage_section(root, total):
+    path = root / "evidence-coverage.json"
+    if not path.is_file():
+        return ""
+    coverage = json.loads(path.read_bytes())["coverage"]["transcript"]
+    count = coverage["verified"]
+    rows = []
+    if count:
+        cases = json.loads((root / "replay-cases.json").read_bytes())
+        names = {}
+        for case in cases:
+            report = json.loads((root / case["replay"]).read_bytes())[-1]
+            names[case["case"]] = escape(f'{report["ticker"]} {report["quarter"]}')
+        labels = {"current_call": "Current call or prepared remarks", "prior_call": "Prior call",
+                  "call_qa": "Questions and answers"}
+        receipts = json.loads((root / "transcript-receipts.json").read_bytes())
+        for row in sorted(receipts.values(), key=lambda row: (row["case"], row["source_key"])):
+            receipt = row["receipt"]
+            url = receipt["page_url"]
+            parts = urlsplit(url)
+            if parts.scheme != "https" or not parts.hostname:
+                raise ValueError("Transcript receipt requires a public HTTPS page link")
+            label = labels[row["source_key"]]
+            rows.append(f'<li>{names[row["case"]]} &middot; <a href="{escape(url)}">'
+                        f'{label}, page {int(receipt["page"])}</a></li>')
+    listing = "<ul>" + "".join(rows) + "</ul>" if rows else ""
+    return (f"<h2>Publisher call evidence</h2><p>Verified pages for {count} of {total} cases. "
+            '<a href="evidence-coverage.json">Open coverage for every case</a>.</p>' + listing)
+
+
 def write_review_page(root):
     comparison = root / "compare.html"
     if not comparison.is_file():
@@ -166,12 +196,6 @@ def write_review_page(root):
                          f'{detail} {" / ".join(links)}</li>')
         checkpoints = ('<h2>Research checkpoints</h2><ul>' + "".join(items)
                        + '</ul><p><a href="research-checks.json">Checkpoint rules and evidence</a></p>')
-    coverage_link = ""
-    if (root / "evidence-coverage.json").is_file():
-        coverage = json.loads((root / "evidence-coverage.json").read_bytes())
-        transcripts = coverage["coverage"]["transcript"]["verified"]
-        coverage_link = (f'<p>Publisher transcript pages checked for {transcripts} of {count} cases. '
-                         '<a href="evidence-coverage.json">Evidence coverage by case inventory</a></p>')
     receipts = (
         ("sec-exhibit-receipt.json", "SEC figures and disclosure lines"),
         ("consensus-receipts.json", "Pre-release EPS estimates and timestamps"),
@@ -205,9 +229,9 @@ li {{margin:.45rem 0}}
 <p>{result} <a href="return-study.json">See the walk-forward study</a>.</p>
 {sealed_scenarios_section(root)}
 {checkpoints}
+{transcript_coverage_section(root, count)}
 <h2>Verification receipts</h2>
 <ul>{links}</ul>
-{coverage_link}
 <p><a href="{MANIFEST}">Bundle manifest with the workflow run, commit and file hashes</a></p>
 </main></body></html>
 """, encoding="utf-8")
