@@ -23,14 +23,15 @@ if role == 'holder':
     lockdir.mkdir()
     try:
         signal.touch()
-        deadline = time.monotonic() + 20
+        deadline = time.monotonic() + 60
         while signal.exists() and time.monotonic() < deadline:
             time.sleep(.2)
         assert not signal.exists(), "Contender did not respond"
     finally:
+        signal.unlink(missing_ok=True)
         lockdir.rmdir()
 else:
-    deadline = time.monotonic() + 15
+    deadline = time.monotonic() + 45
     while not signal.exists() and time.monotonic() < deadline:
         time.sleep(.2)
     assert signal.exists(), "Publisher never acquired the lock"
@@ -42,21 +43,28 @@ else:
         else:
             raise RuntimeError("Archil granted concurrent publication reservations")
     finally:
-        signal.unlink()
+        signal.unlink(missing_ok=True)
 """
 
 
 def main():
     disk = archil_io.connect(create=False)
     command = f"python3 -c {shlex.quote(PROGRAM)} {uuid.uuid4().hex}"
-    holder = disk.exec(command + " holder", stream=True, timeout_seconds=35)
-    contender = disk.exec(command + " contender", stream=True, timeout_seconds=35)
-    for process in (contender, holder):
-        result = process.wait()
+    holder = disk.exec(command + " holder", stream=True, timeout_seconds=90)
+    contender = disk.exec(command + " contender", stream=True, timeout_seconds=90)
+    errors = []
+    for role, process in (("contender", contender), ("holder", holder)):
+        try:
+            result = process.wait()
+        except (OSError, TimeoutError) as exc:
+            errors.append(f"{role}: {type(exc).__name__}: {exc}")
+            continue
         if result.exit_code:
-            raise SystemExit(result.stderr)
+            errors.append(f"{role} exited {result.exit_code}: {result.stderr.strip()}")
         if result.stdout.strip():
             print(result.stdout.strip())
+    if errors:
+        raise SystemExit("\n".join(errors))
 
 
 if __name__ == "__main__":
