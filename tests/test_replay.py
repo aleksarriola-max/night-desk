@@ -49,6 +49,11 @@ def test_site_renders_phase_specific_evidence(tmp_path):
     assert "$105.84B to $110.16B" in before
     assert "q3fy27pr.htm" not in before
     assert "+7.22%" in release and "q3fy27pr.htm" in release
+    assert 'href="#obs-revenue_guidance">Prior guidance</a>' in release
+    assert 'href="#obs-adjusted_eps">Reported EPS</a>' in release
+    assert 'href="#obs-adjusted_eps_reference">Argus estimate</a>' in release
+    assert 'href="#obs-study_eps_reference">Newsquawk consensus</a>' in release
+    assert "+9.39%" in release and "+8.50%" in release
     assert "-2.89%" not in release and "150.96" not in release
     assert "-2.89%" in market and "150.96" in market
     assert "Nasdaq Composite" in market and "-3.31 pp" in market

@@ -184,13 +184,18 @@ def render_phase(data, phase, timeline, scenario_panel=""):
     if span := metrics.get("management_revenue_range_usd_bn"):
         cards.append(("Management revenue guidance", f"${float(span[0]):,.2f}B to ${float(span[1]):,.2f}B"))
     if change := metrics.get("revenue_vs_guidance_midpoint_pct"):
-        cards.append(("Reported revenue vs. guidance midpoint", f"{float(change):+.2f}%"))
-    if change := metrics.get("adjusted_eps_vs_estimate_pct"):
-        reference_label = escape(observations["adjusted_eps_reference"].get("label", "reference"))
-        cards.append((f"Adjusted EPS vs. {reference_label}", f"{float(change):+.2f}%"))
-    if change := metrics.get("adjusted_eps_vs_study_reference_pct"):
-        reference_label = escape(observations["study_eps_reference"].get("label", "study reference"))
-        cards.append((f"Adjusted EPS vs. {reference_label}", f"{float(change):+.2f}%"))
+        cards.append(("Reported revenue vs. guidance midpoint",
+                      f'{float(change):+.2f}%<br><a href="#obs-revenue">Reported revenue</a>'
+                      ' · <a href="#obs-revenue_guidance">Prior guidance</a>'))
+    for metric, observation, fallback in (
+        ("adjusted_eps_vs_estimate_pct", "adjusted_eps_reference", "reference"),
+        ("adjusted_eps_vs_study_reference_pct", "study_eps_reference", "study reference"),
+    ):
+        if change := metrics.get(metric):
+            reference_label = escape(observations[observation].get("label", fallback))
+            cards.append((f"Adjusted EPS vs. {reference_label}",
+                          f'{float(change):+.2f}%<br><a href="#obs-adjusted_eps">Reported EPS</a>'
+                          f' · <a href="#obs-{observation}">{reference_label}</a>'))
     if change := metrics.get("close_to_close_return_pct"):
         cards.append(("Observed regular-session return",
                       f'{float(change):+.2f}%<br><a href="#obs-before_close">Start close</a>'
