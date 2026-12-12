@@ -264,6 +264,27 @@ def study_event_section(root, study):
 <p>Coverage uses full-precision returns and bounds. Values here are rounded for display.</p>"""
 
 
+def threshold_study_section(root):
+    path = root / "return-threshold-study.json"
+    if not path.is_file():
+        return ""
+    study = json.loads(path.read_bytes())
+    rows = []
+    for comparison in study["comparisons"]:
+        threshold = int(comparison["threshold_pct"])
+        for key, label in (("at_least_threshold", "At or above"), ("below_threshold", "Below")):
+            row = comparison["regimes"][key]
+            rows.append(f'<tr><th scope="row">{label} +{threshold}%</th><td>{int(row["events"])}</td>'
+                        f'<td>{int(row["paired_stock"])}</td><td>{int(row["paired_relative"])}</td></tr>')
+    return f"""<h3>Percentage thresholds</h3>
+<p>Each row counts the historical events in that EPS category and how many had both intervals available.
+Percentage thresholds exclude zero and negative EPS references.</p>
+<table><caption>Walk-forward coverage by EPS surprise threshold</caption><thead>
+<tr><th scope="col">EPS outcome</th><th scope="col">Events</th><th scope="col">Paired stock</th>
+<th scope="col">Paired relative</th></tr></thead><tbody>{"".join(rows)}</tbody></table>
+<p><a href="return-threshold-study.json">Open threshold coverage data</a></p>"""
+
+
 def write_review_page(root):
     comparison = root / "compare.html"
     if not comparison.is_file():
@@ -348,6 +369,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 <p>{result} <a href="return-study.json">See the walk-forward study</a>.</p>
 {study_score_section(study)}
 {study_event_section(root, study)}
+{threshold_study_section(root)}
 {sealed_scenarios_section(root)}
 {checkpoints}
 {transcript_coverage_section(root, count)}
@@ -387,7 +409,7 @@ def verify_bundle_replays(root, files):
         raise ValueError("Replay input inventory does not match the bundled cases")
     from nightdesk.replay import verify_phases
     from nightdesk.research_checks import evaluate_checks
-    from nightdesk.return_study import validate
+    from nightdesk.return_study import threshold_sensitivity, validate
 
     completed, inputs = {}, {}
     for case in cases:
@@ -411,6 +433,10 @@ def verify_bundle_replays(root, files):
     study = json.loads((root / "return-study.json").read_bytes())
     if study != validate(list(completed.values())):
         raise ValueError("The return study differs from the bundled replays")
+    if "return-threshold-study.json" in files:
+        threshold_study = json.loads((root / "return-threshold-study.json").read_bytes())
+        if threshold_study != threshold_sensitivity(list(completed.values())):
+            raise ValueError("The EPS threshold study differs from the bundled replays")
     if "research-checks.json" in files:
         specifications = json.loads((root / "research-checks-input.json").read_bytes())
         checks = json.loads((root / "research-checks.json").read_bytes())

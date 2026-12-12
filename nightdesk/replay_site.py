@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from .replay import phases, replay
-from .return_study import scenario_preview
+from .return_study import SURPRISE_THRESHOLDS, scenario_preview
 
 PHASES = (
     ("index.html", "Before the release"),
@@ -60,7 +60,7 @@ def write_replay_site(results, outdir, history=None):
         prior = [replay(path) for path in history]
         scenarios = scenario_preview(results[0], prior)
         if Decimal(scenarios["eps_reference"]["value"]) > 0:
-            alternatives = [scenario_preview(results[0], prior, threshold_pct=pct) for pct in (5, 10, 20)]
+            alternatives = [scenario_preview(results[0], prior, threshold_pct=pct) for pct in SURPRISE_THRESHOLDS]
         (outdir / "pre-release-scenarios.json").write_text(
             json.dumps({**scenarios, "threshold_alternatives": alternatives}, indent=2) + "\n",
             encoding="utf-8",

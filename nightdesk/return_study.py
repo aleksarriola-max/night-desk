@@ -8,6 +8,7 @@ from .replay import timestamp
 NOMINAL_INTERVAL_PCT = 50
 MIN_HISTORY = 8
 MIN_POOLED_ISSUERS = 2
+SURPRISE_THRESHOLDS = (5, 10, 20)
 COHORT_KEYS = ("eps_basis", "eps_adjustment_policy", "estimate_method", "market_window", "price_basis")
 
 
@@ -237,6 +238,32 @@ def validate(results, *, threshold_pct=None):
                 "pooled_scores": score_folds(stock_pooled, ("baseline", "conditional", "pooled_baseline"), stock=True),
             },
             "folds": folds}
+
+
+def threshold_sensitivity(results):
+    """Summarize fixed threshold coverage on the supplied walk-forward events."""
+    comparisons = []
+    for threshold in SURPRISE_THRESHOLDS:
+        study = validate(results, threshold_pct=threshold)
+        folds = study["folds"]
+        regimes = {}
+        for bucket in ("at_least_threshold", "below_threshold"):
+            events = [fold for fold in folds if fold["realized_scenario"] == bucket]
+            regimes[bucket] = {
+                "events": len(events),
+                "paired_relative": sum(matched_intervals(fold) is not None for fold in events),
+                "paired_stock": sum(matched_intervals(fold, stock=True) is not None for fold in events),
+            }
+        comparisons.append({
+            "threshold_pct": threshold,
+            "eligible_cases": study["eligible_cases"],
+            "excluded_nonpositive_references": sum(
+                "nonpositive_eps_reference_for_percentage_threshold" in row["reasons"]
+                for row in study["excluded_input_cases"]
+            ),
+            "regimes": regimes,
+        })
+    return {"input_cases": len(results), "comparisons": comparisons}
 
 
 def score_folds(paired, models, *, stock=False):

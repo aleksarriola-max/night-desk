@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 from nightdesk import archil_io
 from nightdesk.replay import phases, timestamp, verify_phases
 from nightdesk.replay_site import write_replay_comparison, write_replay_site
-from nightdesk.return_study import validate
+from nightdesk.return_study import threshold_sensitivity, validate
 from nightdesk.research_checks import evaluate_checks
 
 
@@ -62,6 +62,9 @@ def build_collection(source, destination, disk=None):
     write_replay_comparison(bundles, destination / "compare.html")
     (destination / "return-study.json").write_text(
         json.dumps(validate(completed), indent=2) + "\n", encoding="utf-8",
+    )
+    (destination / "return-threshold-study.json").write_text(
+        json.dumps(threshold_sensitivity(completed), indent=2) + "\n", encoding="utf-8",
     )
     (destination / "replay-cases.json").write_text(
         json.dumps(cases_index, indent=2) + "\n", encoding="utf-8",

@@ -185,7 +185,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
 
     from nightdesk.replay import replay
     from nightdesk.return_study import validate
-    from scripts.replay_bundle import study_event_section, study_score_section
+    from scripts.replay_bundle import study_event_section, study_score_section, threshold_study_section
 
     examples = Path(__file__).resolve().parents[1] / "examples"
     study = validate([replay(path) for path in sorted(examples.glob("*-fy??q?.json"))])
@@ -205,6 +205,18 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert events.count("<br>Inside</td>") == 10
     assert "MU Q3 FY2026" in events and "MU Q4 FY2026" in events
     assert "/market.html" in events
+    from nightdesk.return_study import threshold_sensitivity
+
+    sensitivity = threshold_sensitivity([replay(path) for path in sorted(examples.glob("*-fy??q?.json"))])
+    (tmp_path / "return-threshold-study.json").write_text(json.dumps(sensitivity), encoding="utf-8")
+    at_ten = sensitivity["comparisons"][1]
+    assert at_ten["threshold_pct"] == 10
+    assert at_ten["excluded_nonpositive_references"] == 2
+    assert at_ten["regimes"]["at_least_threshold"] == {
+        "events": 6, "paired_relative": 0, "paired_stock": 0,
+    }
+    assert sensitivity["comparisons"][0]["regimes"]["at_least_threshold"]["paired_stock"] == 1
+    assert "At or above +10%" in threshold_study_section(tmp_path)
 
 
 def test_consensus_download_retries_transient_gateway_errors(monkeypatch):
