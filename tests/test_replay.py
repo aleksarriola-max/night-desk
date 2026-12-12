@@ -326,3 +326,12 @@ def test_micron_call_precedes_the_next_session_close(tmp_path):
     assert guidance["value"] == q4_reference["value"] == "31.00"
     assert guidance["basis"] == q4_reference["basis"] == "issuer-adjusted-diluted"
     assert "after_close" not in q3_call["observations"]
+
+def test_amd_call_evidence_is_only_available_after_its_verified_capture():
+    path = CASE.with_name("amd-fy25q3.json")
+    historical = replay(path, as_of="2025-11-05T16:00:00-05:00")
+    assert "amd_data_center_growth" not in historical["observations"]
+    observed = replay(path)
+    assert observed["observations"]["amd_data_center_growth"]["value"] == "22"
+    mi308 = observed["observations"]["amd_mi308_revenue_in_guidance"]
+    assert mi308["value"] == "0" and mi308["source_receipt"]["page"] == 14

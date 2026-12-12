@@ -15,6 +15,8 @@ PHASES = (
     ("call.html", "Call review"),
 )
 OBSERVATIONS = {
+    "amd_data_center_growth": "AMD Data Center revenue growth year over year",
+    "amd_mi308_revenue_in_guidance": "MI308 revenue included in Q4 guidance",
     "next_quarter_adjusted_eps_guidance": "Next-quarter adjusted EPS guidance midpoint",
     "revenue_guidance": "Revenue guidance midpoint",
     "guidance_band_pct": "Revenue guidance band",

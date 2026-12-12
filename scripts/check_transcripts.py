@@ -13,6 +13,12 @@ from nightdesk.transcript import transcript_receipt
 
 MAX_PDF_BYTES = 12_000_000
 EVIDENCE = {
+    "amd_q3_call": ("amd-fy25q3.json", "current_call", "d1io3yog0oux5.cloudfront.net",
+                    "/_260b459d4dc4564c03c1cd7f8653b1d6/amd/db/841/9182/webcast_transcript/",
+                    "Data center segment revenue increased 22% year over year"),
+    "amd_q3_qa": ("amd-fy25q3.json", "call_qa", "d1io3yog0oux5.cloudfront.net",
+                  "/_260b459d4dc4564c03c1cd7f8653b1d6/amd/db/841/9182/webcast_transcript/",
+                  "MI308 revenue in the Q4 guide"),
     "mu_q3_call": ("mu-fy26q3.json", "current_call", "s25.q4cdn.com",
                    "/621799436/files/doc_events/2026/06/", "we expect EPS to be a record $31.00 per share"),
     "mu_q4_call": ("mu-fy26q4.json", "current_call", "s25.q4cdn.com",

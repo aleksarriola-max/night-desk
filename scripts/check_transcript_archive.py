@@ -13,7 +13,7 @@ from nightdesk import archil_io
 PACKET_CHECK = """
 import json
 import nd_engine
-print(json.dumps([nd_engine.packet(ticker) for ticker in ('NVDA', 'MU')]))
+print(json.dumps([nd_engine.packet(ticker) for ticker in ('NVDA', 'MU', 'AMD')]))
 """
 
 
@@ -32,9 +32,9 @@ def main():
     prefix = f"replays/smoke/transcripts-{uuid.uuid4().hex}"
     scratch = ScopedDisk(disk, prefix)
     scratch.put_object(
-        "watchlist.json", b'{"tickers":{"NVDA":{"name":"NVIDIA","cik":1045810},"MU":{"name":"Micron","cik":723125}}}', "application/json",
+        "watchlist.json", b'{"tickers":{"NVDA":{"name":"NVIDIA","cik":1045810},"MU":{"name":"Micron","cik":723125},"AMD":{"name":"AMD","cik":2488}}}', "application/json",
     )
-    quarters = {"q1_call": "2027Q1", "q1_qa": "2027Q1", "q2_call": "2027Q2", "q2_qa": "2027Q2",
+    quarters = {"amd_q3_call": "2025Q3", "amd_q3_qa": "2025Q3", "q1_call": "2027Q1", "q1_qa": "2027Q1", "q2_call": "2027Q2", "q2_qa": "2027Q2",
                 "prior_call": "2027Q2", "current_call": "2027Q3", "q3_qa": "2027Q3", "mu_q3_call": "2026Q3", "mu_q4_call": "2026Q4"}
     expected = {}
     for key, quarter in quarters.items():
@@ -62,7 +62,7 @@ def main():
         record = records[expected[key]]
         assert record["receipt"] == verified[key]["receipt"]
         assert record["fiscal_quarter"] == quarter
-    print(json.dumps({"tickers": ["MU", "NVDA"], "verified_receipts": len(records), "paths": expected}, indent=2))
+    print(json.dumps({"tickers": ["AMD", "MU", "NVDA"], "verified_receipts": len(records), "paths": expected}, indent=2))
 
 
 if __name__ == "__main__":

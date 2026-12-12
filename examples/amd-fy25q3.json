@@ -31,6 +31,34 @@
     },
     "benchmark": {
       "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+    },
+    "current_call": {
+      "url": "https://d1io3yog0oux5.cloudfront.net/_260b459d4dc4564c03c1cd7f8653b1d6/amd/db/841/9182/webcast_transcript/amd3q2025call.pdf#page=1",
+      "available": "2026-12-12T15:35:50Z",
+      "receipt": {
+        "source": "https://d1io3yog0oux5.cloudfront.net/_260b459d4dc4564c03c1cd7f8653b1d6/amd/db/841/9182/webcast_transcript/amd3q2025call.pdf",
+        "available_at": "2026-12-12T15:35:50+00:00",
+        "page": 1,
+        "page_url": "https://d1io3yog0oux5.cloudfront.net/_260b459d4dc4564c03c1cd7f8653b1d6/amd/db/841/9182/webcast_transcript/amd3q2025call.pdf#page=1",
+        "pdf_sha256": "e9c64a553002133882fe16c5e5b24b9e9fd60ac4d691af1135e5418827e01fb9",
+        "page_text_sha256": "f5eefb2006e815c0b328d393cf57bf07d8b51396101833042d4d764afbd8b2c6",
+        "matched_text_sha256": "bb404621d58059a7acf597f9fdeeec81ed798a9d5c05c10ac9c11d9f442f06f5",
+        "extractor": "pypdf/6.21.4"
+      }
+    },
+    "call_qa": {
+      "url": "https://d1io3yog0oux5.cloudfront.net/_260b459d4dc4564c03c1cd7f8653b1d6/amd/db/841/9182/webcast_transcript/amd3q2025call.pdf#page=14",
+      "available": "2026-12-12T15:35:50Z",
+      "receipt": {
+        "source": "https://d1io3yog0oux5.cloudfront.net/_260b459d4dc4564c03c1cd7f8653b1d6/amd/db/841/9182/webcast_transcript/amd3q2025call.pdf",
+        "available_at": "2026-12-12T15:35:50+00:00",
+        "page": 14,
+        "page_url": "https://d1io3yog0oux5.cloudfront.net/_260b459d4dc4564c03c1cd7f8653b1d6/amd/db/841/9182/webcast_transcript/amd3q2025call.pdf#page=14",
+        "pdf_sha256": "e9c64a553002133882fe16c5e5b24b9e9fd60ac4d691af1135e5418827e01fb9",
+        "page_text_sha256": "184108c3edcee2992dd208050638ab2227111f43805bb675841407991ca8f46a",
+        "matched_text_sha256": "1675e0d7cf8051b91e85e68e3f852e2a55cef6a7d6105165a88acc6c8ef97c0f",
+        "extractor": "pypdf/6.21.4"
+      }
     }
   },
   "observations": {
@@ -101,6 +129,18 @@
       "value": "23499.80",
       "unit": "index points",
       "available": "2025-11-05T16:00:00-05:00"
+    },
+    "amd_data_center_growth": {
+      "source": "current_call",
+      "locator": "Page 1, Lisa Su prepared remarks",
+      "value": "22",
+      "unit": "%"
+    },
+    "amd_mi308_revenue_in_guidance": {
+      "source": "call_qa",
+      "locator": "Page 14, Lisa Su answer on MI308",
+      "value": "0",
+      "unit": "USD billions"
     }
   },
   "market_window": {
@@ -112,5 +152,21 @@
     "quote_basis": "split-adjusted-close",
     "split_factor": "1",
     "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
-  }
+  },
+  "research_notes": [
+    {
+      "kind": "Growth driver",
+      "text": "AMD attributed Data Center growth to the MI350 series ramp and server share gains.",
+      "evidence": [
+        "amd_data_center_growth"
+      ]
+    },
+    {
+      "kind": "Guidance assumption",
+      "text": "Management excluded MI308 revenue from its Q4 guidance while it continued to assess demand with customers. The exclusion describes the guidance assumption.",
+      "evidence": [
+        "amd_mi308_revenue_in_guidance"
+      ]
+    }
+  ]
 }
