@@ -4,6 +4,7 @@ import csv
 import hashlib
 import io
 import json
+import re
 import sys
 from time import sleep
 from datetime import datetime, time, timedelta
@@ -18,6 +19,7 @@ from scripts.check_market_closes import MICRON_MONTHLY_SOURCE, monthly_equity_cl
 
 EASTERN = ZoneInfo("America/New_York")
 CALENDAR = "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+BENCHMARK_TABLE = "https://fred.stlouisfed.org/data/NASDAQCOM"
 
 
 def fetch_market_document(url):
@@ -33,6 +35,23 @@ def fetch_market_document(url):
         sleep(2 ** attempt)
 
 
+def benchmark_closes(day, fetch):
+    dates = f"cosd={day}&coed={day + timedelta(days=7)}"
+    url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&{dates}"
+    try:
+        raw = fetch(url)
+    except (TimeoutError, URLError):
+        url = BENCHMARK_TABLE
+        raw = fetch(url)
+        rows = dict(re.findall(r"^[ \t]*#(\d{4}-\d{2}-\d{2})\|[ \t]*([0-9.]+)[ \t\r]*$", raw.decode("utf-8"), re.MULTILINE))
+        if not rows:
+            raise ValueError("The FRED Nasdaq Composite table has no recognizable observations")
+        start, end = day.isoformat(), (day + timedelta(days=7)).isoformat()
+        return {key: value for key, value in rows.items() if start <= key <= end}, url, raw
+    rows = csv.DictReader(io.StringIO(raw.decode("utf-8-sig")))
+    return {row["observation_date"]: row["NASDAQCOM"] for row in rows}, url, raw
+
+
 def capture(case, *, now, fetch=fetch_market_document, release_close=time(16), next_close=time(16)):
     if (case["ticker"], case["benchmark"]) != ("MU", "Nasdaq Composite"):
         raise ValueError("This capture supports Micron and the Nasdaq Composite")
@@ -44,11 +63,7 @@ def capture(case, *, now, fetch=fetch_market_document, release_close=time(16), n
     if release > now:
         raise ValueError("The release time is still in the future")
 
-    dates = f"cosd={day}&coed={day + timedelta(days=7)}"
-    benchmark_url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&{dates}"
-    benchmark_raw = fetch(benchmark_url)
-    rows = csv.DictReader(io.StringIO(benchmark_raw.decode("utf-8-sig")))
-    index = {row["observation_date"]: row["NASDAQCOM"] for row in rows}
+    index, benchmark_url, benchmark_raw = benchmark_closes(day, fetch)
     before = day.isoformat()
     if index.get(before, "") in ("", "."):
         raise ValueError(f"Awaiting the Nasdaq Composite close for {before}")

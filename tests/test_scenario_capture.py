@@ -294,3 +294,19 @@ def test_micron_market_download_retries_temporary_timeout(monkeypatch):
     monkeypatch.setattr(market, "sleep", delays.append)
     assert market.fetch_market_document("https://example.org/quotes") == b"source bytes"
     assert delays == [1]
+
+
+def test_micron_market_falls_back_to_fred_table_with_explicit_closure():
+    from datetime import date
+    from scripts.capture_micron_market import BENCHMARK_TABLE, benchmark_closes
+
+    document = b"<pre>\n  #2024-06-17|18.200\n  #2024-06-18|19.100\n  #2024-06-19|       .\n  #2024-06-20|20.200\n</pre>"
+
+    def fetch(url):
+        if url != BENCHMARK_TABLE:
+            raise TimeoutError("FRED CSV timed out")
+        return document
+
+    rows, url, raw = benchmark_closes(date(2024, 6, 18), fetch)
+    assert rows == {"2024-06-18": "19.100", "2024-06-19": ".", "2024-06-20": "20.200"}
+    assert (url, raw) == (BENCHMARK_TABLE, document)
