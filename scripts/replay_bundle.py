@@ -183,14 +183,29 @@ def verify_evidence_coverage(root, *, include_transcript=True):
         unique_paths = len(set(archive["paths"].values()))
         if archive.get("unique_archived_pages", unique_paths) != unique_paths:
             raise ValueError("Archived transcript page count differs from its paths")
+        inputs = {}
+        for item in index:
+            raw = (root / item["input"]).read_bytes()
+            if hashlib.sha256(raw).hexdigest() != item["input_sha256"]:
+                raise ValueError(f"Transcript case input hash differs for {item['case']}")
+            inputs[item["case"]] = json.loads(raw.decode("utf-8-sig"))
         for row in receipts.values():
             case = row["case"]
             if case not in expected or row["input_sha256"] != expected[case]:
                 raise ValueError(f"Transcript receipt is unexpected or stale for {case}")
             roles = transcript_roles.setdefault(case, [])
-            if row["source_key"] in roles:
+            role = row["source_key"]
+            if role in roles:
                 raise ValueError(f"Duplicate transcript role for {case}")
-            roles.append(row["source_key"])
+            source = inputs[case]["sources"].get(role, {})
+            if ("receipt" not in source or row["receipt"] != source["receipt"]
+                    or row.get("timing") != source.get("timing")):
+                raise ValueError(f"Transcript source or extraction receipt differs for {case} {role}")
+            roles.append(role)
+        for case, document in inputs.items():
+            roles = {key for key, source in document["sources"].items() if "receipt" in source}
+            if roles != set(transcript_roles.get(case, ())):
+                raise ValueError(f"Transcript coverage omits a documented source for {case}")
     count = len(transcript_roles)
     coverage["transcript"] = {
         "verified": count,

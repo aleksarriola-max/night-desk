@@ -81,14 +81,23 @@ def test_evidence_coverage_rejects_missing_and_stale_case_receipts(tmp_path):
     from scripts.replay_bundle import verify_evidence_coverage
 
     from pathlib import Path
-    from nightdesk.replay import replay
+    from nightdesk.replay import phases
+    from nightdesk.return_study import threshold_sensitivity, validate
 
     examples = Path(__file__).resolve().parents[1] / "examples"
-    completed = replay(examples / "mu-fy25q3.json")
-    captured = json.loads((examples / "nvda-market-close-receipt.json").read_bytes())["windows"]["mu-fy25q3"]
+    source_input = examples / "mu-fy26q3.json"
+    input_raw = source_input.read_bytes()
+    (tmp_path / "input.json").write_bytes(input_raw)
+    stages = phases(input_raw)
+    completed = stages[-1]
+    captured = json.loads((examples / "nvda-market-close-receipt.json").read_bytes())["windows"]["mu-fy26q3"]
     row = {"case": "case-one", "input_sha256": completed["input_sha256"]}
-    (tmp_path / "replay-cases.json").write_text(json.dumps([{**row, "replay": "replay.json"}]), encoding="utf-8")
-    (tmp_path / "replay.json").write_text(json.dumps([completed]), encoding="utf-8")
+    (tmp_path / "replay-cases.json").write_text(json.dumps([{**row, "replay": "replay.json", "input": "input.json"}]), encoding="utf-8")
+    (tmp_path / "replay.json").write_text(json.dumps(stages), encoding="utf-8")
+    (tmp_path / "return-study.json").write_text(json.dumps(validate([completed])), encoding="utf-8")
+    (tmp_path / "return-threshold-study.json").write_text(
+        json.dumps(threshold_sensitivity([completed])), encoding="utf-8",
+    )
     consensus = tmp_path / "consensus-receipts.json"
     reference = completed["observations"]["adjusted_eps_reference"]
     consensus_row = {**row, "source": reference["url"], "eps_usd": reference["value"],
@@ -136,7 +145,9 @@ def test_evidence_coverage_rejects_missing_and_stale_case_receipts(tmp_path):
     create_manifest(tmp_path)
     with pytest.raises(ValueError, match="Evidence coverage does not match"):
         verify_manifest(tmp_path)
-    pages = {"sample": {**row, "source_key": "current_call"}}
+    source = json.loads(input_raw)["sources"]["current_call"]
+    pages = {"sample": {**row, "source_key": "current_call", "receipt": dict(source["receipt"]),
+                        "timing": source.get("timing")}}
     (tmp_path / "transcript-receipts.json").write_text(json.dumps(pages), encoding="utf-8")
     (tmp_path / "transcript-archive-receipt.json").write_text(
         json.dumps({"verified_receipts": 1, "paths": {"sample": "archive/path"}}), encoding="utf-8",
@@ -152,6 +163,11 @@ def test_evidence_coverage_rejects_missing_and_stale_case_receipts(tmp_path):
         verify_evidence_coverage(tmp_path)
     archive["unique_archived_pages"] = 1
     archive_path.write_text(json.dumps(archive), encoding="utf-8")
+    pages["sample"]["receipt"]["page"] += 1
+    (tmp_path / "transcript-receipts.json").write_text(json.dumps(pages), encoding="utf-8")
+    with pytest.raises(ValueError, match="Transcript source or extraction receipt differs"):
+        verify_evidence_coverage(tmp_path)
+    pages["sample"]["receipt"] = source["receipt"]
     pages["sample"]["input_sha256"] = "stale"
     (tmp_path / "transcript-receipts.json").write_text(json.dumps(pages), encoding="utf-8")
     with pytest.raises(ValueError, match="Transcript receipt is unexpected or stale"):
