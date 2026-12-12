@@ -304,6 +304,16 @@ def cmd_compare_replays(a):
     print(write_replay_comparison(a.bundles, a.output))
 
 
+def cmd_return_scenarios(a):
+    from .replay import evaluate, replay
+    from .return_study import scenario_preview
+
+    raw = pathlib.Path(a.target).read_bytes()
+    cutoff = json.loads(raw.decode("utf-8-sig"))["cutoff"]
+    result = scenario_preview(evaluate(raw, cutoff), [replay(case) for case in a.history])
+    print(json.dumps(result, indent=2))
+
+
 def main():
     ap = argparse.ArgumentParser(prog="nightdesk", description="Overnight analyst agent whose memory is an Archil disk.")
     ap.add_argument("--disk", help="Archil disk name (default: nightdesk)")
@@ -345,6 +355,10 @@ def main():
     s.add_argument("--page", type=int, required=True, help="1-based page number")
     s.add_argument("--evidence", required=True, help="UTF-8 file with the exact evidence text")
     s.set_defaults(f=cmd_transcript_check)
+    s = sp.add_parser("return-scenarios", help="show cutoff-stage conditional ranges from prior cases only")
+    s.add_argument("target", help="case being evaluated")
+    s.add_argument("history", nargs="*", help="zero or more prior replay cases")
+    s.set_defaults(f=cmd_return_scenarios)
     s = sp.add_parser("compare-replays", help="render a comparison from verified replay bundles")
     s.add_argument("bundles", nargs="+", help="paths to replay.json files")
     s.add_argument("--output", required=True, help="path to the generated HTML")

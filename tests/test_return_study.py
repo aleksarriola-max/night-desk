@@ -45,3 +45,17 @@ def test_walk_forward_does_not_train_on_unmatched_cohorts():
     assert study["eligible_cases"] == 11
     assert last["training_inputs"] == [f"case-{i}" for i in range(3, 11)]
     assert last["baseline"]["n"] == 8
+
+
+def test_pre_release_scenarios_require_no_target_outcome():
+    from nightdesk.return_study import scenario_preview
+
+    rows = [case(i) for i in range(20)]
+    target = rows[-1]
+    setup = {**target, "as_of": target["cutoff"], "metrics": {},
+             "observations": {"adjusted_eps_reference": target["observations"]["adjusted_eps_reference"]}}
+    result = scenario_preview(setup, rows)
+    assert "case-19" not in result["training_inputs"]
+    assert "observed_return_pp" not in result
+    assert result["scenarios"]["beat"]["range_pp"] == ["3", "3"]
+    assert result["scenarios"]["meet_or_miss"]["range_pp"] == ["-3", "-3"]

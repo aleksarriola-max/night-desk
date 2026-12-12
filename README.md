@@ -315,3 +315,15 @@ By default historical seeding skips Yahoo earnings. The optional
 and does not establish independent point-in-time provenance. Use the
 `replay` command with a pinned, sourced case for publication-grade
 cutoff and availability checks.
+
+To ask for the conditional ranges **before** the Q3 release, pass a target
+case and any eligible observations of prior events:
+
+```bash
+python -m nightdesk.cli return-scenarios examples/nvda-fy27q3.json examples/nvda-fy27q2.json
+```
+
+The target's EPS reference is read at its cutoff. The tool never uses its
+realized surprise or return to choose a scenario. It shows both scenarios
+and the source hashes of the prior cases considered. With the bundled input
+there are no eligible prior EPS comparables, so both ranges are unavailable.
