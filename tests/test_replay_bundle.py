@@ -80,13 +80,25 @@ def test_evidence_coverage_rejects_missing_and_stale_case_receipts(tmp_path):
 
     from scripts.replay_bundle import verify_evidence_coverage
 
-    row = {"case": "case-one", "input_sha256": "pinned"}
+    from pathlib import Path
+    from nightdesk.replay import replay
+
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    completed = replay(examples / "mu-fy25q3.json")
+    captured = json.loads((examples / "nvda-market-close-receipt.json").read_bytes())["windows"]["mu-fy25q3"]
+    row = {"case": "case-one", "input_sha256": completed["input_sha256"]}
     (tmp_path / "replay-cases.json").write_text(json.dumps([{**row, "replay": "replay.json"}]), encoding="utf-8")
-    (tmp_path / "replay.json").write_text(json.dumps([row]), encoding="utf-8")
+    (tmp_path / "replay.json").write_text(json.dumps([completed]), encoding="utf-8")
     consensus = tmp_path / "consensus-receipts.json"
     consensus.write_text(json.dumps([row]), encoding="utf-8")
     market = tmp_path / "market-close-receipt.json"
-    market.write_text(json.dumps({"windows": {"q1": row}}), encoding="utf-8")
+    market_row = {**captured, **row}
+    market.write_text(json.dumps({"windows": {"q1": market_row}}), encoding="utf-8")
+    corrupted = {**market_row, "source_rows": {**market_row["source_rows"], "after_close": "999"}}
+    market.write_text(json.dumps({"windows": {"q1": corrupted}}), encoding="utf-8")
+    with pytest.raises(ValueError, match="captured prices differ.*case-one"):
+        verify_evidence_coverage(tmp_path)
+    market.write_text(json.dumps({"windows": {"q1": market_row}}), encoding="utf-8")
 
     coverage = verify_evidence_coverage(tmp_path)["coverage"]
     assert coverage["market"] == {"verified": 1, "status": "complete"}

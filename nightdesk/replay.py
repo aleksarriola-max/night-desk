@@ -2,7 +2,7 @@
 import hashlib
 import json
 import re
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -21,6 +21,25 @@ def timestamp(value):
     if instant.utcoffset() is None:
         raise ValueError("Replay timestamps require a UTC offset")
     return instant
+
+
+def closed_weekdays_between(before, after, index):
+    """Require affirmative evidence of closure for intervening weekdays."""
+    first, last = date.fromisoformat(before), date.fromisoformat(after)
+    if first >= last or first.weekday() >= 5 or last.weekday() >= 5:
+        raise ValueError("Market window must use two ordered weekday closes")
+    closed = {}
+    for offset in range(1, (last - first).days):
+        day = first + timedelta(days=offset)
+        if day.weekday() >= 5:
+            continue
+        key = day.isoformat()
+        if key not in index:
+            raise ValueError(f"Missing Nasdaq schedule evidence for {key}")
+        if index[key] not in ("", "."):
+            raise ValueError(f"Market window skips a Nasdaq session on {key}")
+        closed[key] = index[key]
+    return closed
 
 
 def validate_market_window(window, observations, release):

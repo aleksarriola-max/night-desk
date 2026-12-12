@@ -14,7 +14,7 @@ from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from nightdesk.replay import replay
+from nightdesk.replay import closed_weekdays_between, replay
 
 EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-nvda/historical/"
 PEER_EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-amd/historical/"
@@ -89,25 +89,6 @@ def yahoo_micron_closes(raw):
 
 def rounded(value):
     return str(value.quantize(Decimal("0.01")))
-
-
-def closed_weekdays_between(before, after, index):
-    """Require affirmative evidence of closure for intervening weekdays."""
-    first, last = date.fromisoformat(before), date.fromisoformat(after)
-    if first >= last or first.weekday() >= 5 or last.weekday() >= 5:
-        raise ValueError("Market window must use two ordered weekday closes")
-    closed = {}
-    for offset in range(1, (last - first).days):
-        day = first + timedelta(days=offset)
-        if day.weekday() >= 5:
-            continue
-        key = day.isoformat()
-        if key not in index:
-            raise ValueError(f"Missing Nasdaq schedule evidence for {key}")
-        if index[key] not in ("", "."):
-            raise ValueError(f"Market window skips a Nasdaq session on {key}")
-        closed[key] = index[key]
-    return closed
 
 
 def receipts(equities, index, periods=PERIODS):

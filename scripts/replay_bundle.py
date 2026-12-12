@@ -68,15 +68,41 @@ def verify_offline_links(root, files):
         raise ValueError("Broken offline review links: " + ", ".join(broken))
 
 
+def verify_market_receipt(row, replay):
+    from nightdesk.replay import closed_weekdays_between
+
+    case = row["case"]
+    observations = replay["observations"]
+    keys = ("before_close", "after_close", "benchmark_before_close", "benchmark_after_close")
+    actual = {key: Decimal(observations[key]["value"]) for key in keys}
+    if {key: Decimal(value) for key, value in row["source_rows"].items()} != actual:
+        raise ValueError(f"market: captured prices differ from replay for {case}")
+    days = [observations[key]["available"][:10] for key in keys[:2]]
+    if row["dates"] != days:
+        raise ValueError(f"market: captured dates differ from replay for {case}")
+    try:
+        intervening = row["intervening_closed_weekdays"]
+        if closed_weekdays_between(*days, intervening) != intervening:
+            raise ValueError("unexpected closed weekdays")
+    except ValueError as exc:
+        raise ValueError(f"market: {case}: {exc}") from exc
+    if set(row["metrics"]) != {"close_to_close_return_pct", "benchmark_return_pct", "return_vs_benchmark_pp"}:
+        raise ValueError(f"market: unexpected return metrics for {case}")
+    if any(Decimal(value) != Decimal(replay["metrics"][key]) for key, value in row["metrics"].items()):
+        raise ValueError(f"market: captured returns differ from replay for {case}")
+
+
 def verify_evidence_coverage(root, *, include_transcript=True):
     index = json.loads((root / "replay-cases.json").read_text(encoding="utf-8"))
     expected = {case["case"]: case["input_sha256"] for case in index}
     if not expected or len(expected) != len(index):
         raise ValueError("Expected a unique and non-empty replay case inventory")
+    last_phase = {}
     for case in index:
         report = json.loads((root / case["replay"]).read_text(encoding="utf-8"))
         if not report or any(row["input_sha256"] != case["input_sha256"] for row in report):
             raise ValueError(f"Replay input hash differs for {case['case']}")
+        last_phase[case["case"]] = report[-1]
     coverage = {}
     for name, filename in (
         ("sec", "sec-exhibit-receipt.json"),
@@ -101,6 +127,9 @@ def verify_evidence_coverage(root, *, include_transcript=True):
                             if expected.get(case) != captured.get(case))
         if mismatched:
             raise ValueError(f"{name}: missing, unexpected or stale receipts for " + ", ".join(mismatched))
+        if name == "market":
+            for row in rows:
+                verify_market_receipt(row, last_phase[row["case"]])
         coverage[name] = {"verified": len(captured), "status": "complete"}
     if not include_transcript:
         return {"case_count": len(expected), "coverage": coverage}
