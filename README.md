@@ -399,3 +399,13 @@ arrived or if the estimate is still unavailable. The receipt records the
 provided schedule and the runtime timestamp. The clock check does not
 establish the actual release time independently. The CI example uses a
 synthetic target.
+
+After the announcement and the next regular close, run
+`nightdesk reconcile-scenario SEAL.json OUTCOME.json --verify-on-disk`.
+Supply the official release time and source, reported diluted adjusted EPS,
+and the completed stock and benchmark closes in the outcome replay. The
+command uses the estimate embedded in the seal. It refuses an outcome if
+Archil observed the packet after the actual release or if the issuer,
+quarter, benchmark or study cohort differs. It reports whether the observed
+relative return landed in the selected sealed range when a range was
+available. The optional disk check matches both archived objects by bytes.

@@ -72,3 +72,67 @@ def seal(disk, target, history):
     receipt_key = f"replays/scenario-seals/{hashlib.sha256(receipt_raw).hexdigest()}.json"
     disk.put_object(receipt_key, receipt_raw, "application/json")
     return {**receipt, "archive_path": receipt_key}
+
+def reconcile(receipt, outcome_raw, disk=None):
+    """Review a sealed scenario against a completed, independently sourced replay."""
+    from .replay import phases
+    from .return_study import comparison_cohort
+
+    packet, proof = receipt["packet"], receipt["proof"]
+    scenario = packet["scenario"]
+    digest = hashlib.sha256(encode(packet)).hexdigest()
+    input_path = f"replays/scenario-inputs/{digest}.json"
+    archived = encode({key: value for key, value in receipt.items() if key != "archive_path"})
+    archive_path = f"replays/scenario-seals/{hashlib.sha256(archived).hexdigest()}.json"
+    if (receipt["schema"] != 1 or packet["schema"] != 1
+            or proof["payload_sha256"] != digest or receipt["input_path"] != input_path
+            or receipt["archive_path"] != archive_path):
+        raise ValueError("Scenario seal hashes do not match")
+    if disk is not None:
+        if disk.get_object(archive_path) != archived or disk.get_object(input_path) != encode(packet):
+            raise ValueError("Scenario seal differs from its copy on Archil")
+
+    case = json.loads(outcome_raw.decode("utf-8-sig"))
+    release = case["sources"]["release"]
+    require_public_source(release)
+    observed_at = timestamp(proof["observed_by_archil"])
+    earliest = timestamp(scenario["cutoff"])
+    if not earliest <= observed_at < timestamp(packet["scheduled_release"]["at"]):
+        raise ValueError("Scenario observation is outside its declared capture window")
+    if observed_at >= timestamp(release["available"]):
+        raise ValueError("Archil did not observe the seal before the actual release")
+
+    completed = phases(outcome_raw)[-1]
+    if (completed["ticker"], completed["quarter"], completed["benchmark"], comparison_cohort(completed)) != (
+        scenario["ticker"], scenario["quarter"], scenario["benchmark"], scenario["study_cohort"],
+    ):
+        raise ValueError("The outcome issuer, quarter, benchmark or comparison rules differ from the seal")
+    actual = completed["observations"].get("adjusted_eps")
+    relative_return = completed["metrics"].get("return_vs_benchmark_unrounded_pp")
+    if actual is None or relative_return is None or not completed["market_window"]:
+        raise ValueError("The outcome requires reported adjusted EPS and a completed market window")
+    if timestamp(completed["as_of"]) > datetime.now(timezone.utc):
+        raise ValueError("The outcome checkpoint is still in the future")
+    if timestamp(actual["available"]) < timestamp(release["available"]):
+        raise ValueError("Reported adjusted EPS precedes the actual release")
+    reference = scenario["eps_reference"]
+    if actual.get("basis") != reference["basis"] or actual["unit"] != reference["unit"]:
+        raise ValueError("Reported EPS and the sealed estimate use different bases or units")
+    actual_value, reference_value = Decimal(actual["value"]), Decimal(reference["value"])
+    realized = "beat" if actual_value > reference_value else "meet_or_miss"
+    interval = scenario["scenarios"][realized]["range_pp"]
+    covered = None
+    if interval is not None:
+        low, high = map(Decimal, interval)
+        covered = low <= Decimal(relative_return) <= high
+    return {
+        "schema": 1, "ticker": scenario["ticker"], "quarter": scenario["quarter"],
+        "seal_path": archive_path, "payload_sha256": digest, "checked_on_archil": disk is not None,
+        "observed_by_archil": proof["observed_by_archil"], "actual_release": release,
+        "outcome_input_sha256": completed["input_sha256"],
+        "sealed_eps_reference": reference, "reported_adjusted_eps": actual,
+        "realized_scenario": realized, "sealed_range_pp": interval, "interval_covered": covered,
+        "market_window": completed["market_window"], "benchmark": completed["benchmark"],
+        "observed_equity_return_pct": completed["metrics"]["close_to_close_return_pct"],
+        "observed_relative_return_pp": relative_return,
+    }

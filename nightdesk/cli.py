@@ -365,6 +365,15 @@ def cmd_seal_scenarios(a):
     print(json.dumps(seal(disk, a.target, a.history), indent=2))
 
 
+def cmd_reconcile_scenario(a):
+    from .scenario_capture import reconcile
+
+    receipt = json.loads(pathlib.Path(a.seal).read_bytes())
+    outcome = pathlib.Path(a.outcome).read_bytes()
+    disk = A.connect(a.disk, create=False) if a.verify_on_disk else None
+    print(json.dumps(reconcile(receipt, outcome, disk=disk), indent=2))
+
+
 def cmd_return_scenarios(a):
     from .replay import evaluate, replay
     from .return_study import scenario_preview
@@ -427,6 +436,11 @@ def main():
     s.add_argument("target", help="dated pre-release estimate and scheduled release JSON")
     s.add_argument("history", nargs="*", help="zero or more prior replay cases")
     s.set_defaults(f=cmd_seal_scenarios)
+    s = sp.add_parser("reconcile-scenario", help="compare a sealed expectation with a completed replay")
+    s.add_argument("seal", help="JSON receipt from seal-scenarios")
+    s.add_argument("outcome", help="completed, sourced replay case")
+    s.add_argument("--verify-on-disk", action="store_true", help="also match both saved objects on Archil")
+    s.set_defaults(f=cmd_reconcile_scenario)
     s = sp.add_parser("compare-replays", help="render a comparison from verified replay bundles")
     s.add_argument("bundles", nargs="+", help="paths to replay.json files")
     s.add_argument("--output", required=True, help="path to the generated HTML")

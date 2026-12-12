@@ -35,3 +35,49 @@ def test_capture_uses_only_sources_available_at_the_actual_cutoff():
     target["eps_reference"]["available"] = "2026-02-25T21:00:00Z"
     with pytest.raises(ValueError, match="not yet available"):
         prepare(encode(target), [], now)
+
+
+def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing():
+    import hashlib
+    import json
+    from types import SimpleNamespace
+
+    from nightdesk.scenario_capture import reconcile
+
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    case = json.loads((examples / "nvda-fy26q4.json").read_bytes())
+    actual_raw = encode(case)
+    target = {
+        "ticker": case["ticker"], "quarter": case["quarter"], "benchmark": case["benchmark"],
+        "study_cohort": case["study_cohort"],
+        "scheduled_release": {"at": "2026-02-25T16:20:00-05:00", "url": "https://example.org/calendar"},
+        "eps_reference": {
+            "available": "2026-02-25T20:57:00Z", "value": "1.61", "unit": "USD/share",
+            "basis": "issuer-adjusted-diluted", "url": "https://example.org/estimate",
+            "locator": "Synthetic reference for timing test",
+        },
+    }
+    now = datetime.fromisoformat("2026-02-25T15:59:30-05:00")
+    packet = prepare(encode(target), [examples / "nvda-fy26q3.json"], now)
+    digest = hashlib.sha256(encode(packet)).hexdigest()
+    body = {
+        "schema": 1, "packet": packet, "input_path": f"replays/scenario-inputs/{digest}.json",
+        "proof": {"payload_sha256": digest, "observed_by_archil": "2026-02-25T20:59:32Z"},
+    }
+    seal_digest = hashlib.sha256(encode(body)).hexdigest()
+    receipt = {**body, "archive_path": f"replays/scenario-seals/{seal_digest}.json"}
+    files = {receipt["archive_path"]: encode(body), body["input_path"]: encode(packet)}
+    result = reconcile(receipt, actual_raw, disk=SimpleNamespace(get_object=files.__getitem__))
+    assert result["checked_on_archil"] is True
+    assert result["sealed_eps_reference"]["value"] == "1.61"
+    assert result["reported_adjusted_eps"]["value"] == "1.62"
+    assert result["realized_scenario"] == "beat"
+    assert result["observed_equity_return_pct"] == "-5.46"
+    assert result["interval_covered"] is None
+
+    case["sources"]["release"]["available"] = "2026-02-25T15:59:31-05:00"
+    with pytest.raises(ValueError, match="before the actual release"):
+        reconcile(receipt, encode(case))
+    packet["scenario"]["eps_reference"]["value"] = "1.62"
+    with pytest.raises(ValueError, match="hashes do not match"):
+        reconcile(receipt, actual_raw)
