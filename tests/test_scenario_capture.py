@@ -275,3 +275,22 @@ def test_micron_capture_waits_for_the_next_session_and_both_stock_closes():
     fred = fred.split(b"2024-06-20")[0]
     with pytest.raises(ValueError, match="Awaiting the next published Nasdaq Composite close"):
         capture(release, now=now, fetch=fetch)
+
+
+
+def test_micron_market_download_retries_temporary_timeout(monkeypatch):
+    from scripts import capture_micron_market as market
+
+    responses = iter([TimeoutError("first response timed out"), b"source bytes"])
+    delays = []
+
+    def download(_):
+        response = next(responses)
+        if isinstance(response, TimeoutError):
+            raise response
+        return response
+
+    monkeypatch.setattr(market, "download", download)
+    monkeypatch.setattr(market, "sleep", delays.append)
+    assert market.fetch_market_document("https://example.org/quotes") == b"source bytes"
+    assert delays == [1]

@@ -5,8 +5,10 @@ import hashlib
 import io
 import json
 import sys
+from time import sleep
 from datetime import datetime, time, timedelta
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,7 +20,20 @@ EASTERN = ZoneInfo("America/New_York")
 CALENDAR = "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
 
 
-def capture(case, *, now, fetch=download, release_close=time(16), next_close=time(16)):
+def fetch_market_document(url):
+    for attempt in range(3):
+        try:
+            return download(url)
+        except HTTPError as exc:
+            if exc.code not in (429, 502, 503, 504) or attempt == 2:
+                raise
+        except (TimeoutError, URLError):
+            if attempt == 2:
+                raise
+        sleep(2 ** attempt)
+
+
+def capture(case, *, now, fetch=fetch_market_document, release_close=time(16), next_close=time(16)):
     if (case["ticker"], case["benchmark"]) != ("MU", "Nasdaq Composite"):
         raise ValueError("This capture supports Micron and the Nasdaq Composite")
     release = timestamp(case["sources"]["release"]["available"]).astimezone(EASTERN)
