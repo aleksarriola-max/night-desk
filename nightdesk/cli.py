@@ -248,6 +248,8 @@ def cmd_site(a):
 
 
 def cmd_replay(a):
+    if a.scenario_history is not None and not a.site:
+        raise SystemExit("--scenario-history requires --site")
     if (a.pin and (a.site or a.as_of or a.verify)) or (a.from_disk and (a.as_of or a.verify)):
         raise SystemExit("--pin takes only a file, and --from-disk evaluates all phases")
     if a.pin or a.from_disk:
@@ -262,7 +264,7 @@ def cmd_replay(a):
             if a.site:
                 from .replay_site import write_replay_site
 
-                print(write_replay_site(results, a.site))
+                print(write_replay_site(results, a.site, a.scenario_history))
             else:
                 print(json.dumps(results, indent=2))
         return
@@ -276,7 +278,7 @@ def cmd_replay(a):
     if a.site:
         from .replay_site import build_replay_site
 
-        print(build_replay_site(a.case, a.site))
+        print(build_replay_site(a.case, a.site, a.scenario_history))
         return
     from .replay import replay
 
@@ -344,6 +346,7 @@ def main():
     fmt.add_argument("--as-of", help="ISO 8601 timestamp with UTC offset")
     fmt.add_argument("--verify", metavar="JSON", help="recompute and compare a published replay bundle")
     fmt.add_argument("--site", metavar="DIR", help="render linked replay pages in DIR")
+    s.add_argument("--scenario-history", nargs="*", help="prior cases for the pre-release scenario panel")
     s.set_defaults(f=cmd_replay)
     s = sp.add_parser("return-study", help="compare conditional and historical return ranges walk-forward")
     s.add_argument("cases", nargs="+", help="paths to comparable replay cases")

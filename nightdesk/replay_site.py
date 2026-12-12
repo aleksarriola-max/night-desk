@@ -4,7 +4,8 @@ from html import escape
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from .replay import phases
+from .replay import phases, replay
+from .return_study import scenario_preview
 
 PHASES = (
     ("index.html", "Before the release"),
@@ -33,21 +34,43 @@ OBSERVATIONS = {
 }
 
 
-def build_replay_site(case_path, outdir):
-    return write_replay_site(phases(Path(case_path).read_bytes()), outdir)
+def build_replay_site(case_path, outdir, history=None):
+    return write_replay_site(phases(Path(case_path).read_bytes()), outdir, history)
 
 
-def write_replay_site(results, outdir):
+def write_replay_site(results, outdir, history=None):
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
+    scenarios = None
+    if history is not None:
+        scenarios = scenario_preview(results[0], [replay(path) for path in history])
+        (outdir / "pre-release-scenarios.json").write_text(
+            json.dumps(scenarios, indent=2) + "\n", encoding="utf-8",
+        )
     timeline = PHASES[:len(results)]
     for phase, ((filename, _), data) in enumerate(zip(timeline, results, strict=True)):
-        (outdir / filename).write_text(render_phase(data, phase, timeline), encoding="utf-8")
+        (outdir / filename).write_text(render_phase(data, phase, timeline, scenarios if phase == 0 else None), encoding="utf-8")
     (outdir / "replay.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     return outdir / PHASES[0][0]
 
 
-def render_phase(data, phase, timeline):
+def render_scenarios(data):
+    if data is None:
+        return ""
+    rows = []
+    for key, name in (("beat", "EPS beats the estimate"), ("meet_or_miss", "EPS meets or misses the estimate")):
+        scenario = data["scenarios"][key]
+        interval = scenario["range_pp"]
+        span = f"{float(interval[0]):+.2f} to {float(interval[1]):+.2f} pp" if interval else "Insufficient comparable events"
+        rows.append(f'<li><strong>{name}</strong><br>{span} · {scenario["n"]} comparable events</li>')
+    benchmark = escape(data["benchmark"])
+    return (f'<section class="research"><h2>Pre-release scenarios</h2>'
+            f'<p>Middle 50% of historical returns relative to {benchmark}. '
+            f'At least {data["minimum_comparables"]} comparable events are required per scenario.</p>'
+            f'<ul>{"".join(rows)}</ul><p><a href="pre-release-scenarios.json">Scenario inputs and counts (JSON)</a></p></section>')
+
+
+def render_phase(data, phase, timeline, scenarios=None):
     ticker, quarter = escape(data["ticker"]), escape(data["quarter"])
     _, title = PHASES[phase]
     nav = "".join(
@@ -130,6 +153,7 @@ code {{overflow-wrap:anywhere}}
 <nav aria-label="Replay timeline">{nav}</nav>
 <article><h2>{title}</h2><p>Available through <time datetime="{escape(data["as_of"])}">{escape(data["as_of"])}</time></p>
 <dl>{summary}</dl>
+{render_scenarios(scenarios)}
 <table><caption>Available observations and sources</caption><thead>
 <tr><th scope="col">Observation</th><th scope="col">Value</th><th scope="col">Source location</th></tr>
 </thead><tbody>{"".join(rows)}</tbody></table>

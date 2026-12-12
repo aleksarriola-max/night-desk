@@ -178,3 +178,13 @@ def test_two_verified_replays_are_linked_in_comparison(tmp_path):
     assert 'href="q2/index.html"' in output and 'href="q3/index.html"' in output
     assert "+5.71" in output and "+8.74" in output
     assert "+7.22" in output and "-2.89" in output
+
+
+def test_replay_site_explains_scenario_abstention_before_release(tmp_path):
+    from nightdesk.replay_site import build_replay_site
+
+    before = build_replay_site(CASE, tmp_path, [CASE.with_name("nvda-fy27q2.json")]).read_text(encoding="utf-8")
+    release = (tmp_path / "release.html").read_text(encoding="utf-8")
+    assert "Pre-release scenarios" in before and "Insufficient comparable events" in before
+    assert "Pre-release scenarios" not in release
+    assert (tmp_path / "pre-release-scenarios.json").exists()
