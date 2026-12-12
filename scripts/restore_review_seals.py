@@ -42,12 +42,16 @@ def reconcile_release(destination, receipts, raw, disk):
     results = {name: reconcile(seal, raw, disk=disk, release_only=True) for name, seal in matching.items()}
     release = case["sources"]["release"]
     if release.get("timing_basis") == "sec_filing_acceptance":
+        from scripts.replay_bundle import RELEASE_EVIDENCE, render_release_evidence
+
         manifest = f'corpus/MU/exhibits/{release["accession"]}.json'
         exhibits = {Path(key).name: disk.get_object(key) for key in (manifest, release["archive_path"])}
         shared = destination / "sealed-release"
         shared.mkdir(parents=True, exist_ok=True)
         for name, content in exhibits.items():
             (shared / name).write_bytes(content)
+        evidence = render_release_evidence(destination, next(iter(results.values())))
+        (destination / RELEASE_EVIDENCE).write_text(evidence, encoding="utf-8")
     for name, result in results.items():
         (destination / name.replace("-seal.json", "-release-input.json")).write_bytes(raw)
         (destination / name.replace("-seal.json", "-release-receipt.json")).write_text(

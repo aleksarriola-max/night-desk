@@ -359,6 +359,16 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
     assert html.count("Read the archived SEC exhibit") == 2
     assert html.count("GAAP diluted EPS -2.12 USD/share") == 2
     assert html.count("Reported revenue 3.69 USD billions") == 2
+    assert html.count('href="sealed-release-evidence.html#reported_adjusted_eps"') == 2
+    evidence_page = review / "sealed-release-evidence.html"
+    evidence_text = evidence_page.read_text(encoding="utf-8")
+    assert 'id="reported_adjusted_eps" tabindex="-1"' in evidence_text
+    assert "Non-GAAP net loss of $2.08 billion, or $1.91 per diluted share" in evidence_text
+    evidence_page.write_text(evidence_text.replace("$1.91", "$1.92"), encoding="utf-8")
+    create_manifest(review)
+    with pytest.raises(ValueError, match="Rendered release evidence differs"):
+        verify_manifest(review)
+    evidence_page.write_text(evidence_text, encoding="utf-8")
     bundled_exhibit = review / "sealed-release" / Path(archive).name
     saved_exhibit = bundled_exhibit.read_bytes()
     bundled_exhibit.write_bytes(saved_exhibit.replace(b"1.91", b"1.92"))

@@ -498,6 +498,8 @@ reports it with its own line citation. Only the adjusted diluted EPS is
 compared with the sealed adjusted EPS reference.
 The receipt also records reported revenue in USD billions when a unique
 revenue highlight can be extracted from the exhibit.
+The review page links to each cited line in an offline evidence page. The
+verifier rebuilds those excerpts from the archived exhibit text.
 
 For an after-close Micron release, capture the equity closes from the public
 monthly history and the Nasdaq Composite closes from FRED.

@@ -12,6 +12,35 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 MANIFEST = "bundle-manifest.json"
+RELEASE_EVIDENCE = "sealed-release-evidence.html"
+
+
+def render_release_evidence(root, result):
+    release = result["actual_release"]
+    exhibit = Path("sealed-release") / Path(release["archive_path"]).name
+    lines = (root / exhibit).read_text(encoding="utf-8").splitlines()
+    sections = []
+    for key, title in (("reported_adjusted_eps", "Adjusted diluted EPS"),
+                       ("reported_gaap_eps", "GAAP diluted EPS"), ("reported_revenue", "Reported revenue")):
+        if not (fact := result.get(key)):
+            continue
+        path, _, number = fact["locator"].rpartition(":L")
+        if path != release["archive_path"] or not number.isdecimal() or not 1 <= int(number) <= len(lines):
+            raise ValueError(f"Invalid SEC evidence line for {key}")
+        excerpt = escape(lines[int(number) - 1])
+        amount = escape(f'{fact["value"]} {fact["unit"]}')
+        sections.append(f'<section id="{key}" tabindex="-1"><h2>{title}</h2><p>{amount} · line {number}</p>'
+                        f'<blockquote>{excerpt}</blockquote></section>')
+    source = escape(release["url"])
+    heading = escape(f'{result["ticker"]} · {result["quarter"]}')
+    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>{heading} SEC evidence</title>
+<style>body{{background:#161310;color:#f8eee1;font:1rem/1.6 system-ui;margin:0}}
+main{{width:min(50rem,calc(100% - 2rem));margin:2rem auto;overflow-wrap:anywhere}}
+a{{color:#ffd68c}} section:target,a:focus-visible{{outline:3px solid #ffd68c;outline-offset:4px}}
+section{{padding:.25rem .8rem;margin:1rem 0}} blockquote{{margin:.7rem 0}}</style></head><body><main>
+<h1>{heading} SEC evidence</h1><p><a href="{source}">Official SEC exhibit</a> ·
+<a href="{escape(exhibit.as_posix())}">Complete archived text</a></p>{"".join(sections)}</main></body></html>'''
 
 
 def inventory(root):
@@ -314,6 +343,11 @@ def sealed_scenarios_section(root):
             exhibit = Path("sealed-release") / Path(archived_release).name
             if (root / exhibit).is_file():
                 result_line += f' <a href="{escape(exhibit.as_posix())}">Read the archived SEC exhibit</a>.'
+            if (root / RELEASE_EVIDENCE).is_file():
+                for key, label in (("reported_adjusted_eps", "Adjusted EPS line"),
+                                   ("reported_gaap_eps", "GAAP EPS line"), ("reported_revenue", "Revenue line")):
+                    if result.get(key):
+                        result_line += f' <a href="{RELEASE_EVIDENCE}#{key}">{label}</a>.'
         rows.append(f'<li><strong>{escape(title)}</strong><br>{escape(condition)} ({reference_label}). '
                     f'{int(sample["stock_n"])} comparable events. {spread}{counts}<br>'
                     f'Captured <time datetime="{escape(recorded)}">{escape(recorded)}</time> by Archil. '
@@ -843,6 +877,7 @@ def verify_bundle_releases(root, seals):
 
     matched = set()
     exhibits = set()
+    evidence_pages = set()
     for seal in seals:
         source, receipt = (seal.with_name(seal.name.replace("-seal.json", f"-release-{kind}.json"))
                            for kind in ("input", "receipt"))
@@ -880,6 +915,7 @@ def verify_bundle_releases(root, seals):
             if rebuilt != case:
                 raise ValueError(f"{source.name}: release input differs from the bundled SEC exhibit")
             result["checked_release_archive"] = True
+            evidence_pages.add(render_release_evidence(root, result))
         if {**result, "checked_on_archil": True} != recorded:
             raise ValueError(f"{receipt.name}: release receipt differs from the bundled input")
         matched.update((source.name, receipt.name))
@@ -888,6 +924,9 @@ def verify_bundle_releases(root, seals):
         raise ValueError("Release-stage file has no matching seal: " + ", ".join(sorted(unexpected)))
     if set((root / "sealed-release").glob("*")) != exhibits:
         raise ValueError("Unexpected file in the bundled SEC exhibit archive")
+    evidence_page = root / RELEASE_EVIDENCE
+    if evidence_page.is_file() and {evidence_page.read_text(encoding="utf-8")} != evidence_pages:
+        raise ValueError("Rendered release evidence differs from the archived SEC exhibit")
 
 
 def verify_bundle_markets(root, seals):
