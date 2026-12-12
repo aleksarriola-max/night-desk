@@ -94,15 +94,30 @@ with TemporaryDirectory() as root:
         prior = nd_common.jload(nd_common.p('corpus', ticker, 'exhibits', prior_acc + '.json'))
         exhibit = next(row for row in prior['exhibits'] if row['url'].endswith('a2026q3ex991-pressrelease.htm'))
         prior_bytes = Path(nd_common.p(exhibit['path'])).read_bytes()
-        # The outlook row starts with GAAP. The last EPS midpoint on the row is non-GAAP.
-        [(line, amounts, row)] = [
-            (number, amounts, row) for number, row in enumerate(prior_bytes.decode('utf-8').splitlines(), 1)
-            if row.startswith('Diluted earnings per share')
-            and len(amounts := re.findall(r'\$\s*([0-9]+\.[0-9]+)', row)) == 4
-            and amounts[0] == '30.73'
-        ]
-        guidance = {'url': exhibit['url'], 'value': amounts[2], 'line': line,
-                    'body_sha256': exhibit['sha256'], 'matched_evidence_sha256': nd_common.sha(row)}
+        # Read the column layout from the issuer's original HTML table.
+        from bs4 import BeautifulSoup
+
+        html = BeautifulSoup(nd_filings.get(exhibit['url']), 'html.parser')
+        guidance_rows = []
+        for table in html.find_all('table'):
+            if 'FQ4-26' not in table.get_text(' ', strip=True):
+                continue
+            rows = [[cell.get_text(' ', strip=True) for cell in tr.find_all(['td', 'th'], recursive=False)]
+                    for tr in table.find_all('tr')]
+            if not any(re.search(r'GAAP\s*\(1\)\s*Outlook', ' '.join(cells)) for cells in rows):
+                continue
+            for cells in rows:
+                if not any(cell.startswith('Diluted earnings per share') for cell in cells):
+                    continue
+                amounts = re.findall(r'\$\s*([0-9]+\.[0-9]+)', ' '.join(cells))
+                if len(amounts) == 4:
+                    guidance_rows.append((amounts[2], ' '.join(cells)))
+        [(value, guidance_row)] = guidance_rows
+        line, row = next((number, row) for number, row in enumerate(prior_bytes.decode('utf-8').splitlines(), 1)
+                         if re.search(r'\$\s*' + re.escape(value), row))
+        guidance = {'url': exhibit['url'], 'value': value, 'line': line,
+                    'body_sha256': exhibit['sha256'], 'matched_evidence_sha256': nd_common.sha(guidance_row),
+                    'line_sha256': nd_common.sha(row)}
     observations = {}
     for name, (pattern, group) in patterns.items():
         matches = [(number, match.group(group), nd_common.sha(line))
