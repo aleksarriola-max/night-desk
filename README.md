@@ -165,7 +165,7 @@ The range is the consensus moved by the company's own interquartile surprise. It
 ## Tests
 
 ```bash
-pip install pytest && python -m pytest tests -q   # 23 tests, no network: stats, rules, risk diff, restatements, idempotency, tamper, ledger
+pip install pytest beautifulsoup4 && python -m pytest tests -q
 python scripts/e2e.py                             # real EDGAR + Yahoo + a scratch Archil disk: seed, live run, no-change run (disk byte-identical), tamper test
 ```
 
@@ -178,7 +178,7 @@ python scripts/e2e.py                             # real EDGAR + Yahoo + a scrat
 
 ## Data sources and honest limits
 
-- **SEC EDGAR** (official, free): 8-K, 10-K, 10-Q and amendments in full text, plus Form 4 insider filings (surfaced only for open-market purchases of $100k or more; sales are mostly plans and tax withholding, so they are not surfaced). Not read: proxy statements, exhibits, text inside images. A diff cannot see what a filing omits.
+- **SEC EDGAR** (official, free): 8-K, 10-K, 10-Q and amendments in full text, plus Form 4 insider filings (surfaced only for open-market purchases of $100k or more; sales are mostly plans and tax withholding, so they are not surfaced). Item 2.02 filings also archive same-accession HTML exhibits of type EX-99.x, with source URL, document hash, and text path in the research packet. Proxy statements, image-only text, and exhibits outside that scope are not imported. A diff cannot see what a filing omits.
 - **Yahoo Finance via `yfinance`** (unofficial): consensus, dates, reported EPS. It can be wrong, stale (e.g. some "next earnings" dates are stale and are ignored when in the past) or blocked. The filings core works without it. Revision history *before our first snapshot* is Yahoo's own trend table, labeled as such, and the demo seed uses it openly.
 - **Restatement flags are candidates**, not conclusions: they include legitimate reclassifications.
 - **Small samples**: ranges use at most 8 quarters; the brief always shows n. Percent surprises are meaningless around zero (for example fair-value accounting at MSTR), so no range is shown there and percentages are suppressed.

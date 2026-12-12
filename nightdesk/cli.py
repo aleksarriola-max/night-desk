@@ -180,7 +180,12 @@ def cmd_packet(a):
     L = [f"# Research packet: {o['ticker']} ({o['name']})", "", "## Dossier", o["dossier"] or "(no dossier entries: nothing has changed for this company yet)", "",
          "## Consensus trail (fetched, EPS avg, next earnings, source)"] + [f"- {x[0]} · {x[1]} · {x[2]} · {x[3]}" for x in o["consensus_trail"]] + ["", "## Last prints"]
     L += [f"- {h['d']}: est {h['est']} rep {h['rep']} ({h['surprise_pct']}%) [{h['ref']}]" for h in o["surprise_history"]] + ["", "## Recent filings"]
-    L += [f"- {x[0]} {x[1]} {x[2]} [{x[3]}]" for x in o["recent_filings"]] + ["", "## Insider Form 4 files (filed, open-market buys USD)"]
+    L += [f"- {x[0]} {x[1]} {x[2]} [{x[3]}]" for x in o["recent_filings"]]
+    L += ["", "## Earnings exhibits"]
+    exhibits = [f"- {m['filed']} {e['type']} [{e['path']}] {e['url']}"
+                for m in o.get("earnings_exhibits", []) for e in m["exhibits"]]
+    L += exhibits or ["No HTML earnings exhibits archived for the recent filings."]
+    L += ["", "## Insider Form 4 files (filed, open-market buys USD)"]
     L += [f"- {x[0]} ${x[1]:,.0f} [{x[2]}]" for x in o["insider_filings"]] + ["", "## Archived verified claims"]
     L += [f"- ({c['kind']}) {c['text']} {c['evidence']}" for c in o["archived_claims"]] + ["", o["how_to_cite"]]
     print("\n".join(L))

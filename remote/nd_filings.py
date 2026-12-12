@@ -1,5 +1,6 @@
 """Filings core: EDGAR fetch -> immutable corpus, 8-K item tags, XBRL facts, silent-restatement detection."""
 import datetime as dt, json, os, re
+from urllib.parse import urljoin, urlsplit
 from nd_common import *
 
 FORMS = {"8-K", "10-K", "10-Q", "10-K/A", "10-Q/A", "8-K/A"}
@@ -55,6 +56,59 @@ def load_index(t):
     return {r["acc"]: (ln, r) for ln, r in jl_read(p("corpus", t, "index.jsonl"))}
 
 
+def earnings_exhibit_links(raw, index_url):
+    """Read exhibits 99.x from the SEC index, keeping only direct documents in the accession."""
+    from bs4 import BeautifulSoup
+
+    table = BeautifulSoup(raw, "html.parser").find("table", summary="Document Format Files")
+    if table is None:
+        raise ValueError("SEC filing index is missing the document table")
+    accession = urlsplit(index_url).path.rsplit("/", 1)[0]
+    links = {}
+    for row in table.find_all("tr"):
+        cells = row.find_all("td", recursive=False)
+        if len(cells) < 4:
+            continue
+        kind = cells[3].get_text(strip=True).upper()
+        link = cells[2].find("a", href=True)
+        if not re.fullmatch(r"EX-99\.\d+", kind) or not link:
+            continue
+        url = urlsplit(urljoin(index_url, link["href"]))
+        folder, filename = url.path.rsplit("/", 1)
+        if (url.scheme == "https" and url.netloc == "www.sec.gov" and folder == accession
+                and not url.query and not url.fragment
+                and re.fullmatch(r"[A-Za-z0-9_.-]+\.html?", filename, re.IGNORECASE)):
+            links[url.geturl()] = kind
+    return links
+
+
+def archive_earnings_exhibits(ticker, entry):
+    """Commit the manifest after the exhibit text, so interrupted batches can be retried."""
+    acc = entry["acc"]
+    folder = p("corpus", ticker, "exhibits")
+    manifest = os.path.join(folder, f"{acc}.json")
+    if os.path.exists(manifest):
+        return
+    index_url = entry["url"].rsplit("/", 1)[0] + f"/{acc}-index.htm"
+    exhibits = []
+    for url, kind in earnings_exhibit_links(get(index_url), index_url).items():
+        name = f"{acc}-{url.rsplit('/', 1)[-1]}.txt"
+        dest = os.path.join(folder, name)
+        if not os.path.exists(dest):
+            text = html_to_text(get(url))
+            if not text.strip():
+                raise ValueError("SEC exhibit has no extractable text")
+            os.makedirs(folder, exist_ok=True)
+            with open(dest + ".tmp", "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
+            os.replace(dest + ".tmp", dest)
+        with open(dest, "rb") as f:
+            content = f.read()
+        exhibits.append({"type": kind, "url": url, "path": f"corpus/{ticker}/exhibits/{name}",
+                         "sha256": sha(content), "lines": content.count(b"\n")})
+    jsave(manifest, {"acc": acc, "filed": entry["filed"], "index_url": index_url, "exhibits": exhibits})
+
+
 def fetch_one(t, meta, as_of, lookback_days, max_new, keep_periodic=2):
     cik = meta["cik"]
     idx = load_index(t)
@@ -94,6 +148,15 @@ def fetch_one(t, meta, as_of, lookback_days, max_new, keep_periodic=2):
                  "reportDate": r["reportDate"][i], "sha256": sha(text), "lines": text.count("\n"), "fetched": now()}
         jl_append(p("corpus", t, "index.jsonl"), [entry])  # persist per filing: a timeout never loses progress
         new.append(entry)
+    # Include previously indexed earnings releases so a missing exhibit can be recovered.
+    for i in want:
+        acc = r["accessionNumber"][i]
+        entry = idx.get(acc, (None, None))[1]
+        if entry and entry["form"] in ("8-K", "8-K/A") and "2.02" in item_codes(entry["items"]):
+            archive_earnings_exhibits(t, entry)
+    for entry in new:
+        if entry["form"] in ("8-K", "8-K/A") and "2.02" in item_codes(entry["items"]):
+            archive_earnings_exhibits(t, entry)
     return {"ticker": t, "new": new, "considered": len(want), "total": len(load_index(t))}
 
 

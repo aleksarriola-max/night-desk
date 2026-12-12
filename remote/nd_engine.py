@@ -833,10 +833,16 @@ def packet(t):
     hist = [{"d": d, "est": r["est"], "rep": r["rep"], "surprise_pct": E.surprise_pct(r["est"], r["rep"]), "ref": f"earnings/{t}/history.jsonl:L{ln}"}
             for d, (ln, r) in sorted(by.items()) if r.get("rep") is not None][-8:]
     idx = sorted(((r["filed"], r["form"], r["items"], f"corpus/{t}/filings/{a}.txt") for a, (_, r) in F.load_index(t).items()), reverse=True)[:12]
+    exhibits = []
+    for _, _, _, filing_path in idx:
+        accession = Path(filing_path).stem
+        manifest = jload(p("corpus", t, "exhibits", f"{accession}.json"))
+        if manifest:
+            exhibits.append(manifest)
     ins = sorted(((r["filed"], r["buy_usd"], f"corpus/{t}/insider/{a}.txt") for a, (_, r) in I.load_index(t).items()), reverse=True)[:10]
     claims = [c for _, c in jl_read(p("briefs", "claims.jsonl")) if c["ticker"] == t][-15:]
     return {"ok": True, "ticker": t, "name": wl[t]["name"], "dossier": open(nb).read() if os.path.exists(nb) else None,
-            "consensus_trail": snaps, "surprise_history": hist, "recent_filings": idx, "insider_filings": ins,
+            "consensus_trail": snaps, "surprise_history": hist, "recent_filings": idx, "earnings_exhibits": exhibits, "insider_filings": ins,
             "archived_claims": [{"id": c["id"], "kind": c["kind"], "text": c["text"], "evidence": [f"{e['path']}:L{e['line']}" for e in c["evidence"]]} for c in claims],
             "how_to_cite": "Cite file:line from this disk. Re-verify a claim with `nightdesk verify`. Distinguish what the files say from your inference."}
 
