@@ -24,6 +24,7 @@ import nd_filings
 
 period = sys.argv[1]
 accession, filing_date, description = {
+    'amd-fy25q3': ('0000002488-25-000163', '2025-11-04', 'third quarter of 2025'),
     'fy26q2': ('0001045810-25-000207', '2025-08-27', 'second quarter ended July 27, 2025'),
     'fy26q3': ('0001045810-25-000228', '2025-11-19', 'third quarter ended October 26, 2025'),
     'q4': ('0001045810-26-000019', '2026-02-25', 'fourth quarter ended January 25, 2026'),
@@ -31,15 +32,17 @@ accession, filing_date, description = {
     'q2': ('0001045810-26-000073', '2026-08-26', 'second quarter ended July 26, 2026'),
     'q3': ('0001045810-26-000088', '2026-11-17', 'third quarter ended October 25, 2026'),
 }[period]
-base = 'https://www.sec.gov/Archives/edgar/data/1045810/' + accession.replace('-', '')
+ticker, cik = ('AMD', '2488') if period == 'amd-fy25q3' else ('NVDA', '1045810')
+base = f'https://www.sec.gov/Archives/edgar/data/{cik}/' + accession.replace('-', '')
 entry = {'acc': accession, 'filed': filing_date,
-         'url': f"{base}/nvda-{filing_date.replace('-', '')}.htm"}
+         'url': f"{base}/{ticker.lower()}-{filing_date.replace('-', '')}.htm"}
 with TemporaryDirectory() as root:
     nd_common.ROOT = root
-    nd_filings.archive_earnings_exhibits('NVDA', entry)
-    manifest = nd_common.jload(nd_common.p('corpus', 'NVDA', 'exhibits', accession + '.json'))
+    nd_filings.archive_earnings_exhibits(ticker, entry)
+    manifest = nd_common.jload(nd_common.p('corpus', ticker, 'exhibits', accession + '.json'))
     fiscal_year = '26' if period in ('fy26q2', 'fy26q3', 'q4') else '27'
-    release = next(row for row in manifest['exhibits'] if row['url'] == f'{base}/{period[-2:]}fy{fiscal_year}pr.htm')
+    filename = 'q32025991.htm' if ticker == 'AMD' else f'{period[-2:]}fy{fiscal_year}pr.htm'
+    release = next(row for row in manifest['exhibits'] if row['url'] == f'{base}/{filename}')
     text = Path(nd_common.p(release['path'])).read_bytes()
     assert release['type'] == 'EX-99.1'
     assert release['sha256'] == nd_common.sha(text)
@@ -57,6 +60,12 @@ with TemporaryDirectory() as root:
     if period == 'fy26q3':
         equal_eps = (r'GAAP and non-GAAP earnings per diluted share were both \$([0-9]+\.[0-9]+)', 1)
         patterns.update(gaap_eps=equal_eps, adjusted_eps=equal_eps)
+    if ticker == 'AMD':
+        patterns = {
+            'revenue': (r'Third quarter revenue was a record \$([0-9.]+) billion', 1),
+            'gaap_eps': (r'net income was \$1\.2 billion and diluted earnings per share was \$([0-9]+\.[0-9]+)', 1),
+            'adjusted_eps': (r'net income was \$2 billion and diluted earnings per share was \$([0-9]+\.[0-9]+)', 1),
+        }
     observations = {}
     for name, (pattern, group) in patterns.items():
         matches = [(number, match.group(group), nd_common.sha(line))
@@ -68,7 +77,7 @@ with TemporaryDirectory() as root:
         observations[name] = {'value': value, 'line': number, 'line_sha256': line_hash}
     observations['gaap_eps']['basis'] = 'gaap-diluted'
     observations['adjusted_eps']['basis'] = 'issuer-adjusted-diluted'
-    if fiscal_year == '27':
+    if ticker == 'NVDA' and fiscal_year == '27':
         commentary = next(row for row in manifest['exhibits']
                           if row['url'] == f'{base}/{period}fy27cfocommentary.htm')
         cfo_text = Path(nd_common.p(commentary['path'])).read_bytes()
@@ -99,7 +108,7 @@ with TemporaryDirectory() as root:
     def unexpected_request(url):
         raise RuntimeError('Archive retry unexpectedly fetched an already committed exhibit')
     nd_filings.get = unexpected_request
-    nd_filings.archive_earnings_exhibits('NVDA', entry)
+    nd_filings.archive_earnings_exhibits(ticker, entry)
     print(json.dumps({'accession': accession, 'url': release['url'],
                       'sha256': release['sha256'], 'lines': release['lines'],
                       'archived_exhibits': len(manifest['exhibits']), 'retry_used_network': False,
@@ -119,7 +128,7 @@ def main():
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     checks = {}
-    for period in ("fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
+    for period in ("amd-fy25q3", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
         result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
                            stream=True, timeout_seconds=150).wait()
         if result.exit_code:
@@ -127,7 +136,8 @@ def main():
         receipt = json.loads(result.stdout)
         fiscal_year = "26" if period == "q4" else "27"
         case_id = period if period.startswith("fy") else f"fy{fiscal_year}{period}"
-        case = json.loads((ROOT / "examples" / f"nvda-{case_id}.json").read_text(encoding="utf-8-sig"))
+        filename = "amd-fy25q3.json" if period == "amd-fy25q3" else f"nvda-{case_id}.json"
+        case = json.loads((ROOT / "examples" / filename).read_text(encoding="utf-8-sig"))
         if receipt["url"] != case["sources"]["release"]["url"]:
             raise SystemExit(f"SEC exhibit source disagrees with the curated case for {period}")
         for name, extracted in receipt["observations"].items():

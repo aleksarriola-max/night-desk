@@ -104,7 +104,10 @@ def test_real_nvidia_scenarios_use_shared_newsquawk_method():
     previous_q2 = replay(examples / "nvda-fy26q2.json")
     previous_q3 = replay(examples / "nvda-fy26q3.json")
     q4_setup = phases((examples / "nvda-fy26q4.json").read_bytes())[0]
-    previous_scenario = scenario_preview(q4_setup, [previous_q2, previous_q3])
+    peer = replay(examples / "amd-fy25q3.json")
+    previous_scenario = scenario_preview(q4_setup, [previous_q2, peer, previous_q3])
+    assert previous_scenario["pooled_baseline"]["issuers"] == ["AMD"]
+    assert previous_scenario["pooled_baseline"]["range_pp"] is None
     assert previous_scenario["scenarios"]["beat"]["n"] == 2
     result = scenario_preview(q3, [previous_q2, previous_q3, q4, replay(examples / "nvda-fy27q1.json"), q2])
     assert result["excluded_candidate_counts"]["different_eps_adjustment_policy"] == 3

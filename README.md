@@ -293,12 +293,12 @@ After verifying the replay bundles, build a single comparison page:
 python -m nightdesk.cli compare-replays out/replay-q1/replay.json out/replay-q2/replay.json out/replay/replay.json --output out/compare.html
 ```
 
-The Archil PR workflow packages all six verified replays and the comparison
+The Archil PR workflow packages seven verified replays and the comparison
 in one artifact. Open `review.html` after unzipping for the comparison, scenario study, and verification receipts.
 The embedded consensus receipts identify the exact EPS observation and timestamp
-used at the cutoff. Five articles expose publication timestamps. The Q3 FY2026
-weekly PDF exposes a creation timestamp, which is recorded separately from the
-replay's issue-date availability convention.
+used at the cutoff. Five articles expose publication timestamps. The two
+weekly PDFs expose creation timestamps, which is recorded separately from the
+replays' issue-date availability convention. AMD Q3 FY2025 adds one eligible peer issuer to the historical NVIDIA cohort. Its adjusted EPS also excludes equity compensation. A pooled range still requires at least two peer issuers.
 
 ### Recovering an interrupted publication
 
