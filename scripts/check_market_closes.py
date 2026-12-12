@@ -24,7 +24,8 @@ MICRON_MONTHS = ("2023-12", "2024-03", "2024-06", "2024-09", "2025-03", "2025-06
 MICRON_DECEMBER_URL = ("https://query1.finance.yahoo.com/v8/finance/chart/MU"
                        "?period1=1734480000&period2=1734652800&interval=1d")
 MICRON_MONTHLY_SOURCE = "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/"
-PEERS = {"mu-fy24q1": "MU", "mu-fy24q2": "MU", "mu-fy24q3": "MU", "mu-fy24q4": "MU", "mu-fy25q1": "MU", "mu-fy25q2": "MU", "mu-fy25q3": "MU", "amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "avgo-fy25q4": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
+AMD_OCTOBER_URL = "https://quantellect.ai/us/stocks/nasdaq/amd/price-history/2024-10"
+PEERS = {"amd-fy24q3": "AMD", "mu-fy24q1": "MU", "mu-fy24q2": "MU", "mu-fy24q3": "MU", "mu-fy24q4": "MU", "mu-fy25q1": "MU", "mu-fy25q2": "MU", "mu-fy25q3": "MU", "amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "avgo-fy25q4": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
 PERIODS = ("fy26q2", "fy26q3", "q4", "q1", "q2", "q3", *PEERS)
 INDEX_DECEMBER_2023_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-12-20&coed=2023-12-21"
 INDEX_MARCH_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-03-20&coed=2024-03-21"
@@ -107,9 +108,9 @@ def closed_weekdays_between(before, after, index):
     return closed
 
 
-def receipts(equities, index):
+def receipts(equities, index, periods=PERIODS):
     windows = {}
-    for period in PERIODS:
+    for period in periods:
         fiscal_year = "26" if period == "q4" else "27"
         case_id = period if period.startswith("fy") else f"fy{fiscal_year}{period}"
         case_name = period if period in PEERS else f"nvda-{case_id}"
@@ -148,14 +149,17 @@ def receipts(equities, index):
 def verify_saved(path):
     captured = json.loads(path.read_text(encoding="utf-8-sig"))
     equities, index = {"NVDA": {}, "AMD": {}, "AVGO": {}, "MU": {}}, {}
-    for period in PERIODS:
+    periods = tuple(captured["windows"])
+    if set(periods) not in (set(PERIODS), set(PERIODS) - {"amd-fy24q3"}):
+        raise ValueError("Saved market receipt has an unexpected case inventory")
+    for period in periods:
         row = captured["windows"][period]
         before, after = row["dates"]
         equities[PEERS.get(period, "NVDA")].update({before: row["source_rows"]["before_close"], after: row["source_rows"]["after_close"]})
         index.update(row["intervening_closed_weekdays"])
         index.update({before: row["source_rows"]["benchmark_before_close"],
                       after: row["source_rows"]["benchmark_after_close"]})
-    if receipts(equities, index) != captured["windows"]:
+    if receipts(equities, index, periods) != captured["windows"]:
         raise ValueError("Saved market receipt does not re-derive")
     return captured
 
@@ -173,6 +177,8 @@ def main():
     micron_raw = download(MICRON_URL)
     equities = {"MU": equity_closes(micron_raw), "NVDA": equity_closes(equity_raw), "AMD": equity_closes(peer_raw),
                 "AVGO": equity_closes(second_peer_raw)}
+    amd_october_raw = download(AMD_OCTOBER_URL)
+    equities["AMD"].update(monthly_equity_closes(amd_october_raw, "2024-10"))
     index = {row["observation_date"]: row["NASDAQCOM"]
              for row in csv.DictReader(io.StringIO(index_raw.decode("utf-8-sig")))}
     early_index_raw = download(INDEX_EARLY_URL)
@@ -197,7 +203,9 @@ def main():
     december = download(MICRON_DECEMBER_URL, user_agent="Mozilla/5.0")
     equities["MU"].update(yahoo_micron_closes(december))
     supplements["2024-12"] = {"url": MICRON_DECEMBER_URL, "body_sha256": hashlib.sha256(december).hexdigest()}
-    print(json.dumps({"micron_monthly_sources": supplements, "equity_source": EQUITY_URL, "equity_body_sha256": hashlib.sha256(equity_raw).hexdigest(),
+    print(json.dumps({"amd_october_source": AMD_OCTOBER_URL,
+                      "amd_october_body_sha256": hashlib.sha256(amd_october_raw).hexdigest(),
+                      "micron_monthly_sources": supplements, "equity_source": EQUITY_URL, "equity_body_sha256": hashlib.sha256(equity_raw).hexdigest(),
                       "peer_equity_source": PEER_EQUITY_URL, "peer_equity_body_sha256": hashlib.sha256(peer_raw).hexdigest(),
                       "second_peer_equity_source": SECOND_PEER_EQUITY_URL,
                       "second_peer_equity_body_sha256": hashlib.sha256(second_peer_raw).hexdigest(),

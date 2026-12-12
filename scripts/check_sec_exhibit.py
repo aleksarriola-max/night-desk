@@ -45,6 +45,7 @@ accession, filing_date, description = {
     'mu-fy26q4': ('0000723125-26-000018', '2026-09-30', 'fourth quarter'),
     'avgo-fy25q4': ('0001730168-25-000116', '2025-12-11', 'fourth quarter'),
     'avgo-fy25q3': ('0001730168-25-000094', '2025-09-04', 'third quarter of 2025'),
+    'amd-fy24q3': ('0000002488-24-000161', '2024-10-29', 'third quarter of 2024'),
     'amd-fy25q3': ('0000002488-25-000163', '2025-11-04', 'third quarter of 2025'),
     'fy26q2': ('0001045810-25-000207', '2025-08-27', 'second quarter ended July 27, 2025'),
     'fy26q3': ('0001045810-25-000228', '2025-11-19', 'third quarter ended October 26, 2025'),
@@ -54,6 +55,7 @@ accession, filing_date, description = {
     'q3': ('0001045810-26-000088', '2026-11-17', 'third quarter ended October 25, 2026'),
 }[period]
 ticker, cik = {
+    'amd-fy24q3': ('AMD', '2488'),
     'amd-fy25q3': ('AMD', '2488'),
     'avgo-fy25q4': ('AVGO', '1730168'),
     'avgo-fy25q3': ('AVGO', '1730168'),
@@ -78,7 +80,7 @@ with TemporaryDirectory() as root:
     nd_filings.archive_earnings_exhibits(ticker, entry)
     manifest = nd_common.jload(nd_common.p('corpus', ticker, 'exhibits', accession + '.json'))
     fiscal_year = '26' if period in ('fy26q2', 'fy26q3', 'q4') else '27'
-    filename = {'AMD': 'q32025991.htm', 'AVGO': 'avgo-11022025x8kxex99.htm' if period == 'avgo-fy25q4' else 'avgo-08032025x8kxex99.htm', 'MU': f'a20{period[-4:]}ex991-pressrelease.htm'}.get(
+    filename = {'AMD': 'q32024991.htm' if period == 'amd-fy24q3' else 'q32025991.htm', 'AVGO': 'avgo-11022025x8kxex99.htm' if period == 'avgo-fy25q4' else 'avgo-08032025x8kxex99.htm', 'MU': f'a20{period[-4:]}ex991-pressrelease.htm'}.get(
         ticker, f'{period[-2:]}fy{fiscal_year}pr.htm')
     release = next(row for row in manifest['exhibits'] if row['url'] == f'{base}/{filename}')
     text = Path(nd_common.p(release['path'])).read_bytes()
@@ -103,6 +105,12 @@ with TemporaryDirectory() as root:
             'revenue': (r'Third quarter revenue was a record \$([0-9.]+) billion', 1),
             'gaap_eps': (r'net income was \$1\.2 billion and diluted earnings per share was \$([0-9]+\.[0-9]+)', 1),
             'adjusted_eps': (r'net income was \$2 billion and diluted earnings per share was \$([0-9]+\.[0-9]+)', 1),
+        }
+    if period == 'amd-fy24q3':
+        patterns = {
+            'revenue': (r'announced revenue for the third quarter of 2024 of \$([0-9.]+) billion', 1),
+            'gaap_eps': (r'net income was \$771 million and diluted earnings per share was \$([0-9]+\.[0-9]+)', 1),
+            'adjusted_eps': (r'net income was \$1\.5 billion and diluted earnings per share was \$([0-9]+\.[0-9]+)', 1),
         }
     if ticker == 'AVGO':
         patterns = {
@@ -250,7 +258,7 @@ def main():
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     checks = {}
-    for period in ("mu-fy24q1", "mu-fy24q2", "mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "avgo-fy25q4", "amd-fy25q3", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
+    for period in ("mu-fy24q1", "mu-fy24q2", "mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "avgo-fy25q4", "amd-fy24q3", "amd-fy25q3", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
         result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
                            stream=True, timeout_seconds=150).wait()
         if result.exit_code:

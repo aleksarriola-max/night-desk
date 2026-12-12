@@ -76,7 +76,9 @@ def weekly_pdf_evidence(raw, page_number, issuer):
     pdf = PdfReader(io.BytesIO(raw))
     page = " ".join(pdf.pages[page_number - 1].extract_text().split())
     # This PDF has overlapping text layers. Match the duplicated row without guessing a value.
-    match = re.search(rf"{issuer} .*?{DECIMAL} \1", page)
+    pattern = (rf"{issuer} \S+ \d{{2}}:\d{{2}} \d{{2}}:\d{{2}} {DECIMAL}"
+               if issuer == "AMD Advanced Micro Devices Inc" else rf"{issuer} .*?{DECIMAL} \1")
+    match = re.search(pattern, page)
     created = datetime.strptime(pdf.metadata["/CreationDate"], "D:%Y%m%d%H%M%SZ").replace(tzinfo=timezone.utc)
     return match.group(1), match.group(), created
 
@@ -95,6 +97,7 @@ def verify(path, captures):
         "nvda-fy26q3": (2, "NVDA NVDA NVIDIA NVIDIA Corp Corp"),
         "avgo-fy25q4": (2, "AVGO AVGO Broadcom Broadcom Inc Inc"),
         "avgo-fy25q3": (2, "AVGO AVGO Broadcom Broadcom Inc Inc"),
+        "amd-fy24q3": (2, "AMD Advanced Micro Devices Inc"),
         "amd-fy25q3": (4, "AMD AMD Advanced Advanced Micro Devices Micro Devices Inc Inc"),
     }
     pdf_row = pdf_rows.get(path.stem)
@@ -148,7 +151,7 @@ if __name__ == "__main__":
     parser.add_argument("--captures", type=Path, help="recheck previously captured source files")
     parser.add_argument("--sec-receipt", type=Path, help="include issuer guidance verified on Archil")
     args = parser.parse_args()
-    receipts = [verify(path, args.captures) for path in sorted([*EXAMPLES.glob("nvda-fy*.json"), EXAMPLES / "amd-fy25q3.json", *EXAMPLES.glob("avgo-fy*.json")])]
+    receipts = [verify(path, args.captures) for path in sorted([*EXAMPLES.glob("nvda-fy*.json"), *EXAMPLES.glob("amd-fy*.json"), *EXAMPLES.glob("avgo-fy*.json")])]
     if args.sec_receipt:
         sec = json.loads(args.sec_receipt.read_text(encoding="utf-8"))
         receipts.extend(issuer_guidance_receipt(path, sec) for path in sorted(EXAMPLES.glob("mu-fy*.json")))
