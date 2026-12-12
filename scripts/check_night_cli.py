@@ -154,7 +154,7 @@ def earnings_hashes(disk):
 def verify_historical_micron_release(disk):
     """Use a synthetic seal and a real SEC exhibit within the isolated test disk."""
     from nightdesk.scenario_capture import complete_market_replay, encode, micron_release_from_archive, prepare, reconcile
-    from scripts.capture_micron_market import MICRON_MONTHLY_SOURCE, capture
+    from nightdesk.market_capture import MICRON_MONTHLY_SOURCE, capture
 
     accession = "0000723125-23-000018"
     filing = f"https://www.sec.gov/Archives/edgar/data/723125/000072312523000018/mu-20230328.htm"

@@ -529,6 +529,14 @@ def cmd_complete_market_replay(a):
 
     release = pathlib.Path(a.release).read_bytes()
     market = json.loads(pathlib.Path(a.market).read_bytes())
+    if documents := getattr(a, "market_documents", None):
+        from .market_capture import verify_documents
+
+        try:
+            verify_documents(json.loads(release), market, pathlib.Path(documents))
+        except (ValueError, OSError) as exc:
+            raise SystemExit(f"Market evidence verification failed: {exc}") from exc
+        print("Market receipt verified against retained documents.")
     output = pathlib.Path(a.output)
     output.write_bytes(complete_market_replay(release, market))
     print(f"Completed replay written to {output}")
@@ -618,6 +626,7 @@ def main():
     s = sp.add_parser("complete-market-replay", help="attach sourced market closes to a release-only replay")
     s.add_argument("release", help="release-only replay")
     s.add_argument("market", help="JSON with market window, dated quotes and source URLs")
+    s.add_argument("--market-documents", help="require the receipt to match the retained source documents")
     s.add_argument("--output", required=True, help="write the completed replay")
     s.set_defaults(f=cmd_complete_market_replay)
     s = sp.add_parser("reconcile-scenario", help="compare a sealed expectation with a completed replay")

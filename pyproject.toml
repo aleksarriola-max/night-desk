@@ -9,6 +9,7 @@ license = { text = "MIT" }
 [project.optional-dependencies]
 dev = ["pytest", "playwright"]
 transcripts = ["pypdf>=5"]
+market = ["beautifulsoup4"]
 
 [project.scripts]
 nightdesk = "nightdesk.cli:main"

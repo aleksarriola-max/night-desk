@@ -246,6 +246,29 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path)
     with pytest.raises(ValueError, match="issuer or benchmark differs"):
         cli.cmd_complete_market_replay(SimpleNamespace(release=output, market=market_file, output=complete_file))
 
+    from nightdesk.market_capture import capture
+
+    def fetch(url):
+        if "fred.stlouisfed.org" in url:
+            document = b"observation_date,NASDAQCOM\n2023-03-28,11716.080\n2023-03-29,11926.240\n"
+        else:
+            document = (b"<table><tr><th>Date</th><th>Close</th></tr><tr><th>Mar 28</th><td>59.28</td></tr>"
+                        b"<tr><th>Mar 29</th><td>63.54</td></tr></table>")
+        (tmp_path / hashlib.sha256(document).hexdigest()).write_bytes(document)
+        return document
+
+    verified = capture(json.loads(output.read_bytes()), now=datetime.fromisoformat(market["captured_at"]), fetch=fetch)
+    market_file.write_bytes(encode(verified))
+    cli_args = SimpleNamespace(release=output, market=market_file, output=complete_file, market_documents=tmp_path)
+    cli.cmd_complete_market_replay(cli_args)
+    accepted = complete_file.read_bytes()
+    assert reconcile(receipt, accepted, disk=disk)["observed_equity_return_pct"] == "7.19"
+    verified["source_rows"]["after_close"] = "63.55"
+    market_file.write_bytes(encode(verified))
+    with pytest.raises(SystemExit, match="Market evidence verification failed"):
+        cli.cmd_complete_market_replay(cli_args)
+    assert complete_file.read_bytes() == accepted
+
     objects[archive] = raw.replace(b"1.91", b"1.92")
     with pytest.raises(ValueError, match="integrity check"):
         cli.cmd_prepare_micron_release(args)
@@ -253,7 +276,7 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path)
 
 
 def test_micron_capture_waits_for_the_next_session_and_both_stock_closes():
-    from scripts.capture_micron_market import capture
+    from nightdesk.market_capture import capture
 
     release = {"ticker": "MU", "benchmark": "Nasdaq Composite",
                "sources": {"release": {"available": "2024-06-18T16:02:00-04:00"}}}
@@ -279,7 +302,7 @@ def test_micron_capture_waits_for_the_next_session_and_both_stock_closes():
 
 
 def test_micron_market_download_retries_temporary_timeout(monkeypatch):
-    from scripts import capture_micron_market as market
+    from nightdesk import market_capture as market
 
     responses = iter([TimeoutError("first response timed out"), b"source bytes"])
     delays = []
@@ -298,7 +321,7 @@ def test_micron_market_download_retries_temporary_timeout(monkeypatch):
 
 def test_micron_market_falls_back_to_fred_table_with_explicit_closure():
     from datetime import date
-    from scripts.capture_micron_market import BENCHMARK_TABLE, benchmark_closes
+    from nightdesk.market_capture import BENCHMARK_TABLE, benchmark_closes
 
     document = b"<pre>\n  #2024-06-17|18.200\n  #2024-06-18|19.100\n  #2024-06-19|       .\n  #2024-06-20|20.200\n</pre>"
 
@@ -315,7 +338,7 @@ def test_micron_market_falls_back_to_fred_table_with_explicit_closure():
 def test_micron_market_verifies_retained_documents_and_rejects_changed_prices(tmp_path):
     from datetime import datetime
     from hashlib import sha256
-    from scripts.capture_micron_market import BENCHMARK_TABLE, capture, verify_documents
+    from nightdesk.market_capture import BENCHMARK_TABLE, capture, verify_documents
     from urllib.error import URLError
 
     case = {"ticker": "MU", "benchmark": "Nasdaq Composite",

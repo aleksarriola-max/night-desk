@@ -8,12 +8,12 @@ import sys
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
-from urllib.request import Request, urlopen
 
 from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from nightdesk.market_capture import MICRON_MONTHLY_SOURCE, download, monthly_equity_closes
 from nightdesk.replay import closed_weekdays_between, replay
 
 EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-nvda/historical/"
@@ -23,7 +23,6 @@ MICRON_URL = "https://chartexchange.com/symbol/nasdaq-mu/historical/"
 MICRON_MONTHS = ("2022-12", "2023-03", "2023-12", "2024-03", "2024-06", "2024-09", "2025-03", "2025-06")
 MICRON_DECEMBER_URL = ("https://query1.finance.yahoo.com/v8/finance/chart/MU"
                        "?period1=1734480000&period2=1734652800&interval=1d")
-MICRON_MONTHLY_SOURCE = "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/"
 AMD_OCTOBER_URL = "https://quantellect.ai/us/stocks/nasdaq/amd/price-history/2024-10"
 PEERS = {"amd-fy24q3": "AMD", "mu-fy23q1": "MU", "mu-fy23q2": "MU", "mu-fy24q1": "MU", "mu-fy24q2": "MU", "mu-fy24q3": "MU", "mu-fy24q4": "MU", "mu-fy25q1": "MU", "mu-fy25q2": "MU", "mu-fy25q3": "MU", "amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "avgo-fy25q4": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
 PERIODS = ("fy26q2", "fy26q3", "q4", "q1", "q2", "q3", *PEERS)
@@ -33,12 +32,6 @@ INDEX_DECEMBER_2023_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NA
 INDEX_MARCH_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-03-20&coed=2024-03-21"
 INDEX_EARLY_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-06-26&coed=2024-06-27"
 INDEX_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-09-25&coed=2026-11-18"
-
-
-def download(url, user_agent="NightDesk verification/1.0"):
-    request = Request(url, headers={"User-Agent": user_agent})
-    with urlopen(request, timeout=30) as response:
-        return response.read()
 
 
 def equity_closes(raw):
@@ -51,29 +44,6 @@ def equity_closes(raw):
         return {cells[0].get_text(strip=True): cells[ix].get_text(strip=True).replace(",", "")
                 for row in table.find_all("tr") if len(cells := row.find_all("td")) > ix}
     raise ValueError("ChartExchange closing-price table unavailable")
-
-
-def monthly_equity_closes(raw, month):
-    soup = BeautifulSoup(raw, "html.parser")
-    expected = date.fromisoformat(month + "-01")
-    prices = {}
-    for table in soup.find_all("table"):
-        header = table.find("tr")
-        columns = [cell.get_text(strip=True) for cell in header.find_all("th")] if header else []
-        if not columns or columns[0] != "Date" or "Close" not in columns:
-            continue
-        position = columns.index("Close")
-        for row in table.find_all("tr")[1:]:
-            cells = [cell.get_text(" ", strip=True) for cell in row.find_all(["th", "td"], recursive=False)]
-            if len(cells) <= position:
-                continue
-            day = datetime.strptime(f"{expected.year} {cells[0]}", "%Y %b %d").date()
-            if day.month != expected.month:
-                raise ValueError("Monthly price table contains an unexpected month")
-            prices[day.isoformat()] = cells[position].replace(",", "")
-    if not prices:
-        raise ValueError(f"Missing monthly equity prices for {month}")
-    return prices
 
 
 def yahoo_micron_closes(raw):

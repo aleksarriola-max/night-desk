@@ -486,7 +486,7 @@ For an after-close Micron release, capture the equity closes from the public
 monthly history and the Nasdaq Composite closes from FRED.
 
 ```bash
-python -m pip install beautifulsoup4
+python -m pip install -e '.[market]'
 python scripts/capture_micron_market.py RELEASE.json --output MARKET.json --documents-dir MARKET-SOURCES
 python scripts/capture_micron_market.py RELEASE.json --output MARKET.json --documents-dir MARKET-SOURCES --verify
 ```
@@ -500,7 +500,9 @@ each document hash and reconstructs the receipt, including the four close
 values and any intervening closures, without a network connection.
 
 After independently capturing the stock and benchmark closes, use
-`nightdesk complete-market-replay RELEASE.json MARKET.json --output OUTCOME.json`.
+`nightdesk complete-market-replay RELEASE.json MARKET.json --market-documents MARKET-SOURCES --output OUTCOME.json`.
+With `--market-documents`, the command verifies the receipt before writing the
+outcome. The flag is optional for manually sourced receipts.
 The market JSON carries `ticker`, `benchmark`, a replay-format `window`,
 `sources.equity.url` and `sources.benchmark.url`, the four dated close
 values under `source_rows`, and `intervening_closed_weekdays` from the
