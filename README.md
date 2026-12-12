@@ -89,7 +89,7 @@ python -m nightdesk.cli run --site         # the whole night shift; opens out/si
 |---|---|
 | `nightdesk init [--watchlist MSTR,AAPL,...]` | create/find the disk, install deps once, resolve tickers to CIKs |
 | `nightdesk run [--site] [--shards 4] [--dry]` | fetch filings and estimates in parallel microVMs, diff, verify, write |
-| `nightdesk run --as-of YYYY-MM-DD --seed-estimates 7` | replay the world as of a past date (used to seed the demo with real data) |
+| `nightdesk --disk nightdesk-demo run --as-of YYYY-MM-DD --seed-estimates 7` | prepare a date-filtered historical seed on a separate disk, with optional labeled Yahoo estimate backfill |
 | `nightdesk brief [file]` | print the latest archived brief |
 | `nightdesk dossier NVDA` | print a company's living notebook |
 | `nightdesk status` | disk, watchlist, run log, Archil usage |
@@ -304,3 +304,14 @@ confirm through Archil that the publishing exec has ended, then remove only
 the empty `.night-publish` directory on that disk and rerun the shift.
 Leave `.night-publish.json` in place: the next writer uses it to restore the
 previous state before rebuilding the brief. Run `nightdesk verify` after the retry.
+
+
+### Historical seeds and point-in-time replays
+
+Start a historical seed on an empty named disk, separate from the default
+live disk. Retrying the same cutoff is allowed until that disk runs live.
+By default historical seeding skips Yahoo earnings. The optional
+`--seed-estimates` flag deliberately uses Yahoo's retrospective trend data
+and does not establish independent point-in-time provenance. Use the
+`replay` command with a pinned, sourced case for publication-grade
+cutoff and availability checks.

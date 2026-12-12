@@ -78,15 +78,45 @@ def cmd_init(a):
     print(f"disk '{d.name}' ({d.id}) ready.")
 
 
+def prepare_run_mode(disk, as_of):
+    """Keep a historical seed isolated from a disk that has observed later data."""
+    key = "nightdesk-run-mode.json"
+    has_marker = any(obj.key == key for obj in disk.list_objects(key).objects)
+    mode = json.loads(disk.get_object(key)) if has_marker else None
+    if as_of:
+        if mode is not None:
+            if mode != {"as_of": as_of}:
+                raise SystemExit("Use an empty disk for a historical seed at a different cutoff.")
+            return
+        if disk.list_objects("").objects:
+            raise SystemExit("Use an empty disk for a historical seed. Existing data may be newer than the cutoff.")
+        disk.put_object(key, json.dumps({"as_of": as_of}).encode(), "application/json")
+    elif mode and "as_of" in mode:
+        disk.put_object(key, b'{"live":true}', "application/json")
+
+
 def cmd_run(a):
     t0 = time.time()
+    if a.seed_estimates is not None and not a.as_of:
+        raise SystemExit("--seed-estimates requires --as-of")
+    if a.as_of:
+        try:
+            a.as_of = dt.date.fromisoformat(a.as_of).isoformat()
+        except ValueError as exc:
+            raise SystemExit("--as-of requires a valid calendar date (YYYY-MM-DD)") from exc
+    A.load_env()
+    disk_name = a.disk or os.environ.get("ND_DISK", A.DEFAULT_DISK)
+    if a.as_of and disk_name == A.DEFAULT_DISK:
+        raise SystemExit("Supply a separate --disk name for historical seeding.")
     d = A.connect(a.disk)
+    prepare_run_mode(d, a.as_of)
     prepare(d, a.watchlist, a.as_of)
     extra = (f" --as-of {a.as_of}" if a.as_of else "") + f" --lookback {a.lookback}"
     f_out = pexec_retry(d, "fetch-filings", extra, a.shards, a.as_of)
     new = sum(len(r["new"]) for o in f_out for r in o.get("results", []))
     seed = f" --backfill-days {a.seed_estimates}" if a.seed_estimates else ""
-    e_out = [] if a.no_earnings else pexec_retry(d, "fetch-earnings", seed, a.shards, a.as_of)
+    omit_earnings = a.no_earnings or (a.as_of and not a.seed_estimates)
+    e_out = [] if omit_earnings else pexec_retry(d, "fetch-earnings", seed, a.shards, a.as_of)
     i_out = [] if a.no_insiders else pexec_retry(d, "fetch-insiders", extra, a.shards, a.as_of)
     errs = errs_of(f_out) + errs_of(e_out) + errs_of(i_out)
     failed = {**failed_tickers(f_out), **failed_tickers(e_out), **failed_tickers(i_out)}
@@ -97,7 +127,7 @@ def cmd_run(a):
     if not n_out.get("ok", True) or "brief" not in n_out:
         print("night stage failed:", json.dumps(n_out)[:1200]); sys.exit(1)
     OUT.mkdir(exist_ok=True)
-    (OUT / "latest_brief.md").write_text(n_out["brief"])
+    (OUT / "latest_brief.md").write_text(n_out["brief"], encoding="utf-8")
     print(n_out["brief"])
     print(f"--- fetched {new} new filing(s) · {len(errs)} fetch error(s) · {n_out['changes']} verified change(s) · wrote={n_out['wrote']} · {time.time()-t0:.1f}s")
     for e in errs:
@@ -285,7 +315,7 @@ def main():
     s.add_argument("--as-of", help="YYYY-MM-DD: replay the world as of that date (filings only)")
     s.add_argument("--lookback", type=int, default=45); s.add_argument("--no-earnings", action="store_true"); s.add_argument("--no-insiders", action="store_true")
     s.add_argument("--seed-estimates", type=int, metavar="DAYS", help="with --as-of: seed consensus snapshots from Yahoo's own trend table N days back (labeled backfill)")
-    s.add_argument("--dry", action="store_true", help="compute + verify but write nothing")
+    s.add_argument("--dry", action="store_true", help="fetch and verify without publishing a brief")
     s.add_argument("--site", action="store_true", help="also build the static brief site"); s.set_defaults(f=cmd_run)
     s = sp.add_parser("brief", help="print the latest archived brief"); s.add_argument("file", nargs="?"); s.set_defaults(f=cmd_brief)
     s = sp.add_parser("status", help="disk + run status"); s.set_defaults(f=cmd_status)
