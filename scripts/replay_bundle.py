@@ -257,16 +257,22 @@ def write_review_page(root):
     checkpoints = ""
     path = root / "research-checks.json"
     if path.is_file():
-        statuses = {"pending": "Awaiting reported data", "above": "Above threshold", "at_or_below": "At or below threshold"}
+        statuses = {"pending": "Awaiting reported data", "above": "Above threshold", "at_or_below": "At or below threshold",
+                    "below": "Below threshold", "at_or_above": "At or above threshold"}
         items = []
         for check in json.loads(path.read_text(encoding="utf-8")):
             threshold = f'{check["threshold"]} {check["unit"]}'
             rows = [("Reference evidence", check["reference_evidence"][0])]
+            rows.extend(("Guidance band evidence", item) for item in check["reference_evidence"][1:])
+            if len(rows) > 1 and rows[0][1]["url"] == rows[1][1]["url"]:
+                rows.pop(1)
             observed = check.get("outcome_evidence")
             detail = f'Threshold: {escape(threshold)}.'
             if observed:
                 detail += f' Reported: {escape(observed["value"])} {escape(observed["unit"])}.'
                 rows.append(("Reported evidence", observed))
+            if implication := check.get("if_triggered"):
+                detail += f' If triggered: {escape(implication)}'
             links = []
             for label, row in rows:
                 url = urlsplit(row["url"])

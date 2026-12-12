@@ -12,6 +12,17 @@
     "reference_case": "nvda-fy27q3",
     "reference_observation": "gross_margin_q4_high",
     "outcome_case": "nvda-fy27q4",
-    "outcome_observation": "gross_margin", "outcome_basis": "gaap-gross-margin"
+    "outcome_observation": "gross_margin",
+    "outcome_basis": "gaap-gross-margin",
+    "if_triggered": "Reassess the near-term margin concern."
+  },
+  {
+    "label": "NVIDIA lowers its FY2028 revenue growth outlook",
+    "reference_case": "nvda-fy27q3",
+    "reference_observation": "current_fy28_growth",
+    "outcome_case": "nvda-fy27q4",
+    "outcome_observation": "current_fy28_growth",
+    "rule": "below_threshold",
+    "if_triggered": "Revisit the stronger revenue outlook."
   }
 ]

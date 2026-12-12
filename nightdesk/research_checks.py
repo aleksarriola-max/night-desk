@@ -19,10 +19,15 @@ def evaluate_checks(specifications, replays):
             value *= 1 + Decimal(band["value"]) / 100
             available = max(available, timestamp(band["available"]))
             inputs.append(band)
-        result = {"label": spec["label"], "rule": "above_threshold", "threshold": format(value.normalize(), "f"),
+        rule = spec.get("rule", "above_threshold")
+        if rule not in ("above_threshold", "below_threshold"):
+            raise ValueError(f"Unknown research rule {rule}")
+        result = {"label": spec["label"], "rule": rule, "threshold": format(value.normalize(), "f"),
                   "unit": reference["unit"], "reference_case": spec["reference_case"],
                   "reference_hash": source["input_sha256"], "reference_available": available.isoformat(),
                   "reference_evidence": inputs, "outcome_case": spec["outcome_case"], "status": "pending"}
+        if "if_triggered" in spec:
+            result["if_triggered"] = spec["if_triggered"]
         outcome = replays.get(spec["outcome_case"])
         if outcome is not None:
             if source["ticker"] != outcome["ticker"] or available > timestamp(outcome["cutoff"]):
@@ -34,8 +39,14 @@ def evaluate_checks(specifications, replays):
                 basis = spec.get("outcome_basis")
                 if basis is not None and observed.get("basis") != basis:
                     raise ValueError("Checkpoint outcome has a different accounting basis")
-                meets = Decimal(observed["value"]) > value
-                result.update(status="above" if meets else "at_or_below", outcome_evidence=observed,
+                actual = Decimal(observed["value"])
+                if rule == "above_threshold":
+                    meets = actual > value
+                    status = "above" if meets else "at_or_below"
+                else:
+                    meets = actual < value
+                    status = "below" if meets else "at_or_above"
+                result.update(status=status, triggered=meets, outcome_evidence=observed,
                               outcome_hash=outcome["input_sha256"])
         checks.append(result)
     return checks
