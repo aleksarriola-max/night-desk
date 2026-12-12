@@ -71,6 +71,9 @@ def verify_evidence_coverage(root, *, include_transcript=True):
         archive = json.loads((root / "transcript-archive-receipt.json").read_bytes())
         if set(receipts) != set(archive["paths"]) or len(receipts) != archive["verified_receipts"]:
             raise ValueError("Transcript publisher and Archil receipts differ")
+        unique_paths = len(set(archive["paths"].values()))
+        if archive.get("unique_archived_pages", unique_paths) != unique_paths:
+            raise ValueError("Archived transcript page count differs from its paths")
         for row in receipts.values():
             case = row["case"]
             if case not in expected or row["input_sha256"] != expected[case]:

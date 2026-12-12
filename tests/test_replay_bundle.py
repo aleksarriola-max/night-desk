@@ -108,6 +108,14 @@ def test_evidence_coverage_rejects_missing_and_stale_case_receipts(tmp_path):
     assert verify_evidence_coverage(tmp_path)["coverage"]["transcript"] == {
         "verified": 1, "status": "complete", "cases": {"case-one": ["current_call"]},
     }
+    archive_path = tmp_path / "transcript-archive-receipt.json"
+    archive = json.loads(archive_path.read_bytes())
+    archive["unique_archived_pages"] = 2
+    archive_path.write_text(json.dumps(archive), encoding="utf-8")
+    with pytest.raises(ValueError, match="page count differs"):
+        verify_evidence_coverage(tmp_path)
+    archive["unique_archived_pages"] = 1
+    archive_path.write_text(json.dumps(archive), encoding="utf-8")
     pages["sample"]["input_sha256"] = "stale"
     (tmp_path / "transcript-receipts.json").write_text(json.dumps(pages), encoding="utf-8")
     with pytest.raises(ValueError, match="Transcript receipt is unexpected or stale"):

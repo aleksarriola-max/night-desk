@@ -13,7 +13,7 @@ from nightdesk import archil_io
 PACKET_CHECK = """
 import json
 import nd_engine
-print(json.dumps([nd_engine.packet(ticker) for ticker in ('NVDA', 'MU', 'AMD')]))
+print(json.dumps([nd_engine.packet(ticker) for ticker in sorted(nd_engine.watchlist())]))
 """
 
 
@@ -31,17 +31,18 @@ def main():
     disk = archil_io.connect(create=False)
     prefix = f"replays/smoke/transcripts-{uuid.uuid4().hex}"
     scratch = ScopedDisk(disk, prefix)
-    scratch.put_object(
-        "watchlist.json", b'{"tickers":{"NVDA":{"name":"NVIDIA","cik":1045810},"MU":{"name":"Micron","cik":723125},"AMD":{"name":"AMD","cik":2488}}}', "application/json",
-    )
-    quarters = {"amd_q3_call": "2025Q3", "amd_q3_qa": "2025Q3", "q1_call": "2027Q1", "q1_qa": "2027Q1", "q2_call": "2027Q2", "q2_qa": "2027Q2",
-                "prior_call": "2027Q2", "current_call": "2027Q3", "q3_qa": "2027Q3", "mu_q3_call": "2026Q3", "mu_q4_call": "2026Q4"}
-    expected = {}
-    for key, quarter in quarters.items():
-        receipt = verified[key]["receipt"]
-        ticker = verified[key]["case"].split("-", 1)[0].upper()
+    tickers, expected = {}, {}
+    for key, row in verified.items():
+        ticker = row["ticker"]
+        cik = int(row["cik"])
+        issuer = tickers.setdefault(ticker, {"name": ticker, "cik": cik})
+        if issuer["cik"] != cik:
+            raise ValueError(f"Inconsistent issuer CIK for {ticker}")
+        quarter = row["document_fiscal_quarter"]
+        receipt = row["receipt"]
         expected[key] = archil_io.store_transcript_receipt(scratch, ticker, quarter, receipt)
         assert archil_io.store_transcript_receipt(scratch, ticker, quarter, receipt) == expected[key]
+    scratch.put_object("watchlist.json", json.dumps({"tickers": tickers}).encode(), "application/json")
 
     payload = io.BytesIO()
     with zipfile.ZipFile(payload, "w") as archive:
@@ -57,12 +58,14 @@ def main():
     packets = json.loads(result.stdout)
     assert all(packet["ok"] for packet in packets)
     records = {item["path"]: item for packet in packets for item in packet["transcript_receipts"]}
-    assert len(records) == len(expected)
-    for key, quarter in quarters.items():
+    assert records.keys() == set(expected.values())
+    for key, row in verified.items():
         record = records[expected[key]]
-        assert record["receipt"] == verified[key]["receipt"]
-        assert record["fiscal_quarter"] == quarter
-    print(json.dumps({"tickers": ["AMD", "MU", "NVDA"], "verified_receipts": len(records), "paths": expected}, indent=2))
+        assert record["receipt"] == row["receipt"]
+        assert record["fiscal_quarter"] == row["document_fiscal_quarter"]
+        assert record["ticker"] == row["ticker"]
+    print(json.dumps({"tickers": sorted(tickers), "verified_receipts": len(expected),
+                      "unique_archived_pages": len(records), "paths": expected}, indent=2))
 
 
 if __name__ == "__main__":

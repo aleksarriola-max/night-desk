@@ -38,6 +38,10 @@ EVIDENCE = {
 }
 
 
+# A prior-call source refers to a different fiscal quarter than its replay.
+QUARTER_OVERRIDES = {"prior_call": "2027Q2"}
+
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -60,18 +64,26 @@ def download(url, hostname, prefix):
 
 
 def main():
-    verified = {}
+    verified, downloads = {}, {}
     with tempfile.TemporaryDirectory() as temp:
         for key, (filename, source_key, hostname, prefix, excerpt) in EVIDENCE.items():
             raw = (ROOT / "examples" / filename).read_bytes()
             case = json.loads(raw.decode("utf-8-sig"))
             expected = case["sources"][source_key]["receipt"]
-            pdf = Path(temp) / f"{key}.pdf"
-            pdf.write_bytes(download(expected["source"], hostname, prefix))
+            download_key = expected["source"], hostname, prefix
+            if download_key not in downloads:
+                pdf = Path(temp) / f"{key}.pdf"
+                pdf.write_bytes(download(*download_key))
+                downloads[download_key] = pdf
+            pdf = downloads[download_key]
             actual = transcript_receipt(pdf, expected["source"], expected["available_at"], expected["page"], excerpt)
             if actual != expected:
                 raise SystemExit(f"Publisher transcript or extraction receipt changed for {key}")
+            quarter, year = case["quarter"].split(" FY")
             verified[key] = {
+                "ticker": case["ticker"],
+                "cik": case["cik"],
+                "document_fiscal_quarter": QUARTER_OVERRIDES.get(key, year + quarter),
                 "case": Path(filename).stem,
                 "input_sha256": hashlib.sha256(raw).hexdigest(),
                 "source_key": source_key,
