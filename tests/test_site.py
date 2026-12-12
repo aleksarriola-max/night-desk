@@ -7,6 +7,17 @@ import pytest
 from nightdesk import site
 
 
+def test_earnings_charts_offer_keyboard_expandable_exact_values():
+    surprises = site.surprise_strip([("2026-11-18", 45.125, 1.0, 1.45125), ("2026-12-01", None, 0, 0)])
+    assert '<summary>Earnings surprise data</summary>' in surprises
+    assert '<td>+45.125%</td>' in surprises
+    assert '<td>0</td><td>0</td><td>Unavailable</td>' in surprises
+    snapshots = site.spark([("2026-11-18T09:00:00Z", None, "<provider>"), ("2026-12-01T09:00:00Z", 1.34, "Yahoo")])
+    assert '<summary>Consensus snapshot data</summary>' in snapshots
+    assert '<td>Unavailable</td><td>&lt;provider&gt;</td>' in snapshots
+    assert '<td>1.34</td><td>Yahoo</td>' in snapshots
+
+
 def test_partial_refresh_does_not_claim_nothing_changed():
     result = {
         "date": "2026-12-11", "run_ts": "2026-12-11T05:00:00",

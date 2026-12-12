@@ -47,19 +47,30 @@ def range_bar(sr):
     return c
 
 
+def chart_data(title, headings, rows):
+    header = "".join(f'<th scope="col">{esc(heading)}</th>' for heading in headings)
+    body = "".join(
+        f'<tr><th scope="row">{esc(date)}</th>'
+        + "".join(f'<td>{esc(str(value)) if value is not None else "Unavailable"}</td>' for value in values)
+        + "</tr>" for date, *values in rows
+    )
+    return (f'<details class="chart-data"><summary>{esc(title)}</summary>'
+            f'<table aria-label="{esc(title)}"><thead><tr>{header}</tr></thead><tbody>{body}</tbody></table></details>')
+
+
 def spark(snaps):
     pts = [(i, v) for i, (_, v, _) in enumerate(snaps) if v is not None]
+    table = chart_data("Consensus snapshot data", ("Captured", "EPS", "Source"), snaps) if snaps else ""
     if len(pts) < 2:
-        return '<div class="trail empty">Revision trail starts tonight: 1 snapshot on disk. Each night adds a point nobody else keeps.</div>'
+        return '<div class="trail empty">A revision trend requires at least two EPS observations.</div>' + table
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]
     lo, hi = min(ys), max(ys)
     span = max(hi - lo, abs(hi) * 0.02, 0.02)  # never blow rounding-level noise up into a cliff
     lo = lo - (span - (hi - lo)) / 2
     W, H = 220, 48
     path = " ".join(f"{'M' if k == 0 else 'L'}{6 + (W - 12) * (x - xs[0]) / max(1, xs[-1] - xs[0]):.1f},{6 + (H - 12) * (1 - (y - lo) / span):.1f}" for k, (x, y) in enumerate(pts))
-    last = pts[-1]
     return (f'<svg class="spark" viewBox="0 0 {W} {H}" role="img" aria-label="Consensus EPS snapshots over time"><path d="{path}" /></svg>'
-            f'<div class="trail">{len(pts)} snapshots · {ys[0]:.2f} → {ys[-1]:.2f}</div>')
+            f'<div class="trail">{len(pts)} snapshots · {ys[0]:.2f} → {ys[-1]:.2f}</div>{table}')
 
 
 def surprise_strip(sur):
@@ -77,7 +88,12 @@ def surprise_strip(sur):
         y = mid - h if sp >= 0 else mid
         cls = "beat" if sp > 0 else "miss" if sp < 0 else "meet"
         bars.append(f'<rect class="{cls}" x="{x:.1f}" y="{y:.1f}" width="{bw-3:.1f}" height="{max(h,1.5):.1f}" rx="1.5"><title>{esc(d)}: {sp:+.1f}% (est {est}, reported {rep})</title></rect>')
-    return f'<svg class="strip" viewBox="0 0 {W} {H}" role="img" aria-label="Last {n} earnings surprises"><line x1="0" x2="{W}" y1="{mid}" y2="{mid}"/>{"".join(bars)}</svg><div class="trail">n={n} quarters (bars clipped at ±30%)</div>'
+    table = chart_data("Earnings surprise data", ("Date", "Estimate", "Reported", "Surprise"),
+                       ((date, estimate, reported, f"{surprise:+g}%" if surprise is not None else None)
+                        for date, surprise, estimate, reported in sur))
+    return (f'<svg class="strip" viewBox="0 0 {W} {H}" role="img" aria-label="Last {n} earnings surprises">'
+            f'<line x1="0" x2="{W}" y1="{mid}" y2="{mid}"/>{"".join(bars)}</svg>'
+            f'<div class="trail">n={n} quarters (bars clipped at ±30%)</div>{table}')
 
 
 def range_viz(claim_hist, claim_cons):
@@ -314,6 +330,8 @@ li p{{margin:6px 0 8px;font-size:15.5px}}
 .setup{{border:1px solid var(--pl);border-left:4px solid var(--muted);border-radius:4px;padding:16px 18px 10px;margin:16px 0;background:rgba(255,255,255,.35)}}
 .setup.conservative{{border-left-color:var(--ok)}}.setup.high{{border-left-color:var(--coral)}}.setup.mixed{{border-left-color:var(--gold)}}
 .viz{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px;margin:14px 0 8px}}
+.chart-data table{{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.82rem;overflow-wrap:anywhere}}
+.chart-data th,.chart-data td{{text-align:left;vertical-align:top;padding:.3rem .2rem;border-bottom:1px solid var(--pl)}}
 svg{{width:100%;height:auto;overflow:visible}}.rng .analyst{{stroke:#9b8f86;stroke-width:2}}.rng .hist{{fill:var(--gold)}}.rng .cons{{stroke:var(--coral);stroke-width:2.4}}
 .lab{{font:10px var(--mono);fill:#6f655f}}.lab.end{{text-anchor:end}}.cons-lab{{fill:var(--coral);text-anchor:middle}}
 .strip line{{stroke:#cfc3ac}}.strip .beat{{fill:#c99a3b}}.strip .miss{{fill:var(--coral)}}.strip .meet{{fill:#9b8f86}}
