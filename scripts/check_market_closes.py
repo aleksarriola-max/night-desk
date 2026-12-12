@@ -20,12 +20,13 @@ EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-nvda/historical/"
 PEER_EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-amd/historical/"
 SECOND_PEER_EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-avgo/historical/"
 MICRON_URL = "https://chartexchange.com/symbol/nasdaq-mu/historical/"
-MICRON_MONTHS = ("2024-09", "2025-03", "2025-06")
+MICRON_MONTHS = ("2024-06", "2024-09", "2025-03", "2025-06")
 MICRON_DECEMBER_URL = ("https://query1.finance.yahoo.com/v8/finance/chart/MU"
                        "?period1=1734480000&period2=1734652800&interval=1d")
 MICRON_MONTHLY_SOURCE = "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/"
-PEERS = {"mu-fy24q4": "MU", "mu-fy25q1": "MU", "mu-fy25q2": "MU", "mu-fy25q3": "MU", "amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
+PEERS = {"mu-fy24q3": "MU", "mu-fy24q4": "MU", "mu-fy25q1": "MU", "mu-fy25q2": "MU", "mu-fy25q3": "MU", "amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
 PERIODS = ("fy26q2", "fy26q3", "q4", "q1", "q2", "q3", *PEERS)
+INDEX_EARLY_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-06-26&coed=2024-06-27"
 INDEX_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-09-25&coed=2026-11-18"
 
 
@@ -172,6 +173,9 @@ def main():
                 "AVGO": equity_closes(second_peer_raw)}
     index = {row["observation_date"]: row["NASDAQCOM"]
              for row in csv.DictReader(io.StringIO(index_raw.decode("utf-8-sig")))}
+    early_index_raw = download(INDEX_EARLY_URL)
+    index.update({row["observation_date"]: row["NASDAQCOM"]
+                  for row in csv.DictReader(io.StringIO(early_index_raw.decode("utf-8-sig")))})
     supplements = {}
     for month in MICRON_MONTHS:
         url = MICRON_MONTHLY_SOURCE + month
@@ -191,6 +195,7 @@ def main():
                       "second_peer_equity_body_sha256": hashlib.sha256(second_peer_raw).hexdigest(),
                       "micron_equity_source": MICRON_URL,
                       "micron_equity_body_sha256": hashlib.sha256(micron_raw).hexdigest(),
+                      "early_index_source": INDEX_EARLY_URL, "early_index_body_sha256": hashlib.sha256(early_index_raw).hexdigest(),
                       "index_source": INDEX_URL, "index_body_sha256": hashlib.sha256(index_raw).hexdigest(),
                       "windows": receipts(equities, index)}, indent=2))
 

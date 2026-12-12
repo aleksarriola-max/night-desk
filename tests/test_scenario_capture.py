@@ -122,7 +122,7 @@ def test_micron_has_opposite_moves_after_large_guidance_beats():
     now = datetime.fromisoformat("2026-12-12T08:30:00-05:00")
     scenarios = prepare(target, history, now)["scenario"]["scenarios"]
     high = scenarios["at_least_threshold"]
-    assert high["stock_directions"] == {"up": 2, "flat": 0, "down": 3}
+    assert high["stock_directions"] == {"up": 2, "flat": 0, "down": 4}
     assert high["stock_range_pct"] is None
     assert scenarios["below_threshold"]["stock_n"] == 4
 
@@ -131,7 +131,7 @@ def test_micron_has_opposite_moves_after_large_guidance_beats():
 
     study = validate([replay(case_path) for case_path in history])
     latest = study["folds"][-1]
-    assert study["paired_folds"] == study["stock_return_comparison"]["paired_folds"] == 1
+    assert study["paired_folds"] == study["stock_return_comparison"]["paired_folds"] == 2
     assert latest["quarter"] == "Q4 FY2026"
-    assert latest["scenarios"]["beat"]["stock_n"] == 8
+    assert latest["scenarios"]["beat"]["stock_n"] == 9
     assert latest["scenarios"]["beat"]["stock_range_pct"] is not None

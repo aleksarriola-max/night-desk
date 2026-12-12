@@ -147,7 +147,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events():
     examples = Path(__file__).resolve().parents[1] / "examples"
     study = validate([replay(path) for path in sorted(examples.glob("*-fy??q?.json"))])
     html = study_score_section(study)
-    assert "17 eligible events" in html
+    assert "18 eligible events" in html
     assert "Stock return (%)" in html and "Benchmark-relative return (pp)" in html
     assert "Issuer history by EPS outcome" in html
-    assert html.count("of 1</td>") >= 4
+    assert html.count("of 2</td>") >= 4

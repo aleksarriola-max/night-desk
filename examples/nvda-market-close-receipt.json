@@ -15,6 +15,10 @@
     "2024-12": {
       "url": "https://query1.finance.yahoo.com/v8/finance/chart/MU?period1=1734480000&period2=1734652800&interval=1d",
       "body_sha256": "dbfc2fa95ca91bc425dc3103d2ef252de01a9e12a0341492647d8168f780ecf1"
+    },
+    "2024-06": {
+      "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2024-06",
+      "body_sha256": "c4cf4912ed9fd6c4cc880043fa1be3cd6023af5752c693ab697fea3961d55837"
     }
   },
   "equity_source": "https://chartexchange.com/symbol/nasdaq-nvda/historical/",
@@ -146,6 +150,26 @@
         "close_to_close_return_pct": "-2.89",
         "benchmark_return_pct": "0.42",
         "return_vs_benchmark_pp": "-3.31"
+      }
+    },
+    "mu-fy24q3": {
+      "case": "mu-fy24q3",
+      "input_sha256": "73e394d137982e47759ba09d1641a2fe21ec740218746d9ca5dccc1781baeb57",
+      "dates": [
+        "2024-06-26",
+        "2024-06-27"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "142.36",
+        "after_close": "132.23",
+        "benchmark_before_close": "17805.160",
+        "benchmark_after_close": "17858.680"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "-7.12",
+        "benchmark_return_pct": "0.30",
+        "return_vs_benchmark_pp": "-7.42"
       }
     },
     "mu-fy24q4": {
@@ -368,5 +392,7 @@
         "return_vs_benchmark_pp": "2.99"
       }
     }
-  }
+  },
+  "early_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-06-26&coed=2024-06-27",
+  "early_index_body_sha256": "092c2c36698d370efaaf3a1f1f91c3911123c76e151ddf30224846dbd045dfbe"
 }

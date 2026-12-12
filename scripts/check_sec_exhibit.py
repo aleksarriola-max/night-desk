@@ -31,6 +31,7 @@ def acceptance(manifest):
 
 period = sys.argv[1]
 accession, filing_date, description = {
+    'mu-fy24q3': ('0000723125-24-000016', '2024-06-26', 'third quarter'),
     'mu-fy24q4': ('0000723125-24-000023', '2024-09-25', 'fourth quarter'),
     'mu-fy25q1': ('0000723125-24-000046', '2024-12-18', 'first quarter'),
     'mu-fy25q2': ('0000723125-25-000006', '2025-03-20', 'second quarter'),
@@ -54,6 +55,7 @@ ticker, cik = {
     'avgo-fy25q3': ('AVGO', '1730168'),
     'mu-fy26q4': ('MU', '723125'),
     'mu-fy26q3': ('MU', '723125'),
+    'mu-fy24q3': ('MU', '723125'),
     'mu-fy24q4': ('MU', '723125'),
     'mu-fy25q1': ('MU', '723125'),
     'mu-fy25q2': ('MU', '723125'),
@@ -106,6 +108,7 @@ with TemporaryDirectory() as root:
     if ticker == 'MU':
         year, quarter = period[-4:-2], period[-1]
         prior_acc, prior_filed, prior_period, gaap_income, adjusted_income = {
+            '24q3': ('0000723125-24-000004', '2024-03-20', '2024q2', '332', '702'),
             '24q4': ('0000723125-24-000016', '2024-06-26', '2024q3', '887', '1.34'),
             '25q1': ('0000723125-24-000023', '2024-09-25', '2024q4', '1.87', '2.04'),
             '25q2': ('0000723125-24-000046', '2024-12-18', '2025q1', '1.58', '1.78'),
@@ -119,7 +122,7 @@ with TemporaryDirectory() as root:
         patterns = {
             'revenue': (r'Revenue of \$([0-9]+\.[0-9]+) billion versus \$[0-9]+\.[0-9]+ billion for the prior quarter', 1),
             'gaap_eps': (rf'^.?GAAP net income of \${re.escape(gaap_income)} (?:million|billion), or \$([0-9]+\.[0-9]+) per diluted share', 1),
-            'adjusted_eps': (rf'Non-GAAP net income of \${re.escape(adjusted_income)} billion, or \$([0-9]+\.[0-9]+) per diluted share', 1),
+            'adjusted_eps': (rf'Non-GAAP net income of \${re.escape(adjusted_income)} (?:million|billion), or \$([0-9]+\.[0-9]+) per diluted share', 1),
         }
         prior_base = f'https://www.sec.gov/Archives/edgar/data/{cik}/' + prior_acc.replace('-', '')
         prior_filename = f"mu-{prior_filed.replace('-', '')}.htm"
@@ -227,7 +230,7 @@ def main():
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     checks = {}
-    for period in ("mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "amd-fy25q3", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
+    for period in ("mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "amd-fy25q3", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
         result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
                            stream=True, timeout_seconds=150).wait()
         if result.exit_code:
