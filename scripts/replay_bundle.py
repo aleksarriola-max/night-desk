@@ -462,7 +462,7 @@ def write_review_page(root):
 :root {{color-scheme:dark;background:#161310;color:#f8eee1;font:18px/1.55 system-ui,sans-serif}}
 main {{width:min(42rem,calc(100% - 2rem));margin:clamp(1rem,6vw,4rem) auto}}
 h1 {{font:normal clamp(2.5rem,7vw,4rem) Georgia,serif;line-height:1.05}}
-a {{color:#ffd68c;text-underline-offset:.18em}} a:focus-visible {{outline:3px solid currentColor;outline-offset:4px}}
+a {{color:#ffd68c;text-underline-offset:.18em}} a:focus-visible,summary:focus-visible {{outline:3px solid currentColor;outline-offset:4px}}
 li {{margin:.45rem 0}}
 table {{width:100%;border-collapse:collapse;overflow-wrap:anywhere}}
 th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;vertical-align:top}}
