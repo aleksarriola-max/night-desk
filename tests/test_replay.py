@@ -261,6 +261,26 @@ def test_before_open_window_uses_the_release_days_regular_close():
     assert validate_market_window(window, {}, release) == 1
 
 
+def test_before_open_market_page_labels_the_observed_sessions(tmp_path):
+    from nightdesk.replay import phases
+    from nightdesk.replay_site import write_replay_site
+
+    # Reuse a complete replay to isolate the display contract for a validated pre-open window.
+    results = phases(CASE.read_bytes())
+    for result in results:
+        if result["market_window"]:
+            result["market_window"]["timing"] = "before_open"
+    write_replay_site(results, tmp_path)
+    market = (tmp_path / "market.html").read_text(encoding="utf-8")
+    assert "<h2>Release session closed</h2>" in market
+    assert "Prior-session regular close" in market
+    assert "Release-session regular close" in market
+    assert "Benchmark · release-session close" in market
+    assert 'href="#obs-before_close">Start close</a>' in market
+    assert 'href="#obs-after_close">End close</a>' in market
+    assert "Split-adjusted closes. Equity split factor: 1." in market
+
+
 def test_q4_replay_shows_why_two_real_peer_events_yield_no_range(tmp_path):
     from nightdesk.replay_site import build_replay_site
 
@@ -318,6 +338,9 @@ def test_micron_call_precedes_the_next_session_close(tmp_path):
     assert intro.is_file()
     call = (tmp_path / "call.html").read_text(encoding="utf-8")
     assert "Next-quarter adjusted EPS guidance midpoint" in call
+    assert "<h2>Call review</h2>" in call
+    market = (tmp_path / "market.html").read_text(encoding="utf-8")
+    assert "<h2>Next session closed</h2>" in market
     assert 'class="next" href="market.html"' in call
     assert replay(path)["market_window"]
     q3_call = replay(path.with_name("mu-fy26q3.json"), as_of="2026-06-24T16:30:00-04:00")
