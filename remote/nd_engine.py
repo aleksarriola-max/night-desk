@@ -1,6 +1,6 @@
 """Engine: diff -> claims -> templated brief -> RE-DERIVING verifier -> commit. No LLM anywhere: code computes and writes.
 Runs inside one exec (reads/writes only the Archil disk); pure helpers are importable for tests."""
-import datetime as dt, difflib, json, os, re, sqlite3, shutil
+import datetime as dt, difflib, hashlib, json, os, re, sqlite3, shutil
 from nd_common import *
 import nd_filings as F
 import nd_earnings as E
@@ -589,7 +589,7 @@ def night(day=None, no_write=False):
         apply_marks(state, ok_changes)
         state["last_run"] = run_ts
         jsave(p("state.json"), state)
-        build_sqlite()
+        ensure_sqlite()
         res.update({"wrote": True, "brief_path": f"briefs/{name}"})
     elif not no_write:
         # baseline bookkeeping only (e.g. first run of a ticker with nothing newsworthy)
@@ -600,28 +600,99 @@ def night(day=None, no_write=False):
     return res
 
 
+def _fingerprint():
+    """Cheap digest of everything the database is derived from, so it is rebuilt only when the sources changed."""
+    h = hashlib.sha256()
+    for t in sorted(watchlist()):
+        for rel_ in (f"corpus/{t}/index.jsonl", f"corpus/{t}/facts.jsonl", f"corpus/{t}/insider/index.jsonl", f"earnings/{t}/history.jsonl"):
+            h.update(f"{rel_}:{len(jl_read(p(rel_)))};".encode())
+        h.update(f"snaps:{len(E.snapshots(t))};".encode())
+    h.update(f"claims:{len(jl_read(p('briefs', 'claims.jsonl')))};runs:{len(jl_read(p('runs.jsonl')))}".encode())
+    return h.hexdigest()
+
+
+def ensure_sqlite(force=False):
+    fp = _fingerprint()
+    if not force and os.path.exists(p("index.sqlite")) and (jload(p("index.fingerprint.json"), {}) or {}).get("fp") == fp:
+        return False
+    build_sqlite()
+    jsave(p("index.fingerprint.json"), {"fp": fp})
+    return True
+
+
 def build_sqlite():
+    """A real query layer over the disk: plain SQLite, rebuilt from the append-only files (the files stay the source of truth)."""
     tmp = "/tmp/nd_index.sqlite"
     if os.path.exists(tmp):
         os.remove(tmp)
     db = sqlite3.connect(tmp)
     db.executescript("""
     CREATE TABLE filings(ticker, acc, form, filed, items, sha256, lines);
-    CREATE TABLE snapshots(ticker, file, fetched, next_earnings, consensus_avg, analysts);
+    CREATE TABLE snapshots(ticker, file, fetched, next_earnings, consensus_avg, consensus_low, consensus_high, analysts);
     CREATE TABLE history(ticker, d, est, rep, surprise_pct);
-    CREATE TABLE claims(id, brief, ticker, kind, text, evidence);""")
+    CREATE TABLE facts(ticker, concept, unit, start, end, val, acc, filed, line);
+    CREATE TABLE insider(ticker, acc, filed, buy_usd, lines, sha256);
+    CREATE TABLE claims(id, brief, ticker, kind, text, evidence, run);
+    CREATE TABLE runs(ts, changes, setups, dropped, wrote, tickers, failed);
+    CREATE INDEX i_filings ON filings(ticker, filed); CREATE INDEX i_hist ON history(ticker, d); CREATE INDEX i_claims ON claims(ticker, kind);
+    CREATE VIEW v_latest_consensus AS SELECT s.* FROM snapshots s JOIN (SELECT ticker, MAX(fetched) m FROM snapshots GROUP BY ticker) x ON x.ticker=s.ticker AND x.m=s.fetched;
+    CREATE VIEW v_insider_buys AS SELECT * FROM insider WHERE buy_usd > 0 ORDER BY filed DESC;""")
     for t in watchlist():
         for acc, (_, r) in F.load_index(t).items():
             db.execute("INSERT INTO filings VALUES(?,?,?,?,?,?,?)", (t, acc, r["form"], r["filed"], r["items"], r["sha256"], r["lines"]))
         for f, s in E.snapshots(t):
             c = s.get("consensus") or {}
-            db.execute("INSERT INTO snapshots VALUES(?,?,?,?,?,?)", (t, rel(f), s["fetched"], s.get("next_earnings"), c.get("avg"), c.get("analysts")))
+            db.execute("INSERT INTO snapshots VALUES(?,?,?,?,?,?,?,?)", (t, rel(f), s["fetched"], s.get("next_earnings"), c.get("avg"), c.get("low"), c.get("high"), c.get("analysts")))
         for _, r in E.history_rows(t):
             db.execute("INSERT INTO history VALUES(?,?,?,?,?)", (t, r["d"], r["est"], r["rep"], E.surprise_pct(r["est"], r["rep"])))
+        for ln, r in jl_read(p("corpus", t, "facts.jsonl")):
+            db.execute("INSERT INTO facts VALUES(?,?,?,?,?,?,?,?,?)", (t, r["c"], r["u"], r["s"], r["e"], r["v"], r["a"], r["filed"], ln))
+        for acc, (_, r) in I.load_index(t).items():
+            db.execute("INSERT INTO insider VALUES(?,?,?,?,?,?)", (t, acc, r["filed"], r["buy_usd"], r["lines"], r["sha256"]))
     for _, c in jl_read(p("briefs", "claims.jsonl")):
-        db.execute("INSERT INTO claims VALUES(?,?,?,?,?,?)", (c["id"], c["brief"], c["ticker"], c["kind"], c["text"], json.dumps(c["evidence"])))
+        db.execute("INSERT INTO claims VALUES(?,?,?,?,?,?,?)", (c["id"], c["brief"], c["ticker"], c["kind"], c["text"], json.dumps(c["evidence"]), c.get("run")))
+    for _, r in jl_read(p("runs.jsonl")):
+        db.execute("INSERT INTO runs VALUES(?,?,?,?,?,?,?)", (r["ts"], r.get("changes"), r.get("setups"), r.get("dropped"), int(bool(r.get("wrote"))), r.get("tickers"), json.dumps(r.get("failed", []))))
     db.commit(); db.close()
     shutil.copyfile(tmp, p("index.sqlite"))
+
+
+def run_query(sql, limit=500):
+    """Read-only SQL over the disk's database. Hard guarantees: opened read-only, query_only pragma, single statement, row cap."""
+    ensure_sqlite()
+    if ";" in sql.strip().rstrip(";"):
+        return {"ok": False, "error": "one statement only"}
+    db = sqlite3.connect(f"file:{p('index.sqlite')}?mode=ro", uri=True)
+    db.execute("PRAGMA query_only=1")
+    try:
+        cur = db.execute(sql.strip().rstrip(";"))
+        cols = [c[0] for c in cur.description or []]
+        rows = cur.fetchmany(limit + 1)
+    except sqlite3.Error as e:
+        return {"ok": False, "error": f"{type(e).__name__}: {e}"}
+    return {"ok": True, "columns": cols, "rows": [list(r) for r in rows[:limit]], "truncated": len(rows) > limit}
+
+
+def packet(t):
+    """Research packet: everything the disk knows about one company, with evidence pointers, for an analyst (human or agent)."""
+    t = t.upper()
+    wl = watchlist()
+    if t not in wl:
+        return {"ok": False, "error": f"{t} is not on the watchlist"}
+    nb = p("notebook", f"{t}.md")
+    snaps = [(x["fetched"], (x.get("consensus") or {}).get("avg"), x.get("next_earnings"), x.get("source", "")) for _, x in E.snapshots(t)]
+    by = {}
+    for ln, r in E.history_rows(t):
+        by[r["d"]] = (ln, r)  # a date can be appended again when Yahoo fills in the reported value: the latest line wins
+    hist = [{"d": d, "est": r["est"], "rep": r["rep"], "surprise_pct": E.surprise_pct(r["est"], r["rep"]), "ref": f"earnings/{t}/history.jsonl:L{ln}"}
+            for d, (ln, r) in sorted(by.items()) if r.get("rep") is not None][-8:]
+    idx = sorted(((r["filed"], r["form"], r["items"], f"corpus/{t}/filings/{a}.txt") for a, (_, r) in F.load_index(t).items()), reverse=True)[:12]
+    ins = sorted(((r["filed"], r["buy_usd"], f"corpus/{t}/insider/{a}.txt") for a, (_, r) in I.load_index(t).items()), reverse=True)[:10]
+    claims = [c for _, c in jl_read(p("briefs", "claims.jsonl")) if c["ticker"] == t][-15:]
+    return {"ok": True, "ticker": t, "name": wl[t]["name"], "dossier": open(nb).read() if os.path.exists(nb) else None,
+            "consensus_trail": snaps, "surprise_history": hist, "recent_filings": idx, "insider_filings": ins,
+            "archived_claims": [{"id": c["id"], "kind": c["kind"], "text": c["text"], "evidence": [f"{e['path']}:L{e['line']}" for e in c["evidence"]]} for c in claims],
+            "how_to_cite": "Cite file:line from this disk. Re-verify a claim with `nightdesk verify`. Distinguish what the files say from your inference."}
 
 
 def verify_all():

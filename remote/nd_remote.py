@@ -69,6 +69,15 @@ def cmd_night(a):
     print(json.dumps(r))
 
 
+def cmd_query(a):
+    import base64
+    print(json.dumps(G.run_query(base64.b64decode(a.sql_b64).decode(), a.limit)))
+
+
+def cmd_packet(a):
+    print(json.dumps(G.packet(a.ticker)))
+
+
 def cmd_verify(a):
     print(json.dumps(G.verify_all()))
 
@@ -84,6 +93,8 @@ def main():
         s.set_defaults(f=f)
     s = sp.add_parser("night"); s.add_argument("--day"); s.add_argument("--no-write", action="store_true"); s.set_defaults(f=cmd_night)
     s = sp.add_parser("verify"); s.set_defaults(f=cmd_verify)
+    s = sp.add_parser("query"); s.add_argument("sql_b64"); s.add_argument("--limit", type=int, default=500); s.set_defaults(f=cmd_query)
+    s = sp.add_parser("packet"); s.add_argument("ticker"); s.set_defaults(f=cmd_packet)
     a = ap.parse_args()
     try:
         a.f(a)

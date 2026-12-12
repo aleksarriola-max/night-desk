@@ -18,6 +18,16 @@ $ nightdesk run --site
   Realistic EPS range around consensus from its own history: 1.88 to 2.05 (n=8; not a forecast). [earnings/ORCL/history.jsonl:L1-L8]
 ```
 
+## Query it, research it, hand it to an agent
+
+```bash
+python -m nightdesk.cli query "SELECT ticker, filed, buy_usd FROM v_insider_buys"   # read-only SQL over the disk's SQLite index
+python -m nightdesk.cli packet NVDA                                                # one company: dossier, trails, filings, insiders, claims, file:line refs
+claude mcp add night-desk -- python -m nightdesk.cli mcp                           # let Claude Code / Codex research the disk (no API key; see AGENTS.md)
+```
+
+The SQLite index is rebuilt from the append-only files whenever they change; the files remain the source of truth. Queries run inside an Archil exec with the database opened read-only.
+
 ## Why this needs Archil (and what breaks without it)
 
 The insight is **change detection over a compounding corpus**, not "AI summarizes filings". That only works if state survives between runs, and the agent that runs each night has no memory of its own (in the demo it is a fresh GitHub Actions VM).

@@ -134,6 +134,49 @@ def cmd_verify(a):
     sys.exit(0 if o.get("ok") else 2)
 
 
+def run_query(d, sql, limit=500):
+    import base64
+    A.deploy(d)
+    return A.run_remote(d, f"query {base64.b64encode(sql.encode()).decode()} --limit {limit}")
+
+
+def cmd_query(a):
+    d = A.connect(a.disk, create=False)
+    o = run_query(d, a.sql, a.limit)
+    if a.json or not o.get("ok"):
+        print(json.dumps(o, indent=1)); sys.exit(0 if o.get("ok") else 2)
+    cols, rows = o["columns"], o["rows"]
+    w = [min(60, max(len(str(c)), *(len(str(r[i])) for r in rows)) if rows else len(str(c))) for i, c in enumerate(cols)]
+    print("  ".join(str(c).ljust(w[i]) for i, c in enumerate(cols)))
+    for r in rows:
+        print("  ".join(str(v)[:60].ljust(w[i]) for i, v in enumerate(r)))
+    print(f"({len(rows)} row{'s' if len(rows) != 1 else ''}{', truncated' if o.get('truncated') else ''})")
+
+
+def get_packet(d, ticker):
+    A.deploy(d)
+    return A.run_remote(d, f"packet {ticker}")
+
+
+def cmd_packet(a):
+    d = A.connect(a.disk, create=False)
+    o = get_packet(d, a.ticker)
+    if a.json or not o.get("ok"):
+        print(json.dumps(o, indent=1)); return
+    L = [f"# Research packet: {o['ticker']} ({o['name']})", "", "## Dossier", o["dossier"] or "(no dossier entries: nothing has changed for this company yet)", "",
+         "## Consensus trail (fetched, EPS avg, next earnings, source)"] + [f"- {x[0]} · {x[1]} · {x[2]} · {x[3]}" for x in o["consensus_trail"]] + ["", "## Last prints"]
+    L += [f"- {h['d']}: est {h['est']} rep {h['rep']} ({h['surprise_pct']}%) [{h['ref']}]" for h in o["surprise_history"]] + ["", "## Recent filings"]
+    L += [f"- {x[0]} {x[1]} {x[2]} [{x[3]}]" for x in o["recent_filings"]] + ["", "## Insider Form 4 files (filed, open-market buys USD)"]
+    L += [f"- {x[0]} ${x[1]:,.0f} [{x[2]}]" for x in o["insider_filings"]] + ["", "## Archived verified claims"]
+    L += [f"- ({c['kind']}) {c['text']} {c['evidence']}" for c in o["archived_claims"]] + ["", o["how_to_cite"]]
+    print("\n".join(L))
+
+
+def cmd_mcp(a):
+    from . import mcp_server
+    mcp_server.serve(a.disk)
+
+
 def cmd_site(a):
     from . import site
     d = A.connect(a.disk, create=False)
@@ -157,6 +200,9 @@ def main():
     s = sp.add_parser("status", help="disk + run status"); s.set_defaults(f=cmd_status)
     s = sp.add_parser("dossier", help="print a company's living notebook"); s.add_argument("ticker"); s.set_defaults(f=cmd_dossier)
     s = sp.add_parser("verify", help="re-verify every archived claim against the disk (tamper test)"); s.set_defaults(f=cmd_verify)
+    s = sp.add_parser("query", help="read-only SQL over the disk's SQLite index (tables: filings snapshots history facts insider claims runs)"); s.add_argument("sql"); s.add_argument("--limit", type=int, default=200); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_query)
+    s = sp.add_parser("packet", help="research packet for one company: dossier, trails, filings, insiders, claims, with file:line refs"); s.add_argument("ticker"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_packet)
+    s = sp.add_parser("mcp", help="serve the disk to Claude Code / Codex as an MCP server over stdio"); s.set_defaults(f=cmd_mcp)
     s = sp.add_parser("site", help="build the read-only static brief site"); s.add_argument("--brief", help="'latest' or a brief file name to render an archived brief"); s.set_defaults(f=cmd_site)
     a = ap.parse_args(); a.f(a)
 

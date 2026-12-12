@@ -291,3 +291,20 @@ def test_small_buys_ignored(fresh_disk):
 def test_coverage_gap_is_stated_in_brief(fresh_disk):
     watch("ZZZ"); jsave(p("coverage.json"), {"failed": {"ZZZ": "Timeout"}})
     assert "COVERAGE GAP" in G.night(day="2026-12-05", no_write=True)["brief"]
+
+
+# ---------------------------------------------------------------- database + agent layer
+def test_query_is_read_only_and_single_statement(fresh_disk):
+    watch("ZZZ"); put_form4("ZZZ", "0001-26-000009", "2026-12-04")
+    ok = G.run_query("SELECT ticker, buy_usd FROM v_insider_buys")
+    assert ok["ok"] and ok["rows"] == [["ZZZ", 151000.0]]
+    assert not G.run_query("DROP TABLE insider")["ok"]
+    assert not G.run_query("SELECT 1; DROP TABLE insider")["ok"]
+    assert G.run_query("SELECT COUNT(*) FROM insider")["rows"] == [[1]]  # still there
+
+
+def test_packet_dedupes_history_and_orders_by_date(fresh_disk):
+    watch("ZZZ"); history("ZZZ", [("2026-01-01", 1.0, None), ("2025-10-01", 0.9, 1.0), ("2026-01-01", 1.0, 1.2)])
+    h = G.packet("ZZZ")["surprise_history"]
+    assert [x["d"] for x in h] == ["2025-10-01", "2026-01-01"] and h[-1]["rep"] == 1.2
+    assert not G.packet("NOPE")["ok"]
