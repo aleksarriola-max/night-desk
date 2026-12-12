@@ -1,0 +1,69 @@
+"""Build and verify the curated replay collection in cutoff order."""
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from nightdesk import archil_io
+from nightdesk.replay import phases, timestamp, verify_phases
+from nightdesk.replay_site import write_replay_comparison, write_replay_site
+from nightdesk.return_study import validate
+
+
+CASE_NAME = re.compile(r"[a-z0-9]+-fy[0-9]{2}q[1-4]\.json")
+SHOWCASE = "nvda-fy27q3"
+
+
+def build_collection(source, destination, disk=None):
+    cases = []
+    for path in source.iterdir():
+        if path.is_file() and CASE_NAME.fullmatch(path.name):
+            raw = path.read_bytes()
+            cutoff = timestamp(json.loads(raw.decode("utf-8-sig"))["cutoff"])
+            cases.append((cutoff, path, raw))
+    cases.sort()
+    if not cases:
+        raise ValueError("No replay cases were found")
+    if not any(path.stem == SHOWCASE for _, path, _ in cases):
+        raise ValueError(f"The showcase case {SHOWCASE} is missing")
+
+    bundles, completed, history = [], [], []
+    for cutoff, path, raw in cases:
+        is_showcase = path.stem == SHOWCASE
+        case_dir = destination if is_showcase else destination / path.stem
+        if disk is None:
+            result = phases(raw)
+        else:
+            digest = archil_io.store_replay(disk, raw)
+            result = archil_io.run_replay(disk, digest)
+            if is_showcase and archil_io.run_replay(disk, digest) != result:
+                raise ValueError("Independent Archil execs disagree on the showcase replay")
+        published = case_dir / "replay.json"
+        earlier = [previous for known_cutoff, previous in history if known_cutoff < cutoff]
+        write_replay_site(result, case_dir, earlier)
+        report = json.loads(published.read_text(encoding="utf-8"))
+        verify_phases(raw, report)
+        bundles.append(published)
+        completed.append(report[-1])
+        history.append((cutoff, path))
+
+    write_replay_comparison(bundles, destination / "compare.html")
+    (destination / "return-study.json").write_text(
+        json.dumps(validate(completed), indent=2) + "\n", encoding="utf-8",
+    )
+    return len(bundles)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("destination", type=Path)
+    parser.add_argument("--local", action="store_true", help="compute the same replays locally")
+    args = parser.parse_args()
+    disk = None if args.local else archil_io.connect()
+    count = build_collection(ROOT / "examples", args.destination, disk=disk)
+    source = "locally" if args.local else "in fresh Archil execs"
+    print(f"Verified {count} replays {source}.")
