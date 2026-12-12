@@ -1,12 +1,12 @@
 {
   "equity_source": "https://chartexchange.com/symbol/nasdaq-nvda/historical/",
-  "equity_body_sha256": "75a328c3960a29579dd809e6b221de1ae49f2eb4405f3bf1862a259d799de949",
+  "equity_body_sha256": "c273d2390dbf0ceecb21a729a2ad7652896244d0c2b196de0279b296d775486c",
   "peer_equity_source": "https://chartexchange.com/symbol/nasdaq-amd/historical/",
-  "peer_equity_body_sha256": "f121c22848e4e7a021adfac831968e44a4918afac09edb484aa7d1a0ef2dfc2c",
+  "peer_equity_body_sha256": "9dc8e4fd607882fb1a02e2afd81e8c23ebf2100530a95faf312ab5a428ccd2d9",
   "second_peer_equity_source": "https://chartexchange.com/symbol/nasdaq-avgo/historical/",
-  "second_peer_equity_body_sha256": "207e4e846693f673320360d1ed30ee8553349715a400619ffa6fd04a046a5961",
+  "second_peer_equity_body_sha256": "438f8eb044076d859e24bcbe090a6dfcb5dde2c3b7b0213c1e34ec274b1e2f1c",
   "micron_equity_source": "https://chartexchange.com/symbol/nasdaq-mu/historical/",
-  "micron_equity_body_sha256": "db3a21d7e6dc22b955e9a7d6ecfb1e382c681dd6f9fe7444d5f006e96d5c1475",
+  "micron_equity_body_sha256": "461bb295d34b98030d4b18faf22674a0861f709f18e68fd3b4c1c303aebc20ac",
   "index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2025-08-27&coed=2026-11-18",
   "index_body_sha256": "7c73f2b3f234ca1ffd3a5f3f0a5cb75825b8f76170e049c64a0b7a44ee98a9d8",
   "windows": {
@@ -168,6 +168,26 @@
         "close_to_close_return_pct": "9.41",
         "benchmark_return_pct": "-0.03",
         "return_vs_benchmark_pp": "9.44"
+      }
+    },
+    "mu-fy26q2": {
+      "case": "mu-fy26q2",
+      "input_sha256": "1e0e8b511db72a9572b4ec16c4551fc9bca0c0df9de4d1ef03e15b2287de582c",
+      "dates": [
+        "2026-03-18",
+        "2026-03-19"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "461.73",
+        "after_close": "444.27",
+        "benchmark_before_close": "22152.420",
+        "benchmark_after_close": "22090.690"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "-3.78",
+        "benchmark_return_pct": "-0.28",
+        "return_vs_benchmark_pp": "-3.50"
       }
     },
     "mu-fy26q3": {

@@ -81,3 +81,15 @@ def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing():
     packet["scenario"]["eps_reference"]["value"] = "1.62"
     with pytest.raises(ValueError, match="hashes do not match"):
         reconcile(receipt, actual_raw)
+
+
+def test_micron_has_opposite_moves_after_large_guidance_beats():
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    target = (examples / "upcoming/mu-fy27q1.json").read_bytes()
+    history = sorted(examples.glob("mu-fy26q*.json"))
+    now = datetime.fromisoformat("2026-12-12T08:30:00-05:00")
+    scenarios = prepare(target, history, now)["scenario"]["scenarios"]
+    high = scenarios["at_least_threshold"]
+    assert high["stock_directions"] == {"up": 1, "flat": 0, "down": 1}
+    assert high["stock_range_pct"] is None
+    assert scenarios["below_threshold"]["stock_n"] == 1

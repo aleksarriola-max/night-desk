@@ -20,7 +20,7 @@ EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-nvda/historical/"
 PEER_EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-amd/historical/"
 SECOND_PEER_EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-avgo/historical/"
 MICRON_URL = "https://chartexchange.com/symbol/nasdaq-mu/historical/"
-PEERS = {"amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
+PEERS = {"amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
 PERIODS = ("fy26q2", "fy26q3", "q4", "q1", "q2", "q3", *PEERS)
 INDEX_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2025-08-27&coed=2026-11-18"
 

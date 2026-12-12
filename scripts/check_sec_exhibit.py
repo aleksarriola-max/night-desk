@@ -24,6 +24,7 @@ import nd_filings
 
 period = sys.argv[1]
 accession, filing_date, description = {
+    'mu-fy26q2': ('0000723125-26-000004', '2026-03-18', 'second quarter'),
     'mu-fy26q3': ('0000723125-26-000013', '2026-06-24', 'third quarter'),
     'mu-fy26q4': ('0000723125-26-000018', '2026-09-30', 'fourth quarter'),
     'avgo-fy25q3': ('0001730168-25-000094', '2025-09-04', 'third quarter of 2025'),
@@ -40,6 +41,7 @@ ticker, cik = {
     'avgo-fy25q3': ('AVGO', '1730168'),
     'mu-fy26q4': ('MU', '723125'),
     'mu-fy26q3': ('MU', '723125'),
+    'mu-fy26q2': ('MU', '723125'),
 }.get(period, ('NVDA', '1045810'))
 base = f'https://www.sec.gov/Archives/edgar/data/{cik}/' + accession.replace('-', '')
 entry = {'acc': accession, 'filed': filing_date,
@@ -85,6 +87,7 @@ with TemporaryDirectory() as root:
     if ticker == 'MU':
         quarter = int(period[-1])
         prior_acc, prior_filed, gaap_income, adjusted_income = {
+            2: ('0000723125-25-000044', '2025-12-17', '13.79', '14.02'),
             3: ('0000723125-26-000004', '2026-03-18', '28.24', '28.86'),
             4: ('0000723125-26-000013', '2026-06-24', '37.70', '38.40'),
         }[quarter]
@@ -189,7 +192,7 @@ def main():
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     checks = {}
-    for period in ("mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "amd-fy25q3", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
+    for period in ("mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "amd-fy25q3", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
         result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
                            stream=True, timeout_seconds=150).wait()
         if result.exit_code:
