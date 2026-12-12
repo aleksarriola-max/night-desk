@@ -545,10 +545,31 @@ def cmd_complete_market_replay(a):
 def cmd_reconcile_scenario(a):
     from .scenario_capture import reconcile
 
+    market_receipt = getattr(a, "market_receipt", None)
+    documents = getattr(a, "market_documents", None)
+    if (market_receipt or documents) and not (market_receipt and documents and a.verify_on_disk and not a.release_only):
+        raise SystemExit("Market evidence requires --market-receipt, --market-documents and --verify-on-disk on a completed replay.")
     receipt = json.loads(pathlib.Path(a.seal).read_bytes())
     outcome = pathlib.Path(a.outcome).read_bytes()
     disk = A.connect(a.disk, create=False) if a.verify_on_disk else None
-    print(json.dumps(reconcile(receipt, outcome, disk=disk, release_only=a.release_only), indent=2))
+    if documents:
+        from .market_capture import verify_documents
+        from .scenario_capture import complete_market_replay, micron_release_from_archive
+
+        try:
+            case = json.loads(outcome)
+            accession = case["sources"]["release"]["accession"]
+            release = micron_release_from_archive(receipt, accession, disk)
+            market = json.loads(pathlib.Path(market_receipt).read_bytes())
+            verify_documents(json.loads(release), market, pathlib.Path(documents))
+            if json.loads(complete_market_replay(release, market)) != case:
+                raise ValueError("Completed replay differs from the archived release and retained source documents")
+        except (ValueError, OSError, KeyError) as exc:
+            raise SystemExit(f"Market evidence verification failed: {exc}") from exc
+    result = reconcile(receipt, outcome, disk=disk, release_only=a.release_only)
+    if documents:
+        result["checked_market_documents"] = True
+    print(json.dumps(result, indent=2))
 
 
 def cmd_return_scenarios(a):
@@ -634,6 +655,8 @@ def main():
     s.add_argument("outcome", help="sourced replay case")
     s.add_argument("--release-only", action="store_true", help="verify the EPS result without scoring market returns")
     s.add_argument("--verify-on-disk", action="store_true", help="also match both saved objects on Archil")
+    s.add_argument("--market-receipt", help="market JSON to verify against its retained source documents")
+    s.add_argument("--market-documents", help="rebuild the completed Micron replay from its retained evidence")
     s.set_defaults(f=cmd_reconcile_scenario)
     s = sp.add_parser("compare-replays", help="render a comparison from verified replay bundles")
     s.add_argument("bundles", nargs="+", help="paths to replay.json files")

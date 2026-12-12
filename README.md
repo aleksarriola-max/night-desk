@@ -512,6 +512,10 @@ market observation.
 
 After the announcement and the next regular close, run
 `nightdesk reconcile-scenario SEAL.json OUTCOME.json --verify-on-disk`.
+For a Micron outcome built from the archived SEC exhibit and captured prices,
+append `--market-receipt MARKET.json --market-documents MARKET-SOURCES` to
+reconstruct the outcome from both sets of sources before scoring the scenario.
+A successful reconciliation includes `checked_market_documents: true`.
 Supply the official release time and source, reported diluted adjusted EPS,
 and the completed stock and benchmark closes in the outcome replay. The
 command uses the estimate embedded in the seal. It refuses an outcome if

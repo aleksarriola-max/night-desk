@@ -174,7 +174,7 @@ def test_micron_has_opposite_moves_after_large_guidance_beats():
     assert latest["scenarios"]["beat"]["stock_range_pct"] is not None
 
 
-def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path):
+def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path, capsys):
     import hashlib
     import json
     from types import SimpleNamespace
@@ -263,6 +263,21 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path)
     cli.cmd_complete_market_replay(cli_args)
     accepted = complete_file.read_bytes()
     assert reconcile(receipt, accepted, disk=disk)["observed_equity_return_pct"] == "7.19"
+    reconcile_args = SimpleNamespace(disk="isolated", seal=seal_file, outcome=complete_file,
+                                     verify_on_disk=True, release_only=False,
+                                     market_receipt=market_file, market_documents=tmp_path)
+    capsys.readouterr()
+    cli.cmd_reconcile_scenario(reconcile_args)
+    verified_result = json.loads(capsys.readouterr().out)
+    assert verified_result["checked_market_documents"]
+    assert verified_result["checked_release_archive"]
+    altered = json.loads(accepted)
+    altered["observations"]["after_close"]["value"] = "63.55"
+    complete_file.write_bytes(encode(altered))
+    with pytest.raises(SystemExit, match="Completed replay differs"):
+        cli.cmd_reconcile_scenario(reconcile_args)
+    assert not capsys.readouterr().out
+    complete_file.write_bytes(accepted)
     verified["source_rows"]["after_close"] = "63.55"
     market_file.write_bytes(encode(verified))
     with pytest.raises(SystemExit, match="Market evidence verification failed"):
