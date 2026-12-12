@@ -32,7 +32,10 @@ python scripts/build_replays.py out/replay --local
 ```
 
 Open `out/replay/compare.html` for the local comparison. The chart can display
-stock returns or benchmark-relative returns against the EPS surprise. It
+stock returns or benchmark-relative returns against the EPS surprise. The
+table shows both returns beside each EPS surprise. Filter by the EPS reference
+to compare events that share a source. The CSV includes the display label,
+estimate method, and source URL for the selected events. It
 shares the filters with the table and links each point to the market evidence.
 The comparison can export the filtered EPS rows to CSV with source URLs,
 timestamps, returns and replay hashes.

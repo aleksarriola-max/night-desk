@@ -445,6 +445,13 @@ def test_eps_comparison_pairs_stock_reaction_with_both_kinds_of_beat(tmp_path):
     exported = [json.loads(row["data-export"]) for row in BeautifulSoup(output, "html.parser").select("tr[data-export]")]
     assert exported[0]["market_replay_path"] == "avgo-fy25q4/market.html"
     assert exported[0]["eps_surprise_usd_per_share"] == "0.08"
+    assert exported[0]["reference_label"] == "Newsquawk consensus"
+    assert exported[0]["estimate_method"] == "newsquawk-reported-consensus"
+    assert 'data-reference="Newsquawk consensus"' in output
+    assert '<option>Newsquawk consensus</option>' in output
+    assert 'class="relative-return">Vs. index ' in output
+    html = BeautifulSoup(output, "html.parser")
+    assert html.select_one('#eps-comparison a[href^="https://www.newsquawk.com/"]') is not None
     assert exported[1]["eps_surprise_pct"] is None
     assert exported[1]["reference_eps_usd_per_share"].startswith("-")
     assert len(exported[1]["replay_sha256"]) == 64

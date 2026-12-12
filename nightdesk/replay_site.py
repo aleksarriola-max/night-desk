@@ -452,7 +452,7 @@ def write_replay_comparison(bundles, destination):
     eps_points = []
     relative_points = []
     directions = Counter()
-    issuers, years = set(), set()
+    issuers, years, references = set(), set(), set()
     benchmark = None
     for bundle in bundles:
         bundle = Path(bundle).resolve()
@@ -489,7 +489,13 @@ def write_replay_comparison(bundles, destination):
                    else "adjusted_eps_vs_estimate_pct")
         reported_eps = observations.get("adjusted_eps")
         if reference and reported_eps and reference["unit"] == reported_eps["unit"] == "USD/share":
-            label = escape(reference.get("label", "Pre-release EPS reference"))
+            reference_label = reference.get("label", "Pre-release EPS reference")
+            references.add(reference_label)
+            label = escape(reference_label)
+            reference_filter = f'data-reference="{label}"'
+            reference_url = urlsplit(reference["url"])
+            reference_link = (f'<a href="{escape(reference["url"])}">{label}</a>'
+                              if reference_url.scheme == "https" and reference_url.hostname else label)
             estimate = comparison_value(reference, "USD/share")
             actual = comparison_value(reported_eps, "USD/share")
             difference = Decimal(reported_eps["value"]) - Decimal(reference["value"])
@@ -508,7 +514,7 @@ def write_replay_comparison(bundles, destination):
                 reaction = "up" if raw_return > 0 else "down" if raw_return < 0 else "flat"
                 price_move = f'<a aria-label="{name} market evidence, {price_move}%" href="{market_link}">{price_move}%</a>'
                 if eps_percent is not None:
-                    point_filters = f'data-eps="{direction.lower()}" data-move="{reaction}" {filters}'
+                    point_filters = f'data-eps="{direction.lower()}" data-move="{reaction}" {reference_filter} {filters}'
                     eps_points.append((float(eps_percent), float(raw_return), name, market_link, point_filters))
                     if raw_relative is not None:
                         relative_points.append((float(eps_percent), float(raw_relative), name, market_link, point_filters))
@@ -518,12 +524,16 @@ def write_replay_comparison(bundles, destination):
                 "eps_surprise_usd_per_share": str(difference), "eps_surprise_pct": str(eps_percent) if eps_percent is not None else None,
                 "stock_return_pct": str(raw_return) if raw_return is not None else None,
                 "benchmark_relative_pp": raw_relative, "benchmark": benchmark,
+                "reference_label": reference_label,
+                "estimate_method": (data.get("study_cohort") or {}).get("estimate_method"),
                 "reference_source": reference["url"], "reported_source": reported_eps["url"],
                 "market_replay_path": Path(link).with_name("market.html").as_posix(), "replay_sha256": data["input_sha256"],
             }))
-            eps_rows.append(f'<tr data-eps="{direction.lower()}" data-move="{reaction}" {filters} data-export="{export}">'
-                            f'<th scope="row">{name}</th><td>{estimate}<br>{label}</td>' 
-                            f'<td>{actual}</td><td>{surprise}</td><td>{price_move}</td></tr>')
+            relative_move = f'{Decimal(raw_relative):+.2f} pp' if raw_relative is not None else "Unavailable"
+            eps_rows.append(f'<tr data-eps="{direction.lower()}" data-move="{reaction}" {reference_filter} {filters} '
+                            f'data-export="{export}"><th scope="row">{name}</th><td>{estimate}<br>{reference_link}</td>'
+                            f'<td>{actual}</td><td>{surprise}</td>'
+                            f'<td>{price_move}<br><span class="relative-return">Vs. index {relative_move}</span></td></tr>')
             directions[direction.lower(), reaction] += 1
         if reported := observations.get("hyperscale_revenue_reported"):
             cells = [
@@ -533,6 +543,7 @@ def write_replay_comparison(bundles, destination):
             hyperscale_rows.append(f'<tr {filters}><th scope="row">{name}</th>{"".join(cells)}</tr>')
     eps = ""
     if eps_rows:
+        reference_options = "".join(f"<option>{escape(label)}</option>" for label in sorted(references))
         chart_picker = ""
         if relative_points:
             chart_picker = (f'<label>Chart return <select name="chart"><option value="stock">Stock return</option>'
@@ -544,6 +555,8 @@ def write_replay_comparison(bundles, destination):
 <label>Stock move <select name="move"><option value="">All stock moves</option>
 <option value="up">Up</option><option value="flat">Flat</option><option value="down">Down</option>
 <option value="unavailable">Unavailable</option></select></label>
+<label>EPS reference <select name="reference"><option value="">All EPS references</option>
+{reference_options}</select></label>
 {chart_picker}
 <button id="export-eps" type="button">Export matching EPS events (CSV)</button>
 <p role="status" id="eps-matches"></p></form>
@@ -551,10 +564,10 @@ def write_replay_comparison(bundles, destination):
 {surprise_scatter(eps_points)}
 {surprise_scatter(relative_points, benchmark=benchmark)}
 <table id="eps-comparison">
-<caption>Adjusted diluted EPS in USD per share and the stock return over the event window</caption>
+<caption>Adjusted diluted EPS in USD per share and returns over the event window. Relative returns compare with {escape(benchmark)}.</caption>
 <thead><tr><th scope="col">Event</th><th scope="col">Pre-release estimate</th>
 <th scope="col">Reported EPS</th><th scope="col">EPS surprise</th>
-<th scope="col">Stock return</th></tr></thead>
+<th scope="col">Market reaction</th></tr></thead>
 <tbody>{"".join(eps_rows)}</tbody></table>
 <p>Percentage surprise requires a positive reference. Each row identifies its EPS reference source.</p>"""
     filters_script = r"""<script>
@@ -606,13 +619,14 @@ function showMatches() {
     const {issuer, year} = caseFilters.elements;
     const eps = epsFilters?.elements.eps.value ?? "";
     const move = epsFilters?.elements.move.value ?? "";
+    const reference = epsFilters?.elements.reference.value ?? "";
     let events = 0;
     let epsEvents = 0;
     const directionCounts = new Map();
     for (const row of rows) {
         const isEps = "eps" in row.dataset;
         row.hidden = !match(issuer.value, row.dataset.issuer) || !match(year.value, row.dataset.year)
-            || (isEps && (!match(eps, row.dataset.eps) || !match(move, row.dataset.move)));
+            || (isEps && (!match(eps, row.dataset.eps) || !match(move, row.dataset.move) || !match(reference, row.dataset.reference)));
         if (!row.hidden && row.closest("#event-comparison")) events += 1;
         if (!row.hidden && row.closest("#eps-comparison")) {
             epsEvents += 1;
@@ -664,7 +678,8 @@ section {{background:#f8efe2;color:#251e18;padding:clamp(.7rem,4vw,2rem);border-
 table {{width:100%;table-layout:fixed;border-collapse:collapse;overflow-wrap:anywhere}}
 th,td {{text-align:left;border-bottom:1px solid #d5bc9e;padding:.65rem .35rem;vertical-align:top}}
 a {{color:#71331d;text-underline-offset:.2em}} a:focus-visible {{outline:3px solid #98562c;outline-offset:3px}}
-form label {{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin:0 .5rem .35rem 0}}
+form label {{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin:0 .5rem .35rem 0;max-width:100%}}
+form select,form button {{max-width:100%}}
 select,button {{font:inherit;color:inherit;background:#fffaf3;border:1px solid #916d47;border-radius:.25rem;padding:.25rem}}
 select:focus-visible,button:focus-visible {{outline:3px solid #98562c;outline-offset:3px}}
 button:disabled {{opacity:.6}}
