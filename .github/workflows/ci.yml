@@ -69,6 +69,9 @@ jobs:
       - name: Check publisher exclusion across Archil execs
         if: steps.replay.outputs.checked == 'true'
         run: python scripts/check_publish_lock.py
+      - name: Recover an interrupted publisher in a fresh Archil exec
+        if: steps.replay.outputs.checked == 'true'
+        run: python scripts/check_publish_recovery.py > out/replay/publication-recovery-receipt.json
       - uses: actions/upload-artifact@v5
         if: steps.replay.outputs.checked == 'true'
         with:
