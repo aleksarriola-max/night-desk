@@ -413,7 +413,16 @@ def cmd_backtest(a):
     o = A.run_remote(d, "backtest --point-in-time" if a.point_in_time else "backtest")
     if a.json or "rows" not in o:
         print(json.dumps(o, indent=1)); return
-    print(f"Backtest of the history-only setup rules: {o['prints_evaluated']} prints across {o['tickers']} tickers (each judged using only earlier prints)\n")
+    mode = "Point-in-time" if o.get("history_mode") == "point_in_time" else "Retrospective"
+    print(f"{mode} backtest of the history-only setup rules: {o['prints_evaluated']} prints across {o['tickers']} tickers.")
+    if mode == "Point-in-time":
+        print(f"Events skipped for insufficient observed history: {o['insufficient_observed_history']}.")
+        if not o["prints_evaluated"]:
+            print("No scored events. Beat rates and intervals are unavailable.")
+            for caveat in o["caveats"]:
+                print(f" - {caveat}")
+            return
+    print()
     print(f"{'verdict':<14}{'n':>5}{'beat rate':>11}{'95% interval':>18}{'median surprise':>17}{'all-prints beat rate':>22}")
     for r in o["rows"]:
         if not r["n"]:

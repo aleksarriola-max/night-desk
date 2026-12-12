@@ -90,6 +90,26 @@ intervalo central del 50%, la métrica suma al ancho cuatro veces la
 distancia al límite más cercano cuando el retorno queda fuera.
 [Referencia metodológica](https://sites.stat.washington.edu/raftery/Research/PDF/Gneiting2007jasa.pdf#page=13)
 
+### Comprobar el historial que observó el turno nocturno
+
+```bash
+nightdesk --disk NOMBRE backtest --point-in-time
+nightdesk --disk NOMBRE backtest --point-in-time --json
+```
+
+El JSON conserva las filas del archivo consultadas en cada corte. Para
+reconstruir un caso, toma la hora `cutoff` y consulta el EPS del expediente
+con `nightdesk --disk NOMBRE packet TICKER --eps-as-of FECHA_HORA`.
+El corte del expediente aplica a su historial y revisiones de EPS. El
+resto de las secciones presenta el archivo actual.
+
+En el espacio aislado de Archil con cuatro emisores, el modo retrospectivo
+evaluó 71 eventos. El modo con corte histórico excluyó los 71 porque sus
+capturas no aportaban seis resultados previos disponibles al corte. Esa
+medición describe la cobertura de ese archivo. Los replays curados usan
+recibos de fuentes con sus propias fechas de disponibilidad.
+[Medición en Archil](https://github.com/aleksarriola-max/night-desk/actions/runs/49005741371)
+
 ## 5. Comprobar operación y preparar la entrega
 
 La [ejecución #39 de GitHub Actions](https://github.com/aleksarriola-max/night-desk/actions/runs/48970112484)

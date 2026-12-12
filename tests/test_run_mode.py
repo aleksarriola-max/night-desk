@@ -236,3 +236,23 @@ def test_ambiguous_earnings_dates_are_pinned_without_counting_as_source_failure(
     assert report["source_failures"]["earnings"] == {}
     assert report["tickers_confirmed_for_attempted_sources"] == 1
     assert report["publication_withheld"] is False
+
+
+
+def test_backtest_cli_explains_why_point_in_time_results_are_empty(monkeypatch, capsys):
+    from nightdesk import cli
+
+    disk = Disk()
+    monkeypatch.setattr(cli.A, "connect", lambda *args, **kwargs: disk)
+    monkeypatch.setattr(cli.A, "deploy", lambda *_: None)
+
+    def backtest(_, command):
+        assert command == "backtest --point-in-time"
+        return {"history_mode": "point_in_time", "prints_evaluated": 0, "tickers": 4,
+                "insufficient_observed_history": 71, "caveats": [], "rows": []}
+
+    monkeypatch.setattr(cli.A, "run_remote", backtest)
+    cli.cmd_backtest(SimpleNamespace(disk="demo", point_in_time=True, json=False))
+    output = capsys.readouterr().out
+    assert "Events skipped for insufficient observed history: 71." in output
+    assert "No scored events. Beat rates and intervals are unavailable." in output
