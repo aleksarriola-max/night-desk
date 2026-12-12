@@ -292,3 +292,24 @@ def score_folds(paired, models, *, stock=False):
             "mean_absolute_error_pp": str(sum(errors) / len(paired)) if paired else None,
         }
     return scores
+
+
+def paired_score_sensitivity(folds, *, stock=False):
+    """Remove each scored event in turn while keeping the original fitted intervals."""
+    deltas = []
+    for fold in folds:
+        if matched_intervals(fold, stock=stock) is None:
+            continue
+        scores = score_folds([fold], ("baseline", "conditional"), stock=stock)
+        field = "mean_interval_score_pp"
+        deltas.append(Decimal(scores["conditional"][field]) - Decimal(scores["baseline"][field]))
+    if len(deltas) < 2:
+        return None
+    total = sum(deltas)
+    omitted = [(total - delta) / (len(deltas) - 1) for delta in deltas]
+    return {
+        "conditional_lower": sum(delta < 0 for delta in omitted),
+        "baseline_lower": sum(delta > 0 for delta in omitted),
+        "tied": sum(delta == 0 for delta in omitted),
+        "minimum_delta": min(omitted), "maximum_delta": max(omitted),
+    }

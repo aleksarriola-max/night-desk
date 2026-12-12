@@ -351,9 +351,10 @@ def study_score_section(study):
                             f'<td>{hits} of {int(count)}</td><td>{width:.2f}</td><td>{interval_score:.2f}</td></tr>')
     if not rows:
         return ""
-    from nightdesk.return_study import matched_intervals
+    from nightdesk.return_study import matched_intervals, paired_score_sensitivity
 
     stats = []
+    omission_rows = []
     for stock_flag, label in ((True, "stock"), (False, "benchmark-relative")):
         pairs = [pair for fold in study["folds"]
                  if (pair := matched_intervals(fold, stock=stock_flag)) is not None]
@@ -368,9 +369,24 @@ def study_score_section(study):
             high = 100 * (total - min(hits)) / (count - 1)
             stats.append(f"Removing one scored event at a time gives {low:.1f}% to {high:.1f}% "
                          f"observed coverage for the conditional {label} range")
+        sensitivity = paired_score_sensitivity(study["folds"], stock=stock_flag)
+        if sensitivity:
+            omission_rows.append(
+                f'<tr><th scope="row">{label.capitalize()}</th>'
+                f'<td>{sensitivity["baseline_lower"]}</td><td>{sensitivity["conditional_lower"]}</td>'
+                f'<td>{sensitivity["tied"]}</td><td>{sensitivity["minimum_delta"]:+.2f} to '
+                f'{sensitivity["maximum_delta"]:+.2f}</td></tr>'
+            )
     distinction = ""
     if stats:
         distinction = "<p>" + ". ".join(stats) + ".</p>"
+    omissions = ""
+    if omission_rows:
+        omissions = f"""<table><caption>Interval scores after removing one scored event</caption><thead>
+<tr><th scope="col">Return</th><th scope="col">Issuer history lower</th>
+<th scope="col">Conditional lower</th><th scope="col">Tied</th><th scope="col">Conditional minus issuer</th></tr>
+</thead><tbody>{"".join(omission_rows)}</tbody></table>
+<p>Counts show how often each method had a lower mean score. The last column gives the range of score differences.</p>"""
     eligible = int(study["eligible_cases"])
     nominal = int(study["nominal_interval_pct"])
     peer_note = "" if pooled.get("paired_folds", 0) or stock.get("pooled_paired_folds", 0) else (
@@ -383,7 +399,7 @@ The conditional method uses the realized EPS category and intervals computed usi
 <th scope="col">Mean interval score</th></tr></thead><tbody>{"".join(rows)}</tbody></table>
 <p>The interval score penalizes wide intervals and misses. Lower is better within the same comparison.
 With few scored events, the hit count gives limited evidence about future coverage.
-The omission check measures how much these observed hit rates depend on a single scored event. It keeps the original fitted ranges.</p>{distinction}{peer_note}"""
+The omission check measures how much these results depend on a single scored event. It keeps the original fitted ranges.</p>{distinction}{omissions}{peer_note}"""
 
 
 def study_event_section(root, study):

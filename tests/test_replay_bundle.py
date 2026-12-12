@@ -262,6 +262,9 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert html.count("of 4</td>") >= 4
     assert "4 of 4 matched stock intervals differ" in html
     assert "4 of 4 matched benchmark-relative intervals differ" in html
+    assert "Interval scores after removing one scored event" in html
+    assert 'Stock</th><td>2</td><td>2</td><td>0</td><td>-0.71 to +1.85' in html
+    assert 'Benchmark-relative</th><td>3</td><td>1</td><td>0</td><td>-0.40 to +2.49' in html
     issuers = study_issuer_section(study)
     assert 'MU</th><td>14</td><td>4</td><td>4</td>' in issuers
     assert 'NVDA</th><td>6</td><td>0</td><td>0</td>' in issuers
