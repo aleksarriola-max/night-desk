@@ -27,6 +27,20 @@
     },
     "benchmark": {
       "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+    },
+    "current_call": {
+      "url": "https://s25.q4cdn.com/621799436/files/doc_events/2026/06/Q3-FY26-Prepared-Remarks.pdf#page=10",
+      "available": "2026-06-24T16:30:00-04:00",
+      "receipt": {
+        "source": "https://s25.q4cdn.com/621799436/files/doc_events/2026/06/Q3-FY26-Prepared-Remarks.pdf",
+        "available_at": "2026-06-24T16:30:00-04:00",
+        "page": 10,
+        "page_url": "https://s25.q4cdn.com/621799436/files/doc_events/2026/06/Q3-FY26-Prepared-Remarks.pdf#page=10",
+        "pdf_sha256": "a3ce62b84a059e35fae80c2bfd5c89f9af334193fd6aceff698fc3008e7d4c27",
+        "page_text_sha256": "6c849135fadef360603a310d7e02441ffcbf8cc96310c4228516ef32754a6b2f",
+        "matched_text_sha256": "ad074a306e1e55adc8b92fe82d125ff76289601c52172a540f9a894a56a70e5c",
+        "extractor": "pypdf/6.21.4"
+      }
     }
   },
   "observations": {
@@ -97,6 +111,13 @@
       "locator": "FQ3-26 revenue band: $750M divided by the $33.5B midpoint",
       "value": "2.238805970149253731343283582",
       "unit": "%"
+    },
+    "next_quarter_adjusted_eps_guidance": {
+      "source": "current_call",
+      "locator": "Page 10 · Mark Murphy, fiscal Q4 FY2026 outlook",
+      "value": "31.00",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted"
     }
   },
   "market_window": {

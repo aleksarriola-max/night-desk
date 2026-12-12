@@ -320,3 +320,9 @@ def test_micron_call_precedes_the_next_session_close(tmp_path):
     assert "Next-quarter adjusted EPS guidance midpoint" in call
     assert 'class="next" href="market.html"' in call
     assert replay(path)["market_window"]
+    q3_call = replay(path.with_name("mu-fy26q3.json"), as_of="2026-06-24T16:30:00-04:00")
+    guidance = q3_call["observations"]["next_quarter_adjusted_eps_guidance"]
+    q4_reference = replay(path, as_of="2026-09-30T16:00:00-04:00")["observations"]["adjusted_eps_reference"]
+    assert guidance["value"] == q4_reference["value"] == "31.00"
+    assert guidance["basis"] == q4_reference["basis"] == "issuer-adjusted-diluted"
+    assert "after_close" not in q3_call["observations"]

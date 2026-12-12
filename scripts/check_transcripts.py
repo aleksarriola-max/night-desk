@@ -1,4 +1,4 @@
-"""Check pinned NVIDIA transcript receipts against fresh publisher downloads."""
+"""Check pinned transcript and prepared remarks receipts against fresh publisher downloads."""
 import hashlib
 import json
 import sys
@@ -13,6 +13,8 @@ from nightdesk.transcript import transcript_receipt
 
 MAX_PDF_BYTES = 12_000_000
 EVIDENCE = {
+    "mu_q3_call": ("mu-fy26q3.json", "current_call", "s25.q4cdn.com",
+                   "/621799436/files/doc_events/2026/06/", "we expect EPS to be a record $31.00 per share"),
     "mu_q4_call": ("mu-fy26q4.json", "current_call", "s25.q4cdn.com",
                    "/621799436/files/doc_financials/2026/q4/", "we expect EPS to be $38.15 per share"),
     "q1_call": ("nvda-fy27q1.json", "current_call", "s201.q4cdn.com",
