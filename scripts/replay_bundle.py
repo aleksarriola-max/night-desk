@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import sys
 from decimal import Decimal
 from html import escape
 from pathlib import Path
@@ -348,7 +349,23 @@ def create_manifest(root):
     return manifest
 
 
-def verify_manifest(root):
+def verify_bundle_seals(root, registry=None):
+    observed = {}
+    candidates = sorted(root.glob("*-pre-release-seal.json"))
+    if candidates:
+        from nightdesk.scenario_capture import verify_seal
+
+        for path in candidates:
+            try:
+                archive_path = verify_seal(json.loads(path.read_bytes()))
+            except (ValueError, KeyError, TypeError) as exc:
+                raise ValueError(f"{path.name}: invalid scenario seal") from exc
+            observed[path.name] = Path(archive_path).stem
+    if registry is not None and observed != json.loads(registry.read_bytes()):
+        raise ValueError("Scenario seals differ from the pinned registry")
+
+
+def verify_manifest(root, *, seal_registry=None):
     manifest = json.loads((root / MANIFEST).read_text(encoding="utf-8"))
     expected, actual = manifest["files"], inventory(root)
     if manifest["schema"] != 1:
@@ -363,6 +380,7 @@ def verify_manifest(root):
         observed = verify_evidence_coverage(root, include_transcript="transcript" in recorded["coverage"])
         if recorded != observed:
             raise ValueError("Evidence coverage does not match the bundled source receipts")
+    verify_bundle_seals(root, seal_registry)
     return manifest
 
 
@@ -372,8 +390,11 @@ def main():
     parser.add_argument("directory", type=Path)
     parser.add_argument("--review-page", action="store_true", help="include the offline review page when creating")
     parser.add_argument("--check-evidence", action="store_true", help="match source receipts to all replay cases")
+    parser.add_argument("--seal-registry", type=Path, help="require the archived seal IDs listed in this registry")
     args = parser.parse_args()
     if args.mode == "create":
+        if args.seal_registry:
+            parser.error("--seal-registry is available in verify mode")
         if args.check_evidence:
             coverage = verify_evidence_coverage(args.directory)
             (args.directory / "evidence-coverage.json").write_text(
@@ -383,9 +404,10 @@ def main():
             write_review_page(args.directory)
         manifest = create_manifest(args.directory)
     else:
-        manifest = verify_manifest(args.directory)
+        manifest = verify_manifest(args.directory, seal_registry=args.seal_registry)
     print(f"{args.mode}: {len(manifest['files'])} replay bundle files")
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     main()

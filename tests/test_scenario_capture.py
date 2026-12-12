@@ -107,6 +107,23 @@ def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing(tmp_path)
     assert "Stock return was inside the sealed interval (-6.00 to -4.00 %)." in html
     assert "Relative return was outside the sealed interval (-2.00 to +2.00 percentage points)." in html
 
+    from scripts.replay_bundle import create_manifest, verify_manifest
+
+    registry = tmp_path / "registry.json"
+    registry.write_bytes(encode({name: seal_digest}))
+    create_manifest(tmp_path)
+    verify_manifest(tmp_path, seal_registry=registry)
+    registry.write_bytes(encode({name: "a" * 64}))
+    create_manifest(tmp_path)
+    with pytest.raises(ValueError, match="pinned registry"):
+        verify_manifest(tmp_path, seal_registry=registry)
+    packet["scenario"]["eps_reference"]["value"] = "1.99"
+    (tmp_path / name).write_bytes(encode(receipt))
+    create_manifest(tmp_path)
+    with pytest.raises(ValueError, match="invalid scenario seal"):
+        verify_manifest(tmp_path)
+    packet["scenario"]["eps_reference"]["value"] = "1.61"
+
     case["sources"]["release"]["available"] = "2026-02-25T15:59:31-05:00"
     with pytest.raises(ValueError, match="before the actual release"):
         reconcile(receipt, encode(case))
