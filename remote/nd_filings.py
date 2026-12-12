@@ -253,7 +253,7 @@ def _split_like(r):
     return False
 
 
-def restatements(t, min_rel=0.005):
+def restatements(t, min_rel=0.005, *, conflicts=None):
     """Same concept+period reported with a different value in a LATER filing. Returns list with line refs."""
     rows = jl_read(p("corpus", t, "facts.jsonl"))
     grp = {}
@@ -266,7 +266,10 @@ def restatements(t, min_rel=0.005):
         for _, group in groupby(lst, key=lambda item: item[1]["filed"]):
             filings = list(group)
             # Companyfacts has filing dates. A day with conflicting values has no proven last value.
-            days.append(filings[-1] if len({row["v"] for _, row in filings}) == 1 else None)
+            consistent = len({row["v"] for _, row in filings}) == 1
+            days.append(filings[-1] if consistent else None)
+            if not consistent and conflicts is not None:
+                conflicts.append(filings)
         for prior, current in zip(days, days[1:]):
             if prior is None or current is None:
                 continue

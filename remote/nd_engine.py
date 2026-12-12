@@ -153,7 +153,21 @@ def build_change_claims(t, name, state, tdy):
     new = sorted([(r["filed"], acc) for acc, (_, r) in idx.items() if acc not in briefed])
     new_accs = {a for _, a in new}
     # --- restatements first (facts are the strongest signal)
-    rs = [r for r in F.restatements(t) if r["new_acc"] in new_accs]
+    fact_conflicts = []
+    rs = [r for r in F.restatements(t, conflicts=fact_conflicts) if r["new_acc"] in new_accs]
+    recent_conflicts = [rows for rows in fact_conflicts if any(row["a"] in new_accs for _, row in rows)]
+    if recent_conflicts:
+        notes.setdefault("extra", []).append(
+            f"{t}: {len(recent_conflicts)} same-day XBRL fact groups disagree. "
+            "Filing dates alone leave their revision order unresolved."
+        )
+        for rows in recent_conflicts[:3]:
+            fact = rows[0][1]
+            lines = ", ".join(str(line) for line, _ in rows)
+            notes["extra"].append(
+                f"{t}: {fact['c']} ({fact['u']}, period ending {fact['e']}, filed {fact['filed']}). "
+                f"See `corpus/{t}/facts.jsonl`, lines {lines}."
+            )
     rs.sort(key=lambda r: -abs(r["rel"]))
     for r in rs[:3]:
         text = (f"{t} {r['concept']} for the period ending {r['end']} now reads {r['new']:,.4g} {r['unit']} in filing {r['new_acc']} "

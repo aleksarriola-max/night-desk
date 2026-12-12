@@ -68,6 +68,12 @@ def test_same_day_companyfacts_disagreement_has_no_proven_revision_order():
     jl_append(path, [{**base, "v": 100, "a": "A1"},
                      {**base, "v": 170, "a": "A2", "form": "10-Q/A"}])
     assert F.restatements("AAA") == []
+    filing("AAA", "A1", "10-Q", "2024-08-01")
+    filing("AAA", "A2", "10-Q/A", "2024-08-01")
+    claims, notes = G.build_change_claims("AAA", "AAA", {"tickers": {}}, "2024-08-01")
+    assert "revision order unresolved" in notes["extra"][0]
+    assert "facts.jsonl`, lines 1, 2." in notes["extra"][1]
+    assert all(claim["kind"] != "restatement" for claim in claims)
     jl_append(path, [{**base, "v": 180, "a": "A3", "filed": "2024-11-01"}])
     assert F.restatements("AAA") == []
     jl_append(path, [{**base, "v": 190, "a": "A4", "filed": "2025-02-01"}])
