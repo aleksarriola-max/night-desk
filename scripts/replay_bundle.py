@@ -164,6 +164,42 @@ def transcript_coverage_section(root, total):
             '<a href="evidence-coverage.json">Open coverage for every case</a>.</p>' + listing)
 
 
+def study_score_section(study):
+    labels = {"baseline": "Issuer history", "conditional": "Issuer history by EPS outcome",
+              "pooled_baseline": "Comparable issuers"}
+    stock = study.get("stock_return_comparison", {})
+    pooled = study.get("pooled_comparison", {})
+    groups = (
+        ("Stock return (%)", stock.get("paired_folds", 0), stock.get("scores", {})),
+        ("Benchmark-relative return (pp)", study["paired_folds"], study.get("scores", {})),
+        ("Stock return with peer baseline (%)", stock.get("pooled_paired_folds", 0), stock.get("pooled_scores", {})),
+        ("Relative return with peer baseline (pp)", pooled.get("paired_folds", 0), pooled.get("scores", {})),
+    )
+    rows = []
+    for label, count, scores in groups:
+        for method, score in scores.items():
+            if count:
+                hits = int(score["interval_hits"])
+                width = float(score["mean_width_pp"])
+                interval_score = float(score["mean_interval_score_pp"])
+                rows.append(f'<tr><th scope="row">{label}<br>{labels[method]}</th>'
+                            f'<td>{hits} of {int(count)}</td><td>{width:.2f}</td><td>{interval_score:.2f}</td></tr>')
+    if not rows:
+        return ""
+    eligible = int(study["eligible_cases"])
+    nominal = int(study["nominal_interval_pct"])
+    peer_note = "" if pooled.get("paired_folds", 0) or stock.get("pooled_paired_folds", 0) else (
+        "<p>No event had comparable-issuer and both issuer-history intervals for a paired score.</p>"
+    )
+    return f"""<p>{eligible} eligible events. Each comparison scores only events with an interval from every method shown.
+The conditional method uses the realized EPS category and intervals computed using earlier events.</p>
+<table><caption>Walk-forward scores for central {nominal}% historical intervals</caption><thead>
+<tr><th scope="col">Return and method</th><th scope="col">Inside range</th><th scope="col">Mean width</th>
+<th scope="col">Mean interval score</th></tr></thead><tbody>{"".join(rows)}</tbody></table>
+<p>The interval score penalizes wide intervals and misses. Lower is better within the same comparison.
+With few scored events, the hit count gives limited evidence about future coverage.</p>{peer_note}"""
+
+
 def write_review_page(root):
     comparison = root / "compare.html"
     if not comparison.is_file():
@@ -171,7 +207,8 @@ def write_review_page(root):
     study = json.loads((root / "return-study.json").read_text(encoding="utf-8"))
     count = int(study["input_cases"])
     evaluated = int(study["paired_folds"])
-    result = f"{evaluated} events can be scored across both methods."
+    noun = "event has" if evaluated == 1 else "events have"
+    result = f"{evaluated} of {count} {noun} both benchmark-relative ranges available for scoring."
     if not evaluated:
         result = "The sample has no events with ranges from both methods to score."
     checkpoints = ""
@@ -221,12 +258,15 @@ main {{width:min(42rem,calc(100% - 2rem));margin:clamp(1rem,6vw,4rem) auto}}
 h1 {{font:normal clamp(2.5rem,7vw,4rem) Georgia,serif;line-height:1.05}}
 a {{color:#ffd68c;text-underline-offset:.18em}} a:focus-visible {{outline:3px solid currentColor;outline-offset:4px}}
 li {{margin:.45rem 0}}
+table {{width:100%;border-collapse:collapse;overflow-wrap:anywhere}}
+th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;vertical-align:top}}
 </style></head><body><main>
 <h1>Review Night Desk</h1>
 <p>Follow NVIDIA, AMD, Broadcom and Micron earnings from the pre-release cutoff to the next market close and the available call evidence.</p>
 <p><a href="compare.html">Compare {count} earnings events</a></p>
 <h2>Scenario evaluation</h2>
 <p>{result} <a href="return-study.json">See the walk-forward study</a>.</p>
+{study_score_section(study)}
 {sealed_scenarios_section(root)}
 {checkpoints}
 {transcript_coverage_section(root, count)}

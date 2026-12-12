@@ -136,3 +136,18 @@ def test_review_indexes_verified_publisher_pages(tmp_path):
     assert "Verified pages for 1 of 2 cases." in html
     assert "MU Q3 FY2026" in html
     assert 'href="https://example.com/call.pdf#page=10">Questions and answers, page 10</a>' in html
+
+def test_review_shows_walk_forward_counts_and_scores_on_matched_events():
+    from pathlib import Path
+
+    from nightdesk.replay import replay
+    from nightdesk.return_study import validate
+    from scripts.replay_bundle import study_score_section
+
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    study = validate([replay(path) for path in sorted(examples.glob("*-fy??q?.json"))])
+    html = study_score_section(study)
+    assert "17 eligible events" in html
+    assert "Stock return (%)" in html and "Benchmark-relative return (pp)" in html
+    assert "Issuer history by EPS outcome" in html
+    assert html.count("of 1</td>") >= 4
