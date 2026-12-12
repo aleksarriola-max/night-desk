@@ -1,5 +1,6 @@
 """Filings core: EDGAR fetch -> immutable corpus, 8-K item tags, XBRL facts, silent-restatement detection."""
 import datetime as dt, json, os, re
+from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 from nd_common import *
 
@@ -107,6 +108,45 @@ def archive_earnings_exhibits(ticker, entry):
         exhibits.append({"type": kind, "url": url, "path": f"corpus/{ticker}/exhibits/{name}",
                          "sha256": sha(content), "lines": content.count(b"\n")})
     jsave(manifest, {"acc": acc, "filed": entry["filed"], "index_url": index_url, "exhibits": exhibits})
+
+
+def verify_earnings_exhibits():
+    """Verify archived exhibit bytes independently of the brief claim ledger."""
+    checked = 0
+    errors = []
+    for manifest_path in sorted(Path(p("corpus")).glob("*/exhibits/*.json")):
+        manifest_ref = manifest_path.relative_to(p()).as_posix()
+        try:
+            manifest = jload(manifest_path)
+            if manifest["acc"] != manifest_path.stem or not isinstance(manifest["exhibits"], list):
+                raise ValueError("invalid accession or exhibit list")
+        except (KeyError, TypeError, OSError, ValueError) as exc:
+            errors.append({"path": manifest_ref, "reason": f"invalid manifest: {type(exc).__name__}"})
+            continue
+
+        expected_parent = manifest_path.parent.relative_to(p()).as_posix()
+        for item in manifest["exhibits"]:
+            ref = manifest_ref
+            try:
+                ref = item["path"]
+                filename = ref.rsplit("/", 1)[-1]
+                if ref != f"{expected_parent}/{filename}" or not re.fullmatch(
+                    re.escape(manifest["acc"]) + r"-[A-Za-z0-9_.-]+\.html?\.txt", filename, re.IGNORECASE
+                ):
+                    raise ValueError("invalid archive path")
+                path = manifest_path.parent / filename
+                if path.is_symlink():
+                    raise ValueError("invalid archive path")
+                content = path.read_bytes()
+                if sha(content) != item["sha256"] or content.count(b"\n") != item["lines"]:
+                    raise ValueError("archive hash or line count changed")
+                checked += 1
+            except OSError:
+                errors.append({"path": ref, "reason": "archive missing or unreadable"})
+            except (KeyError, TypeError, ValueError, AttributeError) as exc:
+                detail = str(exc) if isinstance(exc, ValueError) else "invalid exhibit entry"
+                errors.append({"path": ref, "reason": detail})
+    return {"verified": checked, "errors": errors}
 
 
 def fetch_one(t, meta, as_of, lookback_days, max_new, keep_periodic=2):

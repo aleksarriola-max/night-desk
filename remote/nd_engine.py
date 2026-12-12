@@ -852,4 +852,6 @@ def verify_all():
     V = Verifier()
     rows = [c for _, c in jl_read(p("briefs", "claims.jsonl"))]
     ok, dropped = V.verify(rows)
-    return {"ok": not dropped, "claims": len(rows), "verified": len(ok), "dropped": dropped}
+    exhibits = F.verify_earnings_exhibits()
+    return {"ok": not dropped and not exhibits["errors"], "claims": len(rows),
+            "verified": len(ok), "dropped": dropped, "earnings_exhibits": exhibits}

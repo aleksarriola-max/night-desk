@@ -30,6 +30,8 @@ with TemporaryDirectory() as root:
     assert release['type'] == 'EX-99.1'
     assert release['sha256'] == nd_common.sha(text)
     assert b'$115.8' in text and b'$2.70' in text
+    check = nd_filings.verify_earnings_exhibits()
+    assert check == {'verified': len(manifest['exhibits']), 'errors': []}
     def unexpected_request(url):
         raise RuntimeError('Archive retry unexpectedly fetched an already committed exhibit')
     nd_filings.get = unexpected_request

@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import nd_engine as engine
 import nd_filings as filings
 
 
@@ -30,3 +31,14 @@ def test_archived_exhibit_is_pinned_and_repeatable(monkeypatch):
     assert item["type"] == "EX-99.1" and item["url"] == release
     assert b"$2.70" in archived
     assert item["sha256"] == filings.sha(archived)
+
+    assert engine.verify_all()["earnings_exhibits"] == {"verified": 1, "errors": []}
+    path = Path(filings.p(item["path"]))
+    path.write_bytes(archived.replace(b"$2.70", b"$2.17"))
+    report = engine.verify_all()
+    assert not report["ok"]
+    assert report["earnings_exhibits"]["errors"] == [
+        {"path": item["path"], "reason": "archive hash or line count changed"},
+    ]
+    path.unlink()
+    assert engine.verify_all()["earnings_exhibits"]["errors"][0]["reason"] == "archive missing or unreadable"
