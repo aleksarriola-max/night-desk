@@ -79,18 +79,6 @@ jobs:
       - name: Seal a synthetic future scenario on Archil
         if: steps.replay.outputs.checked == 'true'
         run: python scripts/check_scenario_capture.py > out/replay/scenario-capture-smoke.json
-      - name: Capture the Micron scenario when its inputs change
-        if: steps.replay.outputs.checked == 'true'
-        env:
-          NIGHTDESK_PR_HEAD: ${{ github.event.pull_request.head.sha }}
-        shell: bash
-        run: |
-          target=examples/upcoming/mu-fy27q1.json
-          if [[ -z "$(git diff-tree --no-commit-id --name-only -r "$NIGHTDESK_PR_HEAD" -- "$target" examples/upcoming/mu-fy27q1-beat.json 'examples/mu-fy*.json')" ]]; then
-            exit 0
-          fi
-          python -m nightdesk.cli seal-scenarios "$target" examples/*-fy??q?.json > out/replay/micron-pre-release-seal.json
-          python -m nightdesk.cli seal-scenarios examples/upcoming/mu-fy27q1-beat.json examples/*-fy??q?.json > out/replay/micron-any-beat-pre-release-seal.json
       - name: Restore verified pre-release seals from Archil
         if: steps.replay.outputs.checked == 'true'
         run: python scripts/restore_review_seals.py out/replay

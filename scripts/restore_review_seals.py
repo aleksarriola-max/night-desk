@@ -41,7 +41,9 @@ def restore(destination, outcomes):
         path = destination / name
         if path.is_file():
             receipt = json.loads(path.read_bytes())
-            verify_seal(receipt, disk=disk)
+            archive_path = verify_seal(receipt, disk=disk)
+            if Path(archive_path).stem != digest:
+                raise ValueError(f"Existing receipt does not match the pinned seal for {name}")
         else:
             receipt = read_seal(disk, digest)
             path.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")

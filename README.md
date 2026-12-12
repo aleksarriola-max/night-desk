@@ -409,8 +409,10 @@ A fresh Archil exec checks the submitted scenario hash and records when it
 observed the packet. Capture stops once the scheduled release time has
 arrived or if the estimate is still unavailable. The receipt records the
 provided schedule and the runtime timestamp. The clock check does not
-establish the actual release time independently. The CI example uses a
-synthetic target.
+establish the actual release time independently. CI exercises new captures
+with a synthetic target and restores the demo's real Micron seals by digest
+from `examples/upcoming/verified-seals.json`. Rebuilding the review package
+keeps those timestamps and inputs tied to the video.
 
 After the announcement and the next regular close, run
 `nightdesk reconcile-scenario SEAL.json OUTCOME.json --verify-on-disk`.
