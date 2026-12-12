@@ -24,6 +24,7 @@ import nd_filings
 
 period = sys.argv[1]
 accession, filing_date, description = {
+    'fy26q3': ('0001045810-25-000228', '2025-11-19', 'third quarter ended October 26, 2025'),
     'q4': ('0001045810-26-000019', '2026-02-25', 'fourth quarter ended January 25, 2026'),
     'q1': ('0001045810-26-000051', '2026-05-20', 'first quarter ended April 26, 2026'),
     'q2': ('0001045810-26-000073', '2026-08-26', 'second quarter ended July 26, 2026'),
@@ -36,8 +37,8 @@ with TemporaryDirectory() as root:
     nd_common.ROOT = root
     nd_filings.archive_earnings_exhibits('NVDA', entry)
     manifest = nd_common.jload(nd_common.p('corpus', 'NVDA', 'exhibits', accession + '.json'))
-    fiscal_year = '26' if period == 'q4' else '27'
-    release = next(row for row in manifest['exhibits'] if row['url'] == f'{base}/{period}fy{fiscal_year}pr.htm')
+    fiscal_year = '26' if period in ('fy26q3', 'q4') else '27'
+    release = next(row for row in manifest['exhibits'] if row['url'] == f'{base}/{period[-2:]}fy{fiscal_year}pr.htm')
     text = Path(nd_common.p(release['path'])).read_bytes()
     assert release['type'] == 'EX-99.1'
     assert release['sha256'] == nd_common.sha(text)
@@ -52,6 +53,9 @@ with TemporaryDirectory() as root:
         for name in ('gaap_eps', 'adjusted_eps'):
             pattern, group = patterns[name]
             patterns[name] = ('For the quarter, ' + pattern, group)
+    if period == 'fy26q3':
+        equal_eps = (r'GAAP and non-GAAP earnings per diluted share were both \$([0-9.]+)', 1)
+        patterns.update(gaap_eps=equal_eps, adjusted_eps=equal_eps)
     observations = {}
     for name, (pattern, group) in patterns.items():
         matches = [(number, match.group(group), nd_common.sha(line))
@@ -63,7 +67,7 @@ with TemporaryDirectory() as root:
         observations[name] = {'value': value, 'line': number, 'line_sha256': line_hash}
     observations['gaap_eps']['basis'] = 'gaap-diluted'
     observations['adjusted_eps']['basis'] = 'issuer-adjusted-diluted'
-    if period != 'q4':
+    if fiscal_year == '27':
         commentary = next(row for row in manifest['exhibits']
                           if row['url'] == f'{base}/{period}fy27cfocommentary.htm')
         cfo_text = Path(nd_common.p(commentary['path'])).read_bytes()
@@ -114,14 +118,15 @@ def main():
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     checks = {}
-    for period in ("q4", "q1", "q2", "q3"):
+    for period in ("fy26q3", "q4", "q1", "q2", "q3"):
         result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
                            stream=True, timeout_seconds=150).wait()
         if result.exit_code:
             raise SystemExit(f"Live SEC exhibit validation failed for {period}: {result.stderr}")
         receipt = json.loads(result.stdout)
         fiscal_year = "26" if period == "q4" else "27"
-        case = json.loads((ROOT / "examples" / f"nvda-fy{fiscal_year}{period}.json").read_text(encoding="utf-8-sig"))
+        case_id = period if period.startswith("fy") else f"fy{fiscal_year}{period}"
+        case = json.loads((ROOT / "examples" / f"nvda-{case_id}.json").read_text(encoding="utf-8-sig"))
         if receipt["url"] != case["sources"]["release"]["url"]:
             raise SystemExit(f"SEC exhibit source disagrees with the curated case for {period}")
         for name, extracted in receipt["observations"].items():

@@ -1,0 +1,116 @@
+{
+  "schema": 2,
+  "ticker": "NVDA",
+  "cik": "0001045810",
+  "quarter": "Q3 FY2026",
+  "quarter_end": "2025-10-26",
+  "cutoff": "2025-11-19T16:00:00-05:00",
+  "benchmark": "Nasdaq Composite",
+  "study_cohort": {
+    "eps_basis": "issuer-adjusted-diluted",
+    "eps_adjustment_policy": "excludes-stock-based-compensation",
+    "estimate_method": "newsquawk-reported-consensus",
+    "market_window": "regular-close-to-next-regular-close",
+    "price_basis": "regular-close-split-adjusted"
+  },
+  "sources": {
+    "prior": {
+      "url": "https://investor.nvidia.com/news/press-release-details/2025/NVIDIA-Announces-Financial-Results-for-Second-Quarter-Fiscal-2026/default.aspx",
+      "available": "2025-08-28T00:00:00-04:00"
+    },
+    "release": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000228/q3fy26pr.htm",
+      "available": "2025-11-19T16:20:44-05:00"
+    },
+    "newsquawk": {
+      "url": "https://www.newsquawk.com/research_sheets/39831/download#page=2",
+      "available": "2025-11-17T23:59:59Z"
+    },
+    "prices": {
+      "url": "https://quantellect.ai/us/stocks/nasdaq/nvda/price-history/2025-11"
+    },
+    "benchmark": {
+      "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+    }
+  },
+  "observations": {
+    "revenue_guidance": {
+      "source": "prior",
+      "locator": "FY2026 Q3 Outlook",
+      "value": "54.0",
+      "unit": "USD billions"
+    },
+    "guidance_band_pct": {
+      "source": "prior",
+      "locator": "FY2026 Q3 Outlook",
+      "value": "2",
+      "unit": "%"
+    },
+    "adjusted_eps_reference": {
+      "source": "newsquawk",
+      "locator": "Weekly US Earnings Estimates, November 19 NVIDIA row",
+      "value": "1.24",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted",
+      "label": "Newsquawk consensus"
+    },
+    "revenue": {
+      "source": "release",
+      "locator": "Lead paragraph, Q3 revenue",
+      "value": "57.0",
+      "unit": "USD billions"
+    },
+    "gaap_eps": {
+      "source": "release",
+      "locator": "Lead paragraph, diluted GAAP EPS",
+      "value": "1.30",
+      "unit": "USD/share",
+      "basis": "gaap-diluted"
+    },
+    "adjusted_eps": {
+      "source": "release",
+      "locator": "Lead paragraph, diluted non-GAAP EPS",
+      "value": "1.30",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted"
+    },
+    "before_close": {
+      "source": "prices",
+      "locator": "Nov 19 Close",
+      "value": "186.52",
+      "unit": "USD/share",
+      "available": "2025-11-19T16:00:00-05:00"
+    },
+    "after_close": {
+      "source": "prices",
+      "locator": "Nov 20 Close",
+      "value": "180.64",
+      "unit": "USD/share",
+      "available": "2025-11-20T16:00:00-05:00"
+    },
+    "benchmark_before_close": {
+      "source": "benchmark",
+      "locator": "Nov 19 Close",
+      "value": "22564.23",
+      "unit": "index points",
+      "available": "2025-11-19T16:00:00-05:00"
+    },
+    "benchmark_after_close": {
+      "source": "benchmark",
+      "locator": "Nov 20 Close",
+      "value": "22078.05",
+      "unit": "index points",
+      "available": "2025-11-20T16:00:00-05:00"
+    }
+  },
+  "market_window": {
+    "timing": "after_close",
+    "before_close": "2025-11-19T16:00:00-05:00",
+    "after_close": "2025-11-20T16:00:00-05:00",
+    "release_session_open": "2025-11-19T09:30:00-05:00",
+    "release_session_close": "2025-11-19T16:00:00-05:00",
+    "quote_basis": "split-adjusted-close",
+    "split_factor": "1",
+    "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+  }
+}
