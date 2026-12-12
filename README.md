@@ -419,3 +419,10 @@ source EPS values directly, so a surprise of exactly 10% qualifies.
 Ranges still require the same minimum comparable history. To record that
 rule in a prospective seal, include `"surprise_threshold_pct": "10"` in
 the target input. Reconciliation uses the rule stored in the seal.
+
+Each scenario can report both `stock_range_pct` for the stock's own
+close-to-close move and `range_pp` for its return after subtracting the
+Nasdaq Composite move. The two ranges use the same pre-release grouping
+rules and have their own sample counts. The study scores each outcome in
+its own units on matching folds. A sealed scenario records any available
+ranges and can check both after the event.

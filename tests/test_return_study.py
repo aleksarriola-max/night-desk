@@ -190,3 +190,22 @@ def test_threshold_uses_exact_surprise_before_rounding():
     assert [f["realized_scenario"] for f in validation["folds"][:2]] == [
         "at_least_threshold", "below_threshold",
     ]
+
+
+def test_stock_and_benchmark_relative_ranges_are_scored_separately():
+    rows = [case(i) for i in range(17)]
+    for row in rows:
+        row["metrics"]["stock_return_unrounded_pct"] = "4.9999"
+        row["metrics"]["close_to_close_return_pct"] = "5.00"
+    rows[-1]["metrics"]["stock_return_unrounded_pct"] = "5.0001"
+    result = validate(rows)
+    last = result["folds"][-1]
+    assert last["scenarios"]["meet_or_miss"]["range_pp"] == ["-3", "-3"]
+    assert last["scenarios"]["meet_or_miss"]["stock_range_pct"] == ["4.9999", "4.9999"]
+    assert result["scores"]["conditional"]["interval_hits"] == 1
+    assert result["stock_return_comparison"]["scores"]["conditional"]["interval_hits"] == 0
+    del rows[0]["metrics"]["stock_return_unrounded_pct"]
+    del rows[0]["metrics"]["close_to_close_return_pct"]
+    result = validate(rows)
+    assert result["paired_folds"] == 1
+    assert result["stock_return_comparison"]["paired_folds"] == 0

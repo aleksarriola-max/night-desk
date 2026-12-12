@@ -54,6 +54,7 @@ def event(result):
         return None, reasons
     actual = Decimal(rows["adjusted_eps"]["value"])
     reference = Decimal(reference_row["value"])
+    stock = metrics.get("stock_return_unrounded_pct", metrics.get("close_to_close_return_pct"))
     return {
         "ticker": result["ticker"],
         "quarter": result["quarter"],
@@ -64,16 +65,27 @@ def event(result):
         "cohort": cohort,
         "actual_eps": actual, "reference_eps": reference,
         "return": Decimal(metrics.get("return_vs_benchmark_unrounded_pp", metrics["return_vs_benchmark_pp"])),
+        "stock_return": Decimal(stock) if stock is not None else None,
         "sha256": result["input_sha256"],
     }, []
 
 
-def summarize(values):
-    if len(values) < MIN_HISTORY:
+def summarize(values, available=True):
+    if not available or len(values) < MIN_HISTORY:
         return {"n": len(values), "range_pp": None, "median_pp": None}
     quartiles = quantiles(values, n=4, method="inclusive")
     return {"n": len(values), "range_pp": [str(quartiles[0]), str(quartiles[2])],
             "median_pp": str(median(values))}
+
+
+def summarize_returns(records, minimum_issuers=1):
+    stocks = [record for record in records if record["stock_return"] is not None]
+    relative = summarize([record["return"] for record in records],
+                         len({record["ticker"] for record in records}) >= minimum_issuers)
+    equity = summarize([record["stock_return"] for record in stocks],
+                       len({record["ticker"] for record in stocks}) >= minimum_issuers)
+    return {**relative, "stock_n": equity["n"], "stock_range_pct": equity["range_pp"],
+            "stock_median_pct": equity["median_pp"]}
 
 
 def eligible_events(results):
@@ -115,21 +127,19 @@ def ranges_before(events, ticker, quarter, benchmark, cohort, cutoff, threshold=
     history = [e for e in comparable if e["ticker"] == ticker and e["quarter"] != quarter]
     peers = [e for e in comparable if e["ticker"] != ticker]
     peer_issuers = sorted({e["ticker"] for e in peers})
-    pooled = summarize([e["return"] for e in peers]) if len(peer_issuers) >= MIN_POOLED_ISSUERS else {
-        "n": len(peers), "range_pp": None, "median_pp": None,
-    }
+    pooled = summarize_returns(peers, minimum_issuers=MIN_POOLED_ISSUERS)
     keys = ("beat", "meet_or_miss") if threshold is None else ("at_least_threshold", "below_threshold")
     buckets = {key: [] for key in keys}
     for record in history:
         bucket = scenario_bucket(record["actual_eps"], record["reference_eps"], threshold)
-        buckets[bucket].append(record["return"])
+        buckets[bucket].append(record)
     return {
         "excluded_candidate_counts": excluded_counts,
         "training_inputs": [e["sha256"] for e in sorted(history, key=lambda e: e["cutoff"])],
         "pooled_training_inputs": [e["sha256"] for e in sorted(peers, key=lambda e: (e["cutoff"], e["ticker"]))],
         "pooled_baseline": {**pooled, "issuers": peer_issuers},
-        "baseline": summarize([e["return"] for e in history]),
-        "scenarios": {key: summarize(values) for key, values in buckets.items()},
+        "baseline": summarize_returns(history),
+        "scenarios": {key: summarize_returns(values) for key, values in buckets.items()},
     }
 
 
@@ -172,12 +182,17 @@ def validate(results, *, threshold_pct=None):
             "benchmark": current["benchmark"], "study_cohort": current["cohort"],
             **ranges,
             "realized_scenario": realized, "observed_return_pp": str(actual),
+            "observed_stock_return_pct": str(current["stock_return"]) if current["stock_return"] is not None else None,
         }
         folds.append(fold)
 
     paired = [f for f in folds if f["baseline"]["range_pp"] is not None
               and f["scenarios"][f["realized_scenario"]]["range_pp"] is not None]
     pooled_folds = [f for f in paired if f["pooled_baseline"]["range_pp"] is not None]
+    stock_paired = [f for f in folds if f["observed_stock_return_pct"] is not None
+                    and f["baseline"]["stock_range_pct"] is not None
+                    and f["scenarios"][f["realized_scenario"]]["stock_range_pct"] is not None]
+    stock_pooled = [f for f in stock_paired if f["pooled_baseline"]["stock_range_pct"] is not None]
     availability = {
         "baseline": sum(f["baseline"]["range_pp"] is not None for f in folds),
         "conditional": sum(f["scenarios"][f["realized_scenario"]]["range_pp"] is not None for f in folds),
@@ -192,23 +207,33 @@ def validate(results, *, threshold_pct=None):
                 "minimum_peer_issuers": MIN_POOLED_ISSUERS,
                 "scores": score_folds(pooled_folds, ("baseline", "conditional", "pooled_baseline")),
             },
+            "stock_return_comparison": {
+                "paired_folds": len(stock_paired),
+                "scores": score_folds(stock_paired, ("baseline", "conditional"), stock=True),
+                "pooled_paired_folds": len(stock_pooled),
+                "pooled_scores": score_folds(stock_pooled, ("baseline", "conditional", "pooled_baseline"), stock=True),
+            },
             "folds": folds}
 
 
-def score_folds(paired, models):
+def score_folds(paired, models, *, stock=False):
+    range_key, median_key, observed_key = (
+        ("stock_range_pct", "stock_median_pct", "observed_stock_return_pct") if stock
+        else ("range_pp", "median_pp", "observed_return_pp")
+    )
     scores = {}
     penalty = Decimal(200) / (100 - NOMINAL_INTERVAL_PCT)
     for model in models:
         hits, widths, errors, interval_scores = 0, [], [], []
         for fold in paired:
             sample = fold["scenarios"][fold["realized_scenario"]] if model == "conditional" else fold[model]
-            lo, hi = map(Decimal, sample["range_pp"])
-            actual = Decimal(fold["observed_return_pp"])
+            lo, hi = map(Decimal, sample[range_key])
+            actual = Decimal(fold[observed_key])
             hits += lo <= actual <= hi
             width = hi - lo
             widths.append(width)
             interval_scores.append(width + penalty * max(lo - actual, actual - hi, Decimal(0)))
-            errors.append(abs(actual - Decimal(sample["median_pp"])))
+            errors.append(abs(actual - Decimal(sample[median_key])))
         scores[model] = {
             "interval_hits": hits,
             "interval_coverage_pct": round(100 * hits / len(paired), 2) if paired else None,

@@ -73,8 +73,10 @@ def render_scenarios(data):
     ):
         interval = sample["range_pp"]
         span = f"{float(interval[0]):+.2f} to {float(interval[1]):+.2f} pp" if interval else "Insufficient comparable events"
+        stock = sample.get("stock_range_pct")
+        stock_span = f"{float(stock[0]):+.2f}% to {float(stock[1]):+.2f}%" if stock else "Insufficient comparable events"
         count = sample["n"]
-        rows.append(f'<tr><th scope="row">{name}</th><td>{count}</td><td>{span}</td></tr>')
+        rows.append(f'<tr><th scope="row">{name}</th><td>{count}</td><td>{span}</td><td>{stock_span}</td></tr>')
     issuer_count = len(pooled["issuers"])
     if issuer_count:
         issuer_label = "issuer" if issuer_count == 1 else "issuers"
@@ -105,10 +107,10 @@ def render_scenarios(data):
     if items:
         excluded += f"<h3>Excluded historical events</h3><ul>{''.join(items)}</ul>"
     return (f'<section class="research"><h2>Pre-release scenarios</h2>'
-            f'<p>Middle 50% of historical returns relative to {benchmark}. '
+            f'<p>Middle 50% of historical stock returns and returns relative to {benchmark}. '
             f'Each range requires at least {data["minimum_comparables"]} comparable events.</p>'
             '<table><thead><tr><th scope="col">Scenario or reference</th><th scope="col">Events</th>'
-            f'<th scope="col">Historical range</th></tr></thead><tbody>{"".join(rows)}</tbody></table>'
+            f'<th scope="col">Relative range</th><th scope="col">Stock range</th></tr></thead><tbody>{"".join(rows)}</tbody></table>'
             f'<p>{peer_scope} A peer range requires at least {data["minimum_peer_issuers"]} distinct issuers.</p>'
             f'{excluded}<p><a href="pre-release-scenarios.json">Scenario inputs and counts (JSON)</a></p></section>')
 

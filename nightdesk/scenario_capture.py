@@ -122,7 +122,14 @@ def reconcile(receipt, outcome_raw, disk=None):
     actual_value, reference_value = Decimal(actual["value"]), Decimal(reference["value"])
     threshold = surprise_threshold(scenario.get("surprise_threshold_pct"))
     realized = scenario_bucket(actual_value, reference_value, threshold)
-    interval = scenario["scenarios"][realized]["range_pp"]
+    sample = scenario["scenarios"][realized]
+    interval = sample["range_pp"]
+    stock_interval = sample.get("stock_range_pct")
+    stock_return = completed["metrics"]["stock_return_unrounded_pct"]
+    stock_covered = None
+    if stock_interval is not None:
+        low, high = map(Decimal, stock_interval)
+        stock_covered = low <= Decimal(stock_return) <= high
     covered = None
     if interval is not None:
         low, high = map(Decimal, interval)
@@ -137,5 +144,7 @@ def reconcile(receipt, outcome_raw, disk=None):
         "realized_scenario": realized, "sealed_range_pp": interval, "interval_covered": covered,
         "market_window": completed["market_window"], "benchmark": completed["benchmark"],
         "observed_equity_return_pct": completed["metrics"]["close_to_close_return_pct"],
+        "observed_equity_return_unrounded_pct": stock_return,
+        "sealed_stock_range_pct": stock_interval, "stock_interval_covered": stock_covered,
         "observed_relative_return_pp": relative_return,
     }
