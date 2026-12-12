@@ -142,13 +142,14 @@ def history_rows(t):
 
 
 def observed_by(rows, cutoff):
-    for line, row in rows:
+    for ref, row in rows:
+        stamp = row.get("observed_at", row.get("fetched"))
         try:
-            captured = dt.datetime.fromisoformat((row.get("fetched") or "").replace("Z", "+00:00"))
-        except ValueError:
+            captured = dt.datetime.fromisoformat((stamp or "").replace("Z", "+00:00"))
+        except (AttributeError, ValueError):
             continue
         if captured.utcoffset() is not None and captured <= cutoff:
-            yield line, row
+            yield ref, row
 
 
 def fetch_one(t, tdy, backfill_days=0):

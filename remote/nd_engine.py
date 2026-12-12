@@ -982,7 +982,14 @@ def packet(t, eps_as_of=None, transcripts_as_of=None):
         except ValueError:
             return {"ok": False, "error": "Transcript cutoff requires an ISO 8601 timestamp with UTC offset"}
     nb = p("notebook", f"{t}.md")
-    snaps = [(x["fetched"], (x.get("consensus") or {}).get("avg"), x.get("next_earnings"), x.get("source", "")) for _, x in E.snapshots(t)]
+    snapshots = [(path, row) for path, row in E.snapshots(t) if isinstance(row, dict)]
+    if cutoff is not None:
+        snapshots = E.observed_by(
+            ((path, row) for path, row in snapshots if "backfill" not in (row.get("source") or "").lower()),
+            cutoff,
+        )
+    snaps = [(row["fetched"], (row.get("consensus") or {}).get("avg"),
+              row.get("next_earnings"), row.get("source", "")) for _, row in snapshots]
     by = {}
     history = E.history_rows(t)
     for line, row in E.observed_by(history, cutoff) if cutoff is not None else history:

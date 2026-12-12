@@ -327,7 +327,9 @@ La vista usa el instante de disponibilidad documentado para cada recibo,
 incluye el límite exacto y conserva el trimestre fiscal de la página.
 La fecha describe la disponibilidad de la fuente, no el momento de descarga
 o registro en Archil. Puedes combinarla con `--eps-as-of` para filtrar también
-las observaciones EPS. Filings, insiders y el dossier muestran el archivo actual.
+el consenso y las observaciones EPS. El corte EPS excluye los backfills y
+usa la hora real de captura si se registró. Filings, insiders y el dossier
+muestran el archivo actual.
 
 
 ### Descubrir transcripciones en AMD

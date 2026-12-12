@@ -419,10 +419,13 @@ def cmd_packet(a):
     o = get_packet(d, a.ticker, a.eps_as_of, a.transcripts_as_of)
     if a.json or not o.get("ok"):
         print(json.dumps(o, indent=1)); return
-    L = [f"# Research packet: {o['ticker']} ({o['name']})", "", "## Dossier", o["dossier"] or "(no dossier entries: nothing has changed for this company yet)", "",
-         "## Consensus trail (fetched, EPS avg, next earnings, source)"] + [f"- {x[0]} · {x[1]} · {x[2]} · {x[3]}" for x in o["consensus_trail"]] + ["", "## Last prints"]
+    L = [f"# Research packet: {o['ticker']} ({o['name']})", "", "## Dossier",
+         o["dossier"] or "(no dossier entries: nothing has changed for this company yet)", ""]
     if cutoff := o.get("eps_as_of"):
-        L.append(f"EPS history and provider revisions as observed by {cutoff}.")
+        L.append(f"Consensus and EPS history below use observations captured by {cutoff}.")
+    L += ["", "## Consensus trail (fetched, EPS avg, next earnings, source)"]
+    L += [f"- {x[0]} · {x[1]} · {x[2]} · {x[3]}" for x in o["consensus_trail"]] or ["No consensus captures match this view."]
+    L += ["", "## Last prints"]
     L += [f"- {h['d']}: est {h['est']} rep {h['rep']} ({h['surprise_pct']}%) [{h['ref']}]" for h in o["surprise_history"]]
     if versions := o.get("provider_eps_versions"):
         L += ["", "## Provider EPS revisions"]
@@ -689,7 +692,7 @@ def main():
     s = sp.add_parser("dossier", help="print a company's living notebook"); s.add_argument("ticker"); s.set_defaults(f=cmd_dossier)
     s = sp.add_parser("verify", help="re-verify every archived claim against the disk (tamper test)"); s.set_defaults(f=cmd_verify)
     s = sp.add_parser("query", help="read-only SQL over the disk's SQLite index (tables: filings snapshots history facts insider claims runs)"); s.add_argument("sql"); s.add_argument("--limit", type=int, default=200); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_query)
-    s = sp.add_parser("packet", help="research packet for one company: dossier, trails, filings, insiders, claims, with file:line refs"); s.add_argument("ticker"); s.add_argument("--json", action="store_true"); s.add_argument("--eps-as-of", help="limit provider EPS history to observations available by an ISO 8601 timestamp"); s.add_argument("--transcripts-as-of", help="limit transcript pages by documented publisher availability"); s.set_defaults(f=cmd_packet)
+    s = sp.add_parser("packet", help="research packet for one company: dossier, trails, filings, insiders, claims, with file:line refs"); s.add_argument("ticker"); s.add_argument("--json", action="store_true"); s.add_argument("--eps-as-of", help="limit consensus and EPS history to captures by an ISO 8601 timestamp"); s.add_argument("--transcripts-as-of", help="limit transcript pages by documented publisher availability"); s.set_defaults(f=cmd_packet)
     s = sp.add_parser("backtest", help="how often did the history-only setup verdicts precede beats? (offline, honest sample sizes)"); s.add_argument("--json", action="store_true"); s.add_argument("--point-in-time", action="store_true"); s.set_defaults(f=cmd_backtest)
     s = sp.add_parser("mcp", help="serve the disk to Claude Code / Codex as an MCP server over stdio"); s.set_defaults(f=cmd_mcp)
     s = sp.add_parser("replay", help="replay a sourced historical earnings event")

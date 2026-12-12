@@ -287,10 +287,20 @@ def verify_archived_evidence(backing, destination):
     ]
     disk.put_object("earnings/TEST/history.jsonl",
                     "".join(json.dumps(row) + "\n" for row in history).encode(), "application/x-ndjson")
+    for key, consensus, captured, source in (
+        ("prior", 1.00, "2026-12-09T22:00:00Z", "provider"),
+        ("cutoff", 1.05, "2026-12-10T22:00:00Z", "provider"),
+        ("seed", 9.99, "2026-12-09T22:00:00Z", "provider backfill"),
+    ):
+        snapshot = {"consensus": {"avg": consensus}, "observed_at": captured,
+                    "fetched": "2026-12-09T21:00:00Z", "source": source}
+        disk.put_object(f"earnings/TEST/snapshots/{key}.json", json.dumps(snapshot).encode(), "application/json")
     before = cli.get_packet(disk, "TEST", "2026-12-10T16:59:59-05:00")
     after = cli.get_packet(disk, "TEST", "2026-12-10T17:00:00-05:00")
     assert before["ok"] and after["ok"]
     assert before["provider_eps_versions"] == []
+    assert {row[1] for row in before["consensus_trail"]} == {1.00}
+    assert {row[1] for row in after["consensus_trail"]} == {1.00, 1.05}
     assert [row["rep"] for row in before["surprise_history"]] == [1.20]
     assert [row["rep"] for row in after["surprise_history"]] == [1.18]
     versions, = after["provider_eps_versions"]

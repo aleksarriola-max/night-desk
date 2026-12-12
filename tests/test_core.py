@@ -623,11 +623,26 @@ def test_packet_eps_cutoff_excludes_later_and_undated_observations():
         {**base, "rep": 1.18, "fetched": "2026-12-10T22:00:00Z"},
         {**base, "d": "2026-11-09", "rep": 1.10, "fetched": "x"},
     ])
+    directory = Path(E.snap_dir("AAA"))
+    directory.mkdir(parents=True)
+    for name, fetched, observed, estimate, source in (
+        ("a", "2026-12-09T22:00:00Z", None, 1.0, "provider"),
+        ("b", "2026-12-09T23:00:00Z", "2026-12-10T22:00:00Z", 1.05, "provider"),
+        ("c", "2026-12-09T22:00:00Z", "2026-12-09T22:00:00Z", 2.0, "provider backfill"),
+        ("d", "2026-12-09T22:00:00Z", "2026-12-09", 3.0, "provider"),
+    ):
+        payload = {"fetched": fetched, "source": source, "consensus": {"avg": estimate}}
+        if observed is not None:
+            payload["observed_at"] = observed
+        (directory / f"{name}.json").write_text(json.dumps(payload), encoding="utf-8")
     before = G.packet("AAA", eps_as_of="2026-12-10T16:59:59-05:00")
     assert [row["rep"] for row in before["surprise_history"]] == [1.20]
     assert before["provider_eps_versions"] == []
+    assert [row[1] for row in before["consensus_trail"]] == [1.0]
     after = G.packet("AAA", eps_as_of="2026-12-10T17:00:00-05:00")
     assert [row["rep"] for row in after["surprise_history"]] == [1.18]
+    assert [row[1] for row in after["consensus_trail"]] == [1.0, 1.05]
+    assert len(G.packet("AAA")["consensus_trail"]) == 4
     versions, = after["provider_eps_versions"]
     assert [row["rep"] for row in versions["observations"]] == [1.20, 1.18]
     assert not G.packet("AAA", eps_as_of="2026-12-10")["ok"]
