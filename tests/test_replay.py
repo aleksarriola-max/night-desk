@@ -138,7 +138,7 @@ def test_research_notes_follow_the_evidence_timeline():
     assert pre["research_notes"] == []
     assert [note["kind"] for note in release["research_notes"]] == ["Counterpoint"]
     assert [note["kind"] for note in final["research_notes"]] == [
-        "Interpretation", "Counterpoint", "What would change the view",
+        "Interpretation", "Counterpoint", "What management cited", "What would change the view",
     ]
 
 

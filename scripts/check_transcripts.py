@@ -26,6 +26,8 @@ EVIDENCE = {
     "q2_qa": ("nvda-fy27q2.json", "call_qa", "investor.nvidia.com",
               "/files/content_files/", "what gives you the confidence to guide a full year out"),
     "prior_call": ("nvda-fy27q3.json", "prior_call", "investor.nvidia.com", "/files/content_files/", "approximately 70%"),
+    "q3_qa": ("nvda-fy27q3.json", "call_qa", "s201.q4cdn.com",
+              "/141608511/files/content_files/", "next year outlook for 75% growth"),
     "current_call": ("nvda-fy27q3.json", "current_call", "s201.q4cdn.com", "/141608511/files/content_files/", "75% growth"),
 }
 

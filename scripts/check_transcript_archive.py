@@ -35,7 +35,7 @@ def main():
         "watchlist.json", b'{"tickers":{"NVDA":{"name":"NVIDIA","cik":1045810},"MU":{"name":"Micron","cik":723125}}}', "application/json",
     )
     quarters = {"q1_call": "2027Q1", "q1_qa": "2027Q1", "q2_call": "2027Q2", "q2_qa": "2027Q2",
-                "prior_call": "2027Q2", "current_call": "2027Q3", "mu_q3_call": "2026Q3", "mu_q4_call": "2026Q4"}
+                "prior_call": "2027Q2", "current_call": "2027Q3", "q3_qa": "2027Q3", "mu_q3_call": "2026Q3", "mu_q4_call": "2026Q4"}
     expected = {}
     for key, quarter in quarters.items():
         receipt = verified[key]["receipt"]

@@ -67,6 +67,20 @@
     "cfo_commentary": {
       "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27cfocommentary.htm",
       "available": "2026-11-17T16:20:51-05:00"
+    },
+    "call_qa": {
+      "url": "https://s201.q4cdn.com/141608511/files/content_files/NVDA-3Q27-Earnings-Transcript.pdf#page=7",
+      "available": "2026-11-19T00:00:00-05:00",
+      "receipt": {
+        "source": "https://s201.q4cdn.com/141608511/files/content_files/NVDA-3Q27-Earnings-Transcript.pdf",
+        "available_at": "2026-11-19T00:00:00-05:00",
+        "page": 7,
+        "page_url": "https://s201.q4cdn.com/141608511/files/content_files/NVDA-3Q27-Earnings-Transcript.pdf#page=7",
+        "pdf_sha256": "d17775053bbe08d5d03acbc56ffb9d4212d60fd9080d821c1f9e75a28c2413e3",
+        "page_text_sha256": "bae77908e667134bc040c6565417684a53b967d30ebff301a9a76f402eb482a1",
+        "matched_text_sha256": "7690a2e38e02c21501b9bb89f60cbbd6532ad037b15bddc6e9038b72fb38c99e",
+        "extractor": "pypdf/6.21.4"
+      }
     }
   },
   "research_notes": [
@@ -89,6 +103,13 @@
         "gross_margin_q4_low",
         "gross_margin_q4_high",
         "q4_extra_weeks"
+      ]
+    },
+    {
+      "kind": "What management cited",
+      "text": "Management attributed the higher FY2028 outlook to demand and additional supply. It was still assessing how export controls could affect that outlook.",
+      "evidence": [
+        "current_fy28_growth"
       ]
     },
     {
