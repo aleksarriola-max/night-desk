@@ -14,6 +14,22 @@ EPS_BASES = {
     "adjusted_eps_reference": "issuer-adjusted-diluted",
     "study_eps_reference": "issuer-adjusted-diluted",
 }
+PRE_RELEASE_OBSERVATIONS = {
+    "revenue_guidance", "guidance_band_pct", "prior_gaap_eps", "adjusted_eps_reference",
+    "study_eps_reference", "prior_fy28_growth", "before_close", "benchmark_before_close",
+}
+RELEASE_OBSERVATIONS = {
+    "revenue", "gaap_eps", "adjusted_eps", "gross_margin", "gross_margin_q3",
+    "gross_margin_q4_low", "gross_margin_q4_high", "q4_extra_weeks",
+    "avgo_ai_revenue", "avgo_ai_revenue_growth", "avgo_ai_semi_growth", "avgo_next_revenue_guidance",
+    "hyperscale_prior_recast", "hyperscale_revenue_reported",
+}
+POST_RELEASE_OBSERVATIONS = {
+    "after_close", "benchmark_after_close", "current_fy28_growth", "preliminary_fy28_growth",
+    "growth_vs_hyperscale_capex", "hyperscale_revenue", "next_quarter_adjusted_eps_guidance",
+    "amd_data_center_gpu_outlook_floor", "amd_data_center_gpu_prior_outlook", "amd_data_center_growth",
+    "amd_gpu_inference_emphasis", "amd_mi308_revenue_in_guidance",
+}
 
 
 def timestamp(value):
@@ -97,23 +113,23 @@ def evaluate(raw, as_of=None):
     if cutoff >= release:
         raise ValueError("The cutoff must precede the release")
 
-    not_before_release = {"revenue", "gaap_eps", "adjusted_eps", "gross_margin_q3",
-                          "gross_margin_q4_low", "gross_margin_q4_high", "q4_extra_weeks"}
     visible = {}
     for key, row in case["observations"].items():
         if key in EPS_BASES and (case["schema"] == 2 or "basis" in row):
             if row.get("basis") != EPS_BASES[key] or row["unit"] != "USD/share":
                 raise ValueError(f"Incompatible EPS basis or unit for {key}")
+            if not Decimal(row["value"]).is_finite():
+                raise ValueError(f"EPS must be finite for {key}")
         source = case["sources"][row["source"]]
         availability = [timestamp(item["available"]) for item in (source, row) if "available" in item]
         if not availability:
             raise ValueError(f"No availability timestamp for {key}")
         available = max(availability)
-        if key in ("revenue_guidance", "guidance_band_pct", "prior_gaap_eps", "adjusted_eps_reference", "study_eps_reference", "prior_fy28_growth", "before_close", "benchmark_before_close") and available > cutoff:
+        if key in PRE_RELEASE_OBSERVATIONS and available > cutoff:
             raise ValueError(f"{key} was unavailable at the cutoff")
-        if key in not_before_release and available < release:
+        if key in RELEASE_OBSERVATIONS and available < release:
             raise ValueError(f"{key} predates the report")
-        if key in {"after_close", "benchmark_after_close", "current_fy28_growth"} and available <= release:
+        if key in POST_RELEASE_OBSERVATIONS and available <= release:
             raise ValueError(f"{key} must follow the report")
         if available <= as_of:
             visible[key] = {**row, "url": source["url"], "available": available.isoformat()}

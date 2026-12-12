@@ -1,4 +1,7 @@
+import json
 from pathlib import Path
+
+import pytest
 
 from nightdesk.replay import replay
 
@@ -228,6 +231,28 @@ def test_eps_with_same_units_and_wrong_accounting_basis_is_rejected(tmp_path):
     path.write_text(json.dumps(case), encoding="utf-8")
     with pytest.raises(ValueError, match="Incompatible EPS basis or unit"):
         replay(path)
+
+    case["observations"]["adjusted_eps_reference"].update(basis="issuer-adjusted-diluted", value="NaN")
+    path.write_text(json.dumps(case), encoding="utf-8")
+    with pytest.raises(ValueError, match="EPS must be finite for adjusted_eps_reference"):
+        replay(path)
+
+
+@pytest.mark.parametrize(("filename", "observation", "message"), (
+    ("avgo-fy25q3.json", "avgo_next_revenue_guidance", "predates the report"),
+    ("amd-fy24q3.json", "amd_data_center_gpu_outlook_floor", "must follow the report"),
+))
+def test_replay_rejects_early_issuer_guidance_and_call_observations(filename, observation, message):
+    from nightdesk.replay import evaluate
+
+    case = json.loads(CASE.with_name(filename).read_bytes())
+    row = case["observations"][observation]
+    source = case["sources"][row["source"]]
+    early = {"url": source["url"], "available": case["cutoff"]}
+    case["sources"]["incorrect_early_copy"] = early
+    row.update(source="incorrect_early_copy", available=case["cutoff"])
+    with pytest.raises(ValueError, match=f"{observation} {message}"):
+        evaluate(json.dumps(case).encode(), case["cutoff"])
 
 
 def test_market_window_validates_session_and_normalizes_a_raw_split(tmp_path):
