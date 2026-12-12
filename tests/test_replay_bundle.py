@@ -200,21 +200,25 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     examples = Path(__file__).resolve().parents[1] / "examples"
     study = validate([replay(path) for path in sorted(examples.glob("*-fy??q?.json"))])
     html = study_score_section(study)
-    assert "22 eligible events" in html
+    assert "23 eligible events" in html
     amd = next(fold for fold in study["folds"] if fold["ticker"] == "AMD" and fold["quarter"] == "Q3 FY2024")
     assert amd["realized_scenario"] == "meet_or_miss"
+    micron = next(fold for fold in study["folds"] if fold["ticker"] == "MU" and fold["quarter"] == "Q1 FY2023")
+    assert micron["realized_scenario"] == "meet_or_miss"
+    assert study["scores"]["baseline"]["interval_hits"] == 2
+    assert study["scores"]["conditional"]["interval_hits"] == 3
     assert "Stock return (%)" in html and "Benchmark-relative return (pp)" in html
     assert "Issuer history by EPS outcome" in html
     assert html.count("of 4</td>") >= 4
-    assert "0 of 4 matched stock intervals differ" in html
-    assert "0 of 4 matched benchmark-relative intervals differ" in html
+    assert "4 of 4 matched stock intervals differ" in html
+    assert "4 of 4 matched benchmark-relative intervals differ" in html
 
     cases = [{"input_sha256": row["input_sha256"], "replay": f'case-{i}/replay.json'}
              for i, row in enumerate(study["folds"])]
     (tmp_path / "replay-cases.json").write_text(json.dumps(cases), encoding="utf-8")
     events = study_event_section(tmp_path, study)
-    assert events.count("<br>Outside</td>") == 6
-    assert events.count("<br>Inside</td>") == 10
+    assert events.count("<br>Outside</td>") == 7
+    assert events.count("<br>Inside</td>") == 9
     assert "MU Q3 FY2026" in events and "MU Q4 FY2026" in events
     assert "/market.html" in events
     from nightdesk.return_study import threshold_sensitivity

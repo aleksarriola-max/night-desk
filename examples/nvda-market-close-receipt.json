@@ -27,6 +27,10 @@
     "2023-12": {
       "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2023-12",
       "body_sha256": "b4541a8cfcd17fd67f35a7505cc934daa9c8622c5e444bb93f8d074689f7290a"
+    },
+    "2022-12": {
+      "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2022-12",
+      "body_sha256": "982c49291c44c56379f06e1d8aa70dfa7da2073edfd04f324cd7f5259cdb6010"
     }
   },
   "equity_source": "https://chartexchange.com/symbol/nasdaq-nvda/historical/",
@@ -479,6 +483,26 @@
         "benchmark_return_pct": "-0.56",
         "return_vs_benchmark_pp": "-10.06"
       }
+    },
+    "mu-fy23q1": {
+      "case": "mu-fy23q1",
+      "input_sha256": "888689f738d2681665be4b478fbbd2c7fd61d125a98d6322ae720a77c7d13dfe",
+      "dates": [
+        "2022-12-21",
+        "2022-12-22"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "51.19",
+        "after_close": "49.43",
+        "benchmark_before_close": "10709.370",
+        "benchmark_after_close": "10476.120"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "-3.44",
+        "benchmark_return_pct": "-2.18",
+        "return_vs_benchmark_pp": "-1.26"
+      }
     }
   },
   "early_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-06-26&coed=2024-06-27",
@@ -498,5 +522,7 @@
   "amd_october_source": "https://quantellect.ai/us/stocks/nasdaq/amd/price-history/2024-10",
   "amd_october_body_sha256": "56607b0e63194823e2f6699c842b7b122965d890aeba2bbfb14769b987d7d13f",
   "amd_october_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-10-29&coed=2024-10-30",
-  "amd_october_index_body_sha256": "8ce568063c2986178d7dc5ee3b3c8ce4d88cc241790f97866aad7a770c3b0824"
+  "amd_october_index_body_sha256": "8ce568063c2986178d7dc5ee3b3c8ce4d88cc241790f97866aad7a770c3b0824",
+  "dec_2022_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2022-12-21&coed=2022-12-22",
+  "dec_2022_index_body_sha256": "8c3ac392a0d6cdd3a80f908cbcaccba4a0cebca069a08231e32753f9bde73df7"
 }

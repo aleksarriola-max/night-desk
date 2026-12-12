@@ -161,7 +161,7 @@ def test_micron_has_opposite_moves_after_large_guidance_beats():
     high = scenarios["at_least_threshold"]
     assert high["stock_directions"] == {"up": 2, "flat": 0, "down": 4}
     assert high["stock_range_pct"] is None
-    assert scenarios["below_threshold"]["stock_n"] == 4
+    assert scenarios["below_threshold"]["stock_n"] == 5
 
     from nightdesk.replay import replay
     from nightdesk.return_study import validate
