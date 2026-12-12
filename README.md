@@ -18,10 +18,10 @@ captured before its upcoming release.
 - [GitHub Actions verification](https://github.com/aleksarriola-max/night-desk/actions/runs/48995767447)
 - [Download the review bundle](https://github.com/aleksarriola-max/night-desk/actions/runs/48995767447/artifacts/16625489718) with a GitHub sign-in. Extract it and open `review.html` to browse offline.
 
-The current research collection has 24 verified cases, including an AMD
-quarter in line with its EPS consensus and two Micron quarters below their
-guidance midpoints. The original links above identify the package used in
-the recording. [Extended research bundle](https://github.com/aleksarriola-max/night-desk/actions/runs/49008467064/artifacts/16631317474)
+The current collection has 25 cases. It includes an AMD quarter in line with
+consensus and a Micron quarter where a smaller-than-guided loss coincided with
+a falling share price. The links above identify the 21-case package used in the
+recording. [Earlier 24-case research bundle](https://github.com/aleksarriola-max/night-desk/actions/runs/49008467064/artifacts/16631317474)
 
 To rebuild the replay pages from the linked revision without Archil credentials,
 install the repository requirements and run the local builder.

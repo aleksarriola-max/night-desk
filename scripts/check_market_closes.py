@@ -20,12 +20,13 @@ EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-nvda/historical/"
 PEER_EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-amd/historical/"
 SECOND_PEER_EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-avgo/historical/"
 MICRON_URL = "https://chartexchange.com/symbol/nasdaq-mu/historical/"
-MICRON_MONTHS = ("2022-12", "2023-03", "2023-12", "2024-03", "2024-06", "2024-09", "2025-03", "2025-06")
+MICRON_MONTHS = ("2022-12", "2023-03", "2023-06", "2023-12", "2024-03", "2024-06", "2024-09", "2025-03", "2025-06")
 MICRON_DECEMBER_URL = ("https://query1.finance.yahoo.com/v8/finance/chart/MU"
                        "?period1=1734480000&period2=1734652800&interval=1d")
 AMD_OCTOBER_URL = "https://quantellect.ai/us/stocks/nasdaq/amd/price-history/2024-10"
-PEERS = {"amd-fy24q3": "AMD", "mu-fy23q1": "MU", "mu-fy23q2": "MU", "mu-fy24q1": "MU", "mu-fy24q2": "MU", "mu-fy24q3": "MU", "mu-fy24q4": "MU", "mu-fy25q1": "MU", "mu-fy25q2": "MU", "mu-fy25q3": "MU", "amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "avgo-fy25q4": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
+PEERS = {"amd-fy24q3": "AMD", "mu-fy23q1": "MU", "mu-fy23q2": "MU", "mu-fy23q3": "MU", "mu-fy24q1": "MU", "mu-fy24q2": "MU", "mu-fy24q3": "MU", "mu-fy24q4": "MU", "mu-fy25q1": "MU", "mu-fy25q2": "MU", "mu-fy25q3": "MU", "amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "avgo-fy25q4": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
 PERIODS = ("fy26q2", "fy26q3", "q4", "q1", "q2", "q3", *PEERS)
+INDEX_JUNE_2023_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-06-28&coed=2023-06-29"
 INDEX_MARCH_2023_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-03-28&coed=2023-03-29"
 INDEX_DECEMBER_2022_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2022-12-21&coed=2022-12-22"
 INDEX_DECEMBER_2023_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-12-20&coed=2023-12-21"
@@ -103,7 +104,7 @@ def verify_saved(path):
     captured = json.loads(path.read_text(encoding="utf-8-sig"))
     equities, index = {"NVDA": {}, "AMD": {}, "AVGO": {}, "MU": {}}, {}
     periods = tuple(captured["windows"])
-    recent_additions = ("mu-fy23q2", "mu-fy23q1", "amd-fy24q3")
+    recent_additions = ("mu-fy23q3", "mu-fy23q2", "mu-fy23q1", "amd-fy24q3")
     if set(periods) not in [set(PERIODS) - set(recent_additions[:count])
                             for count in range(len(recent_additions) + 1)]:
         raise ValueError("Saved market receipt has an unexpected case inventory")
@@ -145,6 +146,9 @@ def main():
     march_2023_raw = download(INDEX_MARCH_2023_URL)
     index.update({row["observation_date"]: row["NASDAQCOM"]
                   for row in csv.DictReader(io.StringIO(march_2023_raw.decode("utf-8-sig")))})
+    june_2023_raw = download(INDEX_JUNE_2023_URL)
+    index.update({row["observation_date"]: row["NASDAQCOM"]
+                  for row in csv.DictReader(io.StringIO(june_2023_raw.decode("utf-8-sig")))})
     dec_2022_raw = download(INDEX_DECEMBER_2022_URL)
     index.update({row["observation_date"]: row["NASDAQCOM"]
                   for row in csv.DictReader(io.StringIO(dec_2022_raw.decode("utf-8-sig")))})
@@ -173,6 +177,7 @@ def main():
                       "micron_equity_source": MICRON_URL,
                       "micron_equity_body_sha256": hashlib.sha256(micron_raw).hexdigest(),
                       "march_2023_index_source": INDEX_MARCH_2023_URL, "march_2023_index_body_sha256": hashlib.sha256(march_2023_raw).hexdigest(),
+                      "june_2023_index_source": INDEX_JUNE_2023_URL, "june_2023_index_body_sha256": hashlib.sha256(june_2023_raw).hexdigest(),
                       "dec_2022_index_source": INDEX_DECEMBER_2022_URL, "dec_2022_index_body_sha256": hashlib.sha256(dec_2022_raw).hexdigest(),
                       "dec_2023_index_source": INDEX_DECEMBER_2023_URL, "dec_2023_index_body_sha256": hashlib.sha256(dec_2023_raw).hexdigest(),
                       "march_index_source": INDEX_MARCH_URL, "march_index_body_sha256": hashlib.sha256(march_index_raw).hexdigest(),

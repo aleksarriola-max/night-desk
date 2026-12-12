@@ -35,6 +35,10 @@
     "2023-03": {
       "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2023-03",
       "body_sha256": "4af724564f2c2fe7880c9de3d049186a1a0e019442d479b53f2bce3741598b3c"
+    },
+    "2023-06": {
+      "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2023-06",
+      "body_sha256": "4e539de95e21206e41f14218fc6f9aa25807795ac40766863b77abb686fcdaf1"
     }
   },
   "equity_source": "https://chartexchange.com/symbol/nasdaq-nvda/historical/",
@@ -527,6 +531,26 @@
         "benchmark_return_pct": "1.79",
         "return_vs_benchmark_pp": "5.39"
       }
+    },
+    "mu-fy23q3": {
+      "case": "mu-fy23q3",
+      "input_sha256": "736f82e4017e1ed548f4db280b472557073914c74ee430f478e523fb39f44fdd",
+      "dates": [
+        "2023-06-28",
+        "2023-06-29"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "67.07",
+        "after_close": "64.33",
+        "benchmark_before_close": "13591.750",
+        "benchmark_after_close": "13591.330"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "-4.09",
+        "benchmark_return_pct": "-0.00",
+        "return_vs_benchmark_pp": "-4.08"
+      }
     }
   },
   "early_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-06-26&coed=2024-06-27",
@@ -550,5 +574,7 @@
   "dec_2022_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2022-12-21&coed=2022-12-22",
   "dec_2022_index_body_sha256": "8c3ac392a0d6cdd3a80f908cbcaccba4a0cebca069a08231e32753f9bde73df7",
   "march_2023_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-03-28&coed=2023-03-29",
-  "march_2023_index_body_sha256": "2e1ee689d6761469f76660ca12ba739aba7342356e354d467990965dc80936a7"
+  "march_2023_index_body_sha256": "2e1ee689d6761469f76660ca12ba739aba7342356e354d467990965dc80936a7",
+  "june_2023_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-06-28&coed=2023-06-29",
+  "june_2023_index_body_sha256": "871de245801d85ada15ae13566a8f79bb13ed67f537e90b4e9047976c4a64b89"
 }

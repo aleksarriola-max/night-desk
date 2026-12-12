@@ -253,23 +253,23 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     examples = Path(__file__).resolve().parents[1] / "examples"
     study = validate([replay(path) for path in sorted(examples.glob("*-fy??q?.json"))])
     html = study_score_section(study)
-    assert "24 eligible events" in html
+    assert "25 eligible events" in html
     amd = next(fold for fold in study["folds"] if fold["ticker"] == "AMD" and fold["quarter"] == "Q3 FY2024")
     assert amd["realized_scenario"] == "meet_or_miss"
     micron = next(fold for fold in study["folds"] if fold["ticker"] == "MU" and fold["quarter"] == "Q1 FY2023")
     assert micron["realized_scenario"] == "meet_or_miss"
-    assert study["scores"]["baseline"]["interval_hits"] == 2
+    assert study["scores"]["baseline"]["interval_hits"] == 3
     assert study["scores"]["conditional"]["interval_hits"] == 3
     assert "Stock return (%)" in html and "Benchmark-relative return (pp)" in html
     assert "Issuer history by EPS outcome" in html
-    assert html.count("of 4</td>") >= 4
-    assert "4 of 4 matched stock intervals differ" in html
-    assert "4 of 4 matched benchmark-relative intervals differ" in html
+    assert html.count("of 5</td>") >= 4
+    assert "5 of 5 matched stock intervals differ" in html
+    assert "5 of 5 matched benchmark-relative intervals differ" in html
     assert "Interval scores after removing one scored event" in html
-    assert 'Stock</th><td>2</td><td>2</td><td>0</td><td>-0.71 to +1.85' in html
-    assert 'Benchmark-relative</th><td>3</td><td>1</td><td>0</td><td>-0.40 to +2.49' in html
+    assert 'Stock</th><td>5</td><td>0</td><td>0</td><td>+0.75 to +1.65' in html
+    assert 'Benchmark-relative</th><td>5</td><td>0</td><td>0</td><td>+0.80 to +1.94' in html
     issuers = study_issuer_section(study)
-    assert 'MU</th><td>14</td><td>4</td><td>4</td>' in issuers
+    assert 'MU</th><td>15</td><td>5</td><td>5</td>' in issuers
     assert 'NVDA</th><td>6</td><td>0</td><td>0</td>' in issuers
     assert 'AMD</th><td>2</td><td>0</td><td>0</td>' in issuers
     assert 'AVGO</th><td>2</td><td>0</td><td>0</td>' in issuers
@@ -278,10 +278,10 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
              for i, row in enumerate(study["folds"])]
     (tmp_path / "replay-cases.json").write_text(json.dumps(cases), encoding="utf-8")
     events = study_event_section(tmp_path, study)
-    assert events.count("<br>Outside</td>") == 7
-    assert events.count("<br>Inside</td>") == 9
+    assert events.count("<br>Outside</td>") == 8
+    assert events.count("<br>Inside</td>") == 12
     assert "MU Q3 FY2026" in events and "MU Q4 FY2026" in events
-    assert events.count("Prior events used</summary>") == 4
+    assert events.count("Prior events used</summary>") == 5
     assert "MU Q1 FY2023</a> · Issuer history" in events
     assert "MU Q2 FY2023</a> · Issuer history" in events
     assert "MU Q1 FY2024</a> · Both ranges" in events
@@ -292,7 +292,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     (tmp_path / "return-threshold-study.json").write_text(json.dumps(sensitivity), encoding="utf-8")
     at_ten = sensitivity["comparisons"][1]
     assert at_ten["threshold_pct"] == 10
-    assert at_ten["excluded_nonpositive_references"] == 3
+    assert at_ten["excluded_nonpositive_references"] == 4
     assert at_ten["regimes"]["at_least_threshold"] == {
         "events": 6, "paired_relative": 0, "paired_stock": 0,
     }

@@ -139,7 +139,7 @@ from pathlib import Path
 from nightdesk.replay import replay
 from nightdesk.return_study import matched_intervals, validate
 
-cases = sorted(Path("examples").glob("*-fy??q?.json"))
+cases = sorted(path for path in Path("examples").glob("*-fy??q?.json") if path.stem != "mu-fy23q3")
 for omitted in (set(), {"mu-fy23q2"}, {"mu-fy23q1", "mu-fy23q2"}):
     report = validate([replay(path) for path in cases if path.stem not in omitted])
     matched = [
@@ -150,6 +150,20 @@ for omitted in (set(), {"mu-fy23q2"}, {"mu-fy23q1", "mu-fy23q2"}):
     print(sorted(omitted), matched, report["scores"])
 PY
 ```
+
+### Extensión a 25 casos
+
+Micron Q3 FY2023 reportó una pérdida de $1.43 por acción ajustada frente a
+una pérdida de $1.58 en el punto medio de su guía previa. La sorpresa fue
+de +$0.15 por acción. La acción cayó 4.09% en la ventana de cierres.
+La base negativa entra en el escenario de superar la referencia en dólares.
+Las pruebas con umbrales porcentuales excluyen este evento.
+[Guía previa](https://www.sec.gov/Archives/edgar/data/723125/000072312523000018/a2023q2ex991-pressrelease.htm) · [Comunicado de Q3](https://www.sec.gov/Archives/edgar/data/723125/000072312523000038/a2023q3ex991-pressrelease.htm)
+
+La extensión permite puntuar un quinto evento posterior de Micron con ambos
+métodos. El rango relativo incluyó 3 de 5 resultados en cada método. La
+puntuación media fue 21.45 con historial del emisor y 22.74 con el historial
+condicionado al EPS. Los cinco eventos puntuados pertenecen a Micron.
 
 ## 5. Comprobar operación y preparar la entrega
 
