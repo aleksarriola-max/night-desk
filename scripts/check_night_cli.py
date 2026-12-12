@@ -78,6 +78,11 @@ def run_partial_shift(disk, destination, options, *, missing=1):
             if not affected:
                 return original(scope, command, **kwargs)
             result = original(scope, f"{command} --tickers {','.join(healthy)}", **kwargs)
+            if missing == 1:
+                result = {**result, "results": [
+                    {**row, "ambiguous_history_dates": ["2026-10-31"]}
+                    if row["ticker"] == "MU" else row for row in result.get("results", [])
+                ]}
         elif command == f"fetch-earnings --shard 0/1 --tickers {','.join(unavailable)}":
             affected = set(unavailable)
             result = {"results": [], "errors": []}
@@ -99,6 +104,14 @@ def run_partial_shift(disk, destination, options, *, missing=1):
     html = (destination / "site/index.html").read_text(encoding="utf-8")
     assert "Partial data refresh" in html and "Last available data may be shown" in html
     assert f"{len(WATCHLIST) - missing} of {len(WATCHLIST)} companies confirmed" in html
+    if missing == 1:
+        expected = {"MU": ["2026-10-31"]}
+        assert report["ambiguous_eps"] == expected
+        raw = disk.get_object(f'coverage/{report["coverage_sha256"]}.json')
+        assert json.loads(raw)["ambiguous_eps"] == expected
+        assert "Conflicting provider EPS rows" in html and "MU · 2026-10-31" in html
+        run = cli.find_committed_run(disk, report["attempt_id"], report["coverage_sha256"])
+        assert run and run["ambiguous_eps"] == expected
     if not report["published"]:
         assert 'href="last-change/index.html"' in html
     if held:
