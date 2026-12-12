@@ -996,6 +996,30 @@ def verify_run_coverage():
     return {"verified_runs": verified, "legacy_runs": legacy, "errors": errors}
 
 
+def verify_fact_conflicts(verifier):
+    verified, errors = 0, []
+    for line, run in jl_read(p("runs.jsonl")):
+        for conflict in run.get("fact_conflicts", []):
+            try:
+                evidence = conflict["evidence"]
+                if len({item["path"] for item in evidence}) != 1:
+                    raise ValueError("Conflicting facts must belong to the same issuer archive")
+                facts = []
+                for item in evidence:
+                    if problem := verifier.check_evidence(item):
+                        raise ValueError(problem)
+                    facts.append(json.loads(verifier.line(item["path"], item["line"])))
+                identity = ("c", "u", "s", "e", "filed")
+                if len({tuple(row[key] for key in identity) for row in facts}) != 1:
+                    raise ValueError("Conflicting facts have different periods, units, concepts or filing dates")
+                if len({row["v"] for row in facts}) < 2:
+                    raise ValueError("Archived rows do not contain conflicting values")
+                verified += 1
+            except (ValueError, KeyError, TypeError, OSError) as exc:
+                errors.append({"run_line": line, "reason": str(exc)})
+    return {"verified": verified, "errors": errors}
+
+
 def verify_all():
     """Re-verify EVERY claim ever archived against the disk as it is now (the tamper test)."""
     V = Verifier()
@@ -1003,6 +1027,7 @@ def verify_all():
     ok, dropped = V.verify(rows)
     exhibits = F.verify_earnings_exhibits()
     coverage = verify_run_coverage()
-    return {"ok": not dropped and not exhibits["errors"] and not coverage["errors"], "claims": len(rows),
+    conflicts = verify_fact_conflicts(V)
+    return {"ok": not any((dropped, exhibits["errors"], coverage["errors"], conflicts["errors"])), "claims": len(rows),
             "verified": len(ok), "dropped": dropped, "earnings_exhibits": exhibits,
-            "run_coverage": coverage}
+            "run_coverage": coverage, "fact_conflicts": conflicts}

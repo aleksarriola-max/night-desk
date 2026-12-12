@@ -89,6 +89,19 @@ def test_same_day_companyfacts_disagreement_has_no_proven_revision_order():
     assert (revision["old_line"], revision["new_line"]) == (3, 4)
     assert (revision["old"], revision["new"]) == (180, 190)
 
+    jl_append(p("runs.jsonl"), [{"fact_conflicts": notes["fact_conflicts"]}])
+    assert G.verify_all()["fact_conflicts"] == {"verified": 1, "errors": []}
+    facts_file = Path(path)
+    original = facts_file.read_text(encoding="utf-8")
+    facts = original.splitlines()
+    row = json.loads(facts[0])
+    row["v"] = 999
+    facts[0] = json.dumps(row)
+    facts_file.write_text("\n".join(facts) + "\n", encoding="utf-8")
+    report = G.verify_all()
+    assert not report["ok"]
+    assert "evidence changed: corpus/AAA/facts.jsonl:L1" in report["fact_conflicts"]["errors"][0]["reason"]
+
 
 def test_risk_diff_added_removed_modified():
     base = "we depend on key suppliers and a small number of large customers whose loss would harm our results of operations"
