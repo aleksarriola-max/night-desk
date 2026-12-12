@@ -14,23 +14,114 @@
     "price_basis": "regular-close-split-adjusted"
   },
   "sources": {
-    "prior": {"url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000019/q4fy26pr.htm", "available": "2026-02-26T00:00:00-05:00"},
-    "release": {"url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000051/q1fy27pr.htm", "available": "2026-05-20T16:21:19-04:00"},
-    "newsquawk": {"url": "https://www.newsquawk.com/headlines/newsquawk-european-market-wrap---20th-may-2026", "available": "2026-05-20T14:20:00Z"},
-    "prices": {"url": "https://quantellect.ai/us/stocks/nasdaq/nvda/price-history/2026-05"},
-    "benchmark": {"url": "https://portfolio-terminal.com/markets/nasdaq-composite/may-2026"}
+    "prior": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000019/q4fy26pr.htm",
+      "available": "2026-02-26T00:00:00-05:00"
+    },
+    "release": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000051/q1fy27pr.htm",
+      "available": "2026-05-20T16:21:19-04:00"
+    },
+    "newsquawk": {
+      "url": "https://www.newsquawk.com/headlines/newsquawk-european-market-wrap---20th-may-2026",
+      "available": "2026-05-20T14:20:00Z"
+    },
+    "prices": {
+      "url": "https://quantellect.ai/us/stocks/nasdaq/nvda/price-history/2026-05"
+    },
+    "benchmark": {
+      "url": "https://portfolio-terminal.com/markets/nasdaq-composite/may-2026"
+    },
+    "current_call": {
+      "url": "https://s201.q4cdn.com/141608511/files/doc_financials/2027/q1/NVDA-Q1-2027-Earnings-Call-20-May-2026-5_00-PM-ET.pdf#page=4",
+      "available": "2026-05-22T22:59:50Z",
+      "receipt": {
+        "source": "https://s201.q4cdn.com/141608511/files/doc_financials/2027/q1/NVDA-Q1-2027-Earnings-Call-20-May-2026-5_00-PM-ET.pdf",
+        "available_at": "2026-05-22T22:59:50+00:00",
+        "page": 4,
+        "page_url": "https://s201.q4cdn.com/141608511/files/doc_financials/2027/q1/NVDA-Q1-2027-Earnings-Call-20-May-2026-5_00-PM-ET.pdf#page=4",
+        "pdf_sha256": "bc270227348dd3ddb8bebe9f025d82afb83394916922d9c98160180754f32eb4",
+        "page_text_sha256": "8b5d32800737836990dfae58842335532e8bc292ccac6134b8a5bfc21875a6af",
+        "matched_text_sha256": "2d69875ca37a7530809db2e8d2807554b82cde2e0f943143259ec5d37704ab37",
+        "extractor": "pypdf/6.21.4"
+      }
+    }
   },
   "observations": {
-    "revenue_guidance": {"source": "prior", "locator": "FY2027 Q1 Outlook", "value": "78.0", "unit": "USD billions"},
-    "guidance_band_pct": {"source": "prior", "locator": "FY2027 Q1 Outlook", "value": "2", "unit": "%"},
-    "adjusted_eps_reference": {"source": "newsquawk", "locator": "May 20 European market wrap, NVIDIA expectations", "value": "1.75", "unit": "USD/share", "basis": "issuer-adjusted-diluted", "label": "Newsquawk consensus"},
-    "revenue": {"source": "release", "locator": "Lead paragraph, Q1 revenue", "value": "81.6", "unit": "USD billions"},
-    "gaap_eps": {"source": "release", "locator": "Lead paragraph, diluted GAAP EPS", "value": "2.39", "unit": "USD/share", "basis": "gaap-diluted"},
-    "adjusted_eps": {"source": "release", "locator": "Lead paragraph, diluted non-GAAP EPS", "value": "1.87", "unit": "USD/share", "basis": "issuer-adjusted-diluted"},
-    "before_close": {"source": "prices", "locator": "May 20 Close", "value": "223.47", "unit": "USD/share", "available": "2026-05-20T16:00:00-04:00"},
-    "after_close": {"source": "prices", "locator": "May 21 Close", "value": "219.51", "unit": "USD/share", "available": "2026-05-21T16:00:00-04:00"},
-    "benchmark_before_close": {"source": "benchmark", "locator": "May 20 Close", "value": "26270.36", "unit": "index points", "available": "2026-05-20T16:00:00-04:00"},
-    "benchmark_after_close": {"source": "benchmark", "locator": "May 21 Close", "value": "26293.10", "unit": "index points", "available": "2026-05-21T16:00:00-04:00"}
+    "revenue_guidance": {
+      "source": "prior",
+      "locator": "FY2027 Q1 Outlook",
+      "value": "78.0",
+      "unit": "USD billions"
+    },
+    "guidance_band_pct": {
+      "source": "prior",
+      "locator": "FY2027 Q1 Outlook",
+      "value": "2",
+      "unit": "%"
+    },
+    "adjusted_eps_reference": {
+      "source": "newsquawk",
+      "locator": "May 20 European market wrap, NVIDIA expectations",
+      "value": "1.75",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted",
+      "label": "Newsquawk consensus"
+    },
+    "revenue": {
+      "source": "release",
+      "locator": "Lead paragraph, Q1 revenue",
+      "value": "81.6",
+      "unit": "USD billions"
+    },
+    "gaap_eps": {
+      "source": "release",
+      "locator": "Lead paragraph, diluted GAAP EPS",
+      "value": "2.39",
+      "unit": "USD/share",
+      "basis": "gaap-diluted"
+    },
+    "adjusted_eps": {
+      "source": "release",
+      "locator": "Lead paragraph, diluted non-GAAP EPS",
+      "value": "1.87",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted"
+    },
+    "before_close": {
+      "source": "prices",
+      "locator": "May 20 Close",
+      "value": "223.47",
+      "unit": "USD/share",
+      "available": "2026-05-20T16:00:00-04:00"
+    },
+    "after_close": {
+      "source": "prices",
+      "locator": "May 21 Close",
+      "value": "219.51",
+      "unit": "USD/share",
+      "available": "2026-05-21T16:00:00-04:00"
+    },
+    "benchmark_before_close": {
+      "source": "benchmark",
+      "locator": "May 20 Close",
+      "value": "26270.36",
+      "unit": "index points",
+      "available": "2026-05-20T16:00:00-04:00"
+    },
+    "benchmark_after_close": {
+      "source": "benchmark",
+      "locator": "May 21 Close",
+      "value": "26293.10",
+      "unit": "index points",
+      "available": "2026-05-21T16:00:00-04:00"
+    },
+    "hyperscale_revenue": {
+      "source": "current_call",
+      "locator": "Page 4, CFO prepared remarks on Data Center mix",
+      "value": "38",
+      "unit": "USD billions"
+    }
   },
   "market_window": {
     "timing": "after_close",
@@ -41,5 +132,14 @@
     "quote_basis": "split-adjusted-close",
     "split_factor": "1",
     "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
-  }
+  },
+  "research_notes": [
+    {
+      "kind": "Business mix",
+      "text": "NVIDIA put hyperscale at about half of Data Center revenue. Track that mix alongside growth guidance to see whether demand is broadening beyond hyperscale buyers.",
+      "evidence": [
+        "hyperscale_revenue"
+      ]
+    }
+  ]
 }

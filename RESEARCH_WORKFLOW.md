@@ -63,7 +63,10 @@ Para contrastar una cifra con el documento primario, usa el
 `sec-exhibit-receipt.json` del artefacto de CI. Se generó extrayendo los
 ingresos, el EPS GAAP y el EPS ajustado del anexo oficial y comparándolos
 con los casos de Q1, Q2 y Q3. El recibo de transcripción confirma el pasaje en la página
-citada; la interpretación sigue siendo un juicio del analista.
+citada; la interpretación sigue siendo un juicio del analista. En Q1, abre
+**Call review** para verificar los USD 38 mil millones de hyperscale. El corte
+de esa etapa usa la fecha de modificaci?n que devuelve el CDN para el PDF
+corregido, como referencia para esa versi?n del archivo.
 
 ## 4. Evaluar si hay evidencia para un escenario
 

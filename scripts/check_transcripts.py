@@ -12,8 +12,10 @@ from nightdesk.transcript import transcript_receipt
 
 MAX_PDF_BYTES = 12_000_000
 EVIDENCE = {
-    "prior_call": ("investor.nvidia.com", "/files/content_files/", "approximately 70%"),
-    "current_call": ("s201.q4cdn.com", "/141608511/files/content_files/", "75% growth"),
+    "q1_call": ("nvda-fy27q1.json", "current_call", "s201.q4cdn.com",
+                "/141608511/files/doc_financials/2027/q1/", "Hyperscale revenue of $38 billion"),
+    "prior_call": ("nvda-fy27q3.json", "prior_call", "investor.nvidia.com", "/files/content_files/", "approximately 70%"),
+    "current_call": ("nvda-fy27q3.json", "current_call", "s201.q4cdn.com", "/141608511/files/content_files/", "75% growth"),
 }
 
 
@@ -39,12 +41,11 @@ def download(url, hostname, prefix):
 
 
 def main():
-    case_path = ROOT / "examples" / "nvda-fy27q3.json"
-    case = json.loads(case_path.read_text(encoding="utf-8-sig"))
     verified = {}
     with tempfile.TemporaryDirectory() as temp:
-        for key, (hostname, prefix, excerpt) in EVIDENCE.items():
-            expected = case["sources"][key]["receipt"]
+        for key, (filename, source_key, hostname, prefix, excerpt) in EVIDENCE.items():
+            case = json.loads((ROOT / "examples" / filename).read_text(encoding="utf-8-sig"))
+            expected = case["sources"][source_key]["receipt"]
             pdf = Path(temp) / f"{key}.pdf"
             pdf.write_bytes(download(expected["source"], hostname, prefix))
             actual = transcript_receipt(pdf, expected["source"], expected["available_at"], expected["page"], excerpt)

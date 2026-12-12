@@ -34,8 +34,9 @@ def main():
     scratch.put_object(
         "watchlist.json", b'{"tickers":{"NVDA":{"name":"NVIDIA","cik":1045810}}}', "application/json",
     )
+    quarters = {"q1_call": "2027Q1", "prior_call": "2027Q2", "current_call": "2027Q3"}
     expected = {}
-    for key, quarter in (("prior_call", "2027Q2"), ("current_call", "2027Q3")):
+    for key, quarter in quarters.items():
         receipt = verified[key]
         expected[quarter] = archil_io.store_transcript_receipt(scratch, "NVDA", quarter, receipt)
         assert archil_io.store_transcript_receipt(scratch, "NVDA", quarter, receipt) == expected[quarter]
@@ -54,7 +55,7 @@ def main():
     packet = json.loads(result.stdout)
     records = {item["fiscal_quarter"]: item for item in packet["transcript_receipts"]}
     assert packet["ok"] and len(packet["transcript_receipts"]) == len(expected)
-    for key, quarter in (("prior_call", "2027Q2"), ("current_call", "2027Q3")):
+    for key, quarter in quarters.items():
         assert records[quarter]["receipt"] == verified[key]
         assert records[quarter]["path"] == expected[quarter]
     print(json.dumps({"ticker": "NVDA", "verified_receipts": len(records), "paths": expected}, indent=2))

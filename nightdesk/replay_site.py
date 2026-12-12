@@ -21,6 +21,7 @@ OBSERVATIONS = {
     "adjusted_eps_reference": "Adjusted EPS reference",
     "study_eps_reference": "Adjusted EPS reference for study",
     "prior_fy28_growth": "FY2028 revenue growth outlook · Q2 call",
+    "hyperscale_revenue": "Hyperscale revenue (Q1 call)",
     "current_fy28_growth": "FY2028 revenue growth outlook · Q3 call",
     "revenue": "Reported revenue",
     "gaap_eps": "Reported diluted EPS · GAAP",
