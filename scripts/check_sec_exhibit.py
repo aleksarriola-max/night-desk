@@ -24,6 +24,7 @@ import nd_filings
 
 period = sys.argv[1]
 accession, filing_date, description = {
+    'fy26q2': ('0001045810-25-000207', '2025-08-27', 'second quarter ended July 27, 2025'),
     'fy26q3': ('0001045810-25-000228', '2025-11-19', 'third quarter ended October 26, 2025'),
     'q4': ('0001045810-26-000019', '2026-02-25', 'fourth quarter ended January 25, 2026'),
     'q1': ('0001045810-26-000051', '2026-05-20', 'first quarter ended April 26, 2026'),
@@ -37,7 +38,7 @@ with TemporaryDirectory() as root:
     nd_common.ROOT = root
     nd_filings.archive_earnings_exhibits('NVDA', entry)
     manifest = nd_common.jload(nd_common.p('corpus', 'NVDA', 'exhibits', accession + '.json'))
-    fiscal_year = '26' if period in ('fy26q3', 'q4') else '27'
+    fiscal_year = '26' if period in ('fy26q2', 'fy26q3', 'q4') else '27'
     release = next(row for row in manifest['exhibits'] if row['url'] == f'{base}/{period[-2:]}fy{fiscal_year}pr.htm')
     text = Path(nd_common.p(release['path'])).read_bytes()
     assert release['type'] == 'EX-99.1'
@@ -118,7 +119,7 @@ def main():
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     checks = {}
-    for period in ("fy26q3", "q4", "q1", "q2", "q3"):
+    for period in ("fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
         result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
                            stream=True, timeout_seconds=150).wait()
         if result.exit_code:

@@ -1,9 +1,26 @@
 {
   "equity_source": "https://chartexchange.com/symbol/nasdaq-nvda/historical/",
-  "equity_body_sha256": "92608233a5ee6716b684892d58b9782f29195a90e5c03a1d271fb7a067157a1f",
-  "index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2025-11-19&coed=2026-11-18",
-  "index_body_sha256": "d9f0d7d9e2e9a4c3ee4cd1c8e0578e7eaec1ef7cc3d4258ed53fea34b38900b6",
+  "equity_body_sha256": "9397e9770d6fbc0acf631effbe469e0537ce8086fce82c9d656524e67a714ce8",
+  "index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2025-08-27&coed=2026-11-18",
+  "index_body_sha256": "7c73f2b3f234ca1ffd3a5f3f0a5cb75825b8f76170e049c64a0b7a44ee98a9d8",
   "windows": {
+    "fy26q2": {
+      "dates": [
+        "2025-08-27",
+        "2025-08-28"
+      ],
+      "source_rows": {
+        "before_close": "181.60",
+        "after_close": "180.17",
+        "benchmark_before_close": "21590.140",
+        "benchmark_after_close": "21705.160"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "-0.79",
+        "benchmark_return_pct": "0.53",
+        "return_vs_benchmark_pp": "-1.32"
+      }
+    },
     "fy26q3": {
       "dates": [
         "2025-11-19",
