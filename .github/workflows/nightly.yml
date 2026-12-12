@@ -1,0 +1,27 @@
+# The runner is amnesiac: a fresh VM every night. Everything Night Desk knows comes from the Archil disk.
+name: night-shift
+on:
+  schedule:
+    - cron: "30 10 * * *"   # 05:30 America/New_York (EST), before the market opens
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  night:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
+      ARCHIL_REGION: aws-us-east-1
+      SEC_CONTACT: ${{ secrets.SEC_CONTACT }}   # your email; SEC fair-access requires an identifying User-Agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - name: Run the night shift (disk, fetches and verifier all run on Archil)
+        run: python -m nightdesk.cli run --site
+      - name: Brief into the job summary
+        run: cat out/latest_brief.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: night-desk-site, path: out/site }

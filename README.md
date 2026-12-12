@@ -1,0 +1,159 @@
+# Night Desk
+
+**An overnight analyst agent whose memory is an [Archil](https://archil.com) disk.**
+It watches a list of public companies and tells you only **what changed**: new SEC filings, rewritten risk language, silent restatements, earnings-estimate revisions, and earnings prints. Every sentence in the morning brief links to the exact file and line on the disk it came from, and a verifier re-derives each claim before it is allowed into the brief. If nothing changed, the brief says so. Silence is a result.
+
+> Built for the Archil Holiday Hackathon (Dec 3–14, 2026). `#ArchilHolidayHack` · `@archildata`
+
+```
+$ nightdesk run --site
+# Night Desk brief — 2026-12-11
+## What changed
+### NVDA — NVIDIA CORP
+- NVDA 10-Q filed 2026-12-09 changes Item 1A (Risk Factors) versus the 10-Q filed 2026-08-26:
+  98 new, 5 reworded, 24 dropped paragraphs (of 124). [corpus/NVDA/filings/0001045810-26-000101.txt:L2258] [corpus/NVDA/filings/0001045810-26-000075.txt:L2069]
+...
+### Earnings setups (reporting within 30 days)
+- ORCL surprise history over the last 8 prints: median +4.8%, IQR -0.7% to +8.3%; beat 5, missed 3.
+  Realistic EPS range around consensus from its own history: 1.88 to 2.05 (n=8; not a forecast). [earnings/ORCL/history.jsonl:L1-L8]
+```
+
+## Why this needs Archil (and what breaks without it)
+
+The insight is **change detection over a compounding corpus**, not "AI summarizes filings". That only works if state survives between runs, and the agent that runs each night has no memory of its own (in the demo it is a fresh GitHub Actions VM).
+
+| Without the Archil disk | With it |
+|---|---|
+| Nothing to diff a new 10-Q against: the previous one is gone | Immutable filing text from every prior night sits on the disk, so Item 1A is compared paragraph by paragraph |
+| Consensus-estimate **revision trail** cannot exist: free sources only expose today's number | Each change is a snapshot file; the trail grows every night and cannot be recovered later |
+| Evidence pointers would rot (files change or vanish) | Corpus files are immutable or append-only, so `file:line` keeps resolving and hashes keep matching |
+| "Nothing changed" is unprovable | A second run leaves the disk byte-identical, and a test proves it |
+| Fetching 20 companies serially in one process | The watchlist is sharded across parallel `disk.exec()` microVMs, each with the same disk mounted |
+
+How Archil is used, precisely:
+
+- **Durable disk** (`archil.create_disk`): holds the corpus, snapshots, notebooks, briefs, a SQLite index, the Python dependencies (installed once into `/mnt/archil/.pylib`) and the code itself (`/mnt/archil/app`).
+- **Serverless tool calls** (`disk.exec(..., stream=True)`): every fetch, diff, verification and commit runs *inside* a Firecracker microVM with the disk mounted at `/mnt/archil`. The local CLI is only an orchestrator. It uploads code and reads results through the disk's S3-compatible object API (`put_object` / `get_object`), which keeps exec calls to about 9 per night.
+- **Parallelism**: `fetch-filings` and `fetch-earnings` each fan out across shards of the watchlist, one microVM per shard.
+- Not used: persistent sandboxes and disk branches (a deliberate choice: nothing here needs a long-lived machine).
+
+## Quickstart
+
+```bash
+pip install -r requirements.txt            # just the archil SDK locally
+export ARCHIL_API_KEY=key-...              # console.archil.com/api-keys
+export ARCHIL_REGION=aws-us-east-1
+export SEC_CONTACT=you@example.com         # SEC fair-access User-Agent; sent only as an exec env var, never stored on the disk
+
+python -m nightdesk.cli init               # creates the disk, installs deps onto it, sets the default 20-ticker watchlist
+python -m nightdesk.cli run --site         # the whole night shift; opens out/site/index.html
+```
+
+| Command | What it does |
+|---|---|
+| `nightdesk init [--watchlist MSTR,AAPL,...]` | create/find the disk, install deps once, resolve tickers to CIKs |
+| `nightdesk run [--site] [--shards 4] [--dry]` | fetch filings and estimates in parallel microVMs, diff, verify, write |
+| `nightdesk run --as-of YYYY-MM-DD --seed-estimates 7` | replay the world as of a past date (used to seed the demo with real data) |
+| `nightdesk brief [file]` | print the latest archived brief |
+| `nightdesk dossier NVDA` | print a company's living notebook |
+| `nightdesk status` | disk, watchlist, run log, Archil usage |
+| `nightdesk verify` | re-verify **every** archived claim against the disk as it is now |
+| `nightdesk site [--brief latest]` | build the read-only static page (see `DESIGN.md`) |
+| `--disk NAME` (global) | use another disk (e.g. a scratch demo disk) |
+
+A nightly run is automated by `.github/workflows/nightly.yml` (add `ARCHIL_API_KEY` and `SEC_CONTACT` as repo secrets). The runner is a blank VM each time; the disk is the memory.
+
+## How a night works
+
+```mermaid
+flowchart LR
+  CLI[nightdesk run<br/>local orchestrator] -->|put_object: code| D[(Archil disk<br/>/mnt/archil)]
+  CLI -->|N parallel exec| F[fetch-filings<br/>EDGAR to immutable corpus]
+  CLI -->|N parallel exec| E[fetch-earnings<br/>yfinance to snapshots]
+  CLI -->|1 exec| N[night: diff, claims, brief,<br/>VERIFY, commit]
+  F --> D
+  E --> D
+  N --> D
+  D -->|get_object: brief| CLI
+```
+
+1. **fetch-filings** (shards): EDGAR submissions API → new 8-K / 10-K / 10-Q text stored immutably at `corpus/<T>/filings/<accession>.txt` (block-aware HTML→text so line numbers are stable), indexed in `index.jsonl`; XBRL company facts appended to `facts.jsonl`. Polite: identified User-Agent and a 1.5 req/s limiter per microVM (6 req/s combined across the default 4 shards, comfortably under SEC's 10 req/s guideline; it is an overnight job, so it is deliberately unhurried).
+2. **fetch-earnings** (shards): Yahoo consensus, next earnings date, Yahoo's own estimate-trend table and the quarterly history. A new snapshot file is written **only when something changed**, so the revision trail is a clean list of real moves.
+3. **night** (one exec): *diff* (what is new since the last verified brief) → *analyze* (surprise statistics, ranges, revision direction; plain Python, the model never computes) → *write* (deterministic templates, **no LLM anywhere at runtime**) → *verify* → *commit* (notebook, claims ledger, state, SQLite index).
+
+### What it detects
+
+| Signal | How |
+|---|---|
+| New filings, with 8-K item tags | EDGAR item codes; high-signal items (1.02, 1.03, 2.04, 2.06, 3.01, 4.01, 4.02, 5.01, 5.02) are called out |
+| Rewritten risk language | Item 1A paragraphs of a new 10-K/10-Q vs the previous same-form filing: new / reworded / dropped |
+| Silent restatements | The same XBRL concept and period reported with a different value in a later filing (stock-split rescaling is filtered out) |
+| Consensus moves, date moves | Snapshot vs the last **briefed** snapshot; rounding noise ignored, slow drift accumulates |
+| New earnings prints | Reported vs consensus; plus **our own ledger**: the consensus *we had on disk* before the print |
+| Earnings setup | Own surprise history (median, IQR, beat rate, n), an EPS range around consensus, revision direction, and a rule-based verdict |
+
+### The verifier (the part that makes it trustworthy)
+
+Each claim carries evidence pointers `{path, line, sha256 of that line}` (filings also a whole-file hash) and a `data` block. Before anything reaches the brief, the verifier:
+
+1. re-opens each pointed line and checks its hash,
+2. **re-derives** the claim from the files (re-runs the risk-language diff, recomputes the restatement percentage from the two fact lines, recomputes surprise statistics and the verdict from the history rows cited),
+3. **drops** any claim that fails. It is never softened, and the brief says how many were dropped.
+
+`nightdesk verify` runs this over every claim ever archived. Edit one character in a stored filing and it fails and names the claim (`scripts/e2e.py` does exactly that).
+
+### Earnings setup rules (stated, not a score)
+
+1. *Conservative*: n ≥ 6, beat rate ≥ 75%, median surprise ≥ +3%, and consensus not cut.
+2. *High*: the last two prints missed, or beat rate ≤ 40%, and consensus not raised.
+3. Otherwise *mixed*. If estimates are near zero or change sign, or n < 4, or the distribution is very wide, the history is declared **not informative** and no range is shown.
+
+The range is the consensus moved by the company's own interquartile surprise. It is descriptive statistics over at most 8 quarters, never a forecast, and nothing here is a recommendation to buy or sell.
+
+## Disk layout
+
+```
+/mnt/archil
+├── corpus/<T>/filings/<accession>.txt    immutable filing text
+├── corpus/<T>/index.jsonl                append-only: form, date, items, sha256 per filing
+├── corpus/<T>/facts.jsonl                append-only XBRL facts (11 concepts)
+├── earnings/<T>/snapshots/<ts>.json      consensus snapshots, written only on change (the revision trail)
+├── earnings/<T>/history.jsonl            append-only: estimate vs reported per quarter
+├── notebook/<T>.md                       the living dossier, appended per run with evidence
+├── briefs/<date>.md                      archived briefs;  briefs/claims.jsonl  every verified claim
+├── index.sqlite  state.json  runs.jsonl  watchlist.json
+├── app/*.py                              the code that runs inside the microVMs
+└── .pylib/                               yfinance + bs4, installed once
+```
+
+## Tests
+
+```bash
+pip install pytest && python -m pytest tests -q   # 23 tests, no network: stats, rules, risk diff, restatements, idempotency, tamper, ledger
+python scripts/e2e.py                             # real EDGAR + Yahoo + a scratch Archil disk: seed, live run, no-change run (disk byte-identical), tamper test
+```
+
+## Measured on the real thing
+
+- First 20-ticker night (cold disk, includes installing dependencies): **2 min 7 s**; later nights: **7–20 s**.
+- About **9 exec calls** per night at the default 4 shards (plus 1 for `verify`/`site`). At Archil's $0.05 per 1,000 tool calls that is a fraction of a cent.
+- The 20-company corpus after the first night is **3 MB** (130 filings, 5,293 XBRL facts); the dependencies add 26 MB.
+- Tested at 20 tickers. Work is sharded and every stage is resumable (progress is saved per filing on the disk), so a larger watchlist means more shards, but 100 companies has not been tested.
+
+## Data sources and honest limits
+
+- **SEC EDGAR** (official, free): 8-K, 10-K, 10-Q and amendments. Not read: Form 4, proxy statements, exhibits, text inside images. A diff cannot see what a filing omits.
+- **Yahoo Finance via `yfinance`** (unofficial): consensus, dates, reported EPS. It can be wrong, stale (e.g. some "next earnings" dates are stale and are ignored when in the past) or blocked. The filings core works without it. Revision history *before our first snapshot* is Yahoo's own trend table, labeled as such, and the demo seed uses it openly.
+- **Restatement flags are candidates**, not conclusions: they include legitimate reclassifications.
+- **Small samples**: ranges use at most 8 quarters; the brief always shows n. Percent surprises are meaningless around zero (for example fair-value accounting at MSTR), so no range is shown there and percentages are suppressed.
+- The first night after adding a ticker reports only the last 7 days; older material is marked seen silently so the first brief is not a wall of text.
+- Not investment advice.
+
+## Hackathon checklist
+
+1. Built on Archil: disk + parallel serverless `exec` microVMs (this README, the video).
+2. Public repo with this README.
+3. Demo video: see `DEMO.md`.
+4. X post tagging `@archildata` with `#ArchilHolidayHack`: draft in `DEMO.md`.
+
+MIT licensed. Code, design and brief were built during the hackathon window.
