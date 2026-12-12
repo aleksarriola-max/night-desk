@@ -34,6 +34,8 @@ python scripts/build_replays.py out/replay --local
 Open `out/replay/compare.html` for the local comparison. The chart can display
 stock returns or benchmark-relative returns against the EPS surprise. It
 shares the filters with the table and links each point to the market evidence.
+The comparison can export the filtered EPS rows to CSV with source URLs,
+timestamps, returns and replay hashes.
 The table also includes absolute EPS surprises for nonpositive
 references. The CI bundle adds
 verified source receipts, the two real seals restored from Archil, and a

@@ -440,6 +440,14 @@ def test_eps_comparison_pairs_stock_reaction_with_both_kinds_of_beat(tmp_path):
     assert 'data-outcome="beat" data-direction="up">1</td>' in output
     assert 'data-outcome="beat" data-direction="down">1</td>' in output
     assert 'data-outcome="beat" data-direction="flat">0</td>' in output
+    from bs4 import BeautifulSoup
+
+    exported = [json.loads(row["data-export"]) for row in BeautifulSoup(output, "html.parser").select("tr[data-export]")]
+    assert exported[0]["market_replay_path"] == "avgo-fy25q4/market.html"
+    assert exported[0]["eps_surprise_usd_per_share"] == "0.08"
+    assert exported[1]["eps_surprise_pct"] is None
+    assert exported[1]["reference_eps_usd_per_share"].startswith("-")
+    assert len(exported[1]["replay_sha256"]) == 64
 
 
 def test_nvidia_fy25q4_releases_written_cfo_evidence_after_cutoff(tmp_path):

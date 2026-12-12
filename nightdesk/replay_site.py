@@ -495,22 +495,33 @@ def write_replay_comparison(bundles, destination):
             difference = Decimal(reported_eps["value"]) - Decimal(reference["value"])
             direction = "Beat" if difference > 0 else "Miss" if difference < 0 else "Met"
             surprise = f'{direction}<br>{difference:+.2f} USD/share'
+            eps_percent = None
             if eps_key in metrics:
                 surprise += f'<br>{Decimal(metrics[eps_key]):+.2f}%'
+                eps_percent = difference / Decimal(reference["value"]) * 100
             price_move = values[1]
             reaction = "unavailable"
+            raw_return = metrics.get("stock_return_unrounded_pct", metrics.get("close_to_close_return_pct"))
+            raw_relative = metrics.get("return_vs_benchmark_unrounded_pp", metrics.get("return_vs_benchmark_pp"))
             if price_move != "Unavailable":
-                raw_return = Decimal(metrics.get("stock_return_unrounded_pct", metrics["close_to_close_return_pct"]))
+                raw_return = Decimal(raw_return)
                 reaction = "up" if raw_return > 0 else "down" if raw_return < 0 else "flat"
                 price_move = f'<a aria-label="{name} market evidence, {price_move}%" href="{market_link}">{price_move}%</a>'
-                if eps_key in metrics:
-                    eps_percent = difference / Decimal(reference["value"]) * 100
+                if eps_percent is not None:
                     point_filters = f'data-eps="{direction.lower()}" data-move="{reaction}" {filters}'
                     eps_points.append((float(eps_percent), float(raw_return), name, market_link, point_filters))
-                    if (relative := metrics.get("return_vs_benchmark_pp")) is not None:
-                        raw_relative = metrics.get("return_vs_benchmark_unrounded_pp", relative)
+                    if raw_relative is not None:
                         relative_points.append((float(eps_percent), float(raw_relative), name, market_link, point_filters))
-            eps_rows.append(f'<tr data-eps="{direction.lower()}" data-move="{reaction}" {filters}>'
+            export = escape(json.dumps({
+                "ticker": ticker, "quarter": data["quarter"], "release_available_at": stages[1]["as_of"],
+                "reference_eps_usd_per_share": reference["value"], "reported_eps_usd_per_share": reported_eps["value"],
+                "eps_surprise_usd_per_share": str(difference), "eps_surprise_pct": str(eps_percent) if eps_percent is not None else None,
+                "stock_return_pct": str(raw_return) if raw_return is not None else None,
+                "benchmark_relative_pp": raw_relative, "benchmark": benchmark,
+                "reference_source": reference["url"], "reported_source": reported_eps["url"],
+                "market_replay_path": Path(link).with_name("market.html").as_posix(), "replay_sha256": data["input_sha256"],
+            }))
+            eps_rows.append(f'<tr data-eps="{direction.lower()}" data-move="{reaction}" {filters} data-export="{export}">'
                             f'<th scope="row">{name}</th><td>{estimate}<br>{label}</td>' 
                             f'<td>{actual}</td><td>{surprise}</td><td>{price_move}</td></tr>')
             directions[direction.lower(), reaction] += 1
@@ -534,6 +545,7 @@ def write_replay_comparison(bundles, destination):
 <option value="up">Up</option><option value="flat">Flat</option><option value="down">Down</option>
 <option value="unavailable">Unavailable</option></select></label>
 {chart_picker}
+<button id="export-eps" type="button">Export matching EPS events (CSV)</button>
 <p role="status" id="eps-matches"></p></form>
 {eps_direction_table(directions)}
 {surprise_scatter(eps_points)}
@@ -545,13 +557,35 @@ def write_replay_comparison(bundles, destination):
 <th scope="col">Stock return</th></tr></thead>
 <tbody>{"".join(eps_rows)}</tbody></table>
 <p>Percentage surprise requires a positive reference. Each row identifies its EPS reference source.</p>"""
-    filters_script = """<script>
+    filters_script = r"""<script>
 const caseFilters = document.getElementById("case-filters");
 const epsFilters = document.getElementById("eps-filters");
 const rows = document.querySelectorAll("tr[data-issuer], [data-eps-point]");
 const directionCells = document.querySelectorAll("#eps-directions td[data-outcome]");
 const charts = document.querySelectorAll("[data-return-chart]");
+const exportButton = document.getElementById("export-eps");
 const activePoints = new Map();
+function csvCell(value, column) {
+    let text = String(value ?? "");
+    const numeric = /(?:_usd_per_share|_pct|_pp)$/.test(column) && Number.isFinite(Number(text));
+    if (!numeric && /^\s*[=+@-]/.test(text)) text = "'" + text;
+    return `"${text.replaceAll('"', '""')}"`;
+}
+function exportMatchingEvents() {
+    const events = Array.from(document.querySelectorAll("tr[data-export]:not([hidden])"),
+                              row => JSON.parse(row.dataset.export));
+    if (!events.length) return;
+    const columns = Object.keys(events[0]);
+    const lines = [columns.join(","), ...events.map(event => columns.map(column => csvCell(event[column], column)).join(","))];
+    const file = new Blob([lines.join("\r\n") + "\r\n"], {type: "text/csv;charset=utf-8"});
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "night-desk-earnings-comparison.csv";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+exportButton?.addEventListener("click", exportMatchingEvents);
 function describePoint(event) {
     const point = event.target.closest("[data-eps-point]");
     if (!point) return;
@@ -589,6 +623,7 @@ function showMatches() {
     document.getElementById("case-matches").textContent = events ? `${events} matching events` : "No matching events.";
     if (epsFilters) document.getElementById("eps-matches").textContent =
         epsEvents ? `${epsEvents} matching EPS events` : "No matching EPS events.";
+    if (exportButton) exportButton.disabled = epsEvents === 0;
     for (const chart of charts) {
         chart.hidden = chart.dataset.returnChart !== (epsFilters?.elements.chart?.value ?? "stock");
         chart.querySelector(".eps-plot-empty").hidden = chart.querySelector("[data-eps-point]:not([hidden])") !== null;
@@ -630,8 +665,9 @@ table {{width:100%;table-layout:fixed;border-collapse:collapse;overflow-wrap:any
 th,td {{text-align:left;border-bottom:1px solid #d5bc9e;padding:.65rem .35rem;vertical-align:top}}
 a {{color:#71331d;text-underline-offset:.2em}} a:focus-visible {{outline:3px solid #98562c;outline-offset:3px}}
 form label {{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin:0 .5rem .35rem 0}}
-select {{font:inherit;color:inherit;background:#fffaf3;border:1px solid #916d47;border-radius:.25rem;padding:.25rem}}
-select:focus-visible {{outline:3px solid #98562c;outline-offset:3px}}
+select,button {{font:inherit;color:inherit;background:#fffaf3;border:1px solid #916d47;border-radius:.25rem;padding:.25rem}}
+select:focus-visible,button:focus-visible {{outline:3px solid #98562c;outline-offset:3px}}
+button:disabled {{opacity:.6}}
 .surprise-chart {{margin:1rem 0 1.6rem}}
 .direction-counts {{margin:.7rem 0 1rem}}
 .direction-counts caption {{text-align:left;margin-top:.6rem}}
