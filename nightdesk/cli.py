@@ -260,6 +260,14 @@ def cmd_return_study(a):
     print(json.dumps(validate([replay(case) for case in a.cases]), indent=2))
 
 
+def cmd_transcript_check(a):
+    from .transcript import transcript_receipt
+
+    evidence = pathlib.Path(a.evidence).read_text(encoding="utf-8-sig")
+    receipt = transcript_receipt(a.pdf, a.source, a.available_at, a.page, evidence)
+    print(json.dumps(receipt, indent=2))
+
+
 def main():
     ap = argparse.ArgumentParser(prog="nightdesk", description="Overnight analyst agent whose memory is an Archil disk.")
     ap.add_argument("--disk", help="Archil disk name (default: nightdesk)")
@@ -294,6 +302,13 @@ def main():
     s = sp.add_parser("return-study", help="compare conditional and historical return ranges walk-forward")
     s.add_argument("cases", nargs="+", help="paths to comparable replay cases")
     s.set_defaults(f=cmd_return_study)
+    s = sp.add_parser("transcript-check", help="verify a locator in a PDF transcript you are authorized to use")
+    s.add_argument("pdf", help="local transcript PDF")
+    s.add_argument("--source", required=True, help="HTTPS source URL")
+    s.add_argument("--available-at", required=True, help="ISO 8601 availability time with UTC offset")
+    s.add_argument("--page", type=int, required=True, help="1-based page number")
+    s.add_argument("--evidence", required=True, help="UTF-8 file with the exact evidence text")
+    s.set_defaults(f=cmd_transcript_check)
     s = sp.add_parser("site", help="build the read-only static brief site"); s.add_argument("--brief", help="'latest' or a brief file name to render an archived brief"); s.set_defaults(f=cmd_site)
     a = ap.parse_args(); a.f(a)
 

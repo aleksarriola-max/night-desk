@@ -264,3 +264,18 @@ python -m nightdesk.cli replay examples/nvda-fy27q3.json --verify out/replay/rep
 
 This checks agreement with the curated case. The source links and table or
 page locators are the evidence for reviewing the observations themselves.
+
+### Transcript evidence
+
+For a transcript PDF you are authorized to use, the optional
+`transcript-check` command checks the cited page and emits a receipt with
+the source URL, availability timestamp, and hashes for the document, page
+text, and matched passage. It does not print the transcript text. Keep the
+source PDF and your evidence text out of the public repo unless licensed for
+redistribution. Supply the actual availability time or record a conservative
+cutoff if the exact time was not captured.
+
+```bash
+pip install '.[transcripts]'
+python -m nightdesk.cli transcript-check call.pdf --source https://example.com/call.pdf --available-at 2026-11-19T00:00:00-05:00 --page 8 --evidence evidence.txt
+```
