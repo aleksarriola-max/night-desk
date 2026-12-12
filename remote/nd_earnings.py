@@ -154,8 +154,9 @@ def fetch_one(t, tdy, backfill_days=0):
     if ed is None or len(ed) == 0:
         return {"ticker": t, "status": "no_data"}
     # ---- history (append-only)
-    have = {(r["d"], r.get("est"), r.get("rep")) for _, r in history_rows(t)}
-    new_hist = []
+    latest = {r["d"]: (r.get("est"), r.get("rep")) for _, r in history_rows(t)}
+    response = {}
+    conflicts = set()
     for idx, row in ed.iterrows():
         rep, est = _f(row.get("Reported EPS")), _f(row.get("EPS Estimate"))
         if rep is None:
@@ -163,8 +164,13 @@ def fetch_one(t, tdy, backfill_days=0):
         if os.environ.get("ND_TODAY") and idx.date() > tdy:
             continue  # replay mode: never ingest prints from after the as-of date
         r = {"d": idx.date().isoformat(), "est": est, "rep": rep, "yahoo_surprise_pct": _f(row.get("Surprise(%)")), "fetched": now()}
-        if (r["d"], est, rep) not in have:
-            new_hist.append(r)
+        prior = response.setdefault(r["d"], r)
+        if (prior["est"], prior["rep"]) != (est, rep):
+            conflicts.add(r["d"])
+    new_hist = [row for date, row in response.items()
+                if date not in conflicts and latest.get(date) != (row["est"], row["rep"])]
+    if conflicts:
+        info["ambiguous_history_dates"] = sorted(conflicts)
     jl_append(p("earnings", t, "history.jsonl"), new_hist)
     # ---- next date: calendar first; fall back to a FUTURE unreported row (Yahoo's rows can be stale)
     nxt = None

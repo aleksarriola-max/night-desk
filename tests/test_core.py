@@ -579,3 +579,29 @@ def test_provider_eps_correction_references_the_previously_archived_row():
     assert {item["line"] for item in claim["evidence"]} == {1, 2}
     assert G.verify_all()["ok"]
     assert not any(item["kind"] == "new_print" for item in G.night(day="2026-12-11")["claims"])
+
+
+
+def test_ingest_records_reverted_eps_without_repeating_unchanged_rows(monkeypatch):
+    import datetime as dt
+    import sys
+    from types import SimpleNamespace
+
+    watch("AAA")
+    print_at = dt.datetime(2026, 12, 9)
+    today = dt.date(2026, 12, 11)
+
+    class EarningsDates(list):
+        def iterrows(self):
+            return iter(self)
+
+    response = EarningsDates()
+    ticker = SimpleNamespace(calendar={}, earnings_estimate=None, eps_trend=None, eps_revisions=None,
+                             get_earnings_dates=lambda **_: response)
+    monkeypatch.setitem(sys.modules, "yfinance", SimpleNamespace(Ticker=lambda _: ticker))
+    for values, expected_count in (([1.20], 1), ([1.18], 1), ([1.20], 1), ([1.20, 1.20], 0), ([1.18, 1.20], 0)):
+        response[:] = [(print_at, {"Reported EPS": value, "EPS Estimate": 1.05}) for value in values]
+        result = E.fetch_one("AAA", today)
+        assert result["new_history_rows"] == expected_count
+    assert result["ambiguous_history_dates"] == ["2026-12-09"]
+    assert [row["rep"] for _, row in E.history_rows("AAA")] == [1.20, 1.18, 1.20]
