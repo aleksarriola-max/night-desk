@@ -74,6 +74,9 @@ jobs:
         run: |
           pip install beautifulsoup4
           python scripts/check_market_closes.py --receipt examples/nvda-market-close-receipt.json > out/replay/market-close-receipt.json
+      - name: Seal a synthetic future scenario on Archil
+        if: steps.replay.outputs.checked == 'true'
+        run: python scripts/check_scenario_capture.py > out/replay/scenario-capture-smoke.json
       - name: Verify the dated EPS estimates against Newsquawk
         if: steps.replay.outputs.checked == 'true'
         run: python scripts/check_consensus.py > out/replay/consensus-receipts.json

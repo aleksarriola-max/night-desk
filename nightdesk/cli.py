@@ -358,6 +358,13 @@ def cmd_compare_replays(a):
     print(write_replay_comparison(a.bundles, a.output))
 
 
+def cmd_seal_scenarios(a):
+    from .scenario_capture import seal
+
+    disk = A.connect(a.disk, create=False)
+    print(json.dumps(seal(disk, a.target, a.history), indent=2))
+
+
 def cmd_return_scenarios(a):
     from .replay import evaluate, replay
     from .return_study import scenario_preview
@@ -416,6 +423,10 @@ def main():
     s.add_argument("target", help="case being evaluated")
     s.add_argument("history", nargs="*", help="zero or more prior replay cases")
     s.set_defaults(f=cmd_return_scenarios)
+    s = sp.add_parser("seal-scenarios", help="capture an upcoming earnings scenario with the Archil execution clock")
+    s.add_argument("target", help="dated pre-release estimate and scheduled release JSON")
+    s.add_argument("history", nargs="*", help="zero or more prior replay cases")
+    s.set_defaults(f=cmd_seal_scenarios)
     s = sp.add_parser("compare-replays", help="render a comparison from verified replay bundles")
     s.add_argument("bundles", nargs="+", help="paths to replay.json files")
     s.add_argument("--output", required=True, help="path to the generated HTML")

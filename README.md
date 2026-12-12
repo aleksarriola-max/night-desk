@@ -382,3 +382,20 @@ The CI bundle's `market-close-receipt.json` contains four NVDA closes captured
 from ChartExchange and four Nasdaq Composite closes captured from FRED. CI
 recomputes the returns from the pinned rows. Run
 `python scripts/check_market_closes.py` to repeat the live source check.
+
+### Capture a scenario before a future announcement
+
+Use `nightdesk seal-scenarios TARGET.json HISTORY.json ...` with an existing
+Archil disk and an upcoming event. The target requires `ticker`, `quarter`,
+`benchmark`, and the `study_cohort` fields used in the curated replay cases.
+It also requires `scheduled_release` with an ISO 8601 `at` and a public HTTPS
+`url`, plus `eps_reference` with `available`, `value`, `unit`, `basis`,
+`url` and `locator`. Use a scheduled release time with a UTC offset and
+a dated EPS source. No reported results are needed.
+
+A fresh Archil exec checks the submitted scenario hash and records when it
+observed the packet. Capture stops once the scheduled release time has
+arrived or if the estimate is still unavailable. The receipt records the
+provided schedule and the runtime timestamp. The clock check does not
+establish the actual release time independently. The CI example uses a
+synthetic target.
