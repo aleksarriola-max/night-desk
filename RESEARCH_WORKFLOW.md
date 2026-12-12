@@ -110,6 +110,42 @@ medición describe la cobertura de ese archivo. Los replays curados usan
 recibos de fuentes con sus propias fechas de disponibilidad.
 [Medición en Archil](https://github.com/aleksarriola-max/night-desk/actions/runs/49005741371)
 
+### Medir cuánto cambia la comparación al retirar un dato de entrenamiento
+
+El paquete de 23 casos incorpora Micron Q1 FY2023, un EPS ajustado de
+−$0.04 frente al punto medio de guía de +$0.04. Los cuatro eventos
+puntuables de la comparación son resultados posteriores de Micron que
+superaron su referencia. Se mantienen esos mismos cuatro resultados y se
+recalculan los rangos al retirar Q1 FY2023 del universo de entrenamiento.
+[Paquete de 23 casos](https://github.com/aleksarriola-max/night-desk/actions/runs/49007820849/artifacts/16630792873)
+
+| Muestra | Retorno relativo dentro del rango histórico | Dentro del rango condicionado | Puntuación media histórica | Puntuación media condicionada |
+| --- | ---: | ---: | ---: | ---: |
+| 23 casos, incluido Micron Q1 FY2023 | 2 de 4 | 3 de 4 | 23.96 | 23.91 |
+| 22 casos, sin Micron Q1 FY2023 | 3 de 4 | 3 de 4 | 23.91 | 23.91 |
+
+El rango condicionado usa solo sorpresas positivas para esos cuatro
+eventos y conserva su puntuación cuando se retira el trimestre negativo.
+El historial simple sí cambia. Esa sensibilidad limita lo que puede
+afirmarse sobre una mejora del modelo. Los casos al nivel o por debajo de
+la referencia aún no aportan eventos puntuables para esa categoría.
+
+```bash
+python - <<'PY'
+from pathlib import Path
+from nightdesk.replay import replay
+from nightdesk.return_study import validate
+
+cases = sorted(Path("examples").glob("*-fy??q?.json"))
+for label, sample in (
+    ("all", cases),
+    ("without MU Q1 FY2023", [path for path in cases if path.stem != "mu-fy23q1"]),
+):
+    report = validate([replay(path) for path in sample])
+    print(label, report["paired_folds"], report["scores"])
+PY
+```
+
 ## 5. Comprobar operación y preparar la entrega
 
 La [ejecución #39 de GitHub Actions](https://github.com/aleksarriola-max/night-desk/actions/runs/48970112484)

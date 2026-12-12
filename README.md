@@ -18,6 +18,11 @@ captured before its upcoming release.
 - [GitHub Actions verification](https://github.com/aleksarriola-max/night-desk/actions/runs/48995767447)
 - [Download the review bundle](https://github.com/aleksarriola-max/night-desk/actions/runs/48995767447/artifacts/16625489718) with a GitHub sign-in. Extract it and open `review.html` to browse offline.
 
+The current research collection has 23 verified cases, including an AMD
+quarter in line with its EPS consensus and a Micron quarter below its
+guidance midpoint. The original links above identify the package used in
+the recording. [Extended research bundle](https://github.com/aleksarriola-max/night-desk/actions/runs/49007820849/artifacts/16630792873)
+
 To rebuild the replay pages from the linked revision without Archil credentials,
 install the repository requirements and run the local builder.
 
