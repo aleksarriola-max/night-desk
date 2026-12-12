@@ -31,6 +31,7 @@ def acceptance(manifest):
 
 period = sys.argv[1]
 accession, filing_date, description = {
+    'mu-fy24q2': ('0000723125-24-000004', '2024-03-20', 'second quarter'),
     'mu-fy24q3': ('0000723125-24-000016', '2024-06-26', 'third quarter'),
     'mu-fy24q4': ('0000723125-24-000023', '2024-09-25', 'fourth quarter'),
     'mu-fy25q1': ('0000723125-24-000046', '2024-12-18', 'first quarter'),
@@ -55,6 +56,7 @@ ticker, cik = {
     'avgo-fy25q3': ('AVGO', '1730168'),
     'mu-fy26q4': ('MU', '723125'),
     'mu-fy26q3': ('MU', '723125'),
+    'mu-fy24q2': ('MU', '723125'),
     'mu-fy24q3': ('MU', '723125'),
     'mu-fy24q4': ('MU', '723125'),
     'mu-fy25q1': ('MU', '723125'),
@@ -108,6 +110,7 @@ with TemporaryDirectory() as root:
     if ticker == 'MU':
         year, quarter = period[-4:-2], period[-1]
         prior_acc, prior_filed, prior_period, gaap_income, adjusted_income = {
+            '24q2': ('0000723125-23-000071', '2023-12-20', '2024q1', '793', '476'),
             '24q3': ('0000723125-24-000004', '2024-03-20', '2024q2', '332', '702'),
             '24q4': ('0000723125-24-000016', '2024-06-26', '2024q3', '887', '1.34'),
             '25q1': ('0000723125-24-000023', '2024-09-25', '2024q4', '1.87', '2.04'),
@@ -145,14 +148,15 @@ with TemporaryDirectory() as root:
             if not any('Non-GAAP' in ' '.join(cells) and 'Outlook' in ' '.join(cells) for cells in rows):
                 continue
             for cells in rows:
-                if not any(cell.startswith('Diluted earnings per share') for cell in cells):
+                if not any(cell.startswith(('Diluted earnings per share', 'Diluted earnings (loss) per share')) for cell in cells):
                     continue
-                amounts = re.findall(r'\$\s*([0-9]+\.[0-9]+)', ' '.join(cells))
+                amounts = re.findall(r'(\()?\s*\$\s*([0-9]+\.[0-9]+)', ' '.join(cells))
                 if len(amounts) == 4:
-                    guidance_rows.append((amounts[2], ' '.join(cells)))
+                    negative, midpoint = amounts[2]
+                    guidance_rows.append((('-' if negative else '') + midpoint, ' '.join(cells)))
         [(value, guidance_row)] = guidance_rows
         line, row = next((number, row) for number, row in enumerate(prior_bytes.decode('utf-8').splitlines(), 1)
-                         if re.search(r'\$\s*' + re.escape(value), row))
+                         if re.search(r'\$\s*' + re.escape(value.lstrip('-')), row))
         guidance = {'url': exhibit['url'], 'value': value, 'line': line,
                     'accepted_at': acceptance(prior), 'sec_index_url': prior['index_url'],
                     'sec_index_sha256': prior['index_sha256'],
@@ -230,7 +234,7 @@ def main():
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     checks = {}
-    for period in ("mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "amd-fy25q3", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
+    for period in ("mu-fy24q2", "mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "amd-fy25q3", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
         result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
                            stream=True, timeout_seconds=150).wait()
         if result.exit_code:

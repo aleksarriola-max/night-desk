@@ -297,11 +297,11 @@ def write_replay_comparison(bundles, destination):
         reference = observations.get("study_eps_reference") or observations.get("adjusted_eps_reference")
         eps_key = ("adjusted_eps_vs_study_reference_pct" if "study_eps_reference" in observations
                    else "adjusted_eps_vs_estimate_pct")
-        if reference and eps_key in metrics:
+        if reference and observations.get("adjusted_eps"):
             label = escape(reference.get("label", "Pre-release EPS reference"))
             estimate = comparison_value(reference, "USD/share")
             actual = comparison_value(observations.get("adjusted_eps"), "USD/share")
-            surprise = f"{float(metrics[eps_key]):+.2f}"
+            surprise = f"{float(metrics[eps_key]):+.2f}" if eps_key in metrics else "Unavailable"
             eps_rows.append(f'<tr><th scope="row">{name}</th><td>{estimate}<br>{label}</td>'
                             f'<td>{actual}</td><td>{surprise}</td></tr>')
         if reported := observations.get("hyperscale_revenue_reported"):

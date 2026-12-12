@@ -148,15 +148,16 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     examples = Path(__file__).resolve().parents[1] / "examples"
     study = validate([replay(path) for path in sorted(examples.glob("*-fy??q?.json"))])
     html = study_score_section(study)
-    assert "18 eligible events" in html
+    assert "19 eligible events" in html
     assert "Stock return (%)" in html and "Benchmark-relative return (pp)" in html
     assert "Issuer history by EPS outcome" in html
-    assert html.count("of 2</td>") >= 4
+    assert html.count("of 3</td>") >= 4
 
     cases = [{"input_sha256": row["input_sha256"], "replay": f'case-{i}/replay.json'}
              for i, row in enumerate(study["folds"])]
     (tmp_path / "replay-cases.json").write_text(json.dumps(cases), encoding="utf-8")
     events = study_event_section(tmp_path, study)
-    assert events.count("<br>Outside</td>") == events.count("<br>Inside</td>") == 4
+    assert events.count("<br>Outside</td>") == 4
+    assert events.count("<br>Inside</td>") == 8
     assert "MU Q3 FY2026" in events and "MU Q4 FY2026" in events
     assert "/market.html" in events

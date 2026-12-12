@@ -246,3 +246,15 @@ def test_loss_and_breakeven_references_support_directional_but_not_percentage_bu
     assert scenario_preview(setup, [])["eps_reference"]["value"] == "-2"
     with pytest.raises(ValueError, match="positive EPS reference"):
         scenario_preview(setup, [], threshold_pct=10)
+
+def test_micron_loss_guidance_is_comparable_only_in_the_directional_study():
+    from pathlib import Path
+    from nightdesk.replay import replay
+
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    result = replay(examples / "mu-fy24q2.json")
+    assert result["observations"]["adjusted_eps_reference"]["value"] == "-0.28"
+    assert result["observations"]["adjusted_eps"]["value"] == "0.42"
+    assert result["metrics"]["close_to_close_return_pct"] == "14.13"
+    assert validate([result])["folds"][0]["realized_scenario"] == "beat"
+    assert validate([result], threshold_pct=10)["eligible_cases"] == 0
