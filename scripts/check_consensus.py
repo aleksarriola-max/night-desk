@@ -13,10 +13,6 @@ from urllib.error import HTTPError
 from urllib.parse import urldefrag, urlsplit
 from urllib.request import Request, urlopen
 
-from bs4 import BeautifulSoup
-from pypdf import PdfReader
-
-
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 DECIMAL = r"(\d+\.\d+)"
 TEXT_PATTERNS = {
@@ -47,6 +43,7 @@ def download(url):
             break
         except HTTPError as exc:
             if exc.code not in (502, 503, 504) or attempt == 2:
+                print(f"Consensus source returned HTTP {exc.code}: {url}", file=sys.stderr)
                 raise
             print(f"Consensus publisher returned HTTP {exc.code}. Retrying {url}.", file=sys.stderr)
             time.sleep(2 ** attempt)
@@ -56,6 +53,8 @@ def download(url):
 
 
 def article_evidence(raw, case_id):
+    from bs4 import BeautifulSoup
+
     soup = BeautifulSoup(raw, "html.parser")
     if case_id == "nvda-fy25q4":
         published = source_time(soup.find("meta", property="article:published_time")["content"])
@@ -84,6 +83,8 @@ def article_evidence(raw, case_id):
 
 
 def weekly_pdf_evidence(raw, page_number, issuer):
+    from pypdf import PdfReader
+
     pdf = PdfReader(io.BytesIO(raw))
     page = " ".join(pdf.pages[page_number - 1].extract_text().split())
     # This PDF has overlapping text layers. Match the duplicated row without guessing a value.
@@ -94,7 +95,22 @@ def weekly_pdf_evidence(raw, page_number, issuer):
     return match.group(1), match.group(), created
 
 
-def verify(path, captures):
+def retained_article_evidence(case_id, record, url):
+    source = record["source"]
+    body_hash = record["body_sha256"]
+    evidence = record["matched_text"]
+    pattern = TEXT_PATTERNS.get(case_id)
+    match = re.fullmatch(pattern, evidence) if pattern else None
+    if (source != url or not re.fullmatch(r"[0-9a-f]{64}", body_hash) or not match
+            or len(evidence.split()) > 25):
+        raise ValueError(f"{case_id}: invalid retained consensus extract")
+    stamp = source_time(record["document_timestamp"])
+    if stamp.utcoffset() is None:
+        raise ValueError(f"{case_id}: retained consensus timestamp has no UTC offset")
+    return match.group(1), evidence, stamp
+
+
+def verify(path, captures, retained=None):
     case_raw = path.read_bytes()
     case = json.loads(case_raw.decode("utf-8-sig"))
     rows = case["observations"]
@@ -120,16 +136,27 @@ def verify(path, captures):
     is_pdf = pdf_row is not None
     if is_pdf and fragment != f"page={pdf_row[0]}":
         raise ValueError("Unexpected consensus page")
-    suffix = "pdf" if is_pdf else "html"
-    raw = (captures / f"{path.stem}-consensus.{suffix}").read_bytes() if captures else download(url)
     available = source_time(source["available"])
+    provenance = {}
+    if retained is not None:
+        if is_pdf:
+            raise ValueError("Retained extracts currently support HTML consensus articles")
+        value, evidence, stamp = retained_article_evidence(path.stem, retained, source["url"])
+        body_sha256 = retained["body_sha256"]
+        provenance = {"evidence_mode": "retained_extract", "matched_text": evidence}
+    else:
+        suffix = "pdf" if is_pdf else "html"
+        raw = (captures / f"{path.stem}-consensus.{suffix}").read_bytes() if captures else download(url)
+        body_sha256 = digest(raw)
+        if is_pdf:
+            value, evidence, stamp = weekly_pdf_evidence(raw, *pdf_row)
+        else:
+            value, evidence, stamp = article_evidence(raw, path.stem)
     if is_pdf:
-        value, evidence, stamp = weekly_pdf_evidence(raw, *pdf_row)
         timestamp_kind = "document_creation_before_dated_issue"
         if stamp >= available:
             raise ValueError("PDF creation must predate the recorded issue availability")
     else:
-        value, evidence, stamp = article_evidence(raw, path.stem)
         timestamp_kind = "publisher_revision" if path.stem == "nvda-fy25q4" else "publisher_publication"
         if stamp != available:
             raise ValueError(f"{path.stem}: published timestamp differs from the pinned case")
@@ -138,7 +165,7 @@ def verify(path, captures):
     return {"case": path.stem, "input_sha256": digest(case_raw), "source": source["url"], "eps_usd": value,
             "timestamp_kind": timestamp_kind, "document_timestamp": stamp.isoformat(),
             "available_for_replay": available.isoformat(), "cutoff": case["cutoff"],
-            "body_sha256": digest(raw), "matched_evidence_sha256": digest(evidence.encode())}
+            "body_sha256": body_sha256, "matched_evidence_sha256": digest(evidence.encode()), **provenance}
 
 
 def issuer_guidance_receipt(path, sec_receipt):
@@ -164,10 +191,16 @@ def issuer_guidance_receipt(path, sec_receipt):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--captures", type=Path, help="recheck previously captured source files")
+    inputs = parser.add_mutually_exclusive_group()
+    inputs.add_argument("--retained", type=Path, help="recheck approved dated article extracts offline")
+    inputs.add_argument("--captures", type=Path, help="recheck previously captured source files")
     parser.add_argument("--sec-receipt", type=Path, help="include issuer guidance verified on Archil")
     args = parser.parse_args()
-    receipts = [verify(path, args.captures) for path in sorted([*EXAMPLES.glob("nvda-fy*.json"), *EXAMPLES.glob("amd-fy*.json"), *EXAMPLES.glob("avgo-fy*.json")])]
+    cases = sorted([*EXAMPLES.glob("nvda-fy*.json"), *EXAMPLES.glob("amd-fy*.json"), *EXAMPLES.glob("avgo-fy*.json")])
+    retained = json.loads(args.retained.read_bytes()) if args.retained else {}
+    if retained.keys() - {path.stem for path in cases}:
+        parser.error("Retained extracts contain an unknown case")
+    receipts = [verify(path, args.captures, retained=retained.get(path.stem)) for path in cases]
     if args.sec_receipt:
         sec = json.loads(args.sec_receipt.read_text(encoding="utf-8"))
         receipts.extend(issuer_guidance_receipt(path, sec) for path in sorted(EXAMPLES.glob("mu-fy*.json")))

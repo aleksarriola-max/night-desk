@@ -380,3 +380,25 @@ def test_bundle_rejects_offline_links_without_a_destination(tmp_path):
     create_manifest(tmp_path)
     with pytest.raises(ValueError, match=r"case/index.html: ../evidence.html#missing.*../missing.json"):
         verify_manifest(tmp_path)
+
+
+def test_retained_consensus_extract_rederives_eps_with_source_and_timestamp():
+    import json
+    from copy import deepcopy
+    from pathlib import Path
+
+    from nightdesk.replay import replay
+    from scripts.check_consensus import verify
+    from scripts.replay_bundle import verify_consensus_receipt
+
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    case_id = "amd-fy26q3"
+    case = examples / f"{case_id}.json"
+    retained = json.loads((examples / "retained-consensus-extracts.json").read_bytes())[case_id]
+    receipt = verify(case, None, retained=retained)
+    assert receipt["evidence_mode"] == "retained_extract" and receipt["eps_usd"] == "1.94"
+    verify_consensus_receipt(receipt, replay(case))
+    changed = deepcopy(receipt)
+    changed["matched_text"] = changed["matched_text"].replace("1.94", "1.95")
+    with pytest.raises(ValueError, match="retained extract differs"):
+        verify_consensus_receipt(changed, replay(case))

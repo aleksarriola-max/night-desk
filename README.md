@@ -21,7 +21,9 @@ captured before its upcoming release.
 The current collection has 29 cases. It includes an AMD quarter in line with
 consensus and two Micron quarters where a smaller-than-guided loss coincided with
 a falling share price. The links above identify the 21-case package used in the
-recording. [Earlier 24-case research bundle](https://github.com/aleksarriola-max/night-desk/actions/runs/49008467064/artifacts/16631317474)
+recording. The AMD Q3 FY2026 consensus is re-derived in CI from a retained
+extract with its source timestamp and original response hash. The review
+page marks the retained extract. [Earlier 24-case research bundle](https://github.com/aleksarriola-max/night-desk/actions/runs/49008467064/artifacts/16631317474)
 
 To rebuild the replay pages from the linked revision without Archil credentials,
 install the repository requirements and run the local builder.

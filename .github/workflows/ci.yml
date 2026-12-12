@@ -92,9 +92,9 @@ jobs:
         run: |
           receipt=out/replay/sec-exhibit-receipt.json
           if [[ -f "$receipt" ]]; then
-            python scripts/check_consensus.py --sec-receipt "$receipt" > out/replay/consensus-receipts.json
+            python scripts/check_consensus.py --retained examples/retained-consensus-extracts.json --sec-receipt "$receipt" > out/replay/consensus-receipts.json
           else
-            python scripts/check_consensus.py > out/replay/consensus-receipts.json
+            python scripts/check_consensus.py --retained examples/retained-consensus-extracts.json > out/replay/consensus-receipts.json
           fi
       - name: Check publisher exclusion across Archil execs
         if: steps.replay.outputs.checked == 'true'

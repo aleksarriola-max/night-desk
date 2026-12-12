@@ -134,6 +134,13 @@ def verify_consensus_receipt(row, replay):
         raise ValueError(f"consensus: receipt lacks a comparable replay reference for {row['case']}")
     available, cutoff = timestamp(row["available_for_replay"]), timestamp(row["cutoff"])
     documented = timestamp(row["document_timestamp"])
+    if row.get("evidence_mode") == "retained_extract":
+        from scripts.check_consensus import retained_article_evidence
+
+        value, evidence, _ = retained_article_evidence(row["case"], row, reference["url"])
+        if (Decimal(value) != Decimal(row["eps_usd"])
+                or hashlib.sha256(evidence.encode()).hexdigest() != row["matched_evidence_sha256"]):
+            raise ValueError(f"consensus: retained extract differs from the receipt for {row['case']}")
     kind = row["timestamp_kind"]
     timing_ok = (
         documented < available if kind == "document_creation_before_dated_issue"
@@ -211,6 +218,10 @@ def verify_evidence_coverage(root, *, include_transcript=True):
         coverage[name] = {"verified": len(captured), "status": "complete"}
         if name == "consensus" and (unavailable := sorted(row["case"] for row in rows if row.get("status") == "unavailable")):
             coverage[name] = {"verified": len(captured) - len(unavailable), "status": "partial", "unavailable": unavailable}
+        if name == "consensus" and (retained := sorted(
+            row["case"] for row in rows if row.get("evidence_mode") == "retained_extract"
+        )):
+            coverage[name]["retained_extracts"] = retained
     if not include_transcript:
         return {"case_count": len(expected), "coverage": coverage}
     transcript_path = root / "transcript-receipts.json"
@@ -387,6 +398,12 @@ def core_coverage_section(root, case_pages):
         detail = ""
         if missing:
             detail = "<br>Unavailable for " + ", ".join(missing)
+        retained = []
+        for case in coverage.get("retained_extracts", ()):
+            name = escape(case.upper().replace("-", " "))
+            retained.append(f'<a href="{case_pages[case]}">{name}</a>' if case in case_pages else name)
+        if retained:
+            detail += "<br>Retained source extract for " + ", ".join(retained)
         rows.append(f'<tr><th scope="row">{label}</th><td>{status}{detail}</td></tr>')
     return ('<h2>Source coverage</h2><table><caption>Verified evidence by source</caption>'
             '<thead><tr><th scope="col">Evidence</th><th scope="col">Cases verified</th></tr></thead>'
