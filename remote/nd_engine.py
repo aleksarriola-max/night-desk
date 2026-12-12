@@ -741,7 +741,9 @@ def load_run_coverage(coverage_id):
     return snapshot
 
 
-def night(day=None, no_write=False, coverage_id=None):
+def night(day=None, no_write=False, coverage_id=None, attempt_id=None):
+    if attempt_id is not None and not re.fullmatch(r"[0-9a-f]{32}", attempt_id):
+        raise ValueError("Invalid night shift attempt ID")
     if no_write:
         return calculate_night(day, no_write=True, coverage_id=coverage_id)
     lock = Path(p(".night-publish"))
@@ -752,7 +754,7 @@ def night(day=None, no_write=False, coverage_id=None):
     try:
         recover_publication()
         try:
-            return calculate_night(day, coverage_id=coverage_id)
+            return calculate_night(day, coverage_id=coverage_id, attempt_id=attempt_id)
         except Exception:
             recover_publication()
             raise
@@ -760,7 +762,7 @@ def night(day=None, no_write=False, coverage_id=None):
         lock.rmdir()
 
 
-def calculate_night(day=None, no_write=False, coverage_id=None):
+def calculate_night(day=None, no_write=False, coverage_id=None, attempt_id=None):
     cov = load_run_coverage(coverage_id)
     tdy = today()
     day = day or tdy.isoformat()
@@ -833,7 +835,7 @@ def calculate_night(day=None, no_write=False, coverage_id=None):
         if old is None or any(not (old.get("tickers", {}).get(t) or {}).get("baselined") for t in wl):
             jsave(p("state.json"), state)
     jl_append(p("runs.jsonl"), [{
-        "ts": run_ts, "brief": res.get("brief_path"), "changes": len(ok_changes),
+        "ts": run_ts, "attempt_id": attempt_id, "brief": res.get("brief_path"), "changes": len(ok_changes),
         "setups": len(ok_setups), "dropped": len(dropped), "wrote": res["wrote"],
         "coverage_sha256": coverage_id, "failed": sorted(notes["failed"]), "skipped_sources": notes["skipped_sources"], "tickers": len(wl),
     }])

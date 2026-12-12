@@ -33,18 +33,20 @@ if sys.argv[1] == 'interrupt':
             os._exit(75)
 
     engine.jl_append = interrupt_after_log
-    engine.night()
+    engine.night(attempt_id='1' * 32)
     raise RuntimeError('Fault injection did not hit the publication')
 else:
     journal = root / '.night-publish.json'
     assert journal.exists()
     assert len(engine.jl_read(root / 'briefs' / 'claims.jsonl')) == 2
     (root / '.night-publish').rmdir()
-    recovered = engine.night()
+    recovered = engine.night(attempt_id='2' * 32)
     assert recovered['wrote']
     assert not journal.exists()
     claims = engine.jl_read(root / 'briefs' / 'claims.jsonl')
     assert len(claims) == 2 and len({row['id'] for _, row in claims}) == 2
+    ids = {row.get('attempt_id') for _, row in engine.jl_read(root / 'runs.jsonl')}
+    assert '1' * 32 not in ids and '2' * 32 in ids
     assert engine.verify_all()['ok']
     assert not engine.night()['wrote']
     print(json.dumps({'interrupted_exit': 75, 'recovered_claims': len(claims),

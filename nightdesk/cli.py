@@ -112,6 +112,32 @@ def prepare_run_mode(disk, as_of):
         disk.put_object(key, b'{"live":true}', "application/json")
 
 
+def find_committed_run(disk, attempt_id, coverage_id):
+    """Find a specific finished run without replaying publication."""
+    marker = ".night-publish.json"
+
+    def journal_absent():
+        try:
+            return not any(obj.key == marker for obj in disk.list_objects(marker).objects)
+        except Exception:
+            return False
+
+    if not journal_absent():
+        return None
+    history = A.read(disk, "runs.jsonl") or ""
+    matches = []
+    for line in history.splitlines():
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if row.get("attempt_id") == attempt_id and row.get("coverage_sha256") == coverage_id:
+            matches.append(row)
+    if len(matches) == 1 and journal_absent():
+        return matches[0]
+    return None
+
+
 def cmd_run(a):
     t0 = time.monotonic()
     if a.seed_estimates is not None and not a.as_of:
@@ -160,7 +186,10 @@ def cmd_run(a):
         d.put_object("coverage.json", coverage_raw, "application/json")
     OUT.mkdir(exist_ok=True)
     report_path = OUT / "run-report.json"
-    report = {"run": None, "coverage_sha256": coverage_id, "ticker_count": len(expected),
+    from uuid import uuid4
+
+    attempt_id = uuid4().hex
+    report = {"run": None, "attempt_id": attempt_id, "coverage_sha256": coverage_id, "ticker_count": len(expected),
               "stages": timings, "source_failures": source_failures, "skipped_sources": skipped_sources,
               "tickers_confirmed_for_attempted_sources": len(expected) - len(failed),
               "verified_changes": None, "published": None}
@@ -174,11 +203,22 @@ def cmd_run(a):
     start = time.monotonic()
     timings["publish"] = {"status": "started"}
     save_report()
-    n_out = A.run_remote(d, f"night --coverage-id {coverage_id}" + (f" --day {a.as_of}" if a.as_of else "") + (" --no-write" if a.dry else ""), today=a.as_of)
+    n_out = A.run_remote(d, f"night --coverage-id {coverage_id} --attempt-id {attempt_id}" + (f" --day {a.as_of}" if a.as_of else "") + (" --no-write" if a.dry else ""), today=a.as_of)
     timings["publish"]["seconds"] = round(time.monotonic() - start, 3)
     if not n_out.get("ok", True) or "brief" not in n_out:
         timings["publish"]["status"] = "unconfirmed"
         save_report()
+        if not a.dry:
+            committed = find_committed_run(d, attempt_id, coverage_id)
+            if committed is not None:
+                timings["publish"]["status"] = "confirmed_from_archil"
+                report.update(run=committed["ts"], published=committed["wrote"],
+                              verified_changes=committed["changes"])
+                if committed["brief"]:
+                    brief = A.read(d, committed["brief"])
+                    if brief is not None:
+                        (OUT / "latest_brief.md").write_text(brief, encoding="utf-8")
+                save_report()
         print("night stage failed:", json.dumps(n_out)[:1200]); sys.exit(1)
     timings["publish"]["status"] = "confirmed"
     report.update(run=n_out["run_ts"], verified_changes=n_out["changes"], published=n_out["wrote"])

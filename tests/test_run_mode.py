@@ -110,3 +110,20 @@ def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch
     assert report["published"] is None
     assert report["coverage_sha256"]
     assert "BBB" in report["source_failures"]["filings"]
+
+
+def test_recovered_run_requires_unique_attempt_and_resolved_journal():
+    import json
+
+    from nightdesk import cli
+
+    disk = Disk()
+    rows = [
+        {"attempt_id": "a", "coverage_sha256": "same", "wrote": False},
+        {"attempt_id": "b", "coverage_sha256": "same", "wrote": True},
+    ]
+    disk.objects["runs.jsonl"] = "\n".join(json.dumps(row) for row in rows).encode()
+    assert cli.find_committed_run(disk, "b", "same") == rows[1]
+    assert cli.find_committed_run(disk, "b", "other") is None
+    disk.objects[".night-publish.json"] = b"{}"
+    assert cli.find_committed_run(disk, "b", "same") is None

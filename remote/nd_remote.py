@@ -80,7 +80,7 @@ def cmd_fetch_insiders(a):
 
 
 def cmd_night(a):
-    r = G.night(day=a.day, no_write=a.no_write, coverage_id=a.coverage_id)
+    r = G.night(day=a.day, no_write=a.no_write, coverage_id=a.coverage_id, attempt_id=a.attempt_id)
     print(json.dumps(r))
 
 
@@ -110,7 +110,7 @@ def main():
         s.add_argument("--as-of"); s.add_argument("--lookback", type=int, default=45); s.add_argument("--max-new", type=int, default=40)
         s.add_argument("--backfill-days", type=int, default=0)
         s.set_defaults(f=f)
-    s = sp.add_parser("night"); s.add_argument("--day"); s.add_argument("--no-write", action="store_true"); s.add_argument("--coverage-id"); s.set_defaults(f=cmd_night)
+    s = sp.add_parser("night"); s.add_argument("--day"); s.add_argument("--no-write", action="store_true"); s.add_argument("--coverage-id"); s.add_argument("--attempt-id"); s.set_defaults(f=cmd_night)
     s = sp.add_parser("verify"); s.set_defaults(f=cmd_verify)
     s = sp.add_parser("query"); s.add_argument("sql_b64"); s.add_argument("--limit", type=int, default=500); s.set_defaults(f=cmd_query)
     s = sp.add_parser("backtest"); s.set_defaults(f=cmd_backtest)
