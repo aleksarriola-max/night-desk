@@ -5,14 +5,16 @@ import json
 import os
 import sys
 import zipfile
+from decimal import Decimal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from nightdesk import archil_io
 
-REMOTE_CHECK = """
+REMOTE_CHECK = r"""
 import json
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import nd_common
@@ -29,7 +31,21 @@ with TemporaryDirectory() as root:
     text = Path(nd_common.p(release['path'])).read_bytes()
     assert release['type'] == 'EX-99.1'
     assert release['sha256'] == nd_common.sha(text)
-    assert b'$115.8' in text and b'$2.70' in text
+    # Match the issuer's prose, including metric order, rather than searching for bare values.
+    patterns = {
+        'revenue': (r'reported revenue for the third quarter ended October 25, 2026, of \$([0-9.]+) billion', 1),
+        'gaap_eps': (r'GAAP and non-GAAP earnings per diluted share were \$([0-9.]+) and \$([0-9.]+), respectively', 1),
+        'adjusted_eps': (r'GAAP and non-GAAP earnings per diluted share were \$([0-9.]+) and \$([0-9.]+), respectively', 2),
+    }
+    observations = {}
+    for name, (pattern, group) in patterns.items():
+        matches = [(number, match.group(group), nd_common.sha(line))
+                   for number, line in enumerate(text.decode('utf-8').splitlines(), start=1)
+                   for match in re.finditer(pattern, line)]
+        if len(matches) != 1:
+            raise ValueError(f'{name}: expected one matching line in the SEC exhibit, got {len(matches)}')
+        number, value, line_hash = matches[0]
+        observations[name] = {'value': value, 'line': number, 'line_sha256': line_hash}
     check = nd_filings.verify_earnings_exhibits()
     assert check == {'verified': len(manifest['exhibits']), 'errors': []}
     def unexpected_request(url):
@@ -38,7 +54,8 @@ with TemporaryDirectory() as root:
     nd_filings.archive_earnings_exhibits('NVDA', entry)
     print(json.dumps({'accession': accession, 'url': release['url'],
                       'sha256': release['sha256'], 'lines': release['lines'],
-                      'archived_exhibits': len(manifest['exhibits']), 'retry_used_network': False}))
+                      'archived_exhibits': len(manifest['exhibits']), 'retry_used_network': False,
+                      'observations': observations}))
 """
 
 
@@ -57,6 +74,12 @@ def main():
     if result.exit_code:
         raise SystemExit(f"Live SEC exhibit validation failed: {result.stderr}")
     receipt = json.loads(result.stdout)
+    case = json.loads((ROOT / "examples" / "nvda-fy27q3.json").read_text(encoding="utf-8-sig"))
+    for name, extracted in receipt["observations"].items():
+        expected = case["observations"][name]
+        if Decimal(extracted["value"]) != Decimal(expected["value"]):
+            raise SystemExit(f"SEC exhibit disagrees with the curated case on {name}")
+        extracted["unit"] = expected["unit"]
     print(json.dumps(receipt, indent=2))
 
 
