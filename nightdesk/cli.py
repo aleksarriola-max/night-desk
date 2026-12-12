@@ -112,9 +112,9 @@ def prepare_run_mode(disk, as_of):
         disk.put_object(key, b'{"live":true}', "application/json")
 
 
-def find_committed_run(disk, attempt_id, coverage_id):
+def find_committed_run(disk, attempt_id, coverage_id, *, prefix=""):
     """Find a specific finished run without replaying publication."""
-    marker = ".night-publish.json"
+    marker = prefix + ".night-publish.json"
 
     def journal_absent():
         try:
@@ -124,7 +124,7 @@ def find_committed_run(disk, attempt_id, coverage_id):
 
     if not journal_absent():
         return None
-    history = A.read(disk, "runs.jsonl") or ""
+    history = A.read(disk, prefix + "runs.jsonl") or ""
     matches = []
     for line in history.splitlines():
         try:
