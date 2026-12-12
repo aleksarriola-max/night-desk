@@ -255,6 +255,7 @@ def build_change_claims(t, name, state, tdy):
                 evidence = [ev(rel(af), find_line(af, lambda l: '"next_earnings"' in l)[0]), ev(rel(bf), find_line(bf, lambda l: '"next_earnings"' in l)[0])]
                 claims.append(mk("date_change", t, text, evidence, {"old_snap": rel(af), "new_snap": rel(bf), "old": a.get("next_earnings"), "new": b.get("next_earnings")}, {"snap": [t, names[-1]]}))
     hl = ts.get("hist", 0)
+    previous_prints = {row["d"]: (line, row) for line, row in hist if line <= hl and row.get("rep") is not None}
     seen_dates = set()
     for ln, r in sorted(hist, key=lambda x: -x[0]):
         if ln <= hl or r.get("rep") is None or r["d"] in seen_dates:
@@ -271,6 +272,14 @@ def build_change_claims(t, name, state, tdy):
         text += ". The provider row does not establish the issuer’s accounting basis."
         evidence = evs(f"earnings/{t}/history.jsonl", [ln])
         data = {"line": ln, "d": r["d"], "est": r["est"], "rep": r["rep"], "sur": sp}
+        if prior := previous_prints.get(r["d"]):
+            prior_line, prior_row = prior
+            previous = (prior_row["est"], prior_row["rep"])
+            if previous != (r["est"], r["rep"]):
+                before_estimate = f'{prior_row["est"]:.2f}' if prior_row["est"] is not None else "unavailable"
+                text += f' Revised provider row. Previously archived: EPS {prior_row["rep"]:.2f}, estimate {before_estimate}.'
+                evidence.extend(evs(f"earnings/{t}/history.jsonl", [prior_line]))
+                data.update(previous_line=prior_line, previous_est=prior_row["est"], previous_rep=prior_row["rep"])
         # ---- our own ledger: the consensus WE had on disk before the print (only a persistent disk can have this)
         pre = [(f, s) for f, s in snaps if E.snapshot_precedes_print(s, r["d"]) and (s.get("next_earnings") or "") >= r["d"][:8] and (s.get("consensus") or {}).get("avg") is not None and (s.get("next_earnings") or "")[:7] == r["d"][:7]]
         if pre:
@@ -558,6 +567,12 @@ class Verifier:
             r = json.loads(self.line(f"earnings/{t}/history.jsonl", d["line"]))
             if (r["d"], r["est"], r["rep"]) != (d["d"], d["est"], d["rep"]) or E.surprise_pct(r["est"], r["rep"]) != d["sur"]:
                 return "reported/estimate/surprise do not re-derive"
+            if previous_line := d.get("previous_line"):
+                previous = json.loads(self.line(f"earnings/{t}/history.jsonl", previous_line))
+                if (previous_line >= d["line"] or previous["d"] != r["d"]
+                        or (previous["est"], previous["rep"]) != (d["previous_est"], d["previous_rep"])
+                        or (previous["est"], previous["rep"]) == (r["est"], r["rep"])):
+                    return "previous provider row does not re-derive"
             if d.get("our_snap"):
                 snap = jload(p(d["our_snap"]), {})
                 if not E.snapshot_precedes_print(snap, d["d"]):

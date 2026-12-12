@@ -566,3 +566,16 @@ def test_report_does_not_credit_retrospective_snapshot_as_pre_release(metadata):
     assert "Yahoo consensus is unavailable" in claim["text"]
     assert "our_snap" not in claim["data"]
     assert G.verify_all()["ok"]
+
+
+
+def test_provider_eps_correction_references_the_previously_archived_row():
+    watch("AAA")
+    jsave(p("state.json"), {"tickers": {"AAA": {"baselined": True, "hist": 1}}})
+    history("AAA", [("2026-12-09", 1.05, 1.20), ("2026-12-09", 1.05, 1.18)])
+    result = G.night(day="2026-12-11")
+    claim, = [item for item in result["claims"] if item["kind"] == "new_print"]
+    assert "Revised provider row. Previously archived: EPS 1.20, estimate 1.05." in claim["text"]
+    assert {item["line"] for item in claim["evidence"]} == {1, 2}
+    assert G.verify_all()["ok"]
+    assert not any(item["kind"] == "new_print" for item in G.night(day="2026-12-11")["claims"])
