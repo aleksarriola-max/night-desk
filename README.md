@@ -495,6 +495,9 @@ The capture waits for both prices and requires data for the first subsequent
 published Nasdaq session. When an intervening weekday has no index value,
 Nasdaq's published calendar must independently confirm that the market was
 closed. The capture retains that calendar document with the quote documents.
+If the exchange site rejects the command-line request, download the original
+[Nasdaq schedule HTML](https://www.nasdaq.com/market-activity/stock-market-holiday-schedule?lang=en)
+and supply it with `--calendar-document`.
 Close times default to 16:00 Eastern. Use
 `--release-close` or `--next-close` if the published session schedule gives a
 different closing time.

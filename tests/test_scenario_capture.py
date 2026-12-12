@@ -316,6 +316,8 @@ def test_micron_capture_waits_for_the_next_session_and_both_stock_closes(tmp_pat
     for document in (calendar, fred, equity):
         (tmp_path / sha256(document).hexdigest()).write_bytes(document)
     verify_documents(release, receipt, tmp_path)
+    fred = fred.replace(b"2024-06-19,.\n", b"")
+    assert capture(release, now=now, fetch=fetch)["intervening_closed_weekdays"] == {"2024-06-19": ""}
     published_calendar = calendar
     calendar = calendar.replace(b"Closed", b"1:00 p.m.")
     with pytest.raises(ValueError, match="calendar does not confirm closure on 2024-06-19"):

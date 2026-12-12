@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 from .replay import closed_weekdays_between, timestamp
 
 EASTERN = ZoneInfo("America/New_York")
-CALENDAR = "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+CALENDAR = "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule?lang=en"
 BENCHMARK_TABLE = "https://fred.stlouisfed.org/data/NASDAQCOM"
 
 
@@ -116,18 +116,24 @@ def capture(case, *, now, fetch=fetch_market_document, release_close=time(16), n
     after = next((key for key in sorted(index) if key > before and index[key] not in ("", ".")), None)
     if after is None:
         raise ValueError("Awaiting the next published Nasdaq Composite close")
-    closed = closed_weekdays_between(before, after, index)
-    last = datetime.combine(datetime.fromisoformat(after).date(), next_close, EASTERN)
+    after_day = date.fromisoformat(after)
+    last = datetime.combine(after_day, next_close, EASTERN)
     if last > now:
         raise ValueError("The next closing window is still in the future")
     calendar_document = {}
-    if closed:
+    intervening = [day + timedelta(days=offset) for offset in range(1, (after_day - day).days)]
+    weekdays = {candidate.isoformat() for candidate in intervening if candidate.weekday() < 5}
+    if weekdays:
         raw = fetch(CALENDAR)
-        unconfirmed = sorted(closed.keys() - nasdaq_closed_dates(raw))
+        unconfirmed = sorted(weekdays - nasdaq_closed_dates(raw))
         if unconfirmed:
             raise ValueError("Nasdaq calendar does not confirm closure on " + ", ".join(unconfirmed))
+        for key in weekdays:
+            # FRED can either post a blank observation or omit the date entirely.
+            index.setdefault(key, "")
         calendar_document = {"calendar": {"url": CALENDAR, "sha256": hashlib.sha256(raw).hexdigest(),
-                                          "confirmed_closed_dates": sorted(closed)}}
+                                          "confirmed_closed_dates": sorted(weekdays)}}
+    closed = closed_weekdays_between(before, after, index)
 
     monthly, equity = [], {}
     for month in sorted({before[:7], after[:7]}):
@@ -163,6 +169,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--documents-dir", type=Path, help="retain source bytes under their SHA-256 hashes")
     parser.add_argument("--verify", action="store_true", help="rebuild the existing receipt from retained bytes without network access")
+    parser.add_argument("--calendar-document", type=Path, help="use a saved copy of Nasdaq's published schedule")
     parser.add_argument("--release-close", type=time.fromisoformat, default=time(16), help="release session close in Eastern time")
     parser.add_argument("--next-close", type=time.fromisoformat, default=time(16), help="next session close in Eastern time")
     args = parser.parse_args()
@@ -176,7 +183,10 @@ def main():
             return
 
         def fetch(url):
-            raw = fetch_market_document(url)
+            if url == CALENDAR and args.calendar_document is not None:
+                raw = args.calendar_document.read_bytes()
+            else:
+                raw = fetch_market_document(url)
             if args.documents_dir is not None:
                 args.documents_dir.mkdir(parents=True, exist_ok=True)
                 (args.documents_dir / hashlib.sha256(raw).hexdigest()).write_bytes(raw)
