@@ -90,6 +90,6 @@ def test_micron_has_opposite_moves_after_large_guidance_beats():
     now = datetime.fromisoformat("2026-12-12T08:30:00-05:00")
     scenarios = prepare(target, history, now)["scenario"]["scenarios"]
     high = scenarios["at_least_threshold"]
-    assert high["stock_directions"] == {"up": 2, "flat": 0, "down": 2}
+    assert high["stock_directions"] == {"up": 2, "flat": 0, "down": 3}
     assert high["stock_range_pct"] is None
-    assert scenarios["below_threshold"]["stock_n"] == 1
+    assert scenarios["below_threshold"]["stock_n"] == 2

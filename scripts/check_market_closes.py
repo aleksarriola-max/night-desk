@@ -5,7 +5,7 @@ import hashlib
 import io
 import json
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -20,9 +20,11 @@ EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-nvda/historical/"
 PEER_EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-amd/historical/"
 SECOND_PEER_EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-avgo/historical/"
 MICRON_URL = "https://chartexchange.com/symbol/nasdaq-mu/historical/"
-PEERS = {"amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
+MICRON_MONTHS = ("2025-03", "2025-06")
+MICRON_MONTHLY_SOURCE = "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/"
+PEERS = {"mu-fy25q2": "MU", "mu-fy25q3": "MU", "amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
 PERIODS = ("fy26q2", "fy26q3", "q4", "q1", "q2", "q3", *PEERS)
-INDEX_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2025-08-27&coed=2026-11-18"
+INDEX_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2025-03-20&coed=2026-11-18"
 
 
 def download(url):
@@ -41,6 +43,29 @@ def equity_closes(raw):
         return {cells[0].get_text(strip=True): cells[ix].get_text(strip=True).replace(",", "")
                 for row in table.find_all("tr") if len(cells := row.find_all("td")) > ix}
     raise ValueError("ChartExchange closing-price table unavailable")
+
+
+def monthly_equity_closes(raw, month):
+    soup = BeautifulSoup(raw, "html.parser")
+    expected = date.fromisoformat(month + "-01")
+    prices = {}
+    for table in soup.find_all("table"):
+        header = table.find("tr")
+        columns = [cell.get_text(strip=True) for cell in header.find_all("th")] if header else []
+        if not columns or columns[0] != "Date" or "Close" not in columns:
+            continue
+        position = columns.index("Close")
+        for row in table.find_all("tr")[1:]:
+            cells = [cell.get_text(" ", strip=True) for cell in row.find_all(["th", "td"], recursive=False)]
+            if len(cells) <= position:
+                continue
+            day = datetime.strptime(f"{expected.year} {cells[0]}", "%Y %b %d").date()
+            if day.month != expected.month:
+                raise ValueError("Monthly price table contains an unexpected month")
+            prices[day.isoformat()] = cells[position].replace(",", "")
+    if not prices:
+        raise ValueError(f"Missing monthly equity prices for {month}")
+    return prices
 
 
 def rounded(value):
@@ -134,7 +159,17 @@ def main():
                 "AVGO": equity_closes(second_peer_raw)}
     index = {row["observation_date"]: row["NASDAQCOM"]
              for row in csv.DictReader(io.StringIO(index_raw.decode("utf-8-sig")))}
-    print(json.dumps({"equity_source": EQUITY_URL, "equity_body_sha256": hashlib.sha256(equity_raw).hexdigest(),
+    supplements = {}
+    for month in MICRON_MONTHS:
+        url = MICRON_MONTHLY_SOURCE + month
+        raw = download(url)
+        prices = monthly_equity_closes(raw, month)
+        for day in prices.keys() & equities["MU"].keys():
+            if Decimal(prices[day]) != Decimal(equities["MU"][day]):
+                raise ValueError(f"Micron close differs across price sources on {day}")
+        equities["MU"].update(prices)
+        supplements[month] = {"url": url, "body_sha256": hashlib.sha256(raw).hexdigest()}
+    print(json.dumps({"micron_monthly_sources": supplements, "equity_source": EQUITY_URL, "equity_body_sha256": hashlib.sha256(equity_raw).hexdigest(),
                       "peer_equity_source": PEER_EQUITY_URL, "peer_equity_body_sha256": hashlib.sha256(peer_raw).hexdigest(),
                       "second_peer_equity_source": SECOND_PEER_EQUITY_URL,
                       "second_peer_equity_body_sha256": hashlib.sha256(second_peer_raw).hexdigest(),
