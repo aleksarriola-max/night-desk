@@ -179,17 +179,21 @@ def micron_release_from_archive(receipt, accession, disk):
 
     lines = raw.decode("utf-8").splitlines()
     text = " ".join(" ".join(lines).split())
-    period = re.search(rf"results for its {ordinal} quarter of fiscal {year}, which ended "
+    year_end = r"(?: and full year)?" if number == "4" else ""
+    period = re.search(rf"results for its {ordinal} quarter{year_end} of fiscal {year}, which ended "
                        r"([A-Z][a-z]+ [0-9]{1,2}, [0-9]{4})", text, re.IGNORECASE)
     if not period:
         raise ValueError("Archived exhibit does not identify the sealed fiscal quarter")
-    adjusted = micron_eps_highlight(lines, path, r"\bNon-GAAP", "issuer-adjusted-diluted")
+    annual_heading = re.compile(rf"\bFiscal\s+{year}\s+highlights\b", re.IGNORECASE)
+    end = next((index for index, line in enumerate(lines) if annual_heading.search(line)), len(lines))
+    highlights = lines[:end]
+    adjusted = micron_eps_highlight(highlights, path, r"\bNon-GAAP", "issuer-adjusted-diluted")
     if adjusted is None:
         raise ValueError("Archived exhibit does not contain a unique adjusted diluted EPS highlight")
     observations = {"adjusted_eps": adjusted}
-    if gaap := micron_eps_highlight(lines, path, r"(?<!Non-)\bGAAP", "gaap-diluted"):
+    if gaap := micron_eps_highlight(highlights, path, r"(?<!Non-)\bGAAP", "gaap-diluted"):
         observations["gaap_eps"] = gaap
-    if revenue := micron_revenue_highlight(lines, path):
+    if revenue := micron_revenue_highlight(highlights, path):
         observations["revenue"] = revenue
     accepted = datetime.fromisoformat(manifest["accepted_eastern"])
     if accepted.utcoffset() is not None:

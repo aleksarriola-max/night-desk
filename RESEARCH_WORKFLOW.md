@@ -139,7 +139,7 @@ from pathlib import Path
 from nightdesk.replay import replay
 from nightdesk.return_study import matched_intervals, validate
 
-cases = sorted(path for path in Path("examples").glob("*-fy??q?.json") if path.stem != "mu-fy23q3")
+cases = sorted(path for path in Path("examples").glob("*-fy??q?.json") if path.stem not in {"mu-fy23q3", "mu-fy23q4"})
 for omitted in (set(), {"mu-fy23q2"}, {"mu-fy23q1", "mu-fy23q2"}):
     report = validate([replay(path) for path in cases if path.stem not in omitted])
     matched = [
@@ -151,7 +151,7 @@ for omitted in (set(), {"mu-fy23q2"}, {"mu-fy23q1", "mu-fy23q2"}):
 PY
 ```
 
-### Extensión a 25 casos
+### Extensión de 24 a 26 casos
 
 Micron Q3 FY2023 reportó una pérdida de $1.43 por acción ajustada frente a
 una pérdida de $1.58 en el punto medio de su guía previa. La sorpresa fue
@@ -160,10 +160,18 @@ La base negativa entra en el escenario de superar la referencia en dólares.
 Las pruebas con umbrales porcentuales excluyen este evento.
 [Guía previa](https://www.sec.gov/Archives/edgar/data/723125/000072312523000018/a2023q2ex991-pressrelease.htm) · [Comunicado de Q3](https://www.sec.gov/Archives/edgar/data/723125/000072312523000038/a2023q3ex991-pressrelease.htm)
 
-La extensión permite puntuar un quinto evento posterior de Micron con ambos
+La primera extensión permitió puntuar un quinto evento posterior de Micron con ambos
 métodos. El rango relativo incluyó 3 de 5 resultados en cada método. La
 puntuación media fue 21.45 con historial del emisor y 22.74 con el historial
 condicionado al EPS. Los cinco eventos puntuados pertenecen a Micron.
+
+En Q4 FY2023, la pérdida ajustada fue de $1.07 frente al punto medio de
+guía de $1.19 de pérdida. La acción cayó 4.41% y quedó 5.24 puntos
+porcentuales por debajo del Nasdaq Composite. Con los 26 casos hay seis
+eventos puntuables, todos de Micron. Los dos métodos cubren 4 de 6 retornos
+relativos. El historial simple obtiene 20.74 de puntuación media de
+intervalo frente a 22.41 del condicionado al EPS.
+[Guía de Q4](https://www.sec.gov/Archives/edgar/data/723125/000072312523000038/a2023q3ex991-pressrelease.htm) · [Comunicado de Q4](https://www.sec.gov/Archives/edgar/data/723125/000072312523000051/a2023q4ex991-pressrelease.htm)
 
 ## 5. Comprobar operación y preparar la entrega
 

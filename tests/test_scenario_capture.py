@@ -183,9 +183,9 @@ def test_micron_has_opposite_moves_after_large_guidance_beats():
 
     study = validate([replay(case_path) for case_path in history])
     latest = study["folds"][-1]
-    assert study["paired_folds"] == study["stock_return_comparison"]["paired_folds"] == 5
+    assert study["paired_folds"] == study["stock_return_comparison"]["paired_folds"] == 6
     assert latest["quarter"] == "Q4 FY2026"
-    assert latest["scenarios"]["beat"]["stock_n"] == 12
+    assert latest["scenarios"]["beat"]["stock_n"] == 13
     assert latest["scenarios"]["beat"]["stock_range_pct"] is not None
 
 
@@ -406,6 +406,41 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
     with pytest.raises(SystemExit, match="integrity check"):
         cli.cmd_prepare_micron_release(args)
 
+
+
+def test_micron_fourth_quarter_archive_excludes_full_year_highlights():
+    import hashlib
+    import json
+    from types import SimpleNamespace
+
+    from nightdesk.scenario_capture import micron_release_from_archive
+
+    case = json.loads((Path(__file__).resolve().parents[1] / "examples/mu-fy23q4.json").read_bytes())
+    seen = datetime.fromisoformat("2023-09-27T15:59:30-04:00")
+    reference = case["observations"]["adjusted_eps_reference"]
+    target = {**case, "scheduled_release": {"at": case["cutoff"], "url": case["sources"]["release"]["url"]},
+              "eps_reference": {**reference, **case["sources"]["prior"]}}
+    packet = prepare(encode(target), [], seen)
+    digest = hashlib.sha256(encode(packet)).hexdigest()
+    body = {"schema": 1, "packet": packet, "input_path": f"replays/scenario-inputs/{digest}.json",
+            "proof": {"payload_sha256": digest, "observed_by_archil": seen.isoformat()}}
+    seal_path = f"replays/scenario-seals/{hashlib.sha256(encode(body)).hexdigest()}.json"
+    accession = "0000723125-23-000051"
+    archive = f"corpus/MU/exhibits/{accession}-a2023q4ex991-pressrelease.htm.txt"
+    exhibit = (b"Micron announced results for its fourth quarter and full year of fiscal 2023, which ended August 31, 2023.\n"
+               b"Fiscal Q4 2023 highlights\nRevenue of $4.01 billion\nNon-GAAP net loss of $1.18 billion, or $1.07 per diluted share\n"
+               b"Fiscal 2023 highlights\nRevenue of $15.54 billion\nNon-GAAP net loss of $4.86 billion, or $4.45 per diluted share\n")
+    url = case["sources"]["release"]["url"]
+    manifest = {"acc": accession, "index_url": url.rsplit("/", 1)[0] + f"/{accession}-index.htm",
+                "accepted_eastern": "2023-09-27T16:00:28", "exhibits": [{"type": "EX-99.1", "url": url,
+                "path": archive, "sha256": hashlib.sha256(exhibit).hexdigest(), "lines": exhibit.count(b"\n")}]}
+    objects = {seal_path: encode(body), body["input_path"]: encode(packet), archive: exhibit,
+               f"corpus/MU/exhibits/{accession}.json": encode(manifest)}
+    released = json.loads(micron_release_from_archive({**body, "archive_path": seal_path}, accession,
+                                                     SimpleNamespace(get_object=objects.__getitem__)))
+    assert released["observations"]["adjusted_eps"]["value"] == "-1.07"
+    assert released["observations"]["adjusted_eps"]["locator"] == f"{archive}:L4"
+    assert released["observations"]["revenue"]["value"] == "4.01"
 
 
 def test_micron_capture_waits_for_the_next_session_and_both_stock_closes(tmp_path):
