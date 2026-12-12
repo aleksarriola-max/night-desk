@@ -25,7 +25,13 @@ mode = sys.argv[1]
 issuer = {'cik': 1045810, 'name': 'NVIDIA'}
 skipped = ['earnings', 'insiders']
 failed = {'NVDA': 'filings: simulated refresh interruption after the verified retry'} if mode == 'partial' else {}
-common.jsave(common.p('coverage.json'), {'failed': failed, 'skipped_sources': skipped})
+coverage = json.dumps({'failed': failed, 'skipped_sources': skipped}, sort_keys=True).encode()
+coverage_id = common.sha(coverage)
+coverage_path = Path(common.p('coverage', coverage_id + '.json'))
+coverage_path.parent.mkdir(exist_ok=True)
+coverage_path.write_bytes(coverage)
+# Model an overlapping run replacing the old shared preview snapshot.
+common.jsave(common.p('coverage.json'), {'failed': {'OTHER': 'snapshot from a different run'}})
 if mode == 'seed':
     common.jsave(common.p('watchlist.json'), {'tickers': {'NVDA': issuer}})
 acc = '0001045810-26-000088'
@@ -33,7 +39,7 @@ fetched = ({'new': []} if mode == 'partial' else
            nd_filings.fetch_one('NVDA', issuer, day, lookback_days=2, max_new=12, keep_periodic=1))
 archive = Path(common.p('briefs'))
 before = {file.name: common.sha(file.read_bytes()) for file in archive.glob('*') if file.is_file()}
-result = engine.night()
+result = engine.night(coverage_id=coverage_id)
 after = {file.name: common.sha(file.read_bytes()) for file in archive.glob('*') if file.is_file()}
 if mode in ('retry', 'partial'):
     assert before and after == before
@@ -43,6 +49,7 @@ assert 'Sources skipped for this run: earnings, insiders.' in result['brief']
 run_log = list(common.jl_read(common.p('runs.jsonl')))[-1][1]
 assert run_log['skipped_sources'] == skipped
 assert run_log['failed'] == sorted(failed)
+assert run_log['coverage_sha256'] == coverage_id
 if mode == 'seed':
     assert acc not in nd_filings.load_index('NVDA')
 elif mode == 'report':
@@ -63,7 +70,7 @@ print(json.dumps({'cutoff': day.isoformat(), 'filings_added': len(fetched['new']
                   'verified_claims': verification['verified'],
                   'verified_exhibits': verification['earnings_exhibits']['verified'],
                   'skipped_sources': run_log['skipped_sources'], 'failed_tickers': run_log['failed'],
-                  'coverage_gap': 'COVERAGE GAP' in result['brief'], 'archive_unchanged': before == after}))
+                  'coverage_gap': 'COVERAGE GAP' in result['brief'], 'archive_unchanged': before == after, 'coverage_sha256': coverage_id}))
 """
 
 

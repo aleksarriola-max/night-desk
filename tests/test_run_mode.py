@@ -88,5 +88,7 @@ def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch
     report = json.loads((tmp_path / "run-report.json").read_text(encoding="utf-8"))
     assert report["stages"]["earnings"]["skipped"]
     assert report["skipped_sources"] == ["earnings", "insiders"]
+    snapshot = disk.get_object(f'coverage/{report["coverage_sha256"]}.json')
+    assert json.loads(snapshot)["skipped_sources"] == report["skipped_sources"]
     assert report["tickers_confirmed_for_attempted_sources"] == 1
     assert report["source_failures"]["filings"]["BBB"] == "no confirmed result from this source"

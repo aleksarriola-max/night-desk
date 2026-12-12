@@ -1,5 +1,5 @@
 """nightdesk — one command runs the whole night shift on an Archil disk."""
-import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, sys, time
+import argparse, concurrent.futures as cf, datetime as dt, hashlib, json, os, pathlib, sys, time
 from . import archil_io as A
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -151,15 +151,20 @@ def cmd_run(a):
                       "skipped_sources": skipped_sources}, sort_keys=True, indent=1)
     errs = [error for stage in outcomes.values() for error in errs_of(stage)]
     new = sum(len(row["new"]) for result in outcomes["filings"] for row in result.get("results", []))
+    coverage_raw = cov.encode("utf-8")
+    coverage_id = hashlib.sha256(coverage_raw).hexdigest()
+    coverage_path = f"coverage/{coverage_id}.json"
+    if A.read(d, coverage_path) != cov:
+        d.put_object(coverage_path, coverage_raw, "application/json")
     if (A.read(d, "coverage.json") or "") != cov:  # Only write the coverage snapshot when it changes.
-        d.put_object("coverage.json", cov.encode(), "application/json")
+        d.put_object("coverage.json", coverage_raw, "application/json")
     start = time.monotonic()
-    n_out = A.run_remote(d, "night" + (f" --day {a.as_of}" if a.as_of else "") + (" --no-write" if a.dry else ""), today=a.as_of)
+    n_out = A.run_remote(d, f"night --coverage-id {coverage_id}" + (f" --day {a.as_of}" if a.as_of else "") + (" --no-write" if a.dry else ""), today=a.as_of)
     if not n_out.get("ok", True) or "brief" not in n_out:
         print("night stage failed:", json.dumps(n_out)[:1200]); sys.exit(1)
     timings["publish"] = {"seconds": round(time.monotonic() - start, 3)}
     OUT.mkdir(exist_ok=True)
-    report = {"run": n_out["run_ts"], "ticker_count": len(expected),
+    report = {"run": n_out["run_ts"], "coverage_sha256": coverage_id, "ticker_count": len(expected),
               "seconds": round(time.monotonic() - t0, 3), "stages": timings,
               "source_failures": source_failures, "skipped_sources": skipped_sources,
               "tickers_confirmed_for_attempted_sources": len(expected) - len(failed),

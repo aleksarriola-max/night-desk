@@ -82,3 +82,18 @@ def test_skipped_sources_prevent_a_complete_refresh_claim(fresh_disk):
     html = site.build_html(report)
     assert "<strong>Sources skipped:</strong> earnings, insiders." in html
     assert "No verified changes." in html
+
+
+def test_pinned_coverage_isolated_from_a_concurrent_refresh(fresh_disk):
+    first = b'{"failed":{"NVDA":"timeout"},"skipped_sources":[]}'
+    digest = site.G.sha(first)
+    record = Path(site.G.p("coverage", f"{digest}.json"))
+    record.parent.mkdir()
+    record.write_bytes(first)
+    site.G.jsave(site.G.p("coverage.json"), {"failed": {"AMD": "other run"}})
+
+    result = site.G.night(no_write=True, coverage_id=digest)
+    assert result["notes"]["failed"] == {"NVDA": "timeout"}
+    record.write_bytes(b'{"failed":{}}')
+    with pytest.raises(ValueError, match="Coverage snapshot hash mismatch"):
+        site.G.night(no_write=True, coverage_id=digest)

@@ -723,9 +723,23 @@ def recover_publication():
     journal.unlink()
 
 
-def night(day=None, no_write=False):
+def load_run_coverage(coverage_id):
+    if coverage_id is None:
+        return jload(p("coverage.json"), {"failed": {}})
+    if not re.fullmatch(r"[0-9a-f]{64}", coverage_id):
+        raise ValueError("Invalid coverage snapshot ID")
+    path = Path(p("coverage", coverage_id + ".json"))
+    if not path.is_file():
+        raise ValueError("Coverage snapshot is missing")
+    raw = path.read_bytes()
+    if sha(raw) != coverage_id:
+        raise ValueError("Coverage snapshot hash mismatch")
+    return json.loads(raw)
+
+
+def night(day=None, no_write=False, coverage_id=None):
     if no_write:
-        return calculate_night(day, no_write=True)
+        return calculate_night(day, no_write=True, coverage_id=coverage_id)
     lock = Path(p(".night-publish"))
     try:
         lock.mkdir()
@@ -734,7 +748,7 @@ def night(day=None, no_write=False):
     try:
         recover_publication()
         try:
-            return calculate_night(day)
+            return calculate_night(day, coverage_id=coverage_id)
         except Exception:
             recover_publication()
             raise
@@ -742,7 +756,8 @@ def night(day=None, no_write=False):
         lock.rmdir()
 
 
-def calculate_night(day=None, no_write=False):
+def calculate_night(day=None, no_write=False, coverage_id=None):
+    cov = load_run_coverage(coverage_id)
     tdy = today()
     day = day or tdy.isoformat()
     wl = watchlist()
@@ -765,7 +780,6 @@ def calculate_night(day=None, no_write=False):
     dropped = d1 + d2
     ok_b, d3 = V.verify(build_belief_claims(ok_setups, tdy))
     ok_changes += ok_b; dropped += d3
-    cov = jload(p("coverage.json"), {"failed": {}})
     notes["failed"] = cov.get("failed", {})
     notes["skipped_sources"] = cov.get("skipped_sources", [])
     brief = render_brief(day, run_ts, len(wl), names, ok_changes, ok_setups, dropped, notes)
@@ -817,7 +831,7 @@ def calculate_night(day=None, no_write=False):
     jl_append(p("runs.jsonl"), [{
         "ts": run_ts, "brief": res.get("brief_path"), "changes": len(ok_changes),
         "setups": len(ok_setups), "dropped": len(dropped), "wrote": res["wrote"],
-        "failed": sorted(notes["failed"]), "skipped_sources": notes["skipped_sources"], "tickers": len(wl),
+        "coverage_sha256": coverage_id, "failed": sorted(notes["failed"]), "skipped_sources": notes["skipped_sources"], "tickers": len(wl),
     }])
     if res["wrote"]:
         Path(p(".night-publish.json")).unlink()
