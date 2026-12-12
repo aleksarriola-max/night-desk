@@ -10,7 +10,7 @@
   "windows": {
     "fy26q2": {
       "case": "nvda-fy26q2",
-      "input_sha256": "ab75ac371d6566dc13ba7216bb3b11f8ddfc3ce69d4cb86fbe68eded413927b2",
+      "input_sha256": "cf7b49af515d4132027472200ccc72b606bfd1d198d18ab01c7bffc0e7e40155",
       "dates": [
         "2025-08-27",
         "2025-08-28"
@@ -30,7 +30,7 @@
     },
     "fy26q3": {
       "case": "nvda-fy26q3",
-      "input_sha256": "f6cee65e45b00cbe72228840987fbd2223b39a9db3e1312666acc40458d50574",
+      "input_sha256": "4e7ce7567e8c364ef35074004ef13582f69b84c136a8db6922abb4367ad6e4ee",
       "dates": [
         "2025-11-19",
         "2025-11-20"
@@ -50,7 +50,7 @@
     },
     "q4": {
       "case": "nvda-fy26q4",
-      "input_sha256": "7ebca04c8b1ee5c074fa7c544573246fc31777f31f728686f0eddaa13aa892ee",
+      "input_sha256": "2cce3acf85228375217740a21f279a23982b0328ea8de04390fd4a7612fcd135",
       "dates": [
         "2026-02-25",
         "2026-02-26"
@@ -70,7 +70,7 @@
     },
     "q1": {
       "case": "nvda-fy27q1",
-      "input_sha256": "e326ce2041fb2000ed7db31ab92f39a63df5daa7a86713dccfd8e237633bdbdd",
+      "input_sha256": "e0323663ba5c77bced08679f4c4a7f0a78ebaa5f192b50a9fc2e11d71e3e13d9",
       "dates": [
         "2026-05-20",
         "2026-05-21"
@@ -90,7 +90,7 @@
     },
     "q2": {
       "case": "nvda-fy27q2",
-      "input_sha256": "e357a8bf90784996aff0129c26e217d40fae776440e5572c38a390a93165378b",
+      "input_sha256": "22fd5739bbb7ce8e7e705a11190a42ffbe8590e3f6eeb1dddb66a1a0d3c9be66",
       "dates": [
         "2026-08-26",
         "2026-08-27"
@@ -110,7 +110,7 @@
     },
     "q3": {
       "case": "nvda-fy27q3",
-      "input_sha256": "cc0f9cbd907168944c4e87e03a308f806fb06ed687e05251e60f1849e05e05e0",
+      "input_sha256": "8f0c1f0f87c8cd64b17f2c6a22bb1dfbca93fe2c1006e0c7c57fbbc1ac369362",
       "dates": [
         "2026-11-17",
         "2026-11-18"
@@ -130,7 +130,7 @@
     },
     "amd-fy25q3": {
       "case": "amd-fy25q3",
-      "input_sha256": "d25b8b051f8d2a9a88b2a7fe05218042d8ae8ff35494053a6219d49dd8ba9d67",
+      "input_sha256": "2e74d0d0e6d00bc97169eac0ef410dc44c765a2d470264f41de1484287b9eb00",
       "dates": [
         "2025-11-04",
         "2025-11-05"
@@ -150,7 +150,7 @@
     },
     "avgo-fy25q3": {
       "case": "avgo-fy25q3",
-      "input_sha256": "8f5f5d0320fbb6858e374bdd8fe186b8e847f9cef555db6ff0e58aebdccf4d1e",
+      "input_sha256": "052399cf7ab9e3883cac4a38b167dd9db683157a0aa4783908e62bbf5101d813",
       "dates": [
         "2025-09-04",
         "2025-09-05"
