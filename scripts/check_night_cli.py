@@ -121,6 +121,7 @@ def run_partial_shift(disk, destination, options, *, missing=1):
         assert 'href="last-change/index.html"' in html
     if held:
         assert not report["published"] and "Publication held" in html
+        assert "Publication withheld because coverage was incomplete." in html
     return report
 
 
@@ -298,6 +299,8 @@ def main():
     assert not live["skipped_sources"] and live["tickers_confirmed_for_attempted_sources"] == len(WATCHLIST)
     live_html = (destination / "live/site/index.html").read_text(encoding="utf-8")
     assert "Coverage by source" in live_html
+    assert 'href="../run-report.json"' in live_html and "Run stages and timing" in live_html
+    assert "Verification and publication</th><td>Completed</td>" in live_html
     assert set(live["source_coverage"]) == {"filings", "earnings", "insiders"}
     assert all(row == {"attempted": len(WATCHLIST), "confirmed": len(WATCHLIST), "skipped": False}
                for row in live["source_coverage"].values())

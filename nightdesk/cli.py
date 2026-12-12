@@ -214,7 +214,7 @@ def cmd_run(a):
               "source_coverage": source_coverage, "ambiguous_eps": ambiguous_eps,
               "tickers_confirmed_for_attempted_sources": len(expected) - len(failed),
               "verified_changes": None, "published": None,
-              "publication_withheld": over_budget}
+              "publication_withheld": over_budget, "dry_run": bool(a.dry)}
 
     def save_report():
         report["seconds"] = round(time.monotonic() - t0, 3)
@@ -267,7 +267,7 @@ def cmd_run(a):
     print(f"--- insiders: {n_ins} new Form 4 file(s) read · coverage: {n_out['tickers'] - len(failed)}/{n_out['tickers']} tickers confirmed for attempted sources")
     if a.site:
         from . import site
-        print("site:", site.build(d, OUT / "site", n_out))
+        print("site:", site.build(d, OUT / "site", n_out, run_report=report))
     if over_budget:
         print(f"FAILURE BUDGET EXCEEDED: {len(failed)}/{len(expected)} tickers failed (budget {FAIL_BUDGET:.0%}).", file=sys.stderr)
         sys.exit(3)

@@ -121,7 +121,38 @@ def range_viz(history, consensus, snapshot):
             f'{"".join(parts)}</svg><div class="trail">{cap}</div>{table}')
 
 
-def build_html(res, last_brief=None, last_brief_href=None):
+def run_diagnostics(report):
+    if report["publication_withheld"]:
+        publication = "Publication withheld because coverage was incomplete."
+    elif report["dry_run"]:
+        publication = "Preview run."
+    elif report["published"]:
+        publication = "A new brief was published."
+    else:
+        publication = "No new brief was published."
+    rows = []
+    labels = {"filings": "SEC filings", "earnings": "Earnings data", "insiders": "Insider filings",
+              "publish": "Verification and publication"}
+    for stage, label in labels.items():
+        details = report["stages"].get(stage)
+        if details is None:
+            continue
+        seconds = details.get("seconds")
+        duration = "Unavailable" if seconds is None else f"{seconds:.3f} s"
+        if stage == "publish":
+            status = {"confirmed": "Completed", "confirmed_from_archil": "Confirmed from Archil"}.get(
+                details.get("status"), "Unconfirmed")
+        elif details["skipped"]:
+            status, duration = "Skipped", "—"
+        else:
+            failures = len(report["source_failures"].get(stage, {}))
+            status = f'{failures} {"company" if failures == 1 else "companies"} incomplete' if failures else "Completed"
+        rows.append((label, status, duration))
+    return (f'<p class="coverage">{publication} <a href="../run-report.json">Run report (JSON)</a></p>'
+            + chart_data("Run stages and timing", ("Stage", "Status", "Time"), rows))
+
+
+def build_html(res, last_brief=None, last_brief_href=None, run_report=None):
     claims = res["claims"]
     changes = [c for c in claims if not c["kind"].startswith("setup")]
     setups = [c for c in claims if c["kind"].startswith("setup")]
@@ -169,6 +200,8 @@ def build_html(res, last_brief=None, last_brief_href=None):
         coverage += ('<details class="coverage"><summary>Unresolved SEC fact conflicts</summary>'
                      '<p>Same-day filings contain conflicting values. Filing dates leave their order unresolved.</p>'
                      f'<ul>{rows}</ul></details>')
+    if run_report is not None:
+        coverage += run_diagnostics(run_report)
     if n:
         head = f'{n} thing{"s" if n != 1 else ""} <em>changed</em> overnight.'
         sub = "Every line below is a verified claim: re-derived from files on an Archil disk, with source details available in every evidence stamp."
@@ -237,7 +270,7 @@ def latest_brief(ledger, keys):
     return next((claim["brief"] for claim in reversed(ledger) if claim.get("brief") in keys), None)
 
 
-def build(d, outdir, res=None, brief_file=None):
+def build(d, outdir, res=None, brief_file=None, run_report=None):
     """brief_file: render an ARCHIVED brief ('latest' or e.g. 2026-12-11.md) from the append-only claims ledger."""
     outdir = pathlib.Path(outdir); outdir.mkdir(parents=True, exist_ok=True)
     keys = [o.key for o in d.list_objects("briefs/").objects if o.key.endswith(".md")]
@@ -282,7 +315,7 @@ def build(d, outdir, res=None, brief_file=None):
                 pass
             else:
                 last_brief_href = "last-change/index.html"
-    (outdir / "index.html").write_text(build_html(res, last_brief, last_brief_href), encoding="utf-8")
+    (outdir / "index.html").write_text(build_html(res, last_brief, last_brief_href, run_report), encoding="utf-8")
     (outdir / "brief.md").write_text(res["brief"], encoding="utf-8")
     return str(outdir / "index.html")
 

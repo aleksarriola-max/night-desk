@@ -43,6 +43,23 @@ def test_partial_refresh_does_not_claim_nothing_changed():
     assert "<em>Nothing</em> changed." in site.build_html(result)
 
 
+def test_run_diagnostics_distinguishes_skipped_partial_and_withheld_stages():
+    result = {"date": "2026-12-12", "run_ts": "2026-12-12T10:30:00Z", "tickers": 2,
+              "claims": [], "notes": {"failed": {"MU": "timeout"}}}
+    report = {"publication_withheld": True, "dry_run": False, "published": False,
+              "source_failures": {"filings": {"MU": "timeout"}},
+              "stages": {"filings": {"skipped": False, "seconds": 1.25},
+                         "earnings": {"skipped": True, "seconds": 0},
+                         "publish": {"status": "confirmed", "seconds": 0.5}}}
+    html = site.build_html(result, run_report=report)
+    assert 'href="../run-report.json">Run report (JSON)</a>' in html
+    assert "Publication withheld because coverage was incomplete." in html
+    assert "SEC filings</th><td>1 company incomplete</td><td>1.250 s</td>" in html
+    assert "Earnings data</th><td>Skipped</td><td>—</td>" in html
+    assert "Verification and publication</th><td>Completed</td><td>0.500 s</td>" in html
+    assert 'href="../run-report.json"' not in site.build_html(result)
+
+
 def test_archived_eps_check_uses_the_matching_run(monkeypatch, tmp_path):
     old, latest = "briefs/2026-12-11.md", "briefs/2026-12-11-2.md"
     claim = {"ticker": "NVDA", "kind": "eps_basis", "text": "Yahoo vs SEC",
