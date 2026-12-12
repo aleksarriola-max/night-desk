@@ -81,6 +81,11 @@ jobs:
       - name: Round-trip transcript receipts through Archil research packets
         if: steps.replay.outputs.checked == 'true'
         run: python scripts/check_transcript_archive.py out/replay/transcript-receipts.json > out/replay/transcript-archive-receipt.json
+      - name: Cross-check equity and index closes from dated market tables
+        if: steps.replay.outputs.checked == 'true'
+        run: |
+          pip install beautifulsoup4
+          python scripts/check_market_closes.py > out/replay/market-close-receipt.json
       - name: Check publisher exclusion across Archil execs
         if: steps.replay.outputs.checked == 'true'
         run: python scripts/check_publish_lock.py

@@ -374,3 +374,7 @@ The local night-shift runner writes `out/run-report.json` with elapsed time
 and failures per source. A missing shard response counts as incomplete
 coverage for each ticker without a confirmed result. Explicitly skipped
 sources remain visible in the report.
+
+The CI bundle's `market-close-receipt.json` cross-checks the four NVDA
+closing prices with ChartExchange and the matching Nasdaq Composite closes
+with FRED. It recomputes both returns and their difference from those rows.
