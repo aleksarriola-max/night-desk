@@ -241,6 +241,13 @@ def cmd_replay(a):
     print(json.dumps(replay(a.case, a.as_of), indent=2))
 
 
+def cmd_return_study(a):
+    from .replay import replay
+    from .return_study import validate
+
+    print(json.dumps(validate([replay(case) for case in a.cases]), indent=2))
+
+
 def main():
     ap = argparse.ArgumentParser(prog="nightdesk", description="Overnight analyst agent whose memory is an Archil disk.")
     ap.add_argument("--disk", help="Archil disk name (default: nightdesk)")
@@ -271,6 +278,9 @@ def main():
     fmt.add_argument("--as-of", help="ISO 8601 timestamp with UTC offset")
     fmt.add_argument("--site", metavar="DIR", help="render linked replay pages in DIR")
     s.set_defaults(f=cmd_replay)
+    s = sp.add_parser("return-study", help="compare conditional and historical return ranges walk-forward")
+    s.add_argument("cases", nargs="+", help="paths to comparable replay cases")
+    s.set_defaults(f=cmd_return_study)
     s = sp.add_parser("site", help="build the read-only static brief site"); s.add_argument("--brief", help="'latest' or a brief file name to render an archived brief"); s.set_defaults(f=cmd_site)
     a = ap.parse_args(); a.f(a)
 

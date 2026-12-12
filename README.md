@@ -232,3 +232,24 @@ before using it and evaluates every phase inside the mounted disk's exec.
 CASE_SHA=$(python -m nightdesk.cli --disk nightdesk-demo replay examples/nvda-fy27q3.json --pin)
 python -m nightdesk.cli --disk nightdesk-demo replay "$CASE_SHA" --from-disk --site out/replay
 ```
+
+### Walk-forward return study
+
+```bash
+python -m nightdesk.cli return-study examples/nvda-fy27q3.json
+```
+
+Supply additional case files to compare each issuer's historical return range
+with ranges conditioned on whether adjusted EPS beats its dated reference.
+Both approaches use the middle 50% of observed relative returns. The
+historical baseline uses all eligible prior cases, and the conditional method
+uses the matching scenario. Cases enter training only after their outcome
+was known and only before the target cutoff. Use comparable estimate sources
+and the same close-to-close window across inputs.
+
+A range requires eight eligible observations. Scores compare both methods on
+the same folds and show interval hits, width and absolute median-prediction
+error averaged across folds (mean absolute error). A conditional result grades
+the range for the scenario that happened; it does not predict which scenario
+will happen. The bundled NVDA event has zero paired folds and produces no
+range. The chronology and scoring regression uses synthetic fixtures.
