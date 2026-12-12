@@ -663,3 +663,25 @@ def test_point_in_time_backtest_excludes_later_provider_revisions():
     no_score = B.run(["AAA"], point_in_time=True)
     assert no_score["prints_evaluated"] == 0 and no_score["insufficient_observed_history"] == 1
     assert no_score["folds"][0]["usable_training_count"] == 5
+
+
+def test_packet_filters_transcript_pages_by_publisher_time():
+    from hashlib import sha256
+
+    watch("AAA")
+    root = Path(p("corpus", "AAA", "transcript-receipts"))
+    root.mkdir(parents=True)
+    for page, available in enumerate(("2026-12-11T03:00:00+05:00",
+                                      "2026-12-10T18:00:00-05:00",
+                                      "2026-12-10"), 1):
+        item = {"schema": 1, "ticker": "AAA", "fiscal_quarter": "2026Q4",
+                "receipt": {"available_at": available, "page": page}}
+        raw = json.dumps(item).encode()
+        (root / f"{sha256(raw).hexdigest()}.json").write_bytes(raw)
+    before = G.packet("AAA", transcripts_as_of="2026-12-10T21:59:59Z")
+    assert before["transcript_receipts"] == []
+    at = G.packet("AAA", transcripts_as_of="2026-12-10T22:00:00Z")
+    assert at["transcripts_as_of"] == "2026-12-10T22:00:00+00:00"
+    assert [row["receipt"]["page"] for row in at["transcript_receipts"]] == [1]
+    assert [row["receipt"]["page"] for row in G.packet("AAA")["transcript_receipts"]] == [2, 1]
+    assert not G.packet("AAA", transcripts_as_of="2026-12-10")["ok"]

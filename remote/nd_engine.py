@@ -959,7 +959,7 @@ def run_query(sql, limit=500):
     return {"ok": True, "columns": cols, "rows": [list(r) for r in rows[:limit]], "truncated": len(rows) > limit}
 
 
-def packet(t, eps_as_of=None):
+def packet(t, eps_as_of=None, transcripts_as_of=None):
     """Research packet: everything the disk knows about one company, with evidence pointers, for an analyst (human or agent)."""
     t = t.upper()
     wl = watchlist()
@@ -973,6 +973,14 @@ def packet(t, eps_as_of=None):
                 raise ValueError
         except ValueError:
             return {"ok": False, "error": "EPS cutoff requires an ISO 8601 timestamp with UTC offset"}
+    transcript_cutoff = None
+    if transcripts_as_of is not None:
+        try:
+            transcript_cutoff = dt.datetime.fromisoformat(transcripts_as_of.replace("Z", "+00:00"))
+            if transcript_cutoff.utcoffset() is None:
+                raise ValueError
+        except ValueError:
+            return {"ok": False, "error": "Transcript cutoff requires an ISO 8601 timestamp with UTC offset"}
     nb = p("notebook", f"{t}.md")
     snaps = [(x["fetched"], (x.get("consensus") or {}).get("avg"), x.get("next_earnings"), x.get("source", "")) for _, x in E.snapshots(t)]
     by = {}
@@ -1006,15 +1014,23 @@ def packet(t, eps_as_of=None):
         raw = path.read_bytes()
         if sha(raw) != path.stem:
             continue
-        item = json.loads(raw)
-        if item.get("schema") == 1 and item.get("ticker") == t:
-            receipts.append({**item, "path": path.relative_to(p()).as_posix()})
-    receipts.sort(key=lambda item: (item["receipt"]["available_at"], item["path"]), reverse=True)
+        try:
+            item = json.loads(raw)
+            if item["schema"] != 1 or item["ticker"] != t:
+                continue
+            available = dt.datetime.fromisoformat(item["receipt"]["available_at"].replace("Z", "+00:00"))
+            if available.utcoffset() is None or (transcript_cutoff and available > transcript_cutoff):
+                continue
+        except (AttributeError, KeyError, TypeError, ValueError):
+            continue
+        receipts.append((available, path.name, {**item, "path": path.relative_to(p()).as_posix()}))
+    receipts.sort(reverse=True)
     ins = sorted(((r["filed"], r["buy_usd"], f"corpus/{t}/insider/{a}.txt") for a, (_, r) in I.load_index(t).items()), reverse=True)[:10]
     claims = [c for _, c in jl_read(p("briefs", "claims.jsonl")) if c["ticker"] == t][-15:]
     return {"ok": True, "ticker": t, "name": wl[t]["name"], "dossier": open(nb).read() if os.path.exists(nb) else None,
             "eps_as_of": cutoff.isoformat() if cutoff else None,
-            "consensus_trail": snaps, "surprise_history": hist[-8:], "provider_eps_versions": versions[-8:], "recent_filings": idx, "earnings_exhibits": exhibits, "transcript_receipts": receipts[:20], "insider_filings": ins,
+            "transcripts_as_of": transcript_cutoff.isoformat() if transcript_cutoff else None,
+            "consensus_trail": snaps, "surprise_history": hist[-8:], "provider_eps_versions": versions[-8:], "recent_filings": idx, "earnings_exhibits": exhibits, "transcript_receipts": [item for _, _, item in receipts[:20]], "insider_filings": ins,
             "archived_claims": [{"id": c["id"], "kind": c["kind"], "text": c["text"], "evidence": [f"{e['path']}:L{e['line']}" for e in c["evidence"]]} for c in claims],
             "how_to_cite": "Cite file:line from this disk. Re-verify a claim with `nightdesk verify`. Distinguish what the files say from your inference."}
 

@@ -319,3 +319,12 @@ se descarga una vez por lote. En Archil se guarda el recibo direccionado por
 su hash. Repetir el mismo plan con los mismos bytes y versión del extractor
 conserva la clave. El plan queda local. El recibo conserva hashes y el enlace
 de página. El plan identifica los documentos y las páginas a verificar.
+
+
+Para una consulta histórica, usa
+`nightdesk --disk NOMBRE packet NVDA --transcripts-as-of 2026-08-27T00:00:00Z`.
+La vista usa el instante de disponibilidad documentado para cada recibo,
+incluye el límite exacto y conserva el trimestre fiscal de la página.
+La fecha describe la disponibilidad de la fuente, no el momento de descarga
+o registro en Archil. Puedes combinarla con `--eps-as-of` para filtrar también
+las observaciones EPS. Filings, insiders y el dossier muestran el archivo actual.

@@ -4,6 +4,7 @@ import json
 import sys
 import uuid
 import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,7 +16,12 @@ from check_transcripts import EVIDENCE
 PACKET_CHECK = """
 import json
 import nd_engine
-print(json.dumps([nd_engine.packet(ticker) for ticker in sorted(nd_engine.watchlist())]))
+tickers = sorted(nd_engine.watchlist())
+cutoff = "2025-01-01T00:00:00Z"
+print(json.dumps({
+    "current": [nd_engine.packet(ticker) for ticker in tickers],
+    "historical": [nd_engine.packet(ticker, transcripts_as_of=cutoff) for ticker in tickers],
+}))
 """
 
 
@@ -68,7 +74,18 @@ def main():
                        stream=True, timeout_seconds=45).wait()
     if result.exit_code:
         raise SystemExit(result.stderr)
-    packets = json.loads(result.stdout)
+    views = json.loads(result.stdout)
+    packets = views["current"]
+    historical = views["historical"]
+    cutoff = datetime(2025, 1, 1, tzinfo=timezone.utc)
+    archived_by_cutoff = {
+        expected[key] for key, row in verified.items()
+        if datetime.fromisoformat(row["receipt"]["available_at"]) <= cutoff
+    }
+    assert 0 < len(archived_by_cutoff) < len(set(expected.values()))
+    assert all(packet["ok"] and packet["transcripts_as_of"] == cutoff.isoformat() for packet in historical)
+    assert {item["path"] for packet in historical
+            for item in packet["transcript_receipts"]} == archived_by_cutoff
     assert all(packet["ok"] for packet in packets)
     records = {item["path"]: item for packet in packets for item in packet["transcript_receipts"]}
     assert records.keys() == set(expected.values())
