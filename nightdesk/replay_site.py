@@ -23,6 +23,10 @@ OBSERVATIONS = {
     "revenue": "Reported revenue",
     "gaap_eps": "Reported diluted EPS · GAAP",
     "adjusted_eps": "Reported diluted EPS · adjusted",
+    "gross_margin_q3": "Reported Q3 gross margin · GAAP",
+    "gross_margin_q4_low": "Q4 gross margin guidance · lower bound",
+    "gross_margin_q4_high": "Q4 gross margin guidance · upper bound",
+    "q4_extra_weeks": "Q4 fiscal calendar",
     "after_close": "Next-session regular close",
     "benchmark_before_close": "Benchmark · event-day close",
     "benchmark_after_close": "Benchmark · next-session close",
@@ -76,8 +80,15 @@ def render_phase(data, phase, timeline):
         locator = escape(row["locator"])
         url = urlsplit(row["url"])
         source = f'<a href="{escape(row["url"])}">{locator}</a>' if url.scheme == "https" and url.hostname else locator
-        rows.append(f'<tr><th scope="row">{label}</th><td>{escape(row["value"])} '
+        rows.append(f'<tr id="obs-{key}"><th scope="row">{label}</th><td>{escape(row["value"])} '
                     f'<span>{escape(row["unit"])}</span></td><td>{source}</td></tr>')
+    notes = []
+    for note in data.get("research_notes", []):
+        refs = ", ".join(f'<a href="#obs-{key}">{escape(OBSERVATIONS[key])}</a>'
+                         for key in note["evidence"] if key in OBSERVATIONS)
+        notes.append(f'<li><strong>{escape(note["kind"])}</strong> {escape(note["text"])}'
+                     f'<p class="note-sources">{refs}</p></li>')
+    commentary = f'<section class="research"><h2>Analyst notes</h2><ul>{"".join(notes)}</ul></section>' if notes else ""
     after = f'<a class="next" href="{timeline[phase + 1][0]}">{timeline[phase + 1][1]} &rarr;</a>' if phase + 1 < len(timeline) else ""
     bundle = '<p><a href="replay.json">Review data for all stages (JSON)</a></p>' if phase + 1 == len(timeline) else ""
     return f"""<!doctype html>
@@ -103,6 +114,7 @@ table {{width:100%;border-collapse:collapse;table-layout:fixed;overflow-wrap:any
 caption {{text-align:left;font:bold 1.14rem system-ui;margin-bottom:.75rem}}
 th,td {{text-align:left;border-bottom:1px solid #d5bc9e;padding:.58rem .35rem;vertical-align:top}}
 td span {{white-space:normal;color:#604f41}}
+.research {{margin-top:2rem}} .research li {{margin:.75rem 0}} .note-sources {{margin:.3rem 0;font-size:.9rem}}
 footer {{margin-top:1rem;color:#5d4c3c}}
 code {{overflow-wrap:anywhere}}
 @media(max-width:460px) {{table {{font-size:.87rem}} nav a {{font-size:.9rem}}}}
@@ -115,6 +127,7 @@ code {{overflow-wrap:anywhere}}
 <table><caption>Available observations and sources</caption><thead>
 <tr><th scope="col">Observation</th><th scope="col">Value</th><th scope="col">Source location</th></tr>
 </thead><tbody>{"".join(rows)}</tbody></table>
+{commentary}
 <footer><p>Historical EPS consensus is unavailable. The market window includes other news that reached investors between the two closes.</p>
 {bundle}
 <details><summary>Replay input SHA-256</summary><code>{escape(data["input_sha256"])}</code></details>

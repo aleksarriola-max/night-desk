@@ -21,6 +21,23 @@
     "benchmark": {"url": "https://www.investing.com/indices/nasdaq-composite-historical-data"},
     "prices": {"url": "https://stockanalysis.com/stocks/nvda/history/?period=daily"}
   },
+  "research_notes": [
+    {
+      "kind": "Interpretation",
+      "text": "The quarter supports a stronger revenue outlook: results exceeded the prior management range, and the next fiscal year's growth outlook increased on the call.",
+      "evidence": ["revenue", "revenue_guidance", "guidance_band_pct", "prior_fy28_growth", "current_fy28_growth"]
+    },
+    {
+      "kind": "Counterpoint",
+      "text": "Near-term profitability carries a separate risk. The Q4 gross-margin guidance midpoint was below the reported Q3 GAAP margin, and Q4 contains an extra week.",
+      "evidence": ["gross_margin_q3", "gross_margin_q4_low", "gross_margin_q4_high", "q4_extra_weeks"]
+    },
+    {
+      "kind": "What would change the view",
+      "text": "Revisit the revenue thesis if management cuts its FY2028 growth outlook. Reassess the margin concern if the next reported GAAP gross margin exceeds the current Q4 guidance band.",
+      "evidence": ["current_fy28_growth", "gross_margin_q4_low", "gross_margin_q4_high"]
+    }
+  ],
   "observations": {
     "revenue_guidance": {"source": "prior", "locator": "Outlook for Q3 FY27", "value": "108.0", "unit": "USD billions"},
     "guidance_band_pct": {"source": "prior", "locator": "Outlook for Q3 FY27", "value": "2", "unit": "%"},
@@ -31,6 +48,10 @@
     "revenue": {"source": "release", "locator": "Q3 FY27 GAAP summary, revenue", "value": "115.8", "unit": "USD billions"},
     "gaap_eps": {"source": "release", "locator": "Q3 FY27 GAAP summary, diluted EPS", "value": "2.70", "unit": "USD/share"},
     "adjusted_eps": {"source": "release", "locator": "Q3 FY27 non-GAAP summary, diluted EPS", "value": "2.68", "unit": "USD/share"},
+    "gross_margin_q3": {"source": "release", "locator": "Q3 FY27 GAAP summary, gross margin", "value": "74.8", "unit": "%"},
+    "gross_margin_q4_low": {"source": "release", "locator": "Q4 FY27 outlook, gross margin lower bound", "value": "71.0", "unit": "%"},
+    "gross_margin_q4_high": {"source": "release", "locator": "Q4 FY27 outlook, gross margin upper bound", "value": "72.0", "unit": "%"},
+    "q4_extra_weeks": {"source": "release", "locator": "Q4 FY27 outlook, fiscal calendar", "value": "1", "unit": "additional week"},
     "before_close": {"source": "prices", "locator": "November 17 regular-session Close column", "value": "155.46", "unit": "USD/share", "available": "2026-11-17T16:00:00-05:00"},
     "benchmark_before_close": {"source": "benchmark", "locator": "November 17 Close", "value": "24328.38", "unit": "index points", "available": "2026-11-17T16:00:00-05:00"},
     "benchmark_after_close": {"source": "benchmark", "locator": "November 18 Close", "value": "24429.88", "unit": "index points", "available": "2026-11-18T16:00:00-05:00"},

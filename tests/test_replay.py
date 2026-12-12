@@ -123,3 +123,14 @@ def test_replay_does_not_accept_a_report_dated_before_release(tmp_path):
     path.write_text(json.dumps(case), encoding="utf-8")
     with pytest.raises(ValueError, match="adjusted_eps predates the report"):
         replay(path)
+
+
+def test_research_notes_follow_the_evidence_timeline():
+    pre = replay(CASE, "2026-11-17T16:00:00-05:00")
+    release = replay(CASE, "2026-11-17T16:20:51-05:00")
+    final = replay(CASE)
+    assert pre["research_notes"] == []
+    assert [note["kind"] for note in release["research_notes"]] == ["Counterpoint"]
+    assert [note["kind"] for note in final["research_notes"]] == [
+        "Interpretation", "Counterpoint", "What would change the view",
+    ]

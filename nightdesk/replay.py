@@ -29,7 +29,8 @@ def evaluate(raw, as_of=None):
     if cutoff >= release:
         raise ValueError("The cutoff must precede the release")
 
-    not_before_release = {"revenue", "gaap_eps", "adjusted_eps"}
+    not_before_release = {"revenue", "gaap_eps", "adjusted_eps", "gross_margin_q3",
+                          "gross_margin_q4_low", "gross_margin_q4_high", "q4_extra_weeks"}
     visible = {}
     for key, row in case["observations"].items():
         source = case["sources"][row["source"]]
@@ -80,11 +81,19 @@ def evaluate(raw, as_of=None):
         changes["fy28_guidance_delta_pp"] = Decimal(current["value"]) - Decimal(prior["value"])
     metrics.update({name: str(value.quantize(Decimal("0.01"))) for name, value in changes.items()})
 
+    notes = []
+    for note in case.get("research_notes", []):
+        dependencies = note["evidence"]
+        if not dependencies or not set(dependencies) <= case["observations"].keys():
+            raise ValueError("Research notes must cite known observations")
+        if set(dependencies) <= visible.keys():
+            notes.append(note)
+
     return {
         "ticker": case["ticker"], "cik": case["cik"], "quarter": case["quarter"],
         "quarter_end": case["quarter_end"], "cutoff": cutoff.isoformat(),
         "as_of": as_of.isoformat(), "input_sha256": hashlib.sha256(raw).hexdigest(),
-        "benchmark": case.get("benchmark"), "study_cohort": case.get("study_cohort"), "observations": visible, "metrics": metrics,
+        "benchmark": case.get("benchmark"), "study_cohort": case.get("study_cohort"), "observations": visible, "metrics": metrics, "research_notes": notes,
     }
 
 
