@@ -8,8 +8,15 @@
 - SQLite query layer, research packets, and an MCP server so Claude Code / Codex can research the disk with no API key.
 - CI (offline tests) and a scheduled night-shift GitHub Action; 30 tests; real-data e2e.
 
+## Shipped after v1.0 (Dec 12)
+- **Belief ledger:** `beliefs.jsonl` records what each dossier believed; a changed setup is flagged against the earlier line.
+- **EPS basis cross-check:** Yahoo reported EPS vs SEC XBRL GAAP diluted EPS for the matching quarter (uses data already on the disk; no 8-K exhibit scraping).
+- **Risk-language themes:** nine deterministic keyword families on new paragraphs, re-derived by the verifier.
+- **Backtest:** `nightdesk backtest` with intervals. Finding: Rule 1 lifts the beat rate about 8 points over an 80% base; Rule 2 almost never fires.
+- **Guardrail gate:** `scripts/guard.sh` (compile, 43 tests including schema, no-advice language lint and coverage-honesty contracts, secret scan) runs in CI and before every commit.
+
 ## Next (ordered by value)
-1. **Entity memory.** Per-company "what I believed last quarter" snapshots, so the brief can say "this contradicts the Nov 3 dossier line". Needs only append-only notes + hashes.
+1. ~~Entity memory.~~ (shipped as the belief ledger) Per-company "what I believed last quarter" snapshots, so the brief can say "this contradicts the Nov 3 dossier line". Needs only append-only notes + hashes.
 2. **Second primary source.** Replace Yahoo-only consensus risk with a cross-check (company earnings-date press release 8-K Item 2.02 is already on the disk: compare reported EPS in the filing text against Yahoo's reported value and flag disagreements).
 3. **Language-change taxonomy.** Classify risk-factor additions (litigation, going-concern, customer concentration, cybersecurity, tariffs) by deterministic keyword families with evidence lines; keep it rule-based so it stays verifiable.
 4. **Insider clusters.** Flag 2+ distinct insiders buying within 30 days; add 13D/13G and 8-K 5.02 officer-change context.
