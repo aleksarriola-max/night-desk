@@ -26,7 +26,7 @@ MICRON_DECEMBER_URL = ("https://query1.finance.yahoo.com/v8/finance/chart/MU"
 NVIDIA_MAY_URL = "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?period1=1748390400&period2=1748563200&interval=1d"
 NVIDIA_FEBRUARY_URL = "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?period1=1740528000&period2=1740700800&interval=1d"
 AMD_OCTOBER_URL = "https://quantellect.ai/us/stocks/nasdaq/amd/price-history/2024-10"
-PEERS = {"amd-fy24q3": "AMD", "mu-fy23q1": "MU", "mu-fy23q2": "MU", "mu-fy23q3": "MU", "mu-fy23q4": "MU", "mu-fy24q1": "MU", "mu-fy24q2": "MU", "mu-fy24q3": "MU", "mu-fy24q4": "MU", "mu-fy25q1": "MU", "mu-fy25q2": "MU", "mu-fy25q3": "MU", "amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "avgo-fy25q4": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
+PEERS = {"amd-fy26q3": "AMD", "amd-fy24q3": "AMD", "mu-fy23q1": "MU", "mu-fy23q2": "MU", "mu-fy23q3": "MU", "mu-fy23q4": "MU", "mu-fy24q1": "MU", "mu-fy24q2": "MU", "mu-fy24q3": "MU", "mu-fy24q4": "MU", "mu-fy25q1": "MU", "mu-fy25q2": "MU", "mu-fy25q3": "MU", "amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "avgo-fy25q4": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
 PERIODS = ("fy25q4", "fy26q1", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3", *PEERS)
 INDEX_SEPTEMBER_2023_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-09-27&coed=2023-09-28"
 INDEX_JUNE_2023_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-06-28&coed=2023-06-29"
@@ -107,7 +107,7 @@ def verify_saved(path):
     captured = json.loads(path.read_text(encoding="utf-8-sig"))
     equities, index = {"NVDA": {}, "AMD": {}, "AVGO": {}, "MU": {}}, {}
     periods = tuple(captured["windows"])
-    recent_additions = ("fy26q1", "fy25q4", "mu-fy23q4", "mu-fy23q3", "mu-fy23q2", "mu-fy23q1", "amd-fy24q3")
+    recent_additions = ("amd-fy26q3", "fy26q1", "fy25q4", "mu-fy23q4", "mu-fy23q3", "mu-fy23q2", "mu-fy23q1", "amd-fy24q3")
     if set(periods) not in [set(PERIODS) - set(recent_additions[:count])
                             for count in range(len(recent_additions) + 1)]:
         raise ValueError("Saved market receipt has an unexpected case inventory")

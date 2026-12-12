@@ -20,6 +20,7 @@ from pypdf import PdfReader
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 DECIMAL = r"(\d+\.\d+)"
 TEXT_PATTERNS = {
+    "amd-fy26q3": rf"consensus mark for third-quarter 2026 earnings is pegged at [$]{DECIMAL} per share",
     "nvda-fy26q2": rf"Q2 EPS is expected at USD {DECIMAL} with revenue",
     "nvda-fy26q4": rf"For Q4, adj\. EPS is forecast at USD {DECIMAL}, revenue",
     "nvda-fy27q1": rf"EPS expected at {DECIMAL}, Revenue at USD 78\.78bln",
@@ -104,7 +105,8 @@ def verify(path, captures):
     source = case["sources"][estimate["source"]]
     url, fragment = urldefrag(source["url"])
     parts = urlsplit(url)
-    publisher = "www.interactivebrokers.com" if path.stem == "nvda-fy25q4" else "www.newsquawk.com"
+    publisher = {"nvda-fy25q4": "www.interactivebrokers.com",
+                 "amd-fy26q3": "www.metatrader.com"}.get(path.stem, "www.newsquawk.com")
     if parts.scheme != "https" or parts.netloc != publisher:
         raise ValueError("Unexpected consensus publisher")
     pdf_rows = {
