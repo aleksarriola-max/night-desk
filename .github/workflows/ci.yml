@@ -72,6 +72,13 @@ jobs:
       - name: Recover an interrupted publisher in a fresh Archil exec
         if: steps.replay.outputs.checked == 'true'
         run: python scripts/check_publish_recovery.py > out/replay/publication-recovery-receipt.json
+      - name: Seal the replay bundle and verify its inventory
+        if: steps.replay.outputs.checked == 'true'
+        env:
+          NIGHTDESK_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python scripts/replay_bundle.py create out/replay
+          python scripts/replay_bundle.py verify out/replay
       - uses: actions/upload-artifact@v5
         if: steps.replay.outputs.checked == 'true'
         with:

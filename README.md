@@ -331,3 +331,14 @@ there are no eligible prior EPS comparables, so both ranges are unavailable.
 Replay schema 2 requires an explicit accounting basis on EPS observations
 and checks dollars per share independently. The older schema 1 remains
 readable for legacy cases.
+
+The downloaded CI bundle includes `bundle-manifest.json` with the tested
+commit, pull-request head, run URL, and a SHA-256 inventory. Unzip the
+artifact and verify it with:
+
+```bash
+python scripts/replay_bundle.py verify path/to/unzipped-bundle
+```
+
+Compare the manifest with the copy from the linked GitHub Actions run.
+The manifest detects changes relative to that copy; it is not a signature.
