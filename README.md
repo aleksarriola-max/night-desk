@@ -294,7 +294,7 @@ python -m nightdesk.cli compare-replays out/replay-q1/replay.json out/replay-q2/
 ```
 
 The Archil PR workflow packages all six verified replays and the comparison
-in one artifact. Open compare.html after unzipping to navigate to each event.
+in one artifact. Open `review.html` after unzipping for the comparison, scenario study, and verification receipts.
 The embedded consensus receipts identify the exact EPS observation and timestamp
 used at the cutoff. Five articles expose publication timestamps. The Q3 FY2026
 weekly PDF exposes a creation timestamp, which is recorded separately from the
