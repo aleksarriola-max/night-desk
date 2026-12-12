@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 from .replay import replay, timestamp
 from .return_study import scenario_bucket, scenario_preview, surprise_threshold
@@ -108,6 +109,64 @@ def read_seal(disk, digest):
     receipt = {**json.loads(raw), "archive_path": path}
     verify_seal(receipt, disk=disk)
     return receipt
+
+
+def micron_release_from_archive(receipt, accession, disk):
+    """Build a release-only replay from the verified text of one archived SEC exhibit."""
+    verify_seal(receipt, disk=disk)
+    scenario = receipt["packet"]["scenario"]
+    quarter = re.fullmatch(r"Q([1-4]) FY(20[0-9]{2})", scenario["quarter"])
+    if scenario["ticker"] != "MU" or quarter is None:
+        raise ValueError("Archived earnings extraction requires a Micron seal")
+    if not re.fullmatch(r"0000723125-[0-9]{2}-[0-9]{6}", accession):
+        raise ValueError("Expected a Micron SEC accession number")
+    number, year = quarter.groups()
+    ordinal = ("first", "second", "third", "fourth")[int(number) - 1]
+    filename = f"a{year}q{number}ex991-pressrelease.htm"
+    base_url = f"https://www.sec.gov/Archives/edgar/data/723125/{accession.replace('-', '')}"
+    url = f"{base_url}/{filename}"
+    root = "corpus/MU/exhibits"
+    manifest = json.loads(disk.get_object(f"{root}/{accession}.json"))
+    path = f"{root}/{accession}-{filename}.txt"
+    matches = [entry for entry in manifest["exhibits"]
+               if entry["type"] == "EX-99.1" and entry["url"] == url and entry["path"] == path]
+    if (manifest["acc"] != accession or manifest["index_url"] != f"{base_url}/{accession}-index.htm"
+            or len(matches) != 1 or not manifest.get("accepted_eastern")):
+        raise ValueError("Expected one archived Micron earnings exhibit with an SEC acceptance timestamp")
+    exhibit, = matches
+    raw = disk.get_object(path)
+    if hashlib.sha256(raw).hexdigest() != exhibit["sha256"] or raw.count(b"\n") != exhibit["lines"]:
+        raise ValueError("Archived earnings exhibit failed its integrity check")
+
+    lines = raw.decode("utf-8").splitlines()
+    text = " ".join(" ".join(lines).split())
+    period = re.search(rf"results for its {ordinal} quarter of fiscal {year}, which ended "
+                       r"([A-Z][a-z]+ [0-9]{1,2}, [0-9]{4})", text, re.IGNORECASE)
+    if not period:
+        raise ValueError("Archived exhibit does not identify the sealed fiscal quarter")
+    pattern = r"Non-GAAP net (income|loss) of \$[0-9,.]+ (?:million|billion), or \$([0-9]+\.[0-9]+) per diluted share"
+    figures = [(number, match) for number, line in enumerate(lines, 1) for match in re.finditer(pattern, line)]
+    if len(figures) != 1:
+        raise ValueError("Archived exhibit does not contain a unique adjusted diluted EPS highlight")
+    line, match = figures[0]
+    amount = ("-" if match[1] == "loss" else "") + match[2]
+    accepted = datetime.fromisoformat(manifest["accepted_eastern"])
+    if accepted.utcoffset() is not None:
+        raise ValueError("Expected SEC acceptance in Eastern wall time")
+    accepted_at = accepted.replace(tzinfo=ZoneInfo("America/New_York")).isoformat()
+    if timestamp(accepted_at) <= timestamp(receipt["proof"]["observed_by_archil"]):
+        raise ValueError("The SEC accepted this exhibit before the seal was observed")
+    case = {
+        "schema": 2, "ticker": "MU", "cik": "0000723125", "quarter": scenario["quarter"],
+        "quarter_end": datetime.strptime(period[1], "%B %d, %Y").date().isoformat(),
+        "cutoff": scenario["cutoff"], "benchmark": scenario["benchmark"], "study_cohort": scenario["study_cohort"],
+        "sources": {"release": {"url": url, "available": accepted_at, "timing_basis": "sec_filing_acceptance",
+                                "index_url": manifest["index_url"], "archive_path": path,
+                                "archive_sha256": exhibit["sha256"]}},
+        "observations": {"adjusted_eps": {"source": "release", "value": amount, "unit": "USD/share",
+                                          "basis": "issuer-adjusted-diluted", "locator": f"{path}:L{line}"}},
+    }
+    return encode(case)
 
 
 def reconcile(receipt, outcome_raw, disk=None, *, release_only=False):

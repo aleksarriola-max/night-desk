@@ -466,6 +466,15 @@ with a synthetic target and restores the demo's real Micron seals by digest
 from `examples/upcoming/verified-seals.json`. Rebuilding the review package
 keeps those timestamps and inputs tied to the video.
 
+For a Micron release already ingested by the night shift, derive the EPS
+from the archived EX-99.1. The case records EDGAR acceptance as its timing
+source and includes the archive path, document hash and EPS line reference.
+
+```bash
+nightdesk --disk NAME prepare-micron-release SEAL.json ACCESSION --output RELEASE.json
+nightdesk --disk NAME reconcile-scenario SEAL.json RELEASE.json --release-only --verify-on-disk
+```
+
 Immediately after the announcement, add `--release-only` to verify the EPS
 surprise and identify the realized EPS scenario with just the official release
 and pre-release inputs. This mode returns `market_not_evaluated` and supplies

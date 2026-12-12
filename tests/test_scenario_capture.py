@@ -172,3 +172,54 @@ def test_micron_has_opposite_moves_after_large_guidance_beats():
     assert latest["quarter"] == "Q4 FY2026"
     assert latest["scenarios"]["beat"]["stock_n"] == 11
     assert latest["scenarios"]["beat"]["stock_range_pct"] is not None
+
+
+def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path):
+    import hashlib
+    import json
+    from types import SimpleNamespace
+
+    from nightdesk import cli
+    from nightdesk.scenario_capture import reconcile
+
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    target = json.loads((examples / "upcoming/mu-fy27q1-beat.json").read_bytes())
+    target["quarter"] = "Q2 FY2023"
+    target["scheduled_release"]["at"] = "2023-03-28T16:00:00-04:00"
+    target["eps_reference"].update(value="-0.62", available="2022-12-21T16:00:43-05:00")
+    now = datetime.fromisoformat("2023-03-28T15:59:30-04:00")
+    packet = prepare(encode(target), [], now)
+    digest = hashlib.sha256(encode(packet)).hexdigest()
+    body = {"schema": 1, "packet": packet, "input_path": f"replays/scenario-inputs/{digest}.json",
+            "proof": {"payload_sha256": digest, "observed_by_archil": now.isoformat()}}
+    seal_path = f"replays/scenario-seals/{hashlib.sha256(encode(body)).hexdigest()}.json"
+    receipt = {**body, "archive_path": seal_path}
+    accession = "0000723125-23-000018"
+    filename = "a2023q2ex991-pressrelease.htm"
+    base = "https://www.sec.gov/Archives/edgar/data/723125/000072312523000018"
+    archive = f"corpus/MU/exhibits/{accession}-{filename}.txt"
+    raw = (b"Micron announced results for its second quarter of fiscal 2023, which ended March 2, 2023.\n"
+           b"Non-GAAP net loss of $2.08 billion, or $1.91 per diluted share\n")
+    exhibit = {"type": "EX-99.1", "url": f"{base}/{filename}", "path": archive,
+               "sha256": hashlib.sha256(raw).hexdigest(), "lines": 2}
+    manifest = {"acc": accession, "index_url": f"{base}/{accession}-index.htm",
+                "accepted_eastern": "2023-03-28T16:01:45", "exhibits": [exhibit]}
+    objects = {seal_path: encode(body), body["input_path"]: encode(packet),
+               f"corpus/MU/exhibits/{accession}.json": encode(manifest), archive: raw}
+    disk = SimpleNamespace(get_object=objects.__getitem__)
+    seal_file, output = tmp_path / "seal.json", tmp_path / "release.json"
+    seal_file.write_bytes(encode(receipt))
+    monkeypatch.setattr(cli.A, "connect", lambda *args, **kwargs: disk)
+    args = SimpleNamespace(disk="isolated", seal=seal_file, accession=accession, output=output)
+    cli.cmd_prepare_micron_release(args)
+    outcome = reconcile(receipt, output.read_bytes(), disk=disk, release_only=True)
+    assert outcome["reported_adjusted_eps"]["value"] == "-1.91"
+    assert outcome["reported_adjusted_eps"]["locator"] == f"{archive}:L2"
+    assert outcome["actual_release"]["timing_basis"] == "sec_filing_acceptance"
+    assert outcome["actual_release"]["available"] == "2023-03-28T16:01:45-04:00"
+    assert outcome["eps_surprise_usd_per_share"] == "-1.29"
+    assert outcome["status"] == "market_not_evaluated"
+
+    objects[archive] = raw.replace(b"1.91", b"1.92")
+    with pytest.raises(ValueError, match="integrity check"):
+        cli.cmd_prepare_micron_release(args)
