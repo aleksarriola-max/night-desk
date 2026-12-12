@@ -1,0 +1,109 @@
+"""Verify the pinned EPS references against the publisher's public documents."""
+import argparse
+import hashlib
+import io
+import json
+import re
+from datetime import datetime, timezone
+from decimal import Decimal
+from pathlib import Path
+from urllib.parse import urldefrag, urlsplit
+from urllib.request import Request, urlopen
+
+from bs4 import BeautifulSoup
+from pypdf import PdfReader
+
+
+EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+DECIMAL = r"(\d+\.\d+)"
+TEXT_PATTERNS = {
+    "nvda-fy26q2": rf"Q2 EPS is expected at USD {DECIMAL} with revenue",
+    "nvda-fy26q4": rf"For Q4, adj\. EPS is forecast at USD {DECIMAL}, revenue",
+    "nvda-fy27q1": rf"EPS expected at {DECIMAL}, Revenue at USD 78\.78bln",
+    "nvda-fy27q2": rf"For Q2, adj\. EPS is seen at USD {DECIMAL} and revenue",
+}
+
+
+def digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def source_time(value):
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def download(url):
+    request = Request(url, headers={"User-Agent": "NightDesk verification/1.0"})
+    with urlopen(request, timeout=20) as response:
+        if response.geturl() != url:
+            raise ValueError("Unexpected publisher redirect")
+        raw = response.read(4_000_001)
+    if len(raw) > 4_000_000:
+        raise ValueError("Publisher response exceeded the document size limit")
+    return raw
+
+
+def article_evidence(raw, case_id):
+    soup = BeautifulSoup(raw, "html.parser")
+    published = source_time(soup.find("time")["datetime"])
+    if case_id == "nvda-fy27q3":
+        matches = []
+        for row in soup.find_all("tr"):
+            cells = [cell.get_text(" ", strip=True) for cell in row.find_all("td")]
+            if len(cells) >= 6 and cells[:2] == ["NVDA", "NVIDIA"]:
+                matches.append((cells[5], " ".join(cells)))
+    else:
+        pattern = TEXT_PATTERNS[case_id]
+        matches = [(match.group(1), match.group())
+                   for raw_text in soup.stripped_strings
+                   for match in re.finditer(pattern, " ".join(raw_text.split()))]
+    [(value, evidence)] = sorted(set(matches))
+    return value, evidence, published
+
+
+def weekly_pdf_evidence(raw):
+    pdf = PdfReader(io.BytesIO(raw))
+    page = " ".join(pdf.pages[1].extract_text().split())
+    # This PDF has overlapping text layers. Match the duplicated row without guessing a value.
+    match = re.search(rf"NVDA NVDA NVIDIA NVIDIA Corp Corp .*?16:20 16:20 {DECIMAL} \1", page)
+    created = datetime.strptime(pdf.metadata["/CreationDate"], "D:%Y%m%d%H%M%SZ").replace(tzinfo=timezone.utc)
+    return match.group(1), match.group(), created
+
+
+def verify(path, captures):
+    case = json.loads(path.read_text(encoding="utf-8-sig"))
+    rows = case["observations"]
+    estimate = rows.get("study_eps_reference") or rows["adjusted_eps_reference"]
+    source = case["sources"][estimate["source"]]
+    url, fragment = urldefrag(source["url"])
+    parts = urlsplit(url)
+    if parts.scheme != "https" or parts.netloc != "www.newsquawk.com":
+        raise ValueError("Expected a Newsquawk document")
+    is_pdf = fragment == "page=2"
+    suffix = "pdf" if is_pdf else "html"
+    raw = (captures / f"{path.stem}-consensus.{suffix}").read_bytes() if captures else download(url)
+    available = source_time(source["available"])
+    if is_pdf:
+        value, evidence, stamp = weekly_pdf_evidence(raw)
+        timestamp_kind = "document_creation_before_dated_issue"
+        if stamp >= available:
+            raise ValueError("PDF creation must predate the recorded issue availability")
+    else:
+        value, evidence, stamp = article_evidence(raw, path.stem)
+        timestamp_kind = "publisher_publication"
+        if stamp != available:
+            raise ValueError(f"{path.stem}: published timestamp differs from the pinned case")
+    if Decimal(value) != Decimal(estimate["value"]) or available >= source_time(case["cutoff"]):
+        raise ValueError(f"{path.stem}: value differs or publication is beyond the cutoff")
+    return {"case": path.stem, "source": source["url"], "eps_usd": value,
+            "timestamp_kind": timestamp_kind, "document_timestamp": stamp.isoformat(),
+            "available_for_replay": available.isoformat(), "cutoff": case["cutoff"],
+            "body_sha256": digest(raw), "matched_evidence_sha256": digest(evidence.encode())}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--captures", type=Path, help="recheck previously captured source files")
+    args = parser.parse_args()
+    receipts = [verify(path, args.captures) for path in sorted(EXAMPLES.glob("nvda-fy*.json"))]
+    print(json.dumps(receipts, indent=2))
