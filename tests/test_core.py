@@ -650,3 +650,16 @@ def test_point_in_time_backtest_excludes_later_provider_revisions():
     assert historical["history_mode"] == "point_in_time" and historical["prints_evaluated"] == 1
     assert {row["verdict"]: row["n"] for row in historical["rows"]}["conservative"] == 1
     assert {row["verdict"]: row["n"] for row in retrospective["rows"]}["high"] == 1
+    fold, = historical["folds"]
+    assert fold["status"] == "scored" and fold["verdict"] == "conservative"
+    assert fold["outcome_ref"] == "earnings/AAA/history.jsonl:L7"
+    assert fold["training_refs"] == [f"earnings/AAA/history.jsonl:L{line}" for line in range(6, 0, -1)]
+    assert fold["cutoff"] == "2025-07-15T00:00:00-04:00"
+
+    zero_history = [{**row, "est": 0.0} if row["d"] == "2025-06-15" else row for row in rows]
+    Path(p("earnings", "AAA", "history.jsonl")).write_text(
+        "".join(json.dumps(row) + "\n" for row in zero_history), encoding="utf-8",
+    )
+    no_score = B.run(["AAA"], point_in_time=True)
+    assert no_score["prints_evaluated"] == 0 and no_score["insufficient_observed_history"] == 1
+    assert no_score["folds"][0]["usable_training_count"] == 5

@@ -23,8 +23,8 @@ def wilson(k, n, z=1.96):
 
 def latest_complete_rows(history):
     by = {}
-    for _, r in history:
-        by[r["d"]] = r
+    for line, r in history:
+        by[r["d"]] = {**r, "archive_line": line}
     return [by[d] for d in sorted(by) if by[d].get("est") is not None and by[d].get("rep") is not None]
 
 
@@ -35,6 +35,7 @@ def run(tickers, *, point_in_time=False):
         b["n"] += 1; b["sp"].append(sp)
         b["beats" if sp > 0 else "misses" if sp < 0 else "meets"] += 1
     used, unavailable = 0, 0
+    folds = []
     for t in tickers:
         history = E.history_rows(t)
         rows = latest_complete_rows(history)
@@ -51,10 +52,25 @@ def run(tickers, *, point_in_time=False):
                                              tzinfo=ZoneInfo("America/New_York"))
                 prior = [row for row in latest_complete_rows(E.observed_by(history, cutoff))
                          if row["d"] < actual["d"]]
-                if len(prior) < MIN_PRIOR:
+            stats = E.stats(prior)
+            if point_in_time:
+                archive = f"earnings/{t}/history.jsonl"
+                inputs = {row["d"]: row["archive_line"] for row in prior}
+                fold = {"ticker": t, "earnings_date": actual["d"], "cutoff": cutoff.isoformat(),
+                        "outcome_ref": f'{archive}:L{actual["archive_line"]}', "observed_surprise_pct": sp,
+                        "usable_training_count": stats["n"],
+                        "training_refs": [f"{archive}:L{inputs[date]}" for date in stats["dates"]]}
+                folds.append(fold)
+                if stats["n"] < MIN_PRIOR:
+                    fold["status"] = "insufficient_observed_history"
                     unavailable += 1
                     continue
-            v, _ = E.setup_verdict(E.stats(prior), "flat")
+                fold["status"] = "scored"
+            if not stats["n"]:
+                continue
+            v, _ = E.setup_verdict(stats, "flat")
+            if point_in_time:
+                fold["verdict"] = v
             add(v, sp); add("ALL", sp); used += 1
     out = {"prints_evaluated": used, "tickers": len(tickers), "rows": [], "caveats": [
         "Windows overlap and prints of one company are not independent: intervals are optimistic.",
@@ -65,6 +81,7 @@ def run(tickers, *, point_in_time=False):
     out["history_mode"] = "point_in_time" if point_in_time else "latest_provider_versions"
     out["insufficient_observed_history"] = unavailable
     if point_in_time:
+        out["folds"] = folds
         out["caveats"].append("Signals use only earlier prints captured by midnight Eastern at the start of the event date. Outcomes use the latest provider version.")
     else:
         out["caveats"].append("Training rows use the latest archived versions and may include retrospective provider revisions.")
