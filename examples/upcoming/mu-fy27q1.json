@@ -2,6 +2,7 @@
   "ticker": "MU",
   "quarter": "Q1 FY2027",
   "benchmark": "Nasdaq Composite",
+  "surprise_threshold_pct": "10",
   "scheduled_release": {
     "at": "2026-12-17T16:00:00-05:00",
     "url": "https://investors.micron.com/news/press-release/2026/Micron-Technology-to-Report-Fiscal-First-Quarter-Results-on-December-17-2026/",

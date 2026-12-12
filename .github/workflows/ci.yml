@@ -90,9 +90,16 @@ jobs:
             exit 0
           fi
           python -m nightdesk.cli seal-scenarios "$target" examples/*-fy??q?.json > out/replay/micron-pre-release-seal.json
-      - name: Verify the dated EPS estimates against Newsquawk
+      - name: Verify pre-release EPS references
         if: steps.replay.outputs.checked == 'true'
-        run: python scripts/check_consensus.py > out/replay/consensus-receipts.json
+        shell: bash
+        run: |
+          receipt=out/replay/sec-exhibit-receipt.json
+          if [[ -f "$receipt" ]]; then
+            python scripts/check_consensus.py --sec-receipt "$receipt" > out/replay/consensus-receipts.json
+          else
+            python scripts/check_consensus.py > out/replay/consensus-receipts.json
+          fi
       - name: Check publisher exclusion across Archil execs
         if: steps.replay.outputs.checked == 'true'
         run: python scripts/check_publish_lock.py

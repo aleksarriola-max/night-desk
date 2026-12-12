@@ -110,9 +110,32 @@ def verify(path, captures):
             "body_sha256": digest(raw), "matched_evidence_sha256": digest(evidence.encode())}
 
 
+def issuer_guidance_receipt(path, sec_receipt):
+    raw = path.read_bytes()
+    case = json.loads(raw)
+    reference = case["observations"]["adjusted_eps_reference"]
+    source = case["sources"][reference["source"]]
+    report = sec_receipt[path.stem]
+    guidance = report["guidance"]
+    available = source_time(source["available"])
+    if (report["input_sha256"] != digest(raw) or guidance["url"] != source["url"]
+            or Decimal(guidance["value"]) != Decimal(reference["value"])
+            or available >= source_time(case["cutoff"])):
+        raise ValueError("Issuer guidance does not match the replay and cutoff")
+    return {"case": path.stem, "input_sha256": digest(raw), "source": source["url"],
+            "eps_usd": guidance["value"], "timestamp_kind": "sec_filing_acceptance",
+            "document_timestamp": available.isoformat(), "available_for_replay": available.isoformat(),
+            "cutoff": case["cutoff"], "body_sha256": guidance["body_sha256"],
+            "matched_evidence_sha256": guidance["matched_evidence_sha256"], "line": guidance["line"]}
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--captures", type=Path, help="recheck previously captured source files")
+    parser.add_argument("--sec-receipt", type=Path, help="include issuer guidance verified on Archil")
     args = parser.parse_args()
     receipts = [verify(path, args.captures) for path in sorted([*EXAMPLES.glob("nvda-fy*.json"), EXAMPLES / "amd-fy25q3.json", EXAMPLES / "avgo-fy25q3.json"])]
+    if args.sec_receipt:
+        sec = json.loads(args.sec_receipt.read_text(encoding="utf-8"))
+        receipts.append(issuer_guidance_receipt(EXAMPLES / "mu-fy26q4.json", sec))
     print(json.dumps(receipts, indent=2))

@@ -19,7 +19,8 @@ from nightdesk.replay import replay
 EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-nvda/historical/"
 PEER_EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-amd/historical/"
 SECOND_PEER_EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-avgo/historical/"
-PEERS = {"amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO"}
+MICRON_URL = "https://chartexchange.com/symbol/nasdaq-mu/historical/"
+PEERS = {"amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "mu-fy26q4": "MU"}
 PERIODS = ("fy26q2", "fy26q3", "q4", "q1", "q2", "q3", *PEERS)
 INDEX_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2025-08-27&coed=2026-11-18"
 
@@ -105,7 +106,7 @@ def receipts(equities, index):
 
 def verify_saved(path):
     captured = json.loads(path.read_text(encoding="utf-8-sig"))
-    equities, index = {"NVDA": {}, "AMD": {}, "AVGO": {}}, {}
+    equities, index = {"NVDA": {}, "AMD": {}, "AVGO": {}, "MU": {}}, {}
     for period in PERIODS:
         row = captured["windows"][period]
         before, after = row["dates"]
@@ -128,7 +129,8 @@ def main():
     equity_raw, index_raw = download(EQUITY_URL), download(INDEX_URL)
     peer_raw = download(PEER_EQUITY_URL)
     second_peer_raw = download(SECOND_PEER_EQUITY_URL)
-    equities = {"NVDA": equity_closes(equity_raw), "AMD": equity_closes(peer_raw),
+    micron_raw = download(MICRON_URL)
+    equities = {"MU": equity_closes(micron_raw), "NVDA": equity_closes(equity_raw), "AMD": equity_closes(peer_raw),
                 "AVGO": equity_closes(second_peer_raw)}
     index = {row["observation_date"]: row["NASDAQCOM"]
              for row in csv.DictReader(io.StringIO(index_raw.decode("utf-8-sig")))}
@@ -136,6 +138,8 @@ def main():
                       "peer_equity_source": PEER_EQUITY_URL, "peer_equity_body_sha256": hashlib.sha256(peer_raw).hexdigest(),
                       "second_peer_equity_source": SECOND_PEER_EQUITY_URL,
                       "second_peer_equity_body_sha256": hashlib.sha256(second_peer_raw).hexdigest(),
+                      "micron_equity_source": MICRON_URL,
+                      "micron_equity_body_sha256": hashlib.sha256(micron_raw).hexdigest(),
                       "index_source": INDEX_URL, "index_body_sha256": hashlib.sha256(index_raw).hexdigest(),
                       "windows": receipts(equities, index)}, indent=2))
 

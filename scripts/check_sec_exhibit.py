@@ -24,6 +24,7 @@ import nd_filings
 
 period = sys.argv[1]
 accession, filing_date, description = {
+    'mu-fy26q4': ('0000723125-26-000018', '2026-09-30', 'fourth quarter'),
     'avgo-fy25q3': ('0001730168-25-000094', '2025-09-04', 'third quarter of 2025'),
     'amd-fy25q3': ('0000002488-25-000163', '2025-11-04', 'third quarter of 2025'),
     'fy26q2': ('0001045810-25-000207', '2025-08-27', 'second quarter ended July 27, 2025'),
@@ -36,6 +37,7 @@ accession, filing_date, description = {
 ticker, cik = {
     'amd-fy25q3': ('AMD', '2488'),
     'avgo-fy25q3': ('AVGO', '1730168'),
+    'mu-fy26q4': ('MU', '723125'),
 }.get(period, ('NVDA', '1045810'))
 base = f'https://www.sec.gov/Archives/edgar/data/{cik}/' + accession.replace('-', '')
 entry = {'acc': accession, 'filed': filing_date,
@@ -45,7 +47,7 @@ with TemporaryDirectory() as root:
     nd_filings.archive_earnings_exhibits(ticker, entry)
     manifest = nd_common.jload(nd_common.p('corpus', ticker, 'exhibits', accession + '.json'))
     fiscal_year = '26' if period in ('fy26q2', 'fy26q3', 'q4') else '27'
-    filename = {'AMD': 'q32025991.htm', 'AVGO': 'avgo-08032025x8kxex99.htm'}.get(
+    filename = {'AMD': 'q32025991.htm', 'AVGO': 'avgo-08032025x8kxex99.htm', 'MU': 'a2026q4ex991-pressrelease.htm'}.get(
         ticker, f'{period[-2:]}fy{fiscal_year}pr.htm')
     release = next(row for row in manifest['exhibits'] if row['url'] == f'{base}/{filename}')
     text = Path(nd_common.p(release['path'])).read_bytes()
@@ -77,6 +79,29 @@ with TemporaryDirectory() as root:
             'gaap_eps': (r'GAAP diluted EPS of \$([0-9]+\.[0-9]+) for the third quarter;', 1),
             'adjusted_eps': (r'Non-GAAP diluted EPS of \$([0-9]+\.[0-9]+) for the third quarter', 1),
         }
+    guidance = None
+    if ticker == 'MU':
+        patterns = {
+            'revenue': (r'Revenue of \$([0-9]+\.[0-9]+) billion versus', 1),
+            'gaap_eps': (r'^.?GAAP net income of \$37\.70 billion, or \$([0-9]+\.[0-9]+) per diluted share', 1),
+            'adjusted_eps': (r'Non-GAAP net income of \$38\.40 billion, or \$([0-9]+\.[0-9]+) per diluted share', 1),
+        }
+        prior_acc = '0000723125-26-000013'
+        prior_base = f'https://www.sec.gov/Archives/edgar/data/{cik}/' + prior_acc.replace('-', '')
+        nd_filings.archive_earnings_exhibits(ticker, {
+            'acc': prior_acc, 'filed': '2026-06-24', 'url': f'{prior_base}/mu-20260624.htm',
+        })
+        prior = nd_common.jload(nd_common.p('corpus', ticker, 'exhibits', prior_acc + '.json'))
+        exhibit = next(row for row in prior['exhibits'] if row['url'].endswith('a2026q3ex991-pressrelease.htm'))
+        prior_bytes = Path(nd_common.p(exhibit['path'])).read_bytes()
+        # The outlook row starts with GAAP. The last EPS midpoint on the row is non-GAAP.
+        pattern = r'^Diluted earnings per share \$30\.73 [^$]+\$1\.00 \$([0-9]+\.[0-9]+) [^$]+\$1\.00$'
+        [(line, match, row)] = [
+            (number, match, row) for number, row in enumerate(prior_bytes.decode('utf-8').splitlines(), 1)
+            if (match := re.match(pattern, row))
+        ]
+        guidance = {'url': exhibit['url'], 'value': match.group(1), 'line': line,
+                    'body_sha256': exhibit['sha256'], 'matched_evidence_sha256': nd_common.sha(row)}
     observations = {}
     for name, (pattern, group) in patterns.items():
         matches = [(number, match.group(group), nd_common.sha(line))
@@ -117,7 +142,7 @@ with TemporaryDirectory() as root:
                 'line': number, 'line_sha256': nd_common.sha(line),
             }
     check = nd_filings.verify_earnings_exhibits()
-    assert check == {'verified': len(manifest['exhibits']), 'errors': []}
+    assert check == {'verified': len(manifest['exhibits']) + (len(prior['exhibits']) if guidance else 0), 'errors': []}
     def unexpected_request(url):
         raise RuntimeError('Archive retry unexpectedly fetched an already committed exhibit')
     nd_filings.get = unexpected_request
@@ -125,7 +150,7 @@ with TemporaryDirectory() as root:
     print(json.dumps({'accession': accession, 'url': release['url'],
                       'sha256': release['sha256'], 'lines': release['lines'],
                       'archived_exhibits': len(manifest['exhibits']), 'retry_used_network': False,
-                      'observations': observations}))
+                      'observations': observations, 'guidance': guidance}))
 """
 
 
@@ -141,7 +166,7 @@ def main():
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     checks = {}
-    for period in ("avgo-fy25q3", "amd-fy25q3", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
+    for period in ("mu-fy26q4", "avgo-fy25q3", "amd-fy25q3", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
         result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
                            stream=True, timeout_seconds=150).wait()
         if result.exit_code:
@@ -149,7 +174,7 @@ def main():
         receipt = json.loads(result.stdout)
         fiscal_year = "26" if period == "q4" else "27"
         case_id = period if period.startswith("fy") else f"fy{fiscal_year}{period}"
-        filename = f"{period}.json" if period.startswith(("amd-", "avgo-")) else f"nvda-{case_id}.json"
+        filename = f"{period}.json" if period.startswith(("amd-", "avgo-", "mu-")) else f"nvda-{case_id}.json"
         case_raw = (ROOT / "examples" / filename).read_bytes()
         case = json.loads(case_raw.decode("utf-8-sig"))
         if receipt["url"] != case["sources"]["release"]["url"]:
@@ -164,6 +189,11 @@ def main():
             extracted["unit"] = expected["unit"]
         receipt["case"] = Path(filename).stem
         receipt["input_sha256"] = hashlib.sha256(case_raw).hexdigest()
+        if guidance := receipt["guidance"]:
+            reference = case["observations"]["adjusted_eps_reference"]
+            source = case["sources"][reference["source"]]
+            if guidance["url"] != source["url"] or Decimal(guidance["value"]) != Decimal(reference["value"]):
+                raise SystemExit("Micron issuer guidance differs from the curated case")
         checks[period] = receipt
     print(json.dumps(checks, indent=2))
 
