@@ -248,7 +248,7 @@ Both approaches use the middle 50% of observed relative returns. The
 historical baseline uses all eligible prior cases, and the conditional method
 uses the matching scenario. Cases enter training only after their outcome
 was known and only before the target cutoff. The study uses only prior cases for the same issuer and benchmark with matching
-EPS basis, estimate method, market window and price basis. Cases without these
+EPS basis, EPS adjustment policy, estimate method, market window and price basis. Cases without these
 cohort fields are ineligible.
 
 A range requires eight eligible observations. Scores compare both methods on

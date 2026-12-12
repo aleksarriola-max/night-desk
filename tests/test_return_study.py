@@ -8,7 +8,8 @@ def case(i, *, delayed=False):
     known = cutoff + timedelta(days=180 if delayed else 1)
     return {
         "ticker": "TEST", "quarter": f"event-{i}", "benchmark": "Index",
-        "study_cohort": {"eps_basis": "adjusted", "estimate_method": "fixed",
+        "study_cohort": {"eps_basis": "adjusted", "eps_adjustment_policy": "includes-stock-based-compensation",
+                         "estimate_method": "fixed",
                          "market_window": "next-close", "price_basis": "split-adjusted"},
         "cutoff": cutoff.isoformat(), "input_sha256": f"case-{i}",
         "metrics": {"adjusted_eps_vs_estimate_pct": str(1 if i % 2 else -1),
@@ -103,3 +104,14 @@ def test_real_nvidia_scenarios_use_shared_newsquawk_method():
     assert result["eps_reference"]["value"] == "2.47"
     assert result["baseline"]["n"] == 2 and result["scenarios"]["beat"]["n"] == 2
     assert result["scenarios"]["beat"]["range_pp"] is None
+
+def test_walk_forward_excludes_old_and_undocumented_eps_adjustment_policies():
+    old, undocumented, comparable, target = [case(i) for i in range(4)]
+    old["study_cohort"]["eps_adjustment_policy"] = "excludes-stock-based-compensation"
+    del undocumented["study_cohort"]["eps_adjustment_policy"]
+
+    result = validate([old, undocumented, comparable, target])
+    last = result["folds"][-1]
+    assert last["training_inputs"] == ["case-2"]
+    assert last["excluded_candidate_counts"]["different_comparability_metadata"] == 1
+    assert result["excluded_input_cases"][0]["reasons"] == ["missing_comparability_metadata"]

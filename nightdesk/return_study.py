@@ -7,7 +7,7 @@ from .replay import timestamp
 
 MIN_HISTORY = 8
 MIN_POOLED_ISSUERS = 2
-COHORT_KEYS = ("eps_basis", "estimate_method", "market_window", "price_basis")
+COHORT_KEYS = ("eps_basis", "eps_adjustment_policy", "estimate_method", "market_window", "price_basis")
 
 
 def comparison_cohort(result):

@@ -8,6 +8,7 @@
   "benchmark": "Nasdaq Composite",
   "study_cohort": {
     "eps_basis": "issuer-adjusted-diluted",
+    "eps_adjustment_policy": "includes-stock-based-compensation",
     "estimate_method": "newsquawk-reported-consensus",
     "market_window": "regular-close-to-next-regular-close",
     "price_basis": "regular-close-split-adjusted"
