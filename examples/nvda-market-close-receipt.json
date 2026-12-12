@@ -595,6 +595,26 @@
         "benchmark_return_pct": "-2.78",
         "return_vs_benchmark_pp": "-5.70"
       }
+    },
+    "fy26q1": {
+      "case": "nvda-fy26q1",
+      "input_sha256": "17f16cdfcb869b540ddabffe0fccc65f57c22f14a0c8b96cd85f2d6735c55042",
+      "dates": [
+        "2025-05-28",
+        "2025-05-29"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "134.81",
+        "after_close": "139.19",
+        "benchmark_before_close": "19100.940",
+        "benchmark_after_close": "19175.870"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "3.25",
+        "benchmark_return_pct": "0.39",
+        "return_vs_benchmark_pp": "2.86"
+      }
     }
   },
   "early_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-06-26&coed=2024-06-27",
@@ -624,5 +644,7 @@
   "september_2023_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-09-27&coed=2023-09-28",
   "september_2023_index_body_sha256": "8455c6f8b5bd73a243c40eebba54bd172b60941d7891712310cbd799adad6c30",
   "nvidia_february_source": "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?period1=1740528000&period2=1740700800&interval=1d",
-  "nvidia_february_body_sha256": "62b24e15079986caaa0084c12c3e751c4948ea2872ee75374c39adf7a30565b4"
+  "nvidia_february_body_sha256": "62b24e15079986caaa0084c12c3e751c4948ea2872ee75374c39adf7a30565b4",
+  "nvidia_may_source": "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?period1=1748390400&period2=1748563200&interval=1d",
+  "nvidia_may_body_sha256": "5d27ddf6db1f3069fd8e15db8d24980211239ddb50a0fbc5582ebbddb55c4b08"
 }

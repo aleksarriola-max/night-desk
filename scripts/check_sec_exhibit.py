@@ -52,6 +52,7 @@ accession, filing_date, description = {
     'amd-fy24q3': ('0000002488-24-000161', '2024-10-29', 'third quarter of 2024'),
     'amd-fy25q3': ('0000002488-25-000163', '2025-11-04', 'third quarter of 2025'),
     'fy25q4': ('0001045810-25-000021', '2025-02-26', 'fourth quarter ended January 26, 2025'),
+    'fy26q1': ('0001045810-25-000115', '2025-05-28', 'first quarter ended April 27, 2025'),
     'fy26q2': ('0001045810-25-000207', '2025-08-27', 'second quarter ended July 27, 2025'),
     'fy26q3': ('0001045810-25-000228', '2025-11-19', 'third quarter ended October 26, 2025'),
     'q4': ('0001045810-26-000019', '2026-02-25', 'fourth quarter ended January 25, 2026'),
@@ -112,6 +113,12 @@ with TemporaryDirectory() as root:
         patterns.update(gaap_eps=(metric_line, 1), adjusted_eps=(metric_line, 2))
         patterns.update(nvda_next_adjusted_gross_margin_guide=(guidance_line, 1),
                         nvda_next_gross_margin_guide_band=(guidance_line, 2))
+    if period == 'fy26q1':
+        patterns.update(
+            nvda_adjusted_gross_margin=(r'GAAP and non-GAAP gross margins were [0-9.]+% and ([0-9.]+)%, respectively', 1),
+            nvda_gross_margin_excluding_h20=(r'first quarter non-GAAP gross margin would have been ([0-9.]+)%', 1),
+            nvda_h20_charge=(r'NVIDIA incurred a \$([0-9.]+) billion charge in the first quarter of fiscal 2026 associated with H20 excess inventory', 1),
+        )
     if period == 'fy26q3':
         equal_eps = (r'GAAP and non-GAAP earnings per diluted share were both \$([0-9]+\.[0-9]+)', 1)
         patterns.update(gaap_eps=equal_eps, adjusted_eps=equal_eps)
@@ -224,6 +231,9 @@ with TemporaryDirectory() as root:
         observations[name] = {'value': value, 'line': number, 'line_sha256': line_hash}
     observations['gaap_eps']['basis'] = 'gaap-diluted'
     observations['adjusted_eps']['basis'] = 'issuer-adjusted-diluted'
+    if period == 'fy26q1':
+        observations['nvda_adjusted_gross_margin']['basis'] = 'issuer-adjusted-gross-margin'
+        observations['nvda_gross_margin_excluding_h20']['basis'] = 'issuer-adjusted-gross-margin-excluding-h20-charge'
     if period == 'fy25q4':
         commentary = next(row for row in manifest['exhibits'] if row['url'] == f'{base}/q4fy25cfocommentary.htm')
         cfo_text = Path(nd_common.p(commentary['path'])).read_bytes()
@@ -298,7 +308,7 @@ def main():
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     checks = {}
-    for period in ("mu-fy23q1", "mu-fy23q2", "mu-fy23q3", "mu-fy23q4", "mu-fy24q1", "mu-fy24q2", "mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "avgo-fy25q4", "amd-fy24q3", "amd-fy25q3", "fy25q4", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
+    for period in ("mu-fy23q1", "mu-fy23q2", "mu-fy23q3", "mu-fy23q4", "mu-fy24q1", "mu-fy24q2", "mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "avgo-fy25q4", "amd-fy24q3", "amd-fy25q3", "fy25q4", "fy26q1", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
         result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
                            stream=True, timeout_seconds=150).wait()
         if result.exit_code:

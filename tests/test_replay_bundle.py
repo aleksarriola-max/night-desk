@@ -193,6 +193,16 @@ def test_research_checkpoints_keep_prior_thresholds_and_pending_outcomes():
 
     examples = Path(__file__).resolve().parents[1] / "examples"
     spec = json.loads((examples / "research-checks.json").read_text(encoding="utf-8"))
+    band_spec, = [item for item in spec if item.get("lower_band_bp_observation")]
+    spec.remove(band_spec)
+    prior = replay(examples / "nvda-fy25q4.json")
+    actual = replay(examples / "nvda-fy26q1.json")
+    cases = {"nvda-fy25q4": prior, "nvda-fy26q1": actual}
+    margin, = evaluate_checks([band_spec], cases)
+    assert margin["threshold"] == "70.5" and margin["outcome_evidence"]["value"] == "61.0"
+    assert margin["triggered"] is True
+    with pytest.raises(ValueError, match="different accounting basis"):
+        evaluate_checks([{**band_spec, "outcome_observation": "nvda_gross_margin_excluding_h20"}], cases)
     q3 = replay(examples / "nvda-fy27q3.json")
     avgo = replay(examples / "avgo-fy25q3.json")
     checks = evaluate_checks(spec, {"nvda-fy27q3": q3, "avgo-fy25q3": avgo})

@@ -139,7 +139,7 @@ from pathlib import Path
 from nightdesk.replay import replay
 from nightdesk.return_study import matched_intervals, validate
 
-added_later = {"mu-fy23q3", "mu-fy23q4", "nvda-fy25q4"}
+added_later = {"mu-fy23q3", "mu-fy23q4", "nvda-fy25q4", "nvda-fy26q1"}
 cases = sorted(path for path in Path("examples").glob("*-fy??q?.json") if path.stem not in added_later)
 for omitted in (set(), {"mu-fy23q2"}, {"mu-fy23q1", "mu-fy23q2"}):
     report = validate([replay(path) for path in cases if path.stem not in omitted])
@@ -190,6 +190,14 @@ Blackwell y un margen bruto ajustado de 73.5%, frente a 75.0% en el trimestre
 anterior. El brief enlaza ambos datos. La condición de revisión de margen
 usa 70.5%, el límite inferior de la guía de 71.0% más o menos 50 puntos
 básicos. [Comentario de la CFO](https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25cfocommentary.htm)
+
+Q1 FY2026 activó esa revisión. El margen ajustado reportado de 61.0% quedó
+9.5 puntos porcentuales por debajo de 70.5%. NVIDIA también informó 71.3%
+al excluir un cargo de $4.5 mil millones relacionado con H20. El verificador
+exige la misma base para evaluar el umbral y registra la cifra sin el cargo
+como contexto. El replay de Q1 conserva el informe y los precios y se
+abstiene de puntuar la sorpresa del EPS porque la base de la estimación previa
+no se verificó como comparable. [Comunicado de NVIDIA](https://www.sec.gov/Archives/edgar/data/1045810/000104581025000115/q1fy26pr.htm)
 
 ## 5. Comprobar operación y preparar la entrega
 

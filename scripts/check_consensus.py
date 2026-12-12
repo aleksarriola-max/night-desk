@@ -97,7 +97,10 @@ def verify(path, captures):
     case_raw = path.read_bytes()
     case = json.loads(case_raw.decode("utf-8-sig"))
     rows = case["observations"]
-    estimate = rows.get("study_eps_reference") or rows["adjusted_eps_reference"]
+    estimate = rows.get("study_eps_reference") or rows.get("adjusted_eps_reference")
+    if estimate is None:
+        return {"case": path.stem, "input_sha256": digest(case_raw), "status": "unavailable",
+                "reason": "no_verified_comparable_eps_reference"}
     source = case["sources"][estimate["source"]]
     url, fragment = urldefrag(source["url"])
     parts = urlsplit(url)

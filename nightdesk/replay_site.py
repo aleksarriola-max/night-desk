@@ -20,6 +20,8 @@ OBSERVATIONS = {
     "nvda_prior_adjusted_gross_margin_recap": "Prior-quarter gross margin · adjusted, as cited",
     "nvda_next_adjusted_gross_margin_guide": "Next-quarter gross margin guidance midpoint · adjusted",
     "nvda_next_gross_margin_guide_band": "Next-quarter gross margin guidance band · basis points",
+    "nvda_gross_margin_excluding_h20": "Adjusted gross margin excluding the H20 charge",
+    "nvda_h20_charge": "H20 excess inventory and purchase obligation charge",
     "avgo_ai_semi_growth": "Broadcom AI semiconductor revenue growth year over year",
     "avgo_ai_revenue": "Broadcom AI revenue",
     "avgo_ai_revenue_growth": "Broadcom AI revenue growth year over year",
@@ -90,7 +92,9 @@ def write_replay_site(results, outdir, history=None):
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     scenarios, alternatives = None, []
-    if history is not None:
+    before = results[0]["observations"]
+    has_reference = "study_eps_reference" in before or "adjusted_eps_reference" in before
+    if history is not None and has_reference:
         prior = [replay(path) for path in history]
         scenarios = scenario_preview(results[0], prior)
         if Decimal(scenarios["eps_reference"]["value"]) > 0:
@@ -107,6 +111,8 @@ def write_replay_site(results, outdir, history=None):
                          for page, label in timeline)
     for phase, ((filename, _), data) in enumerate(zip(timeline, results, strict=True)):
         panel = render_scenarios(scenarios, alternatives) if phase == 0 else ""
+        if phase == 0 and not has_reference:
+            panel = '<p>No pre-release EPS reference has been verified on a comparable basis for this event.</p>'
         (outdir / filename).write_text(render_phase(data, phase, timeline, panel), encoding="utf-8")
     (outdir / "replay.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     return outdir / PHASES[0][0]

@@ -125,7 +125,13 @@ def verify_consensus_receipt(row, replay):
     from nightdesk.replay import timestamp
 
     observations = replay["observations"]
-    reference = observations.get("study_eps_reference") or observations["adjusted_eps_reference"]
+    reference = observations.get("study_eps_reference") or observations.get("adjusted_eps_reference")
+    if row.get("status") == "unavailable":
+        if reference is not None or row.get("reason") != "no_verified_comparable_eps_reference":
+            raise ValueError(f"consensus: unavailable status differs from replay for {row['case']}")
+        return
+    if reference is None:
+        raise ValueError(f"consensus: receipt lacks a comparable replay reference for {row['case']}")
     available, cutoff = timestamp(row["available_for_replay"]), timestamp(row["cutoff"])
     documented = timestamp(row["document_timestamp"])
     kind = row["timestamp_kind"]
@@ -146,7 +152,8 @@ def verify_sec_receipt(row, replay):
 
     accepted = timestamp(row["accepted_at"])
     supplemental = ("nvda_blackwell_revenue", "nvda_adjusted_gross_margin", "nvda_prior_adjusted_gross_margin_recap",
-                    "nvda_next_adjusted_gross_margin_guide", "nvda_next_gross_margin_guide_band")
+                    "nvda_next_adjusted_gross_margin_guide", "nvda_next_gross_margin_guide_band",
+                    "nvda_gross_margin_excluding_h20", "nvda_h20_charge")
     for key in ("revenue", "gaap_eps", "adjusted_eps", *(key for key in supplemental if key in replay["observations"])):
         observed = replay["observations"][key]
         recorded = row["observations"][key]
@@ -202,6 +209,8 @@ def verify_evidence_coverage(root, *, include_transcript=True):
         for row in rows:
             validate_receipt(row, last_phase[row["case"]])
         coverage[name] = {"verified": len(captured), "status": "complete"}
+        if name == "consensus" and (unavailable := sorted(row["case"] for row in rows if row.get("status") == "unavailable")):
+            coverage[name] = {"verified": len(captured) - len(unavailable), "status": "partial", "unavailable": unavailable}
     if not include_transcript:
         return {"case_count": len(expected), "coverage": coverage}
     transcript_path = root / "transcript-receipts.json"

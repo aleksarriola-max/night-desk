@@ -19,6 +19,16 @@ def evaluate_checks(specifications, replays):
             value *= 1 + Decimal(band["value"]) / 100
             available = max(available, timestamp(band["available"]))
             inputs.append(band)
+        if key := spec.get("lower_band_bp_observation"):
+            band = source["observations"][key]
+            if spec.get("band_pct_observation") or reference["unit"] != "%" or band["unit"] != "basis points":
+                raise ValueError("A lower margin band requires a percentage midpoint and a basis-point band")
+            width = Decimal(band["value"])
+            if not width.is_finite() or width < 0:
+                raise ValueError("A basis-point band requires a finite nonnegative width")
+            value -= width / 100
+            available = max(available, timestamp(band["available"]))
+            inputs.append(band)
         rule = spec.get("rule", "above_threshold")
         if rule not in ("above_threshold", "below_threshold"):
             raise ValueError(f"Unknown research rule {rule}")

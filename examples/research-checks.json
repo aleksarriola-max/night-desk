@@ -33,5 +33,16 @@
     "outcome_observation": "revenue",
     "rule": "below_threshold",
     "if_triggered": "Revisit the growth interpretation."
+  },
+  {
+    "label": "NVIDIA Q1 FY2026 adjusted gross margin below prior guidance band",
+    "reference_case": "nvda-fy25q4",
+    "reference_observation": "nvda_next_adjusted_gross_margin_guide",
+    "lower_band_bp_observation": "nvda_next_gross_margin_guide_band",
+    "outcome_case": "nvda-fy26q1",
+    "outcome_observation": "nvda_adjusted_gross_margin",
+    "outcome_basis": "issuer-adjusted-gross-margin",
+    "rule": "below_threshold",
+    "if_triggered": "Reassess the reported margin and review the H20 charge before attributing the change to operating performance."
   }
 ]
