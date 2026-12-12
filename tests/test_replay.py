@@ -186,6 +186,9 @@ def test_two_verified_replays_are_linked_in_comparison(tmp_path):
     assert "+7.22" in output and "-2.89" in output
     assert "Prior quarter recast" in output and "43.050" in output
     assert "48.710" in output and "60.1" in output
+    assert "Pre-release estimate" in output and "Newsquawk consensus" in output
+    assert ">2.09</a>" in output and ">2.47</a>" in output
+    assert ">2.68</a>" in output and ">+8.50</td>" in output
 
 
 def test_replay_site_explains_scenario_abstention_before_release(tmp_path):

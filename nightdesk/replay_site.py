@@ -199,12 +199,22 @@ code {{overflow-wrap:anywhere}}
 <p>{after}</p></footer></article></main></body></html>"""
 
 
+def comparison_value(row, unit):
+    if row is None or row["unit"] != unit:
+        return "Unavailable"
+    value = escape(row["value"])
+    url = urlsplit(row["url"])
+    if url.scheme == "https" and url.hostname:
+        return f'<a href="{escape(row["url"])}">{value}</a>'
+    return value
+
+
 def write_replay_comparison(bundles, destination):
     """Compare verified replay bundles without changing their event-specific timelines."""
     import os
 
     destination = Path(destination).resolve()
-    rows, hyperscale_rows = [], []
+    rows, eps_rows, hyperscale_rows = [], [], []
     benchmark = None
     for bundle in bundles:
         bundle = Path(bundle).resolve()
@@ -224,20 +234,31 @@ def write_replay_comparison(bundles, destination):
             f'{escape(data["ticker"])} · {escape(data["quarter"])}</a></th>'
             + "".join(f"<td>{value}</td>" for value in values) + "</tr>"
         )
-        observations = data["observations"]
+        observations = data.get("observations", {})
+        name = escape(f'{data["ticker"]} {data["quarter"]}')
+        reference = observations.get("study_eps_reference") or observations.get("adjusted_eps_reference")
+        eps_key = ("adjusted_eps_vs_study_reference_pct" if "study_eps_reference" in observations
+                   else "adjusted_eps_vs_estimate_pct")
+        if reference and eps_key in metrics:
+            label = escape(reference.get("label", "Pre-release EPS reference"))
+            estimate = comparison_value(reference, "USD/share")
+            actual = comparison_value(observations.get("adjusted_eps"), "USD/share")
+            surprise = f"{float(metrics[eps_key]):+.2f}"
+            eps_rows.append(f'<tr><th scope="row">{name}</th><td>{estimate}<br>{label}</td>'
+                            f'<td>{actual}</td><td>{surprise}</td></tr>')
         if reported := observations.get("hyperscale_revenue_reported"):
-            cells = []
-            for row in (reported, observations.get("hyperscale_prior_recast")):
-                if row and row["unit"] == "USD billions":
-                    url = urlsplit(row["url"])
-                    value = escape(row["value"])
-                    if url.scheme == "https" and url.hostname:
-                        value = f'<a href="{escape(row["url"])}">{value}</a>'
-                    cells.append(f"<td>{value}</td>")
-                else:
-                    cells.append("<td>Unavailable</td>")
-            name = escape(f'{data["ticker"]} {data["quarter"]}')
+            cells = [
+                f'<td>{comparison_value(row, "USD billions")}</td>'
+                for row in (reported, observations.get("hyperscale_prior_recast"))
+            ]
             hyperscale_rows.append(f'<tr><th scope="row">{name}</th>{"".join(cells)}</tr>')
+    eps = ""
+    if eps_rows:
+        eps = f"""<h2>Adjusted diluted EPS</h2><table>
+<caption>USD per share, compared with the estimate available before the release</caption>
+<thead><tr><th scope="col">Event</th><th scope="col">Pre-release estimate</th>
+<th scope="col">Reported</th><th scope="col">Surprise (%)</th></tr></thead>
+<tbody>{"".join(eps_rows)}</tbody></table>"""
     hyperscale = ""
     if hyperscale_rows:
         body = "".join(hyperscale_rows)
@@ -266,6 +287,7 @@ a {{color:#71331d;text-underline-offset:.2em}} a:focus-visible {{outline:3px sol
 <th scope="col">Next-session return (%)</th><th scope="col">Vs. {escape(benchmark or "")} (pp)</th></tr></thead>
 <tbody>{"".join(rows)}</tbody></table>
 <p>Market returns use the event-day and next-session regular closes. The two-close window can include additional news.</p>
+{eps}
 {hyperscale}
 </section></main></body></html>""", encoding="utf-8")
     return destination
