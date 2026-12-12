@@ -17,6 +17,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from decimal import Decimal
 from tempfile import TemporaryDirectory
 import nd_common
 import nd_filings
@@ -55,6 +56,31 @@ with TemporaryDirectory() as root:
         observations[name] = {'value': value, 'line': number, 'line_sha256': line_hash}
     observations['gaap_eps']['basis'] = 'gaap-diluted'
     observations['adjusted_eps']['basis'] = 'issuer-adjusted-diluted'
+    commentary = next(row for row in manifest['exhibits']
+                      if row['url'] == f'{base}/{period}fy27cfocommentary.htm')
+    cfo_text = Path(nd_common.p(commentary['path'])).read_bytes()
+    assert commentary['type'] == 'EX-99.2'
+    assert commentary['sha256'] == nd_common.sha(cfo_text)
+    cfo_lines = cfo_text.decode('utf-8').splitlines()
+    [(number, line, match)] = [
+        (number, line, match)
+        for number, line in enumerate(cfo_lines, start=1)
+        if (match := re.match(r'^Hyperscale ([0-9,.]+) ([0-9,.]+)(?: |$)', line))
+    ]
+    for name, column in ([('hyperscale_revenue_reported', 1), ('hyperscale_prior_recast', 2)]
+                         if period == 'q2' else [('hyperscale_revenue_reported', 1)]):
+        value = Decimal(match.group(column).replace(',', ''))
+        if period in ('q1', 'q2'):
+            value /= 1000
+        observations[name] = {'value': str(value), 'line': number,
+                              'line_sha256': nd_common.sha(line), 'url': commentary['url'],
+                              'document_sha256': commentary['sha256']}
+    if period == 'q2':
+        [(number, line)] = [(number, line) for number, line in enumerate(cfo_lines, start=1)
+                            if 'reclassified a company' in line and 'recast' in line]
+        observations['hyperscale_prior_recast']['classification_note'] = {
+            'line': number, 'line_sha256': nd_common.sha(line),
+        }
     check = nd_filings.verify_earnings_exhibits()
     assert check == {'verified': len(manifest['exhibits']), 'errors': []}
     def unexpected_request(url):
@@ -91,6 +117,8 @@ def main():
             raise SystemExit(f"SEC exhibit source disagrees with the curated case for {period}")
         for name, extracted in receipt["observations"].items():
             expected = case["observations"][name]
+            if extracted.get("url", receipt["url"]) != case["sources"][expected["source"]]["url"]:
+                raise SystemExit(f"SEC exhibit source disagrees with the curated case for {period} {name}")
             if (Decimal(extracted["value"]) != Decimal(expected["value"])
                     or extracted.get("basis") != expected.get("basis")):
                 raise SystemExit(f"SEC exhibit disagrees with the curated case on {period} {name}")
