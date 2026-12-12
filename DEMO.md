@@ -18,10 +18,46 @@ recorded revision. The extended bundle adds case evidence after the
 recording and is linked as supplementary research. GitHub Actions asks
 reviewers to sign in to download either bundle.
 
+### Reproduce the recorded case without an account
+
+```bash
+git clone https://github.com/aleksarriola-max/night-desk.git
+cd night-desk
+git checkout --detach e1a0e23e116ad773d1626bb0bc5f04c3280eaab9
+python -m pip install -r requirements.txt
+python scripts/build_replays.py out/judge-replay --local
+```
+
+Open `out/judge-replay/index.html` for the NVIDIA timeline and
+`out/judge-replay/compare.html` for the 21-case comparison. The build uses the
+committed case inputs. The two archived Micron seals and independent source
+receipts are available in the GitHub Actions ZIP above.
+
+The original ZIP has SHA-256
+`377fe31ad49f00d28fc4b5d80563ab79ffe6237d07f70d5a19b09b9794bc85eb`.
+From the pinned checkout, verify an extracted copy with:
+
+```bash
+python scripts/replay_bundle.py verify path/to/extracted-zip --seal-registry examples/upcoming/verified-seals.json
+```
+
+The expected inventory is 150 files, including both registered seals. Open
+`review.html` in the verified directory to browse the recorded package.
+Rebuilding on Windows reproduces the case registry, walk-forward scores,
+threshold counts and research checkpoints as JSON values. The rebuilt text
+files can use different line endings. The manifest checks the original ZIP
+contents byte for byte.
+
+### Submission status
+
 The YouTube upload and X entry are pending approval. Once the upload is
 authorized, set it to Unlisted and verify playback from a signed-out
 session. The entry draft needs the resulting YouTube URL. Archive the
 published X link once posting is authorized and verified.
+
+The X post is the contest entry and is due December 14 at 11:59 p.m. Pacific.
+It needs an accessible video link, the public repository link, `@archildata`
+and `#ArchilHolidayHack`. [Official rules](https://archil.com/holiday-hackathon)
 
 ## Optional live demonstration
 
