@@ -1,0 +1,97 @@
+# Night Desk — flujo de investigación reproducible
+
+Este ejercicio reconstruye dos anuncios de NVIDIA. El resultado final es una
+comparación que cualquier analista puede abrir, volver a calcular y discutir
+con las mismas fuentes. Cada paso incluye qué evidencia se conserva y qué
+conclusión permite.
+
+## 1. Reconstruir el conocimiento disponible
+
+Instala las dependencias con `python -m pip install -r requirements.txt`.
+Ejecuta los comandos desde la raíz del repositorio.
+
+```bash
+python -m nightdesk.cli replay examples/nvda-fy27q3.json --as-of 2026-11-17T16:00:00-05:00
+python -m nightdesk.cli replay examples/nvda-fy27q3.json --as-of 2026-11-17T16:20:51-05:00
+```
+
+En el primer archivo identifica el dato de Argus, su hora de disponibilidad
+y su base de EPS. En el segundo, identifica por separado los dos EPS
+publicados. El dato ajustado se compara con la estimación ajustada. La
+referencia de Argus es el trabajo de un analista.
+
+**Comprobación.** El primer corte contiene la guía de ingresos y el EPS
+ajustado de referencia. Excluye el EPS del trimestre, el cierre siguiente
+y la revisión de la llamada de Q3.
+
+## 2. Comparar el resultado operativo con la reacción de mercado
+
+```bash
+python -m nightdesk.cli replay examples/nvda-fy27q2.json --site out/workflow/q2
+python -m nightdesk.cli replay examples/nvda-fy27q3.json --site out/workflow/q3 --scenario-history examples/nvda-fy27q2.json
+python -m nightdesk.cli replay examples/nvda-fy27q2.json --verify out/workflow/q2/replay.json
+python -m nightdesk.cli replay examples/nvda-fy27q3.json --verify out/workflow/q3/replay.json
+python -m nightdesk.cli compare-replays out/workflow/q2/replay.json out/workflow/q3/replay.json --output out/workflow/compare.html
+```
+
+Abre `out/workflow/compare.html`. El caso compara el resultado de ingresos
+con el punto medio de la guía previa. El retorno observado usa los dos
+cierres regulares del evento. El retorno relativo resta el movimiento del
+Nasdaq Composite durante la misma ventana.
+
+| Caso | Ingresos frente al punto medio | Retorno de NVDA | Retorno relativo |
+| --- | ---: | ---: | ---: |
+| Q2 FY2027 | +5.71% | +8.74% | +7.16 pp |
+| Q3 FY2027 | +7.22% | −2.89% | −3.31 pp |
+
+La reacción del mercado puede incorporar noticias adicionales. Los dos
+eventos describen un contraste observado y no alcanzan para calibrar una
+regla de predicción.
+
+## 3. Auditar una tesis
+
+En el replay de Q3 abre **Call review** y las dos citas de crecimiento.
+La llamada anterior expone aproximadamente 70% y Q3 revisa la expectativa a
+75%. Cada cita conserva página, hora y huellas de extracción. En
+**Analyst notes**, revisa el contrapunto de margen y la condición que
+cambiaría la tesis. La condición de revisión se formula antes del próximo
+resultado y se evalúa cuando se publica el dato relevante.
+
+Para contrastar una cifra con el documento primario, usa el
+`sec-exhibit-receipt.json` del artefacto de CI. Se generó extrayendo los
+ingresos, el EPS GAAP y el EPS ajustado del anexo oficial y comparándolos
+con el caso. El recibo de transcripción confirma el pasaje en la página
+citada; la interpretación sigue siendo un juicio del analista.
+
+## 4. Evaluar si hay evidencia para un escenario
+
+```bash
+python -m nightdesk.cli return-scenarios examples/nvda-fy27q3.json examples/nvda-fy27q2.json
+python -m nightdesk.cli return-study examples/nvda-fy27q2.json examples/nvda-fy27q3.json
+```
+
+**Comprobación.** El escenario real de Q3 tiene cero comparables elegibles y
+la evaluación tiene cero eventos puntuables en común. El caso de Q2
+carece de un EPS previo con corte verificable. Para ampliar el estudio,
+incorpora eventos de la misma base de EPS, método de estimación y ventana,
+con marca de disponibilidad y ambos cierres del mercado. Evalúa en orden
+cronológico y compara los rangos en los mismos eventos antes de informar
+un resultado predictivo.
+
+## 5. Comprobar operación y preparar la entrega
+
+La [ejecución #39 de GitHub Actions](https://github.com/aleksarriola-max/night-desk/actions/runs/48970112484)
+verificó los replays en Archil, extrajo las cifras de la SEC, comprobó las
+transcripciones y recuperó una publicación interrumpida en una microVM nueva.
+El paquete descargable incluye `bundle-manifest.json`. Después de
+descomprimirlo, ejecuta:
+
+```bash
+python scripts/replay_bundle.py verify path/to/unzipped-bundle
+```
+
+Usa [DEMO.md](DEMO.md) para revisar la grabación y el texto de la entrada.
+Antes de enviar, abre desde una sesión anónima el repositorio y el video
+de YouTube. Guarda el enlace de la publicación en X como comprobante
+de entrega. El video narrado ya se preparó localmente y su publicación
+sigue pendiente de autorización.

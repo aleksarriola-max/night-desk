@@ -196,6 +196,8 @@ MIT licensed. Code, design and brief were built during the hackathon window.
 
 ## Earnings-event replay
 
+Use the [research workflow](RESEARCH_WORKFLOW.md) for a complete analyst exercise.
+
 The bundled NVDA Q3 FY2027 case is a reconstruction from public observations.
 The prior comparison is NVIDIA management guidance, with availability set
 conservatively to midnight after the dated Q2 release. The 8-K acceptance
