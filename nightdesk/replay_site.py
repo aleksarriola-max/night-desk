@@ -199,10 +199,19 @@ def render_phase(data, phase, timeline, scenario_panel=""):
         source = f'<a href="{escape(row["url"])}">{locator}</a>' if url.scheme == "https" and url.hostname else locator
         receipt = row.get("source_receipt")
         if receipt:
+            timing_detail = ""
+            if timing := row.get("source_timing"):
+                opened_at = escape(row["available"][:10])
+                call_date = escape(timing["call_at"][:10])
+                official = urlsplit(timing["call_source"])
+                link = (f'<a href="{escape(timing["call_source"])}">Official call date</a>'
+                        if official.scheme == "https" and official.hostname else "Call date")
+                timing_detail = (f'<p>{link}: {call_date}. PDF first verified {opened_at}. '
+                                 'The replay uses the first verified date.</p>')
             source += (f'<details><summary>Page {escape(str(receipt["page"]))} extraction receipt</summary>'
                        f'<p>PDF SHA-256 <code>{escape(receipt["pdf_sha256"])}</code></p>'
                        f'<p>Page text SHA-256 <code>{escape(receipt["page_text_sha256"])}</code></p>'
-                       f'<p>Extractor {escape(receipt["extractor"])}</p></details>')
+                       f'<p>Extractor {escape(receipt["extractor"])}</p>{timing_detail}</details>')
         rows.append(f'<tr id="obs-{key}"><th scope="row">{label}</th><td>{escape(row["value"])} '
                     f'<span>{escape(row["unit"])}</span></td><td>{source}</td></tr>')
     notes = []

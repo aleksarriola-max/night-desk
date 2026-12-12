@@ -327,7 +327,8 @@ def test_micron_call_precedes_the_next_session_close(tmp_path):
     assert guidance["basis"] == q4_reference["basis"] == "issuer-adjusted-diluted"
     assert "after_close" not in q3_call["observations"]
 
-def test_amd_call_evidence_is_only_available_after_its_verified_capture():
+def test_amd_call_evidence_is_only_available_after_its_verified_capture(tmp_path):
+    from nightdesk.replay_site import build_replay_site
     path = CASE.with_name("amd-fy25q3.json")
     historical = replay(path, as_of="2025-11-05T16:00:00-05:00")
     assert "amd_data_center_growth" not in historical["observations"]
@@ -335,6 +336,10 @@ def test_amd_call_evidence_is_only_available_after_its_verified_capture():
     assert observed["observations"]["amd_data_center_growth"]["value"] == "22"
     mi308 = observed["observations"]["amd_mi308_revenue_in_guidance"]
     assert mi308["value"] == "0" and mi308["source_receipt"]["page"] == 14
+    assert mi308["source_timing"]["basis"] == "first_verified"
+    build_replay_site(path, tmp_path)
+    html = (tmp_path / "call.html").read_text(encoding="utf-8")
+    assert "Official call date</a>: 2025-11-04. PDF first verified 2026-12-12." in html
 
 
 def test_eps_comparison_pairs_stock_reaction_with_both_kinds_of_beat(tmp_path):

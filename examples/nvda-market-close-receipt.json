@@ -302,7 +302,7 @@
     },
     "amd-fy25q3": {
       "case": "amd-fy25q3",
-      "input_sha256": "fa8c450e42f2b36f4e8176a8397cf372a69a947823cd2312f92aa9796ff2fa23",
+      "input_sha256": "0f5de6bf266219d8fe6e4b3c1891abbbe349731faebd6eae1cfeed0e46b57b42",
       "dates": [
         "2025-11-04",
         "2025-11-05"

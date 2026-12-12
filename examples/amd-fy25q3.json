@@ -44,6 +44,11 @@
         "page_text_sha256": "f5eefb2006e815c0b328d393cf57bf07d8b51396101833042d4d764afbd8b2c6",
         "matched_text_sha256": "bb404621d58059a7acf597f9fdeeec81ed798a9d5c05c10ac9c11d9f442f06f5",
         "extractor": "pypdf/6.21.4"
+      },
+      "timing": {
+        "basis": "first_verified",
+        "call_at": "2025-11-04T17:00:00-05:00",
+        "call_source": "https://ir.amd.com/news-events/press-releases/detail/1265/amd-reports-third-quarter-2025-financial-results"
       }
     },
     "call_qa": {
@@ -58,6 +63,11 @@
         "page_text_sha256": "184108c3edcee2992dd208050638ab2227111f43805bb675841407991ca8f46a",
         "matched_text_sha256": "1675e0d7cf8051b91e85e68e3f852e2a55cef6a7d6105165a88acc6c8ef97c0f",
         "extractor": "pypdf/6.21.4"
+      },
+      "timing": {
+        "basis": "first_verified",
+        "call_at": "2025-11-04T17:00:00-05:00",
+        "call_source": "https://ir.amd.com/news-events/press-releases/detail/1265/amd-reports-third-quarter-2025-financial-results"
       }
     }
   },

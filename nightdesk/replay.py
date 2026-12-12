@@ -104,6 +104,11 @@ def evaluate(raw, as_of=None):
                             "pdf_sha256", "page_text_sha256", "matched_text_sha256"))):
                     raise ValueError(f"Transcript receipt does not match source {row['source']}")
                 visible[key]["source_receipt"] = receipt
+                if timing := source.get("timing"):
+                    if (timing["basis"] != "first_verified"
+                            or timestamp(timing["call_at"]) > available):
+                        raise ValueError(f"Invalid transcript timing for {row['source']}")
+                    visible[key]["source_timing"] = timing
 
     window = case.get("market_window")
     split_factor = validate_market_window(window, visible, release) if window else Decimal(1)

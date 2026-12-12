@@ -183,8 +183,11 @@ def transcript_coverage_section(root, total):
             if parts.scheme != "https" or not parts.hostname:
                 raise ValueError("Transcript receipt requires a public HTTPS page link")
             label = labels[row["source_key"]]
-            rows.append(f'<li>{names[row["case"]]} &middot; <a href="{escape(url)}">'
-                        f'{label}, page {int(receipt["page"])}</a></li>')
+            date_note = ""
+            if row.get("timing", {}).get("basis") == "first_verified":
+                date_note = f' (PDF first verified {escape(receipt["available_at"][:10])})'
+            rows.append(f'<li>{names[row["case"]]} &middot; <a href="{escape(url)}">' 
+                        f'{label}, page {int(receipt["page"])}</a>{date_note}</li>')
     listing = "<ul>" + "".join(rows) + "</ul>" if rows else ""
     return (f"<h2>Publisher call evidence</h2><p>Verified pages for {count} of {total} cases. "
             '<a href="evidence-coverage.json">Open coverage for every case</a>.</p>' + listing)

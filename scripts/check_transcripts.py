@@ -69,7 +69,8 @@ def main():
         for key, (filename, source_key, hostname, prefix, excerpt) in EVIDENCE.items():
             raw = (ROOT / "examples" / filename).read_bytes()
             case = json.loads(raw.decode("utf-8-sig"))
-            expected = case["sources"][source_key]["receipt"]
+            source = case["sources"][source_key]
+            expected = source["receipt"]
             download_key = expected["source"], hostname, prefix
             if download_key not in downloads:
                 pdf = Path(temp) / f"{key}.pdf"
@@ -89,6 +90,8 @@ def main():
                 "source_key": source_key,
                 "receipt": actual,
             }
+            if "timing" in source:
+                verified[key]["timing"] = source["timing"]
     print(json.dumps(verified, indent=2))
 
 
