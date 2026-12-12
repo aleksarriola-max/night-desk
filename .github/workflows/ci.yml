@@ -50,7 +50,7 @@ jobs:
           fi
           python scripts/check_sec_exhibit.py > out/replay/sec-exhibit-receipt.json
           echo 'Live SEC exhibit archived and checked in an isolated Archil exec.' >> "$GITHUB_STEP_SUMMARY"
-      - name: Verify isolated EDGAR night shift and no-change retry
+      - name: Verify isolated EDGAR shift, retry and partial coverage
         if: steps.replay.outputs.checked == 'true'
         env:
           SEC_CONTACT: ${{ secrets.SEC_CONTACT }}

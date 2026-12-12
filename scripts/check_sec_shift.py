@@ -15,6 +15,7 @@ from nightdesk import archil_io
 PROGRAM = """
 import json
 import sys
+from pathlib import Path
 import nd_common as common
 import nd_engine as engine
 import nd_filings
@@ -22,11 +23,26 @@ import nd_filings
 day = common.today()
 mode = sys.argv[1]
 issuer = {'cik': 1045810, 'name': 'NVIDIA'}
+skipped = ['earnings', 'insiders']
+failed = {'NVDA': 'filings: simulated refresh interruption after the verified retry'} if mode == 'partial' else {}
+common.jsave(common.p('coverage.json'), {'failed': failed, 'skipped_sources': skipped})
 if mode == 'seed':
     common.jsave(common.p('watchlist.json'), {'tickers': {'NVDA': issuer}})
 acc = '0001045810-26-000088'
-fetched = nd_filings.fetch_one('NVDA', issuer, day, lookback_days=2, max_new=12, keep_periodic=1)
+fetched = ({'new': []} if mode == 'partial' else
+           nd_filings.fetch_one('NVDA', issuer, day, lookback_days=2, max_new=12, keep_periodic=1))
+archive = Path(common.p('briefs'))
+before = {file.name: common.sha(file.read_bytes()) for file in archive.glob('*') if file.is_file()}
 result = engine.night()
+after = {file.name: common.sha(file.read_bytes()) for file in archive.glob('*') if file.is_file()}
+if mode in ('retry', 'partial'):
+    assert before and after == before
+assert result['notes']['skipped_sources'] == skipped
+assert result['notes']['failed'] == failed
+assert 'Sources skipped for this run: earnings, insiders.' in result['brief']
+run_log = list(common.jl_read(common.p('runs.jsonl')))[-1][1]
+assert run_log['skipped_sources'] == skipped
+assert run_log['failed'] == sorted(failed)
 if mode == 'seed':
     assert acc not in nd_filings.load_index('NVDA')
 elif mode == 'report':
@@ -36,12 +52,18 @@ elif mode == 'report':
     assert any(m['acc'] == acc for m in engine.packet('NVDA')['earnings_exhibits'])
 else:
     assert fetched['new'] == [] and not result['wrote'] and result['changes'] == 0
+    assert '**No verified changes.**' in result['brief']
+    if mode == 'partial':
+        assert 'COVERAGE GAP' in result['brief']
+        assert 'all 1 tickers refreshed' not in result['brief']
 verification = engine.verify_all()
 assert verification['ok']
 print(json.dumps({'cutoff': day.isoformat(), 'filings_added': len(fetched['new']),
                   'published': result['wrote'], 'changes': result['changes'],
                   'verified_claims': verification['verified'],
-                  'verified_exhibits': verification['earnings_exhibits']['verified']}))
+                  'verified_exhibits': verification['earnings_exhibits']['verified'],
+                  'skipped_sources': run_log['skipped_sources'], 'failed_tickers': run_log['failed'],
+                  'coverage_gap': 'COVERAGE GAP' in result['brief'], 'archive_unchanged': before == after}))
 """
 
 
@@ -59,7 +81,8 @@ def main():
     env = {"ND_ROOT": f"/mnt/archil/{prefix}", "PYTHONPATH": archil_io.PYLIB,
            "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     receipt = {}
-    dates = {"seed": dt.date(2026, 11, 16), "report": dt.date(2026, 11, 18), "retry": dt.date(2026, 11, 18)}
+    dates = {"seed": dt.date(2026, 11, 16), "report": dt.date(2026, 11, 18),
+             "retry": dt.date(2026, 11, 18), "partial": dt.date(2026, 11, 18)}
     for mode, day in dates.items():
         command = f"python3 /mnt/archil/{key} {mode}"
         process = disk.exec(command, env={**env, "ND_TODAY": day.isoformat()},
