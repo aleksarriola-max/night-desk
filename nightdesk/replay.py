@@ -69,9 +69,12 @@ def evaluate(raw, as_of=None):
         raise ValueError("Unsupported replay schema")
     cutoff = timestamp(case["cutoff"])
     release = timestamp(case["sources"]["release"]["available"])
-    market_end = case["observations"]["after_close"]["available"]
-    call_end = case["sources"].get("current_call", {}).get("available", market_end)
-    as_of = timestamp(as_of) if as_of else max(timestamp(market_end), timestamp(call_end))
+    if as_of is None:
+        market_end = case["observations"]["after_close"]["available"]
+        call_end = case["sources"].get("current_call", {}).get("available", market_end)
+        as_of = max(timestamp(market_end), timestamp(call_end))
+    else:
+        as_of = timestamp(as_of)
     if cutoff >= release:
         raise ValueError("The cutoff must precede the release")
 

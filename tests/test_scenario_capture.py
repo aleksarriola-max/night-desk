@@ -81,6 +81,14 @@ def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing(tmp_path)
     assert result["observed_equity_return_pct"] == "-5.46"
     assert result["interval_covered"] is None
 
+    case_at_release = {**case, "observations": {key: value for key, value in case["observations"].items()
+                                               if key not in {"after_close", "benchmark_after_close"}}}
+    preview = reconcile(receipt, encode(case_at_release), disk=disk, release_only=True)
+    assert preview["status"] == "market_not_evaluated"
+    assert preview["reported_adjusted_eps"] == result["reported_adjusted_eps"]
+    assert preview["realized_scenario"] == result["realized_scenario"]
+    assert "interval_covered" not in preview and "observed_equity_return_pct" not in preview
+
     from scripts.restore_review_seals import reconcile_available
 
     name = "sample-pre-release-seal.json"

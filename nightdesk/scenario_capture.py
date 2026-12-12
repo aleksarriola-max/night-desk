@@ -110,9 +110,9 @@ def read_seal(disk, digest):
     return receipt
 
 
-def reconcile(receipt, outcome_raw, disk=None):
+def reconcile(receipt, outcome_raw, disk=None, *, release_only=False):
     """Review a sealed scenario against a completed, independently sourced replay."""
-    from .replay import phases
+    from .replay import evaluate, phases
     from .return_study import comparison_cohort
 
     archive_path = verify_seal(receipt, disk=disk)
@@ -126,15 +126,17 @@ def reconcile(receipt, outcome_raw, disk=None):
     if observed_at >= timestamp(release["available"]):
         raise ValueError("Archil did not observe the seal before the actual release")
 
-    completed = phases(outcome_raw)[-1]
+    completed = evaluate(outcome_raw, release["available"]) if release_only else phases(outcome_raw)[-1]
     if (completed["ticker"], completed["quarter"], completed["benchmark"], comparison_cohort(completed)) != (
         scenario["ticker"], scenario["quarter"], scenario["benchmark"], scenario["study_cohort"],
     ):
         raise ValueError("The outcome issuer, quarter, benchmark or comparison rules differ from the seal")
     actual = completed["observations"].get("adjusted_eps")
     relative_return = completed["metrics"].get("return_vs_benchmark_unrounded_pp")
-    if actual is None or relative_return is None or not completed["market_window"]:
-        raise ValueError("The outcome requires reported adjusted EPS and a completed market window")
+    if actual is None:
+        raise ValueError("The outcome requires reported adjusted EPS")
+    if not release_only and (relative_return is None or not completed["market_window"]):
+        raise ValueError("The outcome requires a completed market window")
     if timestamp(completed["as_of"]) > datetime.now(timezone.utc):
         raise ValueError("The outcome checkpoint is still in the future")
     if timestamp(actual["available"]) < timestamp(release["available"]):
@@ -148,6 +150,19 @@ def reconcile(receipt, outcome_raw, disk=None):
     threshold = surprise_threshold(scenario.get("surprise_threshold_pct"))
     realized = scenario_bucket(actual_value, reference_value, threshold)
     sample = scenario["scenarios"][realized]
+    result = {
+        "schema": 1, "ticker": scenario["ticker"], "quarter": scenario["quarter"],
+        "seal_path": archive_path, "payload_sha256": digest, "checked_on_archil": disk is not None,
+        "observed_by_archil": proof["observed_by_archil"], "actual_release": release,
+        "outcome_input_sha256": completed["input_sha256"],
+        "sealed_eps_reference": reference, "reported_adjusted_eps": actual,
+        "eps_surprise_usd_per_share": str(difference),
+        "eps_surprise_pct": str(surprise_pct) if surprise_pct is not None else None,
+        "surprise_threshold_pct": scenario.get("surprise_threshold_pct"),
+        "realized_scenario": realized,
+    }
+    if release_only:
+        return {**result, "status": "market_not_evaluated"}
     interval = sample["range_pp"]
     stock_interval = sample.get("stock_range_pct")
     stock_return = completed["metrics"]["stock_return_unrounded_pct"]
@@ -160,15 +175,7 @@ def reconcile(receipt, outcome_raw, disk=None):
         low, high = map(Decimal, interval)
         covered = low <= Decimal(relative_return) <= high
     return {
-        "schema": 1, "ticker": scenario["ticker"], "quarter": scenario["quarter"],
-        "seal_path": archive_path, "payload_sha256": digest, "checked_on_archil": disk is not None,
-        "observed_by_archil": proof["observed_by_archil"], "actual_release": release,
-        "outcome_input_sha256": completed["input_sha256"],
-        "sealed_eps_reference": reference, "reported_adjusted_eps": actual,
-        "eps_surprise_usd_per_share": str(difference),
-        "eps_surprise_pct": str(surprise_pct) if surprise_pct is not None else None,
-        "surprise_threshold_pct": scenario.get("surprise_threshold_pct"),
-        "realized_scenario": realized, "sealed_range_pp": interval, "interval_covered": covered,
+        **result, "sealed_range_pp": interval, "interval_covered": covered,
         "market_window": completed["market_window"], "benchmark": completed["benchmark"],
         "observed_equity_return_pct": completed["metrics"]["close_to_close_return_pct"],
         "observed_equity_return_unrounded_pct": stock_return,
