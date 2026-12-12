@@ -247,6 +247,24 @@ la ejecución en Archil.
 
 ### Evaluar los dos sellos prospectivos de Micron
 
+El flujo integrado genera y verifica un paquete por etapa. Ejecuta la
+primera operación cuando el comunicado esté archivado en Archil y la
+segunda al publicarse los cierres de la ventana.
+
+```sh
+python scripts/advance_micron_review.py release out/micron-release-review
+python scripts/advance_micron_review.py market out/micron-market-review
+```
+
+Ambas operaciones usan el registro de los dos sellos y generan su propia
+página `review.html`. El directorio de salida aparece cuando el paquete
+completo pasa la verificación. Si falta el comunicado o alguno de los
+cierres, el comando conserva la etapa anterior y permite repetir el intento.
+Puedes agregar `--disk NOMBRE` y, para el mercado, `--calendar-document RUTA`
+si ya conservas una copia oficial del calendario de Nasdaq.
+
+Los comandos siguientes permiten reproducir cada paso por separado.
+
 Ejecuta desde la raíz del repositorio con acceso al disco donde se selló el
 escenario. Define `ND_DISK` si tu entorno usa otro nombre para ese disco.
 Para comprobar qué información había antes del anuncio, restaura primero los

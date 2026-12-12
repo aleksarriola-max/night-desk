@@ -79,9 +79,7 @@ def reconcile_market(destination, receipts, release_raw, market, documents, disk
             json.dumps(result, indent=2) + "\n", encoding="utf-8")
 
 
-def restore(destination, outcomes, release_only=None, market_receipt=None, market_documents=None):
-    inventory = json.loads((ROOT / "examples/upcoming/verified-seals.json").read_bytes())
-    disk = archil_io.connect(create=False)
+def restore_pinned_seals(destination, inventory, disk):
     receipts = {}
     for name, digest in inventory.items():
         if not re.fullmatch(r"[a-z0-9-]+-pre-release-seal\.json", name):
@@ -97,6 +95,13 @@ def restore(destination, outcomes, release_only=None, market_receipt=None, marke
             path.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
             print(f"Restored {name}")
         receipts[name] = receipt
+    return receipts
+
+
+def restore(destination, outcomes, release_only=None, market_receipt=None, market_documents=None):
+    inventory = json.loads((ROOT / "examples/upcoming/verified-seals.json").read_bytes())
+    disk = archil_io.connect(create=False)
+    receipts = restore_pinned_seals(destination, inventory, disk)
     reconcile_available(destination, receipts, outcomes, disk)
     if market_receipt is not None:
         reconcile_market(destination, receipts, release_only.read_bytes(), json.loads(market_receipt.read_bytes()),

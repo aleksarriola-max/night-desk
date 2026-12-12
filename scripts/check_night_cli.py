@@ -158,8 +158,8 @@ def verify_historical_micron_release(disk, destination):
     """Use a synthetic seal and a real SEC exhibit within the isolated test disk."""
     from nightdesk.scenario_capture import complete_market_replay, encode, micron_release_from_archive, prepare, reconcile
     from nightdesk.market_capture import MICRON_MONTHLY_SOURCE, capture
-    from scripts.replay_bundle import sealed_scenarios_section, verify_bundle_seals
-    from scripts.restore_review_seals import reconcile_market, reconcile_release
+    from scripts.advance_micron_review import build_review
+    from scripts.replay_bundle import sealed_scenarios_section
 
     accession = "0000723125-23-000018"
     filing = f"https://www.sec.gov/Archives/edgar/data/723125/000072312523000018/mu-20230328.htm"
@@ -203,11 +203,11 @@ def verify_historical_micron_release(disk, destination):
     assert outcome["reported_revenue"]["value"] == case["observations"]["revenue"]["value"]
     assert outcome["eps_surprise_usd_per_share"] == "-1.29" and outcome["checked_on_archil"] and outcome["checked_release_archive"]
     release_stage = destination / "synthetic-seal-release-stage"
-    release_stage.mkdir(parents=True, exist_ok=True)
     name = "micron-historical-pre-release-seal.json"
-    (release_stage / name).write_bytes(encode(receipt))
-    reconcile_release(release_stage, {name: receipt}, raw, disk)
-    verify_bundle_seals(release_stage)
+    registry = destination / "synthetic-seal-registry.json"
+    registry.write_bytes(encode({name: Path(path).stem}))
+    release_review = build_review(release_stage, disk, stage="release", registry=registry)
+    assert release_review["accession"] == accession and release_review["seals_checked"] == 1
     assert "Return scoring is pending" in sealed_scenarios_section(release_stage)
     print("Archived Micron exhibit: reconciled adjusted EPS of -1.91, release only (synthetic seal).")
     benchmark_url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-03-28&coed=2023-04-04"
@@ -245,16 +245,27 @@ def verify_historical_micron_release(disk, destination):
     assert round(float(scored["observed_relative_return_pp"]), 2) == 5.39
     assert len(scored["market_evidence"]["closes"]) == 4
     market_stage = destination / "synthetic-seal-market-stage"
-    market_stage.mkdir(parents=True, exist_ok=True)
-    (market_stage / name).write_bytes(encode(receipt))
-    reconcile_market(market_stage, {name: receipt}, raw, market, documents, disk)
-    verify_bundle_seals(market_stage)
+    def unavailable(_):
+        raise OSError("Simulated market feed unavailable")
+
+    try:
+        build_review(market_stage, disk, stage="market", registry=registry, fetch=unavailable)
+    except OSError as exc:
+        assert str(exc) == "Simulated market feed unavailable"
+    else:
+        raise AssertionError("Missing quotes should prevent publishing a market review")
+    assert not market_stage.exists()
+    assert "Return scoring is pending" in sealed_scenarios_section(release_stage)
+    market_review = build_review(market_stage, disk, stage="market", registry=registry,
+                                 fetch=sources.__getitem__)
+    assert market_review["files_verified"] > release_review["files_verified"]
     assert "stock +7.19%" in sealed_scenarios_section(market_stage)
     (destination / "reconciled.json").write_bytes(encode(scored))
     print("Completed Micron replay verified against the SEC exhibit and captured prices: stock +7.19%, Nasdaq-relative +5.39 pp.")
     return {"synthetic_seal": True, "real_sec_exhibit": True, "outcome": outcome,
             "market_acquisition": "historical FRED CSV and normalized two-row equity HTML excerpt",
-            "market_receipt": market, "completed_replay": json.loads(completed), "reconciled_outcome": scored}
+            "market_receipt": market, "completed_replay": json.loads(completed), "reconciled_outcome": scored,
+            "release_review": release_review, "market_review": market_review}
 
 
 def verify_archived_evidence(backing, destination):
