@@ -8,11 +8,17 @@ def case(i, *, delayed=False):
     known = cutoff + timedelta(days=180 if delayed else 1)
     return {
         "ticker": "TEST", "quarter": f"event-{i}", "benchmark": "Index",
+        "study_cohort": {"eps_basis": "adjusted", "estimate_method": "fixed",
+                         "market_window": "next-close", "price_basis": "split-adjusted"},
         "cutoff": cutoff.isoformat(), "input_sha256": f"case-{i}",
         "metrics": {"adjusted_eps_vs_estimate_pct": str(1 if i % 2 else -1),
                     "return_vs_benchmark_pp": str(3 if i % 2 else -3)},
-        "observations": {key: {"available": known.isoformat()} for key in
-                         ("adjusted_eps", "after_close", "benchmark_after_close")},
+        "observations": {
+            "adjusted_eps": {"available": known.isoformat(), "value": "3" if i % 2 else "1"},
+            "adjusted_eps_reference": {"available": cutoff.isoformat(), "value": "2"},
+            "after_close": {"available": known.isoformat()},
+            "benchmark_after_close": {"available": known.isoformat()},
+        },
     }
 
 
@@ -27,3 +33,15 @@ def test_walk_forward_scores_only_paired_folds_and_excludes_late_results():
     assert last["scenarios"]["beat"]["range_pp"] == ["3", "3"]
     assert study["paired_folds"] > 0
     assert study["scores"]["conditional"]["mean_absolute_error_pp"] == "0"
+
+
+def test_walk_forward_does_not_train_on_unmatched_cohorts():
+    rows = [case(i) for i in range(12)]
+    rows[0]["study_cohort"]["estimate_method"] = "market-consensus"
+    rows[1]["study_cohort"]["market_window"] = "open-to-close"
+    del rows[2]["study_cohort"]["price_basis"]
+    study = validate(rows)
+    last = study["folds"][-1]
+    assert study["eligible_cases"] == 11
+    assert last["training_inputs"] == [f"case-{i}" for i in range(3, 11)]
+    assert last["baseline"]["n"] == 8

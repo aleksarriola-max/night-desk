@@ -84,7 +84,7 @@ def evaluate(raw, as_of=None):
         "ticker": case["ticker"], "cik": case["cik"], "quarter": case["quarter"],
         "quarter_end": case["quarter_end"], "cutoff": cutoff.isoformat(),
         "as_of": as_of.isoformat(), "input_sha256": hashlib.sha256(raw).hexdigest(),
-        "benchmark": case.get("benchmark"), "observations": visible, "metrics": metrics,
+        "benchmark": case.get("benchmark"), "study_cohort": case.get("study_cohort"), "observations": visible, "metrics": metrics,
     }
 
 

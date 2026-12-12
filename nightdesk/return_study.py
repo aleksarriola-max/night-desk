@@ -6,13 +6,19 @@ from .replay import timestamp
 
 
 MIN_HISTORY = 8
+COHORT_KEYS = ("eps_basis", "estimate_method", "market_window", "price_basis")
 
 
 def event(result):
     metrics = result["metrics"]
     if not {"adjusted_eps_vs_estimate_pct", "return_vs_benchmark_pp"} <= metrics.keys():
         return None
+    cohort = result.get("study_cohort") or {}
+    if not result.get("benchmark") or any(not cohort.get(key) for key in COHORT_KEYS):
+        return None
     rows = result["observations"]
+    actual = Decimal(rows["adjusted_eps"]["value"])
+    reference = Decimal(rows["adjusted_eps_reference"]["value"])
     return {
         "ticker": result["ticker"],
         "quarter": result["quarter"],
@@ -20,7 +26,8 @@ def event(result):
         "known": max(timestamp(rows[key]["available"]) for key in
                      ("adjusted_eps", "after_close", "benchmark_after_close")),
         "benchmark": result.get("benchmark"),
-        "beat": Decimal(metrics["adjusted_eps_vs_estimate_pct"]) > 0,
+        "cohort": {key: cohort[key] for key in COHORT_KEYS},
+        "beat": actual > reference,
         "return": Decimal(metrics["return_vs_benchmark_pp"]),
         "sha256": result["input_sha256"],
     }
@@ -43,6 +50,7 @@ def validate(results):
     for current in sorted(events, key=lambda row: (row["cutoff"], row["ticker"])):
         history = [e for e in events if e["ticker"] == current["ticker"]
                    and e["benchmark"] == current["benchmark"]
+                   and e["cohort"] == current["cohort"]
                    and e["known"] < current["cutoff"]]
         baseline = summarize([e["return"] for e in history])
         scenarios = {
@@ -54,6 +62,7 @@ def validate(results):
         fold = {
             "ticker": current["ticker"], "quarter": current["quarter"],
             "cutoff": current["cutoff"].isoformat(), "input_sha256": current["sha256"],
+            "benchmark": current["benchmark"], "study_cohort": current["cohort"],
             "training_inputs": [e["sha256"] for e in sorted(history, key=lambda e: e["cutoff"])],
             "baseline": baseline, "scenarios": scenarios,
             "realized_scenario": realized, "observed_return_pp": str(actual),
@@ -74,6 +83,7 @@ def validate(results):
             errors.append(abs(actual - Decimal(sample["median_pp"])))
         scores[model] = {
             "interval_hits": hits,
+            "interval_coverage_pct": round(100 * hits / len(paired), 2) if paired else None,
             "mean_width_pp": str(sum(widths) / len(paired)) if paired else None,
             "mean_absolute_error_pp": str(sum(errors) / len(paired)) if paired else None,
         }
