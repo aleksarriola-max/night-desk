@@ -331,6 +331,35 @@ def study_event_section(root, study):
 <p>Coverage uses full-precision returns and bounds. Values here are rounded for display.</p>"""
 
 
+def study_regime_section(study):
+    from nightdesk.return_study import matched_intervals, score_folds
+
+    folds = study.get("folds")
+    if not folds:
+        return ""
+    threshold = study.get("surprise_threshold_pct")
+    regimes = (("beat", "Above EPS reference"), ("meet_or_miss", "At or below EPS reference"))
+    if threshold is not None:
+        label = escape(str(threshold))
+        regimes = (("at_least_threshold", f"At least +{label}%"), ("below_threshold", f"Below +{label}%"))
+    rows = []
+    for regime, label in regimes:
+        events = [fold for fold in folds if fold["realized_scenario"] == regime]
+        for stock, unit in ((True, "Stock (%)"), (False, "Relative (pp)")):
+            paired = [fold for fold in events if matched_intervals(fold, stock=stock) is not None]
+            scores = score_folds(paired, ("baseline", "conditional"), stock=stock)
+            cells = "".join(
+                f'<td>{float(scores[method]["mean_interval_score_pp"]):.2f}</td>' if paired else "<td>Unavailable</td>"
+                for method in ("baseline", "conditional")
+            )
+            rows.append(f'<tr><th scope="row">{label}<br>{unit}</th><td>{len(paired)} of {len(events)}</td>{cells}</tr>')
+    return f"""<details><summary>Walk-forward scores by EPS outcome</summary>
+<table><caption>Mean interval scores on events with both ranges available</caption><thead>
+<tr><th scope="col">EPS outcome and return</th><th scope="col">Scored events</th>
+<th scope="col">Issuer history</th><th scope="col">History by EPS outcome</th></tr>
+</thead><tbody>{"".join(rows)}</tbody></table></details>"""
+
+
 def study_availability_section(root, study):
     from nightdesk.return_study import matched_intervals
 
@@ -496,6 +525,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 <p>{result} <a href="return-study.json">See the walk-forward study</a>.</p>
 {study_score_section(study)}
 {study_event_section(root, study)}
+{study_regime_section(study)}
 {study_availability_section(root, study)}
 {threshold_study_section(root)}
 {sealed_scenarios_section(root)}
