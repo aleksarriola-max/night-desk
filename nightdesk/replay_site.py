@@ -578,6 +578,26 @@ const directionCells = document.querySelectorAll("#eps-directions td[data-outcom
 const charts = document.querySelectorAll("[data-return-chart]");
 const exportButton = document.getElementById("export-eps");
 const activePoints = new Map();
+const filterFields = document.querySelectorAll("#case-filters select, #eps-filters select");
+const filterDefaults = new Map(Array.from(filterFields, field => [field.name, field.value]));
+const filterPrefix = "#filters?";
+function restoreFilters() {
+    const query = location.hash.startsWith(filterPrefix) ? location.hash.slice(filterPrefix.length) : "";
+    const saved = new URLSearchParams(query);
+    for (const field of filterFields) {
+        const value = saved.get(field.name);
+        field.value = Array.from(field.options).some(option => option.value === value)
+            ? value : filterDefaults.get(field.name);
+    }
+}
+function saveFilters() {
+    const saved = new URLSearchParams();
+    for (const field of filterFields) {
+        if (field.value !== filterDefaults.get(field.name)) saved.set(field.name, field.value);
+    }
+    const hash = saved.size ? filterPrefix + saved.toString() : "";
+    if (hash !== location.hash) history.replaceState(null, "", location.href.split("#")[0] + hash);
+}
 function csvCell(value, column) {
     let text = String(value ?? "");
     const numeric = /(?:_usd_per_share|_pct|_pp)$/.test(column) && Number.isFinite(Number(text));
@@ -649,9 +669,11 @@ function showMatches() {
 }
 for (const form of [caseFilters, epsFilters]) {
     if (!form) continue;
-    form.addEventListener("change", showMatches);
+    form.addEventListener("change", () => { showMatches(); saveFilters(); });
     form.hidden = false;
 }
+addEventListener("hashchange", () => { restoreFilters(); showMatches(); });
+restoreFilters();
 showMatches();
 </script>"""
     issuer_options = "".join(f'<option>{escape(issuer)}</option>' for issuer in sorted(issuers))
