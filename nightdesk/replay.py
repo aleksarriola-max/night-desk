@@ -16,7 +16,7 @@ EPS_BASES = {
 
 
 def timestamp(value):
-    instant = datetime.fromisoformat(value)
+    instant = datetime.fromisoformat(value[:-1] + "+00:00" if value.endswith("Z") else value)
     if instant.utcoffset() is None:
         raise ValueError("Replay timestamps require a UTC offset")
     return instant
