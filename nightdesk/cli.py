@@ -186,6 +186,21 @@ def cmd_packet(a):
     print("\n".join(L))
 
 
+def cmd_backtest(a):
+    d = A.connect(a.disk, create=False)
+    A.deploy(d)
+    o = A.run_remote(d, "backtest")
+    if a.json or "rows" not in o:
+        print(json.dumps(o, indent=1)); return
+    print(f"Backtest of the history-only setup rules: {o['prints_evaluated']} prints across {o['tickers']} tickers (each judged using only earlier prints)\n")
+    print(f"{'verdict':<14}{'n':>5}{'beat rate':>11}{'95% interval':>18}{'median surprise':>17}{'all-prints beat rate':>22}")
+    for r in o["rows"]:
+        if not r["n"]:
+            print(f"{r['verdict']:<14}{0:>5}"); continue
+        print(f"{r['verdict']:<14}{r['n']:>5}{r['beat_rate']*100:>10.0f}%{str(r['beat_ci95']):>18}{r['median_surprise_pct']:>16.1f}%{r['base_beat_rate']*100:>21.0f}%")
+    print("\nRead this honestly:"); [print(" -", c) for c in o["caveats"]]
+
+
 def cmd_mcp(a):
     from . import mcp_server
     mcp_server.serve(a.disk)
@@ -216,6 +231,7 @@ def main():
     s = sp.add_parser("verify", help="re-verify every archived claim against the disk (tamper test)"); s.set_defaults(f=cmd_verify)
     s = sp.add_parser("query", help="read-only SQL over the disk's SQLite index (tables: filings snapshots history facts insider claims runs)"); s.add_argument("sql"); s.add_argument("--limit", type=int, default=200); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_query)
     s = sp.add_parser("packet", help="research packet for one company: dossier, trails, filings, insiders, claims, with file:line refs"); s.add_argument("ticker"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_packet)
+    s = sp.add_parser("backtest", help="how often did the history-only setup verdicts precede beats? (offline, honest sample sizes)"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_backtest)
     s = sp.add_parser("mcp", help="serve the disk to Claude Code / Codex as an MCP server over stdio"); s.set_defaults(f=cmd_mcp)
     s = sp.add_parser("site", help="build the read-only static brief site"); s.add_argument("--brief", help="'latest' or a brief file name to render an archived brief"); s.set_defaults(f=cmd_site)
     a = ap.parse_args(); a.f(a)

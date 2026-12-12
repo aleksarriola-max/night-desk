@@ -3,7 +3,7 @@
 Each subcommand prints one JSON object as its last stdout line. Secrets (SEC contact) arrive only as env of a streamed exec."""
 import argparse, datetime as dt, json, sys, time, traceback
 from nd_common import *
-import nd_filings as F, nd_earnings as E, nd_engine as G, nd_insider as I
+import nd_filings as F, nd_earnings as E, nd_engine as G, nd_insider as I, nd_backtest as B
 
 
 BUDGET = float(os.environ.get("ND_BUDGET", "230"))  # seconds of work per exec: an exec is hard-capped at 5 minutes, so a big shard stops cleanly and defers the rest
@@ -89,6 +89,10 @@ def cmd_query(a):
     print(json.dumps(G.run_query(base64.b64decode(a.sql_b64).decode(), a.limit)))
 
 
+def cmd_backtest(a):
+    print(json.dumps(B.run(sorted(jload(p("watchlist.json"), {"tickers": {}})["tickers"]))))
+
+
 def cmd_packet(a):
     print(json.dumps(G.packet(a.ticker)))
 
@@ -109,6 +113,7 @@ def main():
     s = sp.add_parser("night"); s.add_argument("--day"); s.add_argument("--no-write", action="store_true"); s.set_defaults(f=cmd_night)
     s = sp.add_parser("verify"); s.set_defaults(f=cmd_verify)
     s = sp.add_parser("query"); s.add_argument("sql_b64"); s.add_argument("--limit", type=int, default=500); s.set_defaults(f=cmd_query)
+    s = sp.add_parser("backtest"); s.set_defaults(f=cmd_backtest)
     s = sp.add_parser("packet"); s.add_argument("ticker"); s.set_defaults(f=cmd_packet)
     a = ap.parse_args()
     try:

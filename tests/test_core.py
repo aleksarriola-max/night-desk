@@ -405,3 +405,16 @@ def test_eps_claim_dropped_when_fact_line_is_tampered():
     c = [c for c in G.night(day="2026-12-11", no_write=True)["claims"] if c["kind"] == "eps_basis"][0]
     open(p("corpus", "AAA", "facts.jsonl"), "w").write(open(p("corpus", "AAA", "facts.jsonl")).read().replace("0.98", "1.50"))
     ok, dropped = G.Verifier().verify([c]); assert dropped and not ok
+
+
+# ---------------------------------------------------------------- backtest
+def test_backtest_uses_only_earlier_prints_and_reports_intervals():
+    import nd_backtest as B
+    watch("AAA")
+    # 6 early beats (+8%) then a miss: the 7th print is judged 'conservative' from history alone, and it missed
+    history("AAA", [(f"2025-0{i}-15", 1.0, 1.08) for i in range(1, 7)] + [("2025-07-15", 1.0, 0.9)])
+    out = B.run(["AAA"])
+    rows = {r["verdict"]: r for r in out["rows"]}
+    assert out["prints_evaluated"] == 1 and rows["conservative"]["n"] == 1 and rows["conservative"]["beat_rate"] == 0.0
+    assert rows["conservative"]["beat_ci95"][0] == 0.0 and rows["ALL"]["n"] == 1 and out["caveats"]
+    assert B.wilson(0, 0) == (None, None) and B.wilson(5, 10)[0] < 0.5 < B.wilson(5, 10)[1]
