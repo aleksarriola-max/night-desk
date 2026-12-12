@@ -213,7 +213,7 @@ def cmd_site(a):
 
 
 def cmd_replay(a):
-    if a.pin and (a.site or a.as_of) or a.from_disk and a.as_of:
+    if (a.pin and (a.site or a.as_of or a.verify)) or (a.from_disk and (a.as_of or a.verify)):
         raise SystemExit("--pin takes only a file, and --from-disk evaluates all phases")
     if a.pin or a.from_disk:
         A.load_env()
@@ -230,6 +230,13 @@ def cmd_replay(a):
                 print(write_replay_site(results, a.site))
             else:
                 print(json.dumps(results, indent=2))
+        return
+    if a.verify:
+        from .replay import verify_phases
+
+        report = json.loads(pathlib.Path(a.verify).read_text(encoding="utf-8"))
+        digest = verify_phases(pathlib.Path(a.case).read_bytes(), report)
+        print(f"Verified replay {digest}")
         return
     if a.site:
         from .replay_site import build_replay_site
@@ -276,6 +283,7 @@ def main():
     mode.add_argument("--from-disk", action="store_true", help="evaluate a pinned case in an Archil exec")
     fmt = s.add_mutually_exclusive_group()
     fmt.add_argument("--as-of", help="ISO 8601 timestamp with UTC offset")
+    fmt.add_argument("--verify", metavar="JSON", help="recompute and compare a published replay bundle")
     fmt.add_argument("--site", metavar="DIR", help="render linked replay pages in DIR")
     s.set_defaults(f=cmd_replay)
     s = sp.add_parser("return-study", help="compare conditional and historical return ranges walk-forward")

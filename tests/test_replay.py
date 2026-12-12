@@ -94,3 +94,32 @@ def test_pinned_replay_reopens_in_fresh_process(tmp_path):
 
     with pytest.raises(ValueError, match="could not replay"):
         archil_io.run_replay(MountedDisk(), digest)
+
+
+def test_published_replay_verifies_and_rejects_altered_metric(tmp_path):
+    import json
+
+    import pytest
+
+    from nightdesk.replay import verify_phases
+    from nightdesk.replay_site import build_replay_site
+
+    build_replay_site(CASE, tmp_path)
+    published = json.loads((tmp_path / "replay.json").read_text(encoding="utf-8"))
+    assert verify_phases(CASE.read_bytes(), published) == published[0]["input_sha256"]
+    published[-1]["metrics"]["return_vs_benchmark_pp"] = "3.31"
+    with pytest.raises(ValueError, match="stage 4"):
+        verify_phases(CASE.read_bytes(), published)
+
+
+def test_replay_does_not_accept_a_report_dated_before_release(tmp_path):
+    import json
+
+    import pytest
+
+    case = json.loads(CASE.read_text(encoding="utf-8-sig"))
+    case["observations"]["adjusted_eps"]["source"] = "prior"
+    path = tmp_path / "premature-report.json"
+    path.write_text(json.dumps(case), encoding="utf-8")
+    with pytest.raises(ValueError, match="adjusted_eps predates the report"):
+        replay(path)

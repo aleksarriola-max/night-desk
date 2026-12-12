@@ -253,3 +253,13 @@ error averaged across folds (mean absolute error). A conditional result grades
 the range for the scenario that happened; it does not predict which scenario
 will happen. The bundled NVDA event has zero paired folds and produces no
 range. The chronology and scoring regression uses synthetic fixtures.
+
+The final stage links to the machine-readable replay bundle. Recompute its
+observations and metrics against your pinned input with:
+
+```bash
+python -m nightdesk.cli replay examples/nvda-fy27q3.json --verify out/replay/replay.json
+```
+
+This checks agreement with the curated case. The source links and table or
+page locators are the evidence for reviewing the observations themselves.

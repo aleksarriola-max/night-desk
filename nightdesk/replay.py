@@ -29,6 +29,7 @@ def evaluate(raw, as_of=None):
     if cutoff >= release:
         raise ValueError("The cutoff must precede the release")
 
+    not_before_release = {"revenue", "gaap_eps", "adjusted_eps"}
     visible = {}
     for key, row in case["observations"].items():
         source = case["sources"][row["source"]]
@@ -38,6 +39,10 @@ def evaluate(raw, as_of=None):
         available = max(availability)
         if key in ("revenue_guidance", "guidance_band_pct", "prior_gaap_eps", "adjusted_eps_reference", "prior_fy28_growth", "before_close", "benchmark_before_close") and available > cutoff:
             raise ValueError(f"{key} was unavailable at the cutoff")
+        if key in not_before_release and available < release:
+            raise ValueError(f"{key} predates the report")
+        if key in {"after_close", "benchmark_after_close", "current_fy28_growth"} and available <= release:
+            raise ValueError(f"{key} must follow the report")
         if available <= as_of:
             visible[key] = {**row, "url": source["url"], "available": available.isoformat()}
 
@@ -91,7 +96,20 @@ def phases(raw):
         times.append(case["sources"]["current_call"]["available"])
         if timestamp(times[-1]) < timestamp(times[-2]):
             raise ValueError("Transcript review must follow the market checkpoint")
+    stages = [timestamp(at) for at in times]
+    if any(left >= right for left, right in zip(stages, stages[1:])):
+        raise ValueError("Replay checkpoints must form a strict timeline")
     return tuple(evaluate(raw, at) for at in times)
+
+
+def verify_phases(raw, published):
+    expected = phases(raw)
+    if not isinstance(published, list) or len(expected) != len(published):
+        raise ValueError("Replay has a missing or unexpected stage")
+    for i, (trusted, recorded) in enumerate(zip(expected, published), start=1):
+        if trusted != recorded:
+            raise ValueError(f"Replay differs from the pinned input at stage {i}")
+    return expected[0]["input_sha256"]
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 """Static research brief for each visible phase of a historical replay."""
+import json
 from html import escape
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -38,6 +39,7 @@ def write_replay_site(results, outdir):
     timeline = PHASES[:len(results)]
     for phase, ((filename, _), data) in enumerate(zip(timeline, results, strict=True)):
         (outdir / filename).write_text(render_phase(data, phase, timeline), encoding="utf-8")
+    (outdir / "replay.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     return outdir / PHASES[0][0]
 
 
@@ -77,6 +79,7 @@ def render_phase(data, phase, timeline):
         rows.append(f'<tr><th scope="row">{label}</th><td>{escape(row["value"])} '
                     f'<span>{escape(row["unit"])}</span></td><td>{source}</td></tr>')
     after = f'<a class="next" href="{timeline[phase + 1][0]}">{timeline[phase + 1][1]} &rarr;</a>' if phase + 1 < len(timeline) else ""
+    bundle = '<p><a href="replay.json">Review data for all stages (JSON)</a></p>' if phase + 1 == len(timeline) else ""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{ticker} {quarter} · {title} · Night Desk</title>
@@ -113,5 +116,6 @@ code {{overflow-wrap:anywhere}}
 <tr><th scope="col">Observation</th><th scope="col">Value</th><th scope="col">Source location</th></tr>
 </thead><tbody>{"".join(rows)}</tbody></table>
 <footer><p>Historical EPS consensus is unavailable. The market window includes other news that reached investors between the two closes.</p>
+{bundle}
 <details><summary>Replay input SHA-256</summary><code>{escape(data["input_sha256"])}</code></details>
 <p>{after}</p></footer></article></main></body></html>"""
