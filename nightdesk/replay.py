@@ -145,6 +145,9 @@ def evaluate(raw, as_of=None):
         changes["fy28_guidance_delta_pp"] = Decimal(current["value"]) - Decimal(prior["value"])
     metrics.update({name: str(value.quantize(Decimal("0.01"))) for name, value in changes.items()})
 
+    if "return_vs_benchmark_pp" in changes:
+        metrics["return_vs_benchmark_unrounded_pp"] = str(changes["return_vs_benchmark_pp"])
+
     notes = []
     for note in case.get("research_notes", []):
         dependencies = note["evidence"]
@@ -180,6 +183,10 @@ def verify_phases(raw, published):
     if not isinstance(published, list) or len(expected) != len(published):
         raise ValueError("Replay has a missing or unexpected stage")
     for i, (trusted, recorded) in enumerate(zip(expected, published), start=1):
+        # Earlier published replays recorded the rounded relative return only.
+        if isinstance(recorded, dict) and isinstance(recorded.get("metrics"), dict):
+            if "return_vs_benchmark_unrounded_pp" not in recorded["metrics"]:
+                trusted["metrics"].pop("return_vs_benchmark_unrounded_pp", None)
         if trusted != recorded:
             raise ValueError(f"Replay differs from the pinned input at stage {i}")
     return expected[0]["input_sha256"]

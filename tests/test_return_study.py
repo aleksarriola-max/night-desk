@@ -128,3 +128,17 @@ def test_scenario_page_explains_policy_and_timing_exclusions():
     assert "Different EPS adjustment policy: 1" in html
     assert "Outcome unavailable at the cutoff: 1" in html
     assert "Different benchmark:" not in html
+
+
+def test_walk_forward_scores_at_precision_of_source_closes():
+    rows = [case(i) for i in range(17)]
+    for row in rows[:-1]:
+        row["metrics"]["return_vs_benchmark_unrounded_pp"] = "3.0001"
+        row["metrics"]["return_vs_benchmark_pp"] = "3.00"
+    rows[-1]["metrics"]["return_vs_benchmark_unrounded_pp"] = "3.0002"
+    rows[-1]["metrics"]["return_vs_benchmark_pp"] = "3.00"
+
+    result = validate(rows)
+    assert result["paired_folds"] == 1
+    assert result["scores"]["conditional"]["interval_hits"] == 0
+    assert result["scores"]["conditional"]["mean_absolute_error_pp"] == "0.0001"

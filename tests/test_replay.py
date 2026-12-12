@@ -19,6 +19,7 @@ def test_replay_reveals_reporting_and_market_data_in_order():
     assert final["metrics"]["adjusted_eps_vs_estimate_pct"] == "9.39"
     assert final["metrics"]["benchmark_return_pct"] == "0.42"
     assert final["metrics"]["return_vs_benchmark_pp"] == "-3.31"
+    assert final["metrics"]["return_vs_benchmark_unrounded_pp"].startswith("-3.311843")
     assert final["metrics"]["fy28_guidance_delta_pp"] == "5.00"
     assert final["metrics"]["gaap_eps_qoq_pct"] == "9.76"
     assert before["input_sha256"] == final["input_sha256"]
@@ -106,6 +107,11 @@ def test_published_replay_verifies_and_rejects_altered_metric(tmp_path):
 
     build_replay_site(CASE, tmp_path)
     published = json.loads((tmp_path / "replay.json").read_text(encoding="utf-8"))
+    assert verify_phases(CASE.read_bytes(), published) == published[0]["input_sha256"]
+    published[-1]["metrics"]["return_vs_benchmark_unrounded_pp"] = "3.31"
+    with pytest.raises(ValueError, match="stage 4"):
+        verify_phases(CASE.read_bytes(), published)
+    del published[-1]["metrics"]["return_vs_benchmark_unrounded_pp"]
     assert verify_phases(CASE.read_bytes(), published) == published[0]["input_sha256"]
     published[-1]["metrics"]["return_vs_benchmark_pp"] = "3.31"
     with pytest.raises(ValueError, match="stage 4"):

@@ -45,7 +45,7 @@ def event(result):
         "benchmark": result.get("benchmark"),
         "cohort": cohort,
         "beat": actual > reference,
-        "return": Decimal(metrics["return_vs_benchmark_pp"]),
+        "return": Decimal(metrics.get("return_vs_benchmark_unrounded_pp", metrics["return_vs_benchmark_pp"])),
         "sha256": result["input_sha256"],
     }, []
 
