@@ -46,6 +46,8 @@ def build_collection(source, destination, disk=None):
         published = case_dir / "replay.json"
         earlier = [previous for known_cutoff, previous in history if known_cutoff < cutoff]
         write_replay_site(result, case_dir, earlier)
+        case_input = case_dir / "input.json"
+        case_input.write_bytes(raw)
         report = json.loads(published.read_text(encoding="utf-8"))
         verify_phases(raw, report)
         bundles.append(published)
@@ -53,6 +55,7 @@ def build_collection(source, destination, disk=None):
         cases_index.append({
             "case": path.stem, "input_sha256": report[0]["input_sha256"],
             "replay": published.relative_to(destination).as_posix(),
+            "input": case_input.relative_to(destination).as_posix(),
         })
         history.append((cutoff, path))
 
@@ -65,7 +68,9 @@ def build_collection(source, destination, disk=None):
     )
     checks_source = source / "research-checks.json"
     if checks_source.is_file():
-        specifications = json.loads(checks_source.read_text(encoding="utf-8"))
+        checks_input = checks_source.read_bytes()
+        (destination / "research-checks-input.json").write_bytes(checks_input)
+        specifications = json.loads(checks_input)
         by_case = {entry["case"]: report for entry, report in zip(cases_index, completed, strict=True)}
         (destination / "research-checks.json").write_text(
             json.dumps(evaluate_checks(specifications, by_case), indent=2) + "\n", encoding="utf-8",

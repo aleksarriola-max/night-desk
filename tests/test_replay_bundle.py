@@ -61,6 +61,17 @@ def test_collection_discovers_cases_and_uses_only_earlier_cutoffs(tmp_path):
     assert (destination / "replay.json").is_file()
     assert json.loads((destination / "return-study.json").read_text(encoding="utf-8"))["input_cases"] == 4
 
+    assert (destination / "input.json").read_bytes() == (source / "nvda-fy27q3.json").read_bytes()
+    create_manifest(destination)
+    verify_manifest(destination)
+    replay_path = destination / "replay.json"
+    report = json.loads(replay_path.read_bytes())
+    report[-1]["metrics"]["close_to_close_return_pct"] = "9000.00"
+    replay_path.write_text(json.dumps(report), encoding="utf-8")
+    create_manifest(destination)
+    with pytest.raises(ValueError, match="Replay differs from the pinned input"):
+        verify_manifest(destination)
+
 
 def test_evidence_coverage_rejects_missing_and_stale_case_receipts(tmp_path):
     import json

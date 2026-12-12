@@ -349,6 +349,44 @@ def create_manifest(root):
     return manifest
 
 
+def verify_bundle_replays(root, files):
+    if "replay-cases.json" not in files:
+        return
+    cases = json.loads((root / "replay-cases.json").read_bytes())
+    embedded = {name for name in files if Path(name).name == "input.json"}
+    if not embedded and not any("input" in case for case in cases):
+        return
+    if {case.get("input") for case in cases} != embedded or len(cases) != len(embedded):
+        raise ValueError("Replay input inventory does not match the bundled cases")
+    from nightdesk.replay import verify_phases
+    from nightdesk.research_checks import evaluate_checks
+    from nightdesk.return_study import validate
+
+    completed = {}
+    for case in cases:
+        name = case["case"]
+        if name in completed or case.get("input") not in files or case.get("replay") not in files:
+            raise ValueError(f"Missing or repeated replay material for {name}")
+        raw = (root / case["input"]).read_bytes()
+        report = json.loads((root / case["replay"]).read_bytes())
+        try:
+            actual = verify_phases(raw, report)
+        except ValueError as exc:
+            raise ValueError(f"{name}: {exc}") from exc
+        if actual != case["input_sha256"]:
+            raise ValueError(f"Replay input hash differs for {name}")
+        completed[name] = report[-1]
+
+    study = json.loads((root / "return-study.json").read_bytes())
+    if study != validate(list(completed.values())):
+        raise ValueError("The return study differs from the bundled replays")
+    if "research-checks.json" in files:
+        specifications = json.loads((root / "research-checks-input.json").read_bytes())
+        checks = json.loads((root / "research-checks.json").read_bytes())
+        if checks != evaluate_checks(specifications, completed):
+            raise ValueError("The research checkpoints differ from the bundled replays")
+
+
 def verify_bundle_seals(root, registry=None):
     observed = {}
     candidates = sorted(root.glob("*-pre-release-seal.json"))
@@ -381,6 +419,7 @@ def verify_manifest(root, *, seal_registry=None):
         if recorded != observed:
             raise ValueError("Evidence coverage does not match the bundled source receipts")
     verify_bundle_seals(root, seal_registry)
+    verify_bundle_replays(root, actual)
     return manifest
 
 
