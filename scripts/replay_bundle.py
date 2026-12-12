@@ -580,14 +580,13 @@ def write_review_page(root):
     study = json.loads((root / "return-study.json").read_text(encoding="utf-8"))
     count = int(study["input_cases"])
     showcase = ""
+    case_pages = {}
     cases_path = root / "replay-cases.json"
     if cases_path.is_file():
         cases = json.loads(cases_path.read_bytes())
-        for case in cases:
-            if case["case"] == "nvda-fy27q3":
-                target = escape(Path(case["replay"]).with_name("index.html").as_posix())
-                showcase = f'<p><a href="{target}">Open NVIDIA Q3 FY2027, the demo replay</a></p>'
-                break
+        case_pages = {case["case"]: escape(Path(case["replay"]).with_name("index.html").as_posix()) for case in cases}
+        if target := case_pages.get("nvda-fy27q3"):
+            showcase = f'<p><a href="{target}">Open NVIDIA Q3 FY2027, the demo replay</a></p>'
     evaluated = int(study["paired_folds"])
     noun = "event has" if evaluated == 1 else "events have"
     result = f"{evaluated} of {count} {noun} both benchmark-relative ranges available for scoring."
@@ -608,6 +607,10 @@ def write_review_page(root):
             detail = f'Condition: reported value {comparator} {escape(threshold)}.'
             if observed:
                 detail += f' Reported: {escape(observed["value"])} {escape(observed["unit"])}.'
+                delta = Decimal(observed["value"]) - Decimal(check["threshold"])
+                delta_unit = "pp" if observed["unit"] == "%" else escape(observed["unit"])
+                distance = format(delta.normalize(), "+f") if delta else "0"
+                detail += f' Distance from threshold: {distance} {delta_unit}.'
                 rows.append(("Reported evidence", observed))
             if implication := check.get("if_triggered"):
                 triggered = check.get("triggered")
@@ -622,12 +625,19 @@ def write_review_page(root):
                 url = urlsplit(row["url"])
                 location = escape(row["locator"])
                 available = escape(row["available"])
+                amount = escape(f'{row["value"]} {row["unit"]}')
                 if url.scheme == "https" and url.hostname:
                     location = f'<a href="{escape(row["url"])}">{location}</a>'
-                citations.append(f'<li>{label} · {location}<br>'
+                citations.append(f'<li>{label} · {amount} · {location}<br>'
                                  f'Available <time datetime="{available}">{available}</time></li>')
+            events = []
+            if reference_page := case_pages.get(check["reference_case"]):
+                events.append(f'<a href="{reference_page}">Reference replay</a>')
+            if check["outcome_case"] != check["reference_case"] and (outcome_page := case_pages.get(check["outcome_case"])):
+                events.append(f'<a href="{outcome_page}">Outcome replay</a>')
+            event_links = f'<p>{" · ".join(events)}</p>' if events else ""
             items.append(f'<li><strong>{escape(check["label"])}</strong><br>{statuses[check["status"]]}. '
-                         f'{detail}<ul>{"".join(citations)}</ul></li>')
+                         f'{detail}{event_links}<ul>{"".join(citations)}</ul></li>')
         checkpoints = ('<h2>Research checkpoints</h2><ul>' + "".join(items)
                        + '</ul><p><a href="research-checks.json">Checkpoint rules and evidence</a></p>')
     receipts = (
