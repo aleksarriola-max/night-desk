@@ -295,7 +295,7 @@ def render_phase(data, phase, timeline, scenario_panel=""):
                        f'<p>PDF SHA-256 <code>{escape(receipt["pdf_sha256"])}</code></p>'
                        f'<p>Page text SHA-256 <code>{escape(receipt["page_text_sha256"])}</code></p>'
                        f'<p>Extractor {escape(receipt["extractor"])}</p>{timing_detail}</details>')
-        rows.append(f'<tr id="obs-{key}"><th scope="row">{label}</th><td>{escape(row["value"])} '
+        rows.append(f'<tr id="obs-{key}" tabindex="-1"><th scope="row">{label}</th><td>{escape(row["value"])} '
                     f'<span>{escape(row["unit"])}</span></td><td>{source}</td></tr>')
     notes = []
     for note in data.get("research_notes", []):

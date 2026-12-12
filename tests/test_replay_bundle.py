@@ -31,10 +31,13 @@ def test_review_page_links_available_evidence_before_sealing(tmp_path):
     )
     (tmp_path / "nvda").mkdir()
     (tmp_path / "nvda/index.html").write_text("<html></html>", encoding="utf-8")
+    (tmp_path / "nvda/call.html").write_text('<table><tr id="obs-current_fy28_growth"></tr></table>', encoding="utf-8")
     write_review_page(tmp_path)
     html = (tmp_path / "review.html").read_text(encoding="utf-8")
     assert 'href="compare.html">Compare 6 earnings events' in html
     assert 'href="nvda/index.html">Open NVIDIA Q3 FY2027, the demo replay' in html
+    assert 'href="nvda/call.html#obs-current_fy28_growth"' in html
+    assert "Review the sealed Micron scenarios" not in html
     assert 'href="consensus-receipts.json"' in html
     assert 'href="sec-exhibit-receipt.json"' not in html
     assert "no events with ranges from both methods" in html

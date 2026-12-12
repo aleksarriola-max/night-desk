@@ -59,6 +59,23 @@ The X post is the contest entry and is due December 14 at 11:59 p.m. Pacific.
 It needs an accessible video link, the public repository link, `@archildata`
 and `#ArchilHolidayHack`. [Official rules](https://archil.com/holiday-hackathon)
 
+### Keyboard review of the current bundle
+
+An automated Edge comparison used the same 24 cases and two archived Micron
+seals before and after adding review shortcuts. It counted Tab presses from
+`review.html` through each task. Links were opened with Enter, and the source
+task ended with the cited publisher page link focused.
+
+| Task | Before | With shortcuts |
+| --- | ---: | ---: |
+| Open the earnings comparison | 1 | 1 |
+| Reach NVIDIA Q3’s publisher citation for the growth outlook | 35 | 4 |
+| Open the first Micron seal and confirm its $38.15 reference | 19 | 5 |
+
+The counts matched at 320 and 1440 pixels. The 81 HTML pages in each build
+fit both widths without horizontal page overflow. These are automated
+navigation measurements. The recording still points to its pinned 21-case revision.
+
 ## Optional live demonstration
 
 ### Before recording

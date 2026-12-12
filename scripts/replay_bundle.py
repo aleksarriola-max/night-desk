@@ -293,7 +293,7 @@ def sealed_scenarios_section(root):
                     f'{int(sample["stock_n"])} comparable events. {spread}{counts}<br>'
                     f'Captured <time datetime="{escape(recorded)}">{escape(recorded)}</time> by Archil. '
                     f'<a href="{escape(path.name)}">Open the seal receipt</a>.<br>{plan}{result_line}</li>')
-    return '<h2>Pre-release captures</h2><ul>' + "".join(rows) + "</ul>" if rows else ""
+    return '<h2 id="pre-release-captures" tabindex="-1">Pre-release captures</h2><ul>' + "".join(rows) + "</ul>" if rows else ""
 
 
 def transcript_coverage_section(root, total):
@@ -580,6 +580,7 @@ def write_review_page(root):
     study = json.loads((root / "return-study.json").read_text(encoding="utf-8"))
     count = int(study["input_cases"])
     showcase = ""
+    quick_links = []
     case_pages = {}
     cases_path = root / "replay-cases.json"
     if cases_path.is_file():
@@ -587,6 +588,18 @@ def write_review_page(root):
         case_pages = {case["case"]: escape(Path(case["replay"]).with_name("index.html").as_posix()) for case in cases}
         if target := case_pages.get("nvda-fy27q3"):
             showcase = f'<p><a href="{target}">Open NVIDIA Q3 FY2027, the demo replay</a></p>'
+            call_page = next((Path(case["replay"]).with_name("call.html") for case in cases
+                              if case["case"] == "nvda-fy27q3"), None)
+            anchor = "obs-current_fy28_growth"
+            if call_page is not None and (root / call_page).is_file():
+                parser = ReviewPage((root / call_page).read_text(encoding="utf-8"))
+                if anchor in parser.anchors:
+                    quick_links.append(f'<a href="{escape(call_page.as_posix())}#{anchor}">Check NVIDIA’s growth outlook evidence</a>')
+    sealed = sealed_scenarios_section(root)
+    if sealed:
+        quick_links.append('<a href="#pre-release-captures">Review the sealed Micron scenarios</a>')
+    audit_nav = (f'<nav aria-label="Review shortcuts"><ul>{"".join(f"<li>{link}</li>" for link in quick_links)}</ul></nav>'
+                 if quick_links else "")
     evaluated = int(study["paired_folds"])
     noun = "event has" if evaluated == 1 else "events have"
     result = f"{evaluated} of {count} {noun} both benchmark-relative ranges available for scoring."
@@ -672,6 +685,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 <p>Follow NVIDIA, AMD, Broadcom and Micron earnings from the pre-release cutoff to the next market close and the available call evidence.</p>
 <p><a href="compare.html">Compare {count} earnings events</a></p>
 {showcase}
+{audit_nav}
 <h2>Scenario evaluation</h2>
 <p>{result} <a href="return-study.json">See the walk-forward study</a>.</p>
 {study_score_section(study)}
@@ -680,7 +694,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 {study_regime_section(study)}
 {study_availability_section(root, study)}
 {threshold_study_section(root)}
-{sealed_scenarios_section(root)}
+{sealed}
 {checkpoints}
 {transcript_coverage_section(root, count)}
 <h2>Verification receipts</h2>
