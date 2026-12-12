@@ -63,6 +63,14 @@ def verify_evidence_coverage(root):
     return {"case_count": len(expected), "coverage": coverage}
 
 
+def outcome_interval(label, interval, covered, unit):
+    if interval is None:
+        return f"{label} interval unavailable for the realized scenario."
+    low, high = map(float, interval)
+    status = "inside" if covered else "outside"
+    return f"{label} was {status} the sealed interval ({low:+.2f} to {high:+.2f} {unit})."
+
+
 def sealed_scenarios_section(root):
     rows = []
     for path in sorted(root.glob("*-pre-release-seal.json")):
@@ -73,6 +81,8 @@ def sealed_scenarios_section(root):
         sample = scenario["scenarios"][bucket]
         title = f'{scenario["ticker"]} {scenario["quarter"]}'
         condition = f"EPS at least +{threshold}% versus the reference" if threshold is not None else "EPS above the reference"
+        reference = scenario["eps_reference"]
+        reference_label = escape(f'{reference["value"]} {reference["unit"]}')
         recorded = receipt["proof"]["observed_by_archil"]
         stock = sample.get("stock_range_pct")
         spread = (f"Middle 50% of historical stock returns: {float(stock[0]):+.2f}% to {float(stock[1]):+.2f}%."
@@ -89,10 +99,14 @@ def sealed_scenarios_section(root):
             unit = escape(result["reported_adjusted_eps"]["unit"])
             actual = float(result["observed_equity_return_unrounded_pct"])
             relative = float(result["observed_relative_return_pp"])
+            stock_result = outcome_interval("Stock return", result["sealed_stock_range_pct"],
+                                            result["stock_interval_covered"], "%")
+            relative_result = outcome_interval("Relative return", result["sealed_range_pp"],
+                                               result["interval_covered"], "percentage points")
             result_line = (f'<br>Reported EPS {eps} {unit}. Stock {actual:+.2f}%, '
-                           f'{relative:+.2f} percentage points versus the benchmark. '
+                           f'{relative:+.2f} percentage points versus the benchmark. {stock_result} {relative_result} '
                            f'<a href="{escape(outcome.name)}">Open the outcome receipt</a>.')
-        rows.append(f'<li><strong>{escape(title)}</strong><br>{escape(condition)}. '
+        rows.append(f'<li><strong>{escape(title)}</strong><br>{escape(condition)} ({reference_label}). '
                     f'{int(sample["stock_n"])} comparable events. {spread}{counts}<br>'
                     f'Captured <time datetime="{escape(recorded)}">{escape(recorded)}</time> by Archil. '
                     f'<a href="{escape(path.name)}">Open the seal receipt</a>.{result_line}</li>')

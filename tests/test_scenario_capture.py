@@ -91,6 +91,22 @@ def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing(tmp_path)
     reconcile_available(tmp_path, {name: receipt}, outcomes, disk)
     assert json.loads(outcome_path.read_bytes()) == result
 
+    from scripts.replay_bundle import sealed_scenarios_section
+
+    (tmp_path / name).write_bytes(encode(receipt))
+    html = sealed_scenarios_section(tmp_path)
+    assert "1.61 USD/share" in html
+    assert "Reported EPS 1.62 USD/share. Stock -5.46%" in html
+    assert "Stock return interval unavailable for the realized scenario." in html
+    result["sealed_stock_range_pct"] = ["-6.00", "-4.00"]
+    result["stock_interval_covered"] = True
+    result["sealed_range_pp"] = ["-2.00", "+2.00"]
+    result["interval_covered"] = False
+    outcome_path.write_bytes(encode(result))
+    html = sealed_scenarios_section(tmp_path)
+    assert "Stock return was inside the sealed interval (-6.00 to -4.00 %)." in html
+    assert "Relative return was outside the sealed interval (-2.00 to +2.00 percentage points)." in html
+
     case["sources"]["release"]["available"] = "2026-02-25T15:59:31-05:00"
     with pytest.raises(ValueError, match="before the actual release"):
         reconcile(receipt, encode(case))
