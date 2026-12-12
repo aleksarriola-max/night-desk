@@ -605,3 +605,10 @@ def test_ingest_records_reverted_eps_without_repeating_unchanged_rows(monkeypatc
         assert result["new_history_rows"] == expected_count
     assert result["ambiguous_history_dates"] == ["2026-12-09"]
     assert [row["rep"] for _, row in E.history_rows("AAA")] == [1.20, 1.18, 1.20]
+    packet = G.packet("AAA")
+    assert packet["surprise_history"][0]["rep"] == 1.20
+    versions, = packet["provider_eps_versions"]
+    assert [row["rep"] for row in versions["observations"]] == [1.20, 1.18, 1.20]
+    assert [row["ref"] for row in versions["observations"]] == [
+        f"earnings/AAA/history.jsonl:L{line}" for line in (1, 2, 3)
+    ]

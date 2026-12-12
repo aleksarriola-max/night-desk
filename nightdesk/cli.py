@@ -375,7 +375,15 @@ def cmd_packet(a):
         print(json.dumps(o, indent=1)); return
     L = [f"# Research packet: {o['ticker']} ({o['name']})", "", "## Dossier", o["dossier"] or "(no dossier entries: nothing has changed for this company yet)", "",
          "## Consensus trail (fetched, EPS avg, next earnings, source)"] + [f"- {x[0]} · {x[1]} · {x[2]} · {x[3]}" for x in o["consensus_trail"]] + ["", "## Last prints"]
-    L += [f"- {h['d']}: est {h['est']} rep {h['rep']} ({h['surprise_pct']}%) [{h['ref']}]" for h in o["surprise_history"]] + ["", "## Recent filings"]
+    L += [f"- {h['d']}: est {h['est']} rep {h['rep']} ({h['surprise_pct']}%) [{h['ref']}]" for h in o["surprise_history"]]
+    if versions := o.get("provider_eps_versions"):
+        L += ["", "## Provider EPS revisions"]
+        for event in versions:
+            L += [f"### {event['d']}"] + [
+                f"- Captured {row['fetched'] or 'time unavailable'} · estimate {row['est']} · reported {row['rep']} [{row['ref']}]"
+                for row in event["observations"]
+            ]
+    L += ["", "## Recent filings"]
     L += [f"- {x[0]} {x[1]} {x[2]} [{x[3]}]" for x in o["recent_filings"]]
     L += ["", "## Earnings exhibits"]
     exhibits = [f"- {m['filed']} {e['type']} [{e['path']}] {e['url']}"

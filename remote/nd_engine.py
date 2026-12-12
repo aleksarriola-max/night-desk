@@ -968,10 +968,23 @@ def packet(t):
     nb = p("notebook", f"{t}.md")
     snaps = [(x["fetched"], (x.get("consensus") or {}).get("avg"), x.get("next_earnings"), x.get("source", "")) for _, x in E.snapshots(t)]
     by = {}
-    for ln, r in E.history_rows(t):
-        by[r["d"]] = (ln, r)  # a date can be appended again when Yahoo fills in the reported value: the latest line wins
-    hist = [{"d": d, "est": r["est"], "rep": r["rep"], "surprise_pct": E.surprise_pct(r["est"], r["rep"]), "ref": f"earnings/{t}/history.jsonl:L{ln}"}
-            for d, (ln, r) in sorted(by.items()) if r.get("rep") is not None][-8:]
+    for line, row in E.history_rows(t):
+        by.setdefault(row["d"], []).append((line, row))
+    hist, versions = [], []
+    for date, observations in sorted(by.items()):
+        line, row = observations[-1]
+        if row.get("rep") is None:
+            continue
+        hist.append({"d": date, "est": row["est"], "rep": row["rep"],
+                     "surprise_pct": E.surprise_pct(row["est"], row["rep"]),
+                     "ref": f"earnings/{t}/history.jsonl:L{line}"})
+        reported = [(line, row) for line, row in observations if row.get("rep") is not None]
+        if len({(row["est"], row["rep"]) for _, row in reported}) > 1:
+            versions.append({"d": date, "observations": [
+                {"est": row["est"], "rep": row["rep"], "fetched": row.get("fetched"),
+                 "ref": f"earnings/{t}/history.jsonl:L{line}"}
+                for line, row in reported
+            ]})
     idx = sorted(((r["filed"], r["form"], r["items"], f"corpus/{t}/filings/{a}.txt") for a, (_, r) in F.load_index(t).items()), reverse=True)[:12]
     exhibits = []
     for _, _, _, filing_path in idx:
@@ -991,7 +1004,7 @@ def packet(t):
     ins = sorted(((r["filed"], r["buy_usd"], f"corpus/{t}/insider/{a}.txt") for a, (_, r) in I.load_index(t).items()), reverse=True)[:10]
     claims = [c for _, c in jl_read(p("briefs", "claims.jsonl")) if c["ticker"] == t][-15:]
     return {"ok": True, "ticker": t, "name": wl[t]["name"], "dossier": open(nb).read() if os.path.exists(nb) else None,
-            "consensus_trail": snaps, "surprise_history": hist, "recent_filings": idx, "earnings_exhibits": exhibits, "transcript_receipts": receipts[:20], "insider_filings": ins,
+            "consensus_trail": snaps, "surprise_history": hist[-8:], "provider_eps_versions": versions[-8:], "recent_filings": idx, "earnings_exhibits": exhibits, "transcript_receipts": receipts[:20], "insider_filings": ins,
             "archived_claims": [{"id": c["id"], "kind": c["kind"], "text": c["text"], "evidence": [f"{e['path']}:L{e['line']}" for e in c["evidence"]]} for c in claims],
             "how_to_cite": "Cite file:line from this disk. Re-verify a claim with `nightdesk verify`. Distinguish what the files say from your inference."}
 
