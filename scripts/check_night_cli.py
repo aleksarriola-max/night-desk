@@ -1,10 +1,12 @@
 """Exercise the public night-shift CLI against live sources in an Archil prefix."""
 import hashlib
+import io
 import json
 import os
 import shlex
 import sys
 import uuid
+from contextlib import redirect_stdout
 from datetime import datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -151,7 +153,7 @@ def earnings_hashes(disk):
     return {key: hashlib.sha256(disk.get_object(key)).hexdigest() for key in sorted(keys)}
 
 
-def verify_historical_micron_release(disk):
+def verify_historical_micron_release(disk, destination):
     """Use a synthetic seal and a real SEC exhibit within the isolated test disk."""
     from nightdesk.scenario_capture import complete_market_replay, encode, micron_release_from_archive, prepare, reconcile
     from nightdesk.market_capture import MICRON_MONTHLY_SOURCE, capture
@@ -208,20 +210,34 @@ def verify_historical_micron_release(disk):
         ),
     }
     market = capture(json.loads(raw), now=datetime.now(tz=observed.tzinfo), fetch=sources.__getitem__)
-    market["sources"]["equity"]["documents"][0]["format"] = "normalized two-row HTML excerpt"
     completed = complete_market_replay(raw, market)
-    scored = reconcile(receipt, completed, disk=disk)
+    documents = destination / "market-sources"
+    documents.mkdir(parents=True, exist_ok=True)
+    for document in sources.values():
+        (documents / hashlib.sha256(document).hexdigest()).write_bytes(document)
+    seal_file, market_file, completed_file = (destination / name for name in ("seal.json", "market.json", "completed.json"))
+    seal_file.write_bytes(encode(receipt))
+    market_file.write_bytes(encode(market))
+    completed_file.write_bytes(completed)
+    args = ["nightdesk", "--disk", "isolated", "reconcile-scenario", str(seal_file), str(completed_file),
+            "--verify-on-disk", "--market-receipt", str(market_file), "--market-documents", str(documents)]
+    result = io.StringIO()
+    with patch.object(archil_io, "connect", return_value=disk), patch.object(sys, "argv", args), redirect_stdout(result):
+        cli.main()
+    scored = json.loads(result.getvalue())
+    assert scored["checked_market_documents"] and scored["checked_release_archive"]
     assert scored["reported_adjusted_eps"] == outcome["reported_adjusted_eps"]
     assert scored["observed_equity_return_pct"] == "7.19"
     assert round(float(scored["observed_relative_return_pp"]), 2) == 5.39
     assert len(scored["market_evidence"]["closes"]) == 4
-    print("Completed Micron replay with captured prices: stock +7.19%, Nasdaq-relative +5.39 pp.")
+    (destination / "reconciled.json").write_bytes(encode(scored))
+    print("Completed Micron replay verified against the SEC exhibit and captured prices: stock +7.19%, Nasdaq-relative +5.39 pp.")
     return {"synthetic_seal": True, "real_sec_exhibit": True, "outcome": outcome,
-            "market_acquisition": "historical snapshots; no live quote download in this check",
+            "market_acquisition": "historical FRED CSV and normalized two-row equity HTML excerpt",
             "market_receipt": market, "completed_replay": json.loads(completed), "reconciled_outcome": scored}
 
 
-def verify_archived_evidence(backing):
+def verify_archived_evidence(backing, destination):
     """Verify synthetic evidence and query historical EPS versions in Archil."""
     disk = IsolatedDisk(backing)
     archil_io.deploy(disk)
@@ -263,7 +279,7 @@ def verify_archived_evidence(backing):
     ]
     return {"fact_conflict": {"intact": intact["fact_conflicts"], "altered": tampered["fact_conflicts"]},
             "eps_cutoff": {"before": before, "after": after},
-            "micron_release": verify_historical_micron_release(disk)}
+            "micron_release": verify_historical_micron_release(disk, destination)}
 
 
 def main():
@@ -340,7 +356,7 @@ def main():
                 "partial": partial, "withheld": withheld,
                 "archil_verification": verification,
                 "backtests": {"retrospective": retrospective, "point_in_time": observed},
-                "synthetic_archive_evidence": verify_archived_evidence(backing)}
+                "synthetic_archive_evidence": verify_archived_evidence(backing, destination / "micron-historical")}
     (destination / "verification.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
 
 
