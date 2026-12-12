@@ -15,25 +15,31 @@ from nightdesk import archil_io
 REMOTE_CHECK = r"""
 import json
 import re
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import nd_common
 import nd_filings
 
-accession = '0001045810-26-000088'
-base = 'https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088'
-entry = {'acc': accession, 'filed': '2026-11-17', 'url': f'{base}/nvda-20261117.htm'}
+period = sys.argv[1]
+accession, filing_date, description = {
+    'q2': ('0001045810-26-000073', '2026-08-26', 'second quarter ended July 26, 2026'),
+    'q3': ('0001045810-26-000088', '2026-11-17', 'third quarter ended October 25, 2026'),
+}[period]
+base = 'https://www.sec.gov/Archives/edgar/data/1045810/' + accession.replace('-', '')
+entry = {'acc': accession, 'filed': filing_date,
+         'url': f"{base}/nvda-{filing_date.replace('-', '')}.htm"}
 with TemporaryDirectory() as root:
     nd_common.ROOT = root
     nd_filings.archive_earnings_exhibits('NVDA', entry)
     manifest = nd_common.jload(nd_common.p('corpus', 'NVDA', 'exhibits', accession + '.json'))
-    release = next(row for row in manifest['exhibits'] if row['url'] == f'{base}/q3fy27pr.htm')
+    release = next(row for row in manifest['exhibits'] if row['url'] == f'{base}/{period}fy27pr.htm')
     text = Path(nd_common.p(release['path'])).read_bytes()
     assert release['type'] == 'EX-99.1'
     assert release['sha256'] == nd_common.sha(text)
     # Match the issuer's prose, including metric order, rather than searching for bare values.
     patterns = {
-        'revenue': (r'reported revenue for the third quarter ended October 25, 2026, of \$([0-9.]+) billion', 1),
+        'revenue': (rf'reported revenue for the {re.escape(description)}, of \$([0-9.]+) billion', 1),
         'gaap_eps': (r'GAAP and non-GAAP earnings per diluted share were \$([0-9.]+) and \$([0-9.]+), respectively', 1),
         'adjusted_eps': (r'GAAP and non-GAAP earnings per diluted share were \$([0-9.]+) and \$([0-9.]+), respectively', 2),
     }
@@ -72,18 +78,24 @@ def main():
     key = f"replays/smoke/{hashlib.sha256(raw).hexdigest()}.zip"
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
-    result = disk.exec(f"python3 /mnt/archil/{key}", env=env, stream=True, timeout_seconds=150).wait()
-    if result.exit_code:
-        raise SystemExit(f"Live SEC exhibit validation failed: {result.stderr}")
-    receipt = json.loads(result.stdout)
-    case = json.loads((ROOT / "examples" / "nvda-fy27q3.json").read_text(encoding="utf-8-sig"))
-    for name, extracted in receipt["observations"].items():
-        expected = case["observations"][name]
-        if (Decimal(extracted["value"]) != Decimal(expected["value"])
-                or extracted.get("basis") != expected.get("basis")):
-            raise SystemExit(f"SEC exhibit disagrees with the curated case on {name}")
-        extracted["unit"] = expected["unit"]
-    print(json.dumps(receipt, indent=2))
+    checks = {}
+    for period in ("q2", "q3"):
+        result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
+                           stream=True, timeout_seconds=150).wait()
+        if result.exit_code:
+            raise SystemExit(f"Live SEC exhibit validation failed for {period}: {result.stderr}")
+        receipt = json.loads(result.stdout)
+        case = json.loads((ROOT / "examples" / f"nvda-fy27{period}.json").read_text(encoding="utf-8-sig"))
+        if receipt["url"] != case["sources"]["release"]["url"]:
+            raise SystemExit(f"SEC exhibit source disagrees with the curated case for {period}")
+        for name, extracted in receipt["observations"].items():
+            expected = case["observations"][name]
+            if (Decimal(extracted["value"]) != Decimal(expected["value"])
+                    or extracted.get("basis") != expected.get("basis")):
+                raise SystemExit(f"SEC exhibit disagrees with the curated case on {period} {name}")
+            extracted["unit"] = expected["unit"]
+        checks[period] = receipt
+    print(json.dumps(checks, indent=2))
 
 
 if __name__ == "__main__":

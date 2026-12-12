@@ -60,7 +60,7 @@ resultado y se evalúa cuando se publica el dato relevante.
 Para contrastar una cifra con el documento primario, usa el
 `sec-exhibit-receipt.json` del artefacto de CI. Se generó extrayendo los
 ingresos, el EPS GAAP y el EPS ajustado del anexo oficial y comparándolos
-con el caso. El recibo de transcripción confirma el pasaje en la página
+con los casos de Q2 y Q3. El recibo de transcripción confirma el pasaje en la página
 citada; la interpretación sigue siendo un juicio del analista.
 
 ## 4. Evaluar si hay evidencia para un escenario
