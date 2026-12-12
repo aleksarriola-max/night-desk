@@ -17,6 +17,17 @@ def test_earnings_charts_offer_keyboard_expandable_exact_values():
     assert '<td>Unavailable</td><td>&lt;provider&gt;</td>' in snapshots
     assert '<td>1.34</td><td>Yahoo</td>' in snapshots
 
+    ranges = site.range_viz(None, {"data": {"avg": 0}}, {"low": -0.6, "high": 0.25})
+    assert '<summary>EPS range data</summary>' in ranges
+    assert 'Consensus</th><td>0</td>' in ranges
+    assert 'Analyst low</th><td>-0.6</td>' in ranges
+    assert 'Analyst high</th><td>0.25</td>' in ranges
+    assert 'Historical EPS range unavailable' in ranges
+    ranges = site.range_viz({"data": {"avg": 2.25, "range": [2.171, 2.357]}}, None, None)
+    assert 'Historical low</th><td>2.171</td>' in ranges
+    assert 'Historical high</th><td>2.357</td>' in ranges
+    assert 'Thin line:' not in ranges
+
 
 def test_partial_refresh_does_not_claim_nothing_changed():
     result = {

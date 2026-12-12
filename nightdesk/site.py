@@ -41,18 +41,12 @@ def stamps(evidence, limit=6):
     return s + (f'<span class="more">+{more} more lines (see brief.md)</span>' if more > 0 else "")
 
 
-def range_bar(sr):
-    """Analyst low-high, our history-derived range, and the consensus tick. All values real; absent parts are simply not drawn."""
-    c = sr.get("consensus") or {}
-    return c
-
-
 def chart_data(title, headings, rows):
     header = "".join(f'<th scope="col">{esc(heading)}</th>' for heading in headings)
     body = "".join(
-        f'<tr><th scope="row">{esc(date)}</th>'
+        f'<tr><th scope="row">{esc(label)}</th>'
         + "".join(f'<td>{esc(str(value)) if value is not None else "Unavailable"}</td>' for value in values)
-        + "</tr>" for date, *values in rows
+        + "</tr>" for label, *values in rows
     )
     return (f'<details class="chart-data"><summary>{esc(title)}</summary>'
             f'<table aria-label="{esc(title)}"><thead><tr>{header}</tr></thead><tbody>{body}</tbody></table></details>')
@@ -96,13 +90,15 @@ def surprise_strip(sur):
             f'<div class="trail">n={n} quarters (bars clipped at ±30%)</div>{table}')
 
 
-def range_viz(claim_hist, claim_cons):
-    d = claim_hist["data"] if claim_hist else {}
-    rng, avg = d.get("range"), d.get("avg")
+def range_viz(history, consensus, snapshot):
+    history_data = history["data"] if history else {}
+    rng = history_data.get("range")
+    avg = consensus["data"].get("avg") if consensus else history_data.get("avg")
     if avg is None:
         return ""
-    lo_a, hi_a = (claim_cons or {}).get("low"), (claim_cons or {}).get("high")
-    vals = [v for v in [avg, lo_a, hi_a] + (rng or []) if v is not None]
+    lo_a, hi_a = (snapshot or {}).get("low"), (snapshot or {}).get("high")
+    historical_low, historical_high = rng or (None, None)
+    vals = [v for v in (avg, lo_a, hi_a, historical_low, historical_high) if v is not None]
     lo, hi = min(vals), max(vals)
     pad = (hi - lo) * 0.12 or 0.1
     lo, hi = lo - pad, hi + pad
@@ -113,8 +109,16 @@ def range_viz(claim_hist, claim_cons):
     if rng:
         parts.append(f'<rect class="hist" x="{X(rng[0]):.1f}" y="18" width="{max(X(rng[1])-X(rng[0]),3):.1f}" height="9" rx="4"><title>History-derived range {rng[0]} to {rng[1]} (descriptive, not a forecast)</title></rect>')
     parts.append(f'<line class="cons" x1="{X(avg):.1f}" x2="{X(avg):.1f}" y1="10" y2="36"/><text x="{X(avg):.1f}" y="8" class="lab cons-lab">consensus {avg:.2f}</text>')
-    cap = "gold bar = range from this company's own surprise history; thin line = analyst low to high" if rng else "no history-derived range shown (see reason in the bullets)"
-    return f'<svg class="rng" viewBox="0 0 320 54" role="img" aria-label="Consensus and expectation range">{"".join(parts)}</svg><div class="trail">{cap}</div>'
+    cap = "Gold bar: historical EPS range." if rng else "Historical EPS range unavailable. See Evidence and rules."
+    if lo_a is not None and hi_a is not None:
+        cap += " Thin line: analyst low to high."
+    table = chart_data("EPS range data", ("Measure", "EPS (USD/share)"), (
+        ("Consensus", avg),
+        ("Analyst low", lo_a), ("Analyst high", hi_a),
+        ("Historical low", historical_low), ("Historical high", historical_high),
+    ))
+    return (f'<svg class="rng" viewBox="0 0 320 54" role="img" aria-label="Consensus and expectation range">'
+            f'{"".join(parts)}</svg><div class="trail">{cap}</div>{table}')
 
 
 def build_html(res, last_brief=None, last_brief_href=None):
@@ -200,7 +204,7 @@ def build_html(res, last_brief=None, last_brief_href=None):
         vclass = ver["data"]["verdict"] if ver else "unavailable"
         vlabel = {"conservative": "bar looks conservative", "high": "bar still looks high", "mixed": "no clear tilt", "unreliable": "history not informative", "unavailable": "verdict unavailable"}[vclass]
         bullets = "".join(f'<li><p>{esc(c["text"])}</p><div class="stamps">{stamps(c["evidence"], 5)}</div></li>' for c in (cons, hist, rev, ver) if c)
-        charts = (f'<div class="viz"><div>{range_viz(hist, sr.get("consensus"))}</div>'
+        charts = (f'<div class="viz"><div>{range_viz(hist, cons, sr.get("consensus"))}</div>'
                   f'<div>{surprise_strip(sr.get("surprises", []))}</div><div>{spark(sr.get("snaps", []))}</div></div>') if sr else ""
         set_html.append(
             f'<article class="setup {vclass}"><header><span class="sym">{esc(t)}</span><span class="nm">{esc(names.get(t, ""))}</span>'
