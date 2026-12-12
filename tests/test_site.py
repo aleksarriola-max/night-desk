@@ -100,7 +100,7 @@ def test_pinned_coverage_isolated_from_a_concurrent_refresh(fresh_disk):
 
 
 def test_verifier_reconciles_run_log_with_its_coverage_snapshot(fresh_disk):
-    raw = b'{"failed":{"NVDA":"timeout"},"skipped_sources":["insiders"]}'
+    raw = b'{"failed":{"NVDA":"timeout"},"skipped_sources":["insiders"],"ambiguous_eps":{"AMD":["2026-10-31"]}}'
     digest = site.G.sha(raw)
     path = Path(site.G.p("coverage", digest + ".json"))
     path.parent.mkdir()
@@ -114,7 +114,8 @@ def test_verifier_reconciles_run_log_with_its_coverage_snapshot(fresh_disk):
     runs_path = Path(site.G.p("runs.jsonl"))
     runs = [json.loads(line) for line in runs_path.read_text(encoding="utf-8").splitlines()]
     original = runs_path.read_text(encoding="utf-8")
-    runs[-1]["failed"] = []
+    assert runs[-1]["ambiguous_eps"] == {"AMD": ["2026-10-31"]}
+    runs[-1]["ambiguous_eps"] = {}
     runs_path.write_text("\n".join(map(json.dumps, runs)) + "\n", encoding="utf-8")
     report = site.G.verify_all()
     assert not report["ok"]

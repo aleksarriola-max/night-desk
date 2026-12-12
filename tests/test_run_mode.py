@@ -196,3 +196,43 @@ def test_check_run_confirms_a_held_publication_by_digest(monkeypatch, tmp_path, 
         cli.cmd_check_run(args)
     assert failure.value.code == 1
     assert json.loads(capsys.readouterr().out)["status"] == "unconfirmed"
+
+
+
+def test_ambiguous_earnings_dates_are_pinned_without_counting_as_source_failure(monkeypatch, tmp_path):
+    import hashlib
+    import json
+    from nightdesk import cli
+
+    disk = Disk()
+    disk.objects["watchlist.json"] = b'{"tickers":{"AAA":{}}}'
+    expected = {"AAA": ["2026-12-09"]}
+    monkeypatch.setattr(cli, "OUT", tmp_path)
+    monkeypatch.setattr(cli.A, "load_env", lambda: None)
+    monkeypatch.setattr(cli.A, "connect", lambda _: disk)
+    monkeypatch.setattr(cli.A, "read", lambda *_: None)
+    monkeypatch.setattr(cli, "prepare", lambda *_: None)
+
+    def fetch(_, command, *args):
+        row = {"ticker": "AAA", "status": "ok", "new": []}
+        if command == "fetch-earnings":
+            row["ambiguous_history_dates"] = expected["AAA"]
+        return [{"ok": True, "results": [row]}]
+
+    def preview(_, command, **kwargs):
+        assert "--no-write" in command
+        return {"ok": True, "brief": "Ambiguous EPS", "changes": 0, "wrote": False,
+                "tickers": 1, "run_ts": "2026-12-12T10:00:00Z"}
+
+    monkeypatch.setattr(cli, "pexec_retry", fetch)
+    monkeypatch.setattr(cli.A, "run_remote", preview)
+    cli.cmd_run(SimpleNamespace(disk="demo", as_of=None, seed_estimates=None, watchlist=None,
+                                lookback=45, shards=1, no_earnings=False, no_insiders=True,
+                                dry=True, site=False))
+    report = json.loads((tmp_path / "run-report.json").read_bytes())
+    snapshot = disk.get_object(f'coverage/{report["coverage_sha256"]}.json')
+    assert hashlib.sha256(snapshot).hexdigest() == report["coverage_sha256"]
+    assert json.loads(snapshot)["ambiguous_eps"] == report["ambiguous_eps"] == expected
+    assert report["source_failures"]["earnings"] == {}
+    assert report["tickers_confirmed_for_attempted_sources"] == 1
+    assert report["publication_withheld"] is False
