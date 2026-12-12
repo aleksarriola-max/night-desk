@@ -220,7 +220,8 @@ def test_new_print_uses_our_own_snapshot_ledger():
     history("AAA", [("2026-12-09", 1.05, 1.20)])
     r = G.night()
     assert r["changes"] == 1
-    assert "reported EPS 1.20 on 2026-12-09 versus Yahoo consensus 1.05" in r["brief"]
+    assert "Yahoo Finance lists AAA reported EPS of 1.20 for 2026-12-09 versus Yahoo consensus 1.05" in r["brief"]
+    assert "provider row does not establish" in r["brief"]
     assert "Our own snapshot of 2026-12-05T10:00:00Z had consensus at 1.00" in r["brief"] and "+20.0% versus our file" in r["brief"]
     assert G.verify_all()["ok"]
 
@@ -433,7 +434,7 @@ def test_eps_basis_gap_is_reported_labelled_and_verified():
     _eps_fixture()
     r = G.night(day="2026-12-11")
     c = [c for c in r["claims"] if c["kind"] == "eps_basis"]
-    assert len(c) == 1 and "+55%" in c[0]["text"] and "not by itself an error" in c[0]["text"] and r["dropped"] == [] and r["wrote"]
+    assert len(c) == 1 and "+55%" in c[0]["text"] and "Yahoo row does not identify its accounting basis" in c[0]["text"] and r["dropped"] == [] and r["wrote"]
     assert not [x for x in G.night(day="2026-12-11")["claims"] if x["kind"] == "eps_basis"]  # reported once
 
 

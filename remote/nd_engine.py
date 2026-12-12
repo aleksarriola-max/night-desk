@@ -261,14 +261,14 @@ def build_change_claims(t, name, state, tdy):
             continue
         seen_dates.add(r["d"])
         sp = E.surprise_pct(r["est"], r["rep"])
-        text = f"{t} reported EPS {r['rep']:.2f} on {r['d']}"
+        text = f"Yahoo Finance lists {t} reported EPS of {r['rep']:.2f} for {r['d']}"
         if r["est"] is not None:
             text += f" versus Yahoo consensus {r['est']:.2f}"
             if sp is not None:
                 text += f" ({E.pct_text(r['est'], r['rep'])} surprise)"
         else:
             text += "; Yahoo consensus is unavailable"
-        text += "."
+        text += ". The provider row does not establish the issuer’s accounting basis."
         evidence = evs(f"earnings/{t}/history.jsonl", [ln])
         data = {"line": ln, "d": r["d"], "est": r["est"], "rep": r["rep"], "sur": sp}
         # ---- our own ledger: the consensus WE had on disk before the print (only a persistent disk can have this)
@@ -413,7 +413,7 @@ def build_eps_basis_claims(t, ts):
         if x["key"] in done:
             continue
         text = (f"{t} print of {x['d']}: Yahoo reports EPS {x['rep']:g}, while SEC XBRL GAAP diluted EPS for the quarter ended {x['end']} is {x['gaap']:g} "
-                f"(filing {x['acc']}), a gap of {x['gap']*100:+.0f}%. A gap this size usually means the two use different bases (adjusted versus GAAP); it is not by itself an error in either source.")
+                f"(filing {x['acc']}), a gap of {x['gap']*100:+.0f}%. The SEC figure is GAAP diluted EPS. The Yahoo row does not identify its accounting basis. The quarter match uses fiscal dates, and the gap alone does not establish a source error.")
         out.append(mk("eps_basis", t, text, evs(f"earnings/{t}/history.jsonl", [x["hln"]]) + evs(f"corpus/{t}/facts.jsonl", [x["fln"]]),
                       {k: x[k] for k in ("d", "hln", "fln", "rep", "gaap", "end", "acc")}, {"eps": [t, x["key"]]}))
     return out
