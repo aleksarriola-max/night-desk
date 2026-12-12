@@ -238,6 +238,27 @@ def cmd_run(a):
         sys.exit(3)
 
 
+def cmd_check_run(a):
+    """Inspect the exact attempt named in a local run report."""
+    import re
+
+    report = json.loads(pathlib.Path(a.report).read_bytes())
+    attempt_id = report.get("attempt_id", "")
+    coverage_id = report.get("coverage_sha256", "")
+    if (not isinstance(attempt_id, str) or not re.fullmatch(r"[0-9a-f]{32}", attempt_id)
+            or not isinstance(coverage_id, str) or not re.fullmatch(r"[0-9a-f]{64}", coverage_id)):
+        raise SystemExit("Run report requires a valid attempt ID and coverage SHA-256.")
+    disk = A.connect(a.disk, create=False)
+    committed = find_committed_run(disk, attempt_id, coverage_id)
+    print(json.dumps({
+        "attempt_id": attempt_id, "coverage_sha256": coverage_id,
+        "status": "confirmed_from_archil" if committed else "unconfirmed",
+        "archived_run": committed,
+    }, indent=2))
+    if committed is None:
+        raise SystemExit(1)
+
+
 def cmd_brief(a):
     d = A.connect(a.disk, create=False)
     keys = sorted(o.key for o in d.list_objects("briefs/").objects if o.key.endswith(".md")) if hasattr(d.list_objects("briefs/"), "objects") else []
@@ -456,6 +477,8 @@ def main():
     s.add_argument("--dry", action="store_true", help="fetch and verify without publishing a brief")
     s.add_argument("--site", action="store_true", help="also build the static brief site"); s.set_defaults(f=cmd_run)
     s = sp.add_parser("brief", help="print the latest archived brief"); s.add_argument("file", nargs="?"); s.set_defaults(f=cmd_brief)
+    s = sp.add_parser("check-run", help="confirm an earlier run using its local report and the Archil log")
+    s.add_argument("report", nargs="?", default=str(OUT / "run-report.json")); s.set_defaults(f=cmd_check_run)
     s = sp.add_parser("status", help="disk + run status"); s.set_defaults(f=cmd_status)
     s = sp.add_parser("dossier", help="print a company's living notebook"); s.add_argument("ticker"); s.set_defaults(f=cmd_dossier)
     s = sp.add_parser("verify", help="re-verify every archived claim against the disk (tamper test)"); s.set_defaults(f=cmd_verify)

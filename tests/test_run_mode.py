@@ -127,3 +127,28 @@ def test_recovered_run_requires_unique_attempt_and_resolved_journal():
     assert cli.find_committed_run(disk, "b", "other") is None
     disk.objects[".night-publish.json"] = b"{}"
     assert cli.find_committed_run(disk, "b", "same") is None
+
+def test_check_run_uses_the_local_attempt_without_creating_a_disk(monkeypatch, tmp_path, capsys):
+    import json
+    from nightdesk import cli
+
+    disk = Disk()
+    attempt, coverage = "a" * 32, "b" * 64
+    row = {"attempt_id": attempt, "coverage_sha256": coverage, "wrote": True, "brief": "briefs/night.md"}
+    report = tmp_path / "run-report.json"
+    report.write_text(json.dumps(row), encoding="utf-8")
+    disk.objects["runs.jsonl"] = json.dumps(row).encode()
+
+    def connect(name, *, create):
+        assert name == "existing" and create is False
+        return disk
+
+    monkeypatch.setattr(cli.A, "connect", connect)
+    args = SimpleNamespace(report=report, disk="existing")
+    cli.cmd_check_run(args)
+    assert json.loads(capsys.readouterr().out)["archived_run"] == row
+    disk.objects[".night-publish.json"] = b"{}"
+    with pytest.raises(SystemExit) as error:
+        cli.cmd_check_run(args)
+    assert error.value.code == 1
+    assert json.loads(capsys.readouterr().out)["status"] == "unconfirmed"

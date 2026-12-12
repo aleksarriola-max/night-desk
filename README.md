@@ -373,6 +373,18 @@ the pooled comparison on the same folds for all three models and reports
 the underlying case hashes. The bundled NVIDIA events alone cannot support
 this comparison. The CI artifact includes the resulting `return-study.json`.
 
+If the publish response is interrupted, confirm the exact archived attempt
+by passing the local report and the same disk used by the night shift.
+
+```bash
+python -m nightdesk.cli --disk nightdesk check-run out/run-report.json
+```
+
+The command reads the Archil log and prints the matching record, including
+whether a brief was written and its path. Exit code 1 indicates that the
+archive could not confirm the attempt. The command leaves the disk and the
+local report untouched.
+
 The local night-shift runner writes `out/run-report.json` with elapsed time
 and failures per source. A missing shard response counts as incomplete
 coverage for each ticker without a confirmed result. Explicitly skipped
