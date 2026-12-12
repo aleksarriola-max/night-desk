@@ -24,6 +24,7 @@ import nd_filings
 
 period = sys.argv[1]
 accession, filing_date, description = {
+    'q4': ('0001045810-26-000019', '2026-02-25', 'fourth quarter ended January 25, 2026'),
     'q1': ('0001045810-26-000051', '2026-05-20', 'first quarter ended April 26, 2026'),
     'q2': ('0001045810-26-000073', '2026-08-26', 'second quarter ended July 26, 2026'),
     'q3': ('0001045810-26-000088', '2026-11-17', 'third quarter ended October 25, 2026'),
@@ -35,7 +36,8 @@ with TemporaryDirectory() as root:
     nd_common.ROOT = root
     nd_filings.archive_earnings_exhibits('NVDA', entry)
     manifest = nd_common.jload(nd_common.p('corpus', 'NVDA', 'exhibits', accession + '.json'))
-    release = next(row for row in manifest['exhibits'] if row['url'] == f'{base}/{period}fy27pr.htm')
+    fiscal_year = '26' if period == 'q4' else '27'
+    release = next(row for row in manifest['exhibits'] if row['url'] == f'{base}/{period}fy{fiscal_year}pr.htm')
     text = Path(nd_common.p(release['path'])).read_bytes()
     assert release['type'] == 'EX-99.1'
     assert release['sha256'] == nd_common.sha(text)
@@ -56,31 +58,32 @@ with TemporaryDirectory() as root:
         observations[name] = {'value': value, 'line': number, 'line_sha256': line_hash}
     observations['gaap_eps']['basis'] = 'gaap-diluted'
     observations['adjusted_eps']['basis'] = 'issuer-adjusted-diluted'
-    commentary = next(row for row in manifest['exhibits']
-                      if row['url'] == f'{base}/{period}fy27cfocommentary.htm')
-    cfo_text = Path(nd_common.p(commentary['path'])).read_bytes()
-    assert commentary['type'] == 'EX-99.2'
-    assert commentary['sha256'] == nd_common.sha(cfo_text)
-    cfo_lines = cfo_text.decode('utf-8').splitlines()
-    [(number, line, match)] = [
-        (number, line, match)
-        for number, line in enumerate(cfo_lines, start=1)
-        if (match := re.match(r'^Hyperscale ([0-9,.]+) ([0-9,.]+)(?: |$)', line))
-    ]
-    for name, column in ([('hyperscale_revenue_reported', 1), ('hyperscale_prior_recast', 2)]
-                         if period == 'q2' else [('hyperscale_revenue_reported', 1)]):
-        value = Decimal(match.group(column).replace(',', ''))
-        if period in ('q1', 'q2'):
-            value /= 1000
-        observations[name] = {'value': str(value), 'line': number,
-                              'line_sha256': nd_common.sha(line), 'url': commentary['url'],
-                              'document_sha256': commentary['sha256']}
-    if period == 'q2':
-        [(number, line)] = [(number, line) for number, line in enumerate(cfo_lines, start=1)
-                            if 'reclassified a company' in line and 'recast' in line]
-        observations['hyperscale_prior_recast']['classification_note'] = {
-            'line': number, 'line_sha256': nd_common.sha(line),
-        }
+    if period != 'q4':
+        commentary = next(row for row in manifest['exhibits']
+                          if row['url'] == f'{base}/{period}fy27cfocommentary.htm')
+        cfo_text = Path(nd_common.p(commentary['path'])).read_bytes()
+        assert commentary['type'] == 'EX-99.2'
+        assert commentary['sha256'] == nd_common.sha(cfo_text)
+        cfo_lines = cfo_text.decode('utf-8').splitlines()
+        [(number, line, match)] = [
+            (number, line, match)
+            for number, line in enumerate(cfo_lines, start=1)
+            if (match := re.match(r'^Hyperscale ([0-9,.]+) ([0-9,.]+)(?: |$)', line))
+        ]
+        for name, column in ([('hyperscale_revenue_reported', 1), ('hyperscale_prior_recast', 2)]
+                             if period == 'q2' else [('hyperscale_revenue_reported', 1)]):
+            value = Decimal(match.group(column).replace(',', ''))
+            if period in ('q1', 'q2'):
+                value /= 1000
+            observations[name] = {'value': str(value), 'line': number,
+                                  'line_sha256': nd_common.sha(line), 'url': commentary['url'],
+                                  'document_sha256': commentary['sha256']}
+        if period == 'q2':
+            [(number, line)] = [(number, line) for number, line in enumerate(cfo_lines, start=1)
+                                if 'reclassified a company' in line and 'recast' in line]
+            observations['hyperscale_prior_recast']['classification_note'] = {
+                'line': number, 'line_sha256': nd_common.sha(line),
+            }
     check = nd_filings.verify_earnings_exhibits()
     assert check == {'verified': len(manifest['exhibits']), 'errors': []}
     def unexpected_request(url):
@@ -106,13 +109,14 @@ def main():
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     checks = {}
-    for period in ("q1", "q2", "q3"):
+    for period in ("q4", "q1", "q2", "q3"):
         result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
                            stream=True, timeout_seconds=150).wait()
         if result.exit_code:
             raise SystemExit(f"Live SEC exhibit validation failed for {period}: {result.stderr}")
         receipt = json.loads(result.stdout)
-        case = json.loads((ROOT / "examples" / f"nvda-fy27{period}.json").read_text(encoding="utf-8-sig"))
+        fiscal_year = "26" if period == "q4" else "27"
+        case = json.loads((ROOT / "examples" / f"nvda-fy{fiscal_year}{period}.json").read_text(encoding="utf-8-sig"))
         if receipt["url"] != case["sources"]["release"]["url"]:
             raise SystemExit(f"SEC exhibit source disagrees with the curated case for {period}")
         for name, extracted in receipt["observations"].items():

@@ -100,7 +100,9 @@ def test_real_nvidia_scenarios_use_shared_newsquawk_method():
     examples = Path(__file__).resolve().parents[1] / "examples"
     q2 = replay(examples / "nvda-fy27q2.json")
     q3 = phases((examples / "nvda-fy27q3.json").read_bytes())[0]
-    result = scenario_preview(q3, [replay(examples / "nvda-fy27q1.json"), q2])
+    q4 = replay(examples / "nvda-fy26q4.json")
+    result = scenario_preview(q3, [q4, replay(examples / "nvda-fy27q1.json"), q2])
+    assert result["excluded_candidate_counts"]["different_eps_adjustment_policy"] == 1
     assert result["eps_reference"]["value"] == "2.47"
     assert result["baseline"]["n"] == 2 and result["scenarios"]["beat"]["n"] == 2
     assert result["scenarios"]["beat"]["range_pp"] is None

@@ -1,4 +1,4 @@
-"""Independently cross-check all three NVDA event windows against dated close tables."""
+"""Independently cross-check four NVDA event windows against dated close tables."""
 import argparse
 import csv
 import hashlib
@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT))
 from nightdesk.replay import replay
 
 EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-nvda/historical/"
-INDEX_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2026-05-20&coed=2026-11-18"
+INDEX_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2026-02-25&coed=2026-11-18"
 
 
 def download(url):
@@ -43,8 +43,9 @@ def rounded(value):
 
 def receipts(equity, index):
     windows = {}
-    for period in ("q1", "q2", "q3"):
-        case = replay(ROOT / "examples" / f"nvda-fy27{period}.json")
+    for period in ("q4", "q1", "q2", "q3"):
+        fiscal_year = "26" if period == "q4" else "27"
+        case = replay(ROOT / "examples" / f"nvda-fy{fiscal_year}{period}.json")
         values = {}
         for key, table in (
             ("before_close", equity), ("after_close", equity),
@@ -74,7 +75,7 @@ def receipts(equity, index):
 def verify_saved(path):
     captured = json.loads(path.read_text(encoding="utf-8-sig"))
     equity, index = {}, {}
-    for period in ("q1", "q2", "q3"):
+    for period in ("q4", "q1", "q2", "q3"):
         row = captured["windows"][period]
         before, after = row["dates"]
         equity.update({before: row["source_rows"]["before_close"], after: row["source_rows"]["after_close"]})

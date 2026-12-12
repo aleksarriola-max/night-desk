@@ -285,7 +285,7 @@ python -m nightdesk.cli transcript-check call.pdf --source https://example.com/c
 The NVDA replays cover Q1, Q2 and Q3 FY2027. All three exceeded the
 management revenue guidance midpoint and the dated Newsquawk adjusted EPS
 consensus. NVDA rose in the Q2 window and fell in the Q1 and Q3 windows.
-Q1 and Q2 are eligible prior events for the Q3 scenario.
+Q1 and Q2 are eligible prior events for the Q3 scenario. Q4 FY2026 is also included in the comparison. Its adjusted EPS excludes stock-based compensation, so the FY2027 scenarios exclude that event.
 
 After verifying the replay bundles, build a single comparison page:
 
@@ -293,7 +293,7 @@ After verifying the replay bundles, build a single comparison page:
 python -m nightdesk.cli compare-replays out/replay-q1/replay.json out/replay-q2/replay.json out/replay/replay.json --output out/compare.html
 ```
 
-The Archil PR workflow packages all three verified replays and the comparison
+The Archil PR workflow packages all four verified replays and the comparison
 in one artifact. Open compare.html after unzipping to navigate to each event.
 
 ### Recovering an interrupted publication
