@@ -91,9 +91,13 @@ def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing(tmp_path)
     reconcile_available(tmp_path, {name: receipt}, outcomes, disk)
     assert json.loads(outcome_path.read_bytes()) == result
 
-    from scripts.replay_bundle import sealed_scenarios_section
+    from scripts.replay_bundle import sealed_scenarios_section, verify_bundle_outcomes
 
     (tmp_path / name).write_bytes(encode(receipt))
+    inputs = {("NVDA", case["quarter"]): actual_raw}
+    verify_bundle_outcomes(tmp_path, inputs)
+    with pytest.raises(ValueError, match="no matching seal and replay"):
+        verify_bundle_outcomes(tmp_path, {})
     html = sealed_scenarios_section(tmp_path)
     assert "1.61 USD/share" in html
     assert "Reported EPS 1.62 USD/share. Stock -5.46%" in html
@@ -103,6 +107,8 @@ def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing(tmp_path)
     result["sealed_range_pp"] = ["-2.00", "+2.00"]
     result["interval_covered"] = False
     outcome_path.write_bytes(encode(result))
+    with pytest.raises(ValueError, match="outcome differs"):
+        verify_bundle_outcomes(tmp_path, inputs)
     html = sealed_scenarios_section(tmp_path)
     assert "Stock return was inside the sealed interval (-6.00 to -4.00 %)." in html
     assert "Relative return was outside the sealed interval (-2.00 to +2.00 percentage points)." in html

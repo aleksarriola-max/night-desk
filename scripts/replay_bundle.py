@@ -362,7 +362,7 @@ def verify_bundle_replays(root, files):
     from nightdesk.research_checks import evaluate_checks
     from nightdesk.return_study import validate
 
-    completed = {}
+    completed, inputs = {}, {}
     for case in cases:
         name = case["case"]
         if name in completed or case.get("input") not in files or case.get("replay") not in files:
@@ -376,6 +376,10 @@ def verify_bundle_replays(root, files):
         if actual != case["input_sha256"]:
             raise ValueError(f"Replay input hash differs for {name}")
         completed[name] = report[-1]
+        identity = report[-1]["ticker"], report[-1]["quarter"]
+        if identity in inputs:
+            raise ValueError(f"Duplicate replay for {' '.join(identity)}")
+        inputs[identity] = raw
 
     study = json.loads((root / "return-study.json").read_bytes())
     if study != validate(list(completed.values())):
@@ -385,6 +389,32 @@ def verify_bundle_replays(root, files):
         checks = json.loads((root / "research-checks.json").read_bytes())
         if checks != evaluate_checks(specifications, completed):
             raise ValueError("The research checkpoints differ from the bundled replays")
+    verify_bundle_outcomes(root, inputs)
+
+
+def verify_bundle_outcomes(root, inputs):
+    from nightdesk.scenario_capture import reconcile
+
+    matched = set()
+    for path in sorted(root.glob("*-pre-release-seal.json")):
+        receipt = json.loads(path.read_bytes())
+        scenario = receipt["packet"]["scenario"]
+        identity = scenario["ticker"], scenario["quarter"]
+        if identity not in inputs:
+            continue
+        outcome = path.with_name(path.name.replace("-seal.json", "-outcome.json"))
+        if not outcome.is_file():
+            raise ValueError(f"Missing scenario outcome for {path.name}")
+        recorded = json.loads(outcome.read_bytes())
+        rebuilt = reconcile(receipt, inputs[identity])
+        # Recompute the outcome offline. The recorded receipt also states
+        # whether the capture was checked against its remote copy at build time.
+        if recorded.get("checked_on_archil") is not True or {**rebuilt, "checked_on_archil": True} != recorded:
+            raise ValueError(f"{outcome.name}: scenario outcome differs from the bundled inputs")
+        matched.add(outcome.name)
+    unexpected = {path.name for path in root.glob("*-pre-release-outcome.json")} - matched
+    if unexpected:
+        raise ValueError("Scenario outcome has no matching seal and replay: " + ", ".join(sorted(unexpected)))
 
 
 def verify_bundle_seals(root, registry=None):

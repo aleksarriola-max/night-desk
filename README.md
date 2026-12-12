@@ -33,8 +33,8 @@ file manifest. From the project directory, check an extracted bundle with
 checks file hashes and recomputes the archived coverage counts against the
 replay inputs and the included receipts. New bundles also carry the exact
 case inputs and research checkpoint specifications so the verifier can
-recompute the replay stages, walk-forward results and research checkpoints
-offline. For the hackathon bundle, pass
+recompute the replay stages, walk-forward results, research checkpoints
+and any completed sealed scenario outcomes offline. For the hackathon bundle, pass
 `--seal-registry examples/upcoming/verified-seals.json` to require the exact
 archived Micron receipts shown in the demo.
 
