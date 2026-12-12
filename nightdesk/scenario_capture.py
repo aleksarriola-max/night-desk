@@ -12,6 +12,9 @@ from .replay import replay, timestamp
 from .return_study import scenario_bucket, scenario_preview, surprise_threshold
 
 
+OPTIONAL_RELEASE_FACTS = {"gaap_eps": "reported_gaap_eps", "revenue": "reported_revenue"}
+
+
 def encode(document):
     return (json.dumps(document, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
 
@@ -123,6 +126,20 @@ def micron_eps_highlight(lines, path, prefix, basis):
             "locator": f"{path}:L{line}"}
 
 
+def micron_revenue_highlight(lines, path):
+    pattern = re.compile(r"^\W*Revenue of \$([0-9,]+(?:\.[0-9]+)?) (million|billion)\b", re.IGNORECASE)
+    figures = [(number, match) for number, line in enumerate(lines, 1)
+               if (match := pattern.match(" ".join(line.split())))]
+    if len(figures) != 1:
+        return None
+    number, match = figures[0]
+    amount = Decimal(match[1].replace(",", ""))
+    if match[2].casefold() == "million":
+        amount /= 1000
+    return {"source": "release", "value": format(amount.normalize(), "f"), "unit": "USD billions",
+            "locator": f"{path}:L{number}"}
+
+
 def micron_release_from_archive(receipt, accession, disk):
     """Build a release-only replay from the verified text of one archived SEC exhibit."""
     verify_seal(receipt, disk=disk)
@@ -172,6 +189,8 @@ def micron_release_from_archive(receipt, accession, disk):
     observations = {"adjusted_eps": adjusted}
     if gaap := micron_eps_highlight(lines, path, r"(?<!Non-)\bGAAP", "gaap-diluted"):
         observations["gaap_eps"] = gaap
+    if revenue := micron_revenue_highlight(lines, path):
+        observations["revenue"] = revenue
     accepted = datetime.fromisoformat(manifest["accepted_eastern"])
     if accepted.utcoffset() is not None:
         raise ValueError("Expected SEC acceptance in Eastern wall time")
@@ -272,7 +291,8 @@ def reconcile(receipt, outcome_raw, disk=None, *, release_only=False):
         archived = json.loads(micron_release_from_archive(receipt, release["accession"], disk))
         if (release != archived["sources"]["release"]
                 or case["observations"].get("adjusted_eps") != archived["observations"]["adjusted_eps"]
-                or ("gaap_eps" in case["observations"] and case["observations"]["gaap_eps"] != archived["observations"].get("gaap_eps"))
+                or any(case["observations"][key] != archived["observations"].get(key)
+                       for key in OPTIONAL_RELEASE_FACTS if key in case["observations"])
                 or case["quarter_end"] != archived["quarter_end"]):
             raise ValueError("Reported EPS or release metadata differs from the archived SEC exhibit")
         checked_release_archive = True
@@ -317,8 +337,10 @@ def reconcile(receipt, outcome_raw, disk=None, *, release_only=False):
     }
     if checked_release_archive:
         result["checked_release_archive"] = True
-    if release.get("timing_basis") == "sec_filing_acceptance" and (gaap := completed["observations"].get("gaap_eps")):
-        result["reported_gaap_eps"] = gaap
+    if release.get("timing_basis") == "sec_filing_acceptance":
+        for key, field in OPTIONAL_RELEASE_FACTS.items():
+            if fact := completed["observations"].get(key):
+                result[field] = fact
     if release_only:
         return {**result, "status": "market_not_evaluated"}
     interval = sample["range_pp"]

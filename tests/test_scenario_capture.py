@@ -215,9 +215,10 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
     archive = f"corpus/MU/exhibits/{accession}-{filename}.txt"
     raw = (b"Micron announced results for its second quarter of fiscal 2023, which ended March 2, 2023.\n"
            b"GAAP net loss of $2.31 billion, or $2.12 per diluted share\n"
-           b"Non-GAAP net loss of $2.08 billion, or $1.91 per diluted share\n")
+           b"Non-GAAP net loss of $2.08 billion, or $1.91 per diluted share\n"
+           b"Revenue of $3,690 million versus $4,090 million for the prior quarter.\n")
     exhibit = {"type": "EX-99.1", "url": f"{base}/{filename}", "path": archive,
-               "sha256": hashlib.sha256(raw).hexdigest(), "lines": 3}
+               "sha256": hashlib.sha256(raw).hexdigest(), "lines": 4}
     manifest = {"acc": accession, "index_url": f"{base}/{accession}-index.htm",
                 "accepted_eastern": "2023-03-28T16:01:45", "exhibits": [exhibit]}
     objects = {seal_path: encode(body), body["input_path"]: encode(packet),
@@ -251,6 +252,9 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
     assert outcome["reported_adjusted_eps"]["locator"] == f"{archive}:L3"
     assert outcome["reported_gaap_eps"]["value"] == "-2.12"
     assert outcome["reported_gaap_eps"]["locator"] == f"{archive}:L2"
+    assert outcome["reported_revenue"]["value"] == "3.69"
+    assert outcome["reported_revenue"]["unit"] == "USD billions"
+    assert outcome["reported_revenue"]["locator"] == f"{archive}:L4"
     assert outcome["actual_release"]["timing_basis"] == "sec_filing_acceptance"
     assert outcome["actual_release"]["available"] == "2023-03-28T16:01:45-04:00"
     assert outcome["eps_surprise_usd_per_share"] == "-1.29"
@@ -354,6 +358,7 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
     assert html.count("stock +7.19%") == 2 and "Return scoring is pending" not in html
     assert html.count("Read the archived SEC exhibit") == 2
     assert html.count("GAAP diluted EPS -2.12 USD/share") == 2
+    assert html.count("Reported revenue 3.69 USD billions") == 2
     bundled_exhibit = review / "sealed-release" / Path(archive).name
     saved_exhibit = bundled_exhibit.read_bytes()
     bundled_exhibit.write_bytes(saved_exhibit.replace(b"1.91", b"1.92"))

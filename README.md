@@ -496,6 +496,8 @@ accepting the release input.
 When the exhibit contains a distinct GAAP diluted EPS highlight, the receipt
 reports it with its own line citation. Only the adjusted diluted EPS is
 compared with the sealed adjusted EPS reference.
+The receipt also records reported revenue in USD billions when a unique
+revenue highlight can be extracted from the exhibit.
 
 For an after-close Micron release, capture the equity closes from the public
 monthly history and the Nasdaq Composite closes from FRED.

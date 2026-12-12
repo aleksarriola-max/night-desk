@@ -309,6 +309,8 @@ def sealed_scenarios_section(root):
         if archived_release:
             if gaap := result.get("reported_gaap_eps"):
                 result_line += f' GAAP diluted EPS {escape(gaap["value"])} {escape(gaap["unit"])}.'
+            if revenue := result.get("reported_revenue"):
+                result_line += f' Reported revenue {escape(revenue["value"])} {escape(revenue["unit"])}.'
             exhibit = Path("sealed-release") / Path(archived_release).name
             if (root / exhibit).is_file():
                 result_line += f' <a href="{escape(exhibit.as_posix())}">Read the archived SEC exhibit</a>.'
@@ -837,7 +839,7 @@ def verify_bundle_seals(root, registry=None):
 
 def verify_bundle_releases(root, seals):
     from types import SimpleNamespace
-    from nightdesk.scenario_capture import encode, micron_release_from_archive, reconcile
+    from nightdesk.scenario_capture import OPTIONAL_RELEASE_FACTS, encode, micron_release_from_archive, reconcile
 
     matched = set()
     exhibits = set()
@@ -873,8 +875,8 @@ def verify_bundle_releases(root, seals):
                 rebuilt = json.loads(micron_release_from_archive(sealed, result["actual_release"]["accession"], exhibit_archive))
             except (ValueError, OSError, KeyError) as exc:
                 raise ValueError(f"{source.name}: bundled SEC exhibit failed verification: {exc}") from exc
-            if "gaap_eps" not in case["observations"]:
-                rebuilt["observations"].pop("gaap_eps", None)
+            for key in OPTIONAL_RELEASE_FACTS.keys() - case["observations"].keys():
+                rebuilt["observations"].pop(key, None)
             if rebuilt != case:
                 raise ValueError(f"{source.name}: release input differs from the bundled SEC exhibit")
             result["checked_release_archive"] = True

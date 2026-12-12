@@ -200,6 +200,7 @@ def verify_historical_micron_release(disk, destination):
     assert outcome["reported_adjusted_eps"]["value"] == case["observations"]["adjusted_eps"]["value"]
     assert outcome["reported_gaap_eps"]["value"] == case["observations"]["gaap_eps"]["value"]
     assert outcome["reported_gaap_eps"]["locator"] != outcome["reported_adjusted_eps"]["locator"]
+    assert outcome["reported_revenue"]["value"] == case["observations"]["revenue"]["value"]
     assert outcome["eps_surprise_usd_per_share"] == "-1.29" and outcome["checked_on_archil"] and outcome["checked_release_archive"]
     release_stage = destination / "synthetic-seal-release-stage"
     release_stage.mkdir(parents=True, exist_ok=True)
