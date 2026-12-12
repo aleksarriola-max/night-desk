@@ -1,0 +1,17 @@
+[
+  {
+    "label": "NVIDIA Q3 revenue versus the prior guidance ceiling",
+    "reference_case": "nvda-fy27q3",
+    "reference_observation": "revenue_guidance",
+    "band_pct_observation": "guidance_band_pct",
+    "outcome_case": "nvda-fy27q3",
+    "outcome_observation": "revenue"
+  },
+  {
+    "label": "NVIDIA Q4 GAAP gross margin above the Q3 guidance ceiling",
+    "reference_case": "nvda-fy27q3",
+    "reference_observation": "gross_margin_q4_high",
+    "outcome_case": "nvda-fy27q4",
+    "outcome_observation": "gross_margin", "outcome_basis": "gaap-gross-margin"
+  }
+]

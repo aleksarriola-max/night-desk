@@ -5,6 +5,7 @@ import json
 import os
 from html import escape
 from pathlib import Path
+from urllib.parse import urlsplit
 
 MANIFEST = "bundle-manifest.json"
 
@@ -72,6 +73,28 @@ def write_review_page(root):
     result = f"{evaluated} events can be scored across both methods."
     if not evaluated:
         result = "The sample has no events with ranges from both methods to score."
+    checkpoints = ""
+    path = root / "research-checks.json"
+    if path.is_file():
+        statuses = {"pending": "Awaiting reported data", "above": "Above threshold", "at_or_below": "At or below threshold"}
+        items = []
+        for check in json.loads(path.read_text(encoding="utf-8")):
+            threshold = f'{check["threshold"]} {check["unit"]}'
+            rows = [("Reference evidence", check["reference_evidence"][0])]
+            observed = check.get("outcome_evidence")
+            detail = f'Threshold: {escape(threshold)}.'
+            if observed:
+                detail += f' Reported: {escape(observed["value"])} {escape(observed["unit"])}.'
+                rows.append(("Reported evidence", observed))
+            links = []
+            for label, row in rows:
+                url = urlsplit(row["url"])
+                if url.scheme == "https" and url.hostname:
+                    links.append(f'<a href="{escape(row["url"])}">{label}</a>')
+            items.append(f'<li><strong>{escape(check["label"])}</strong><br>{statuses[check["status"]]}. '
+                         f'{detail} {" / ".join(links)}</li>')
+        checkpoints = ('<h2>Research checkpoints</h2><ul>' + "".join(items)
+                       + '</ul><p><a href="research-checks.json">Checkpoint rules and evidence</a></p>')
     coverage_link = ""
     if (root / "evidence-coverage.json").is_file():
         coverage_link = '<p><a href="evidence-coverage.json">Evidence coverage by case inventory</a></p>'
@@ -107,6 +130,7 @@ li {{margin:.45rem 0}}
 <p><a href="compare.html">Compare {count} earnings events</a></p>
 <h2>Scenario evaluation</h2>
 <p>{result} <a href="return-study.json">See the walk-forward study</a>.</p>
+{checkpoints}
 <h2>Verification receipts</h2>
 <ul>{links}</ul>
 {coverage_link}

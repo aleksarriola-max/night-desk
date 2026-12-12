@@ -80,3 +80,23 @@ def test_evidence_coverage_rejects_missing_and_stale_case_receipts(tmp_path):
     consensus.write_text(json.dumps([{**row, "input_sha256": "stale"}]), encoding="utf-8")
     with pytest.raises(ValueError, match="consensus.*case-one"):
         verify_evidence_coverage(tmp_path)
+
+
+def test_research_checkpoints_keep_prior_thresholds_and_pending_outcomes():
+    import json
+    from pathlib import Path
+
+    from nightdesk.replay import replay
+    from nightdesk.research_checks import evaluate_checks
+
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    spec = json.loads((examples / "research-checks.json").read_text(encoding="utf-8"))
+    q3 = replay(examples / "nvda-fy27q3.json")
+    checks = evaluate_checks(spec, {"nvda-fy27q3": q3})
+    assert [(x["status"], x["threshold"]) for x in checks] == [("above", "110.16"), ("pending", "72")]
+    assert checks[0]["outcome_evidence"]["value"] == "115.8"
+    assert "outcome_evidence" not in checks[1]
+
+    q3["observations"]["revenue_guidance"]["available"] = "2026-11-17T17:00:00-05:00"
+    with pytest.raises(ValueError, match="before the outcome cutoff"):
+        evaluate_checks(spec, {"nvda-fy27q3": q3})

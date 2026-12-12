@@ -12,6 +12,7 @@ from nightdesk import archil_io
 from nightdesk.replay import phases, timestamp, verify_phases
 from nightdesk.replay_site import write_replay_comparison, write_replay_site
 from nightdesk.return_study import validate
+from nightdesk.research_checks import evaluate_checks
 
 
 CASE_NAME = re.compile(r"[a-z0-9]+-fy[0-9]{2}q[1-4]\.json")
@@ -62,6 +63,13 @@ def build_collection(source, destination, disk=None):
     (destination / "replay-cases.json").write_text(
         json.dumps(cases_index, indent=2) + "\n", encoding="utf-8",
     )
+    checks_source = source / "research-checks.json"
+    if checks_source.is_file():
+        specifications = json.loads(checks_source.read_text(encoding="utf-8"))
+        by_case = {entry["case"]: report for entry, report in zip(cases_index, completed, strict=True)}
+        (destination / "research-checks.json").write_text(
+            json.dumps(evaluate_checks(specifications, by_case), indent=2) + "\n", encoding="utf-8",
+        )
     return len(bundles)
 
 

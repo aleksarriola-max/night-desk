@@ -137,6 +137,12 @@ with TemporaryDirectory() as root:
                     'sec_index_sha256': prior['index_sha256'],
                     'body_sha256': exhibit['sha256'], 'matched_evidence_sha256': nd_common.sha(guidance_row),
                     'line_sha256': nd_common.sha(row)}
+    if period == 'q2':
+        outlook = r'Revenue is expected to be \$([0-9]+\.[0-9]+) billion, plus or minus ([0-9]+(?:\.[0-9]+)?)%'
+        patterns.update(revenue_guidance=(outlook, 1), guidance_band_pct=(outlook, 2))
+    if period == 'q3':
+        margin = r'GAAP and non-GAAP gross margins are expected to be between ([0-9]+\.[0-9]+)% and ([0-9]+\.[0-9]+)%'
+        patterns.update(gross_margin_q4_low=(margin, 1), gross_margin_q4_high=(margin, 2))
     observations = {}
     for name, (pattern, group) in patterns.items():
         matches = [(number, match.group(group), nd_common.sha(line))
@@ -219,8 +225,11 @@ def main():
         if timestamp(receipt["accepted_at"]) != timestamp(case["sources"]["release"]["available"]):
             raise SystemExit(f"{period}: SEC acceptance {receipt['accepted_at']} differs from the curated release time")
         for name, extracted in receipt["observations"].items():
-            expected = case["observations"][name]
-            if extracted.get("url", receipt["url"]) != case["sources"][expected["source"]]["url"]:
+            expected_case = case
+            if period == "q2" and name in ("revenue_guidance", "guidance_band_pct"):
+                expected_case = json.loads((ROOT / "examples" / "nvda-fy27q3.json").read_bytes())
+            expected = expected_case["observations"][name]
+            if extracted.get("url", receipt["url"]) != expected_case["sources"][expected["source"]]["url"]:
                 raise SystemExit(f"SEC exhibit source disagrees with the curated case for {period} {name}")
             if (Decimal(extracted["value"]) != Decimal(expected["value"])
                     or extracted.get("basis") != expected.get("basis")):
