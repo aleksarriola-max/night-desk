@@ -56,6 +56,23 @@ def run_shift(disk, destination, options):
     return report
 
 
+def render_archived_shift(disk, destination, report, delivered_brief):
+    archived = cli.find_committed_run(disk, report["attempt_id"], report["coverage_sha256"])
+    if not archived or not archived["brief"]:
+        raise ValueError("The published turn is missing its archived brief")
+    with patch.object(archil_io, "connect", return_value=disk), patch.object(cli, "OUT", destination):
+        with patch.object(sys, "argv", ["nightdesk", "--disk", "isolated", "site", "--brief", archived["brief"]]):
+            cli.main()
+    archived_brief = (destination / "site/brief.md").read_bytes()
+    assert archived_brief == delivered_brief
+    html = (destination / "site/index.html").read_text(encoding="utf-8")
+    assert report["run"] in html and "Coverage by source" in html
+    assert html.count(f"{len(WATCHLIST)} of {len(WATCHLIST)} companies confirmed") == 3
+    assert 'class="evidence"' in html
+    return {"source_attempt": report["attempt_id"], "archived_path": archived["brief"],
+            "sha256": hashlib.sha256(archived_brief).hexdigest()}
+
+
 def research_hashes(disk):
     keys = {item.key for prefix in ("briefs/", "notebook/") for item in disk.list_objects(prefix).objects}
     keys.update(key for key in ("beliefs.jsonl",) if disk.object_exists(key))
@@ -108,12 +125,16 @@ def main():
     else:
         raise SystemExit("Provider inputs changed on all three repeat runs")
 
+    archived_view = render_archived_shift(
+        disk, destination / "archived", live, (destination / "live/latest_brief.md").read_bytes(),
+    )
     verification = archil_io.run_remote(disk, "verify")
     expected_runs = 3 + len(provider_updates)
     assert verification["ok"] and verification["run_coverage"]["verified_runs"] == expected_runs
     evidence = {"watchlist": WATCHLIST, "shards_per_source": SHARDS,
                 "seed": seed, "live": live, "repeat": repeat, "unchanged_research_hashes": after,
-                "provider_updates": provider_updates, "archil_verification": verification}
+                "provider_updates": provider_updates, "archived_view": archived_view,
+                "archil_verification": verification}
     (destination / "verification.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
 
 
