@@ -1,5 +1,6 @@
 """Filings core: EDGAR fetch -> immutable corpus, 8-K item tags, XBRL facts, silent-restatement detection."""
 import datetime as dt, json, os, re
+from itertools import groupby
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 from nd_common import *
@@ -261,7 +262,16 @@ def restatements(t, min_rel=0.005):
     out = []
     for k, lst in grp.items():
         lst.sort(key=lambda x: (x[1]["filed"], x[0]))
-        for (l0, a), (l1, b) in zip(lst, lst[1:]):
+        days = []
+        for _, group in groupby(lst, key=lambda item: item[1]["filed"]):
+            filings = list(group)
+            # Companyfacts has filing dates. A day with conflicting values has no proven last value.
+            days.append(filings[-1] if len({row["v"] for _, row in filings}) == 1 else None)
+        for prior, current in zip(days, days[1:]):
+            if prior is None or current is None:
+                continue
+            l0, a = prior
+            l1, b = current
             if a["v"] == b["v"] or a["a"] == b["a"]:
                 continue
             base = max(abs(a["v"]), 1e-9)

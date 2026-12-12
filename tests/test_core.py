@@ -60,6 +60,22 @@ def test_split_adjustment_is_not_a_restatement():
     assert len(r) == 1 and round(r[0]["rel"], 2) == 0.70
 
 
+def test_same_day_companyfacts_disagreement_has_no_proven_revision_order():
+    watch("AAA")
+    base = {"c": "StockholdersEquity", "u": "USD", "s": None, "e": "2024-06-30",
+            "filed": "2024-08-01", "form": "10-Q"}
+    path = p("corpus", "AAA", "facts.jsonl")
+    jl_append(path, [{**base, "v": 100, "a": "A1"},
+                     {**base, "v": 170, "a": "A2", "form": "10-Q/A"}])
+    assert F.restatements("AAA") == []
+    jl_append(path, [{**base, "v": 180, "a": "A3", "filed": "2024-11-01"}])
+    assert F.restatements("AAA") == []
+    jl_append(path, [{**base, "v": 190, "a": "A4", "filed": "2025-02-01"}])
+    revision, = F.restatements("AAA")
+    assert (revision["old_line"], revision["new_line"]) == (3, 4)
+    assert (revision["old"], revision["new"]) == (180, 190)
+
+
 def test_risk_diff_added_removed_modified():
     base = "we depend on key suppliers and a small number of large customers whose loss would harm our results of operations"
     alpha = "regulatory changes in several jurisdictions could increase our compliance costs and limit how we may operate"
