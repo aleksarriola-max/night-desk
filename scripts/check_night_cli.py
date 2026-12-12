@@ -249,11 +249,23 @@ def main():
     verification = archil_io.run_remote(disk, "verify")
     expected_runs = 4 + len(provider_updates)
     assert verification["ok"] and verification["run_coverage"]["verified_runs"] == expected_runs
+    retrospective = archil_io.run_remote(disk, "backtest")
+    observed = archil_io.run_remote(disk, "backtest --point-in-time")
+    assert retrospective["history_mode"] == "latest_provider_versions"
+    assert observed["history_mode"] == "point_in_time"
+    assert observed["prints_evaluated"] <= retrospective["prints_evaluated"]
+    assert len(observed["folds"]) == observed["prints_evaluated"] + observed["insufficient_observed_history"]
+    print("Backtest coverage:", json.dumps({
+        "latest_provider_versions": retrospective["prints_evaluated"],
+        "point_in_time": observed["prints_evaluated"],
+        "insufficient_observed_history": observed["insufficient_observed_history"],
+    }, sort_keys=True))
     evidence = {"watchlist": WATCHLIST, "shards_per_source": SHARDS,
                 "seed": seed, "live": live, "repeat": repeat, "unchanged_research_hashes": after,
                 "provider_updates": provider_updates, "archived_view": archived_view,
                 "partial": partial, "withheld": withheld,
                 "archil_verification": verification,
+                "backtests": {"retrospective": retrospective, "point_in_time": observed},
                 "synthetic_archive_evidence": verify_archived_evidence(backing)}
     (destination / "verification.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
 
