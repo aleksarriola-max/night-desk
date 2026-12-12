@@ -13,6 +13,12 @@ from nightdesk.transcript import transcript_receipt
 
 MAX_PDF_BYTES = 12_000_000
 EVIDENCE = {
+    "amd_2024_q3_call": ("amd-fy24q3.json", "current_call", "d1io3yog0oux5.cloudfront.net",
+                         "/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8900/webcast_transcript/",
+                         "expect data center GPU revenue to exceed $5 billion in 2024, up from $4 and 1/2 billion we guided in July"),
+    "amd_2024_q3_qa": ("amd-fy24q3.json", "call_qa", "d1io3yog0oux5.cloudfront.net",
+                       "/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8900/webcast_transcript/",
+                       "the early traction has been primarily with inference"),
     "amd_q3_call": ("amd-fy25q3.json", "current_call", "d1io3yog0oux5.cloudfront.net",
                     "/_260b459d4dc4564c03c1cd7f8653b1d6/amd/db/841/9182/webcast_transcript/",
                     "Data center segment revenue increased 22% year over year"),

@@ -398,3 +398,17 @@ def test_micron_replay_shows_absolute_eps_difference_for_negative_guidance(tmp_p
     assert 'href="#obs-adjusted_eps_reference">Issuer non-GAAP guidance midpoint</a>' in release
     assert "adjusted_eps_vs_estimate_pct" not in replay(path)["metrics"]
     assert replay(path)["metrics"]["close_to_close_return_pct"] == "7.19"
+
+
+
+def test_amd_q3_2024_distinguishes_prepared_remarks_from_qa():
+    from nightdesk.replay import phases
+
+    before, release, market, call = phases(CASE.with_name("amd-fy24q3.json").read_bytes())
+    assert all("amd_gpu_inference_emphasis" not in state["observations"] for state in (before, release, market))
+    outlook = call["observations"]["amd_data_center_gpu_outlook_floor"]
+    answer = call["observations"]["amd_gpu_inference_emphasis"]
+    assert outlook["source_receipt"]["page"] == 4
+    assert answer["source_receipt"]["page"] == 13
+    assert outlook["source_receipt"]["pdf_sha256"] == answer["source_receipt"]["pdf_sha256"]
+    assert outlook["source_timing"]["basis"] == "first_verified"

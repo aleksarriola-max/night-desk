@@ -27,6 +27,44 @@
     },
     "benchmark": {
       "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+    },
+    "current_call": {
+      "url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8900/webcast_transcript/AMD+3Q24call.pdf#page=4",
+      "available": "2026-12-12T18:36:40Z",
+      "receipt": {
+        "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8900/webcast_transcript/AMD+3Q24call.pdf",
+        "available_at": "2026-12-12T18:36:40+00:00",
+        "page": 4,
+        "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8900/webcast_transcript/AMD+3Q24call.pdf#page=4",
+        "pdf_sha256": "0d241c42ae1e0a524b456ba1ee0d9d1a3ee5585e69ddb5c7d1ada19636f0cfe5",
+        "page_text_sha256": "0f2b8c8e3dc814ab41cda06b688e4be0b3c5524e03c83813f4a792c65a69597e",
+        "matched_text_sha256": "10ba378840f4ab6fd0b12c4743b5a15c59ef32b40a0eb46ea3274aa4140ab796",
+        "extractor": "pypdf/6.21.4"
+      },
+      "timing": {
+        "basis": "first_verified",
+        "call_at": "2024-10-29T17:00:00-04:00",
+        "call_source": "https://ir.amd.com/news-events/press-releases/detail/1224/amd-reports-third-quarter-2024-financial-results"
+      }
+    },
+    "call_qa": {
+      "url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8900/webcast_transcript/AMD+3Q24call.pdf#page=13",
+      "available": "2026-12-12T18:36:40Z",
+      "receipt": {
+        "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8900/webcast_transcript/AMD+3Q24call.pdf",
+        "available_at": "2026-12-12T18:36:40+00:00",
+        "page": 13,
+        "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8900/webcast_transcript/AMD+3Q24call.pdf#page=13",
+        "pdf_sha256": "0d241c42ae1e0a524b456ba1ee0d9d1a3ee5585e69ddb5c7d1ada19636f0cfe5",
+        "page_text_sha256": "d9d3fb929ad5e3d13faaaf838891ac576a01c76fa4d288038edde45ff053c594",
+        "matched_text_sha256": "712d819c4842c64a2ef6ea67361cd0e0a121d0630cf07c35243243b946c2f7ed",
+        "extractor": "pypdf/6.21.4"
+      },
+      "timing": {
+        "basis": "first_verified",
+        "call_at": "2024-10-29T17:00:00-04:00",
+        "call_source": "https://ir.amd.com/news-events/press-releases/detail/1224/amd-reports-third-quarter-2024-financial-results"
+      }
     }
   },
   "observations": {
@@ -85,6 +123,24 @@
       "unit": "index points",
       "available": "2024-10-30T16:00:00-04:00",
       "locator": "2024-10-30 regular close"
+    },
+    "amd_data_center_gpu_outlook_floor": {
+      "source": "current_call",
+      "locator": "Page 4 \u00b7 Lisa Su, prepared remarks on 2024 data center GPU revenue",
+      "value": "5.0",
+      "unit": "USD billions"
+    },
+    "amd_data_center_gpu_prior_outlook": {
+      "source": "current_call",
+      "locator": "Page 4 \u00b7 Lisa Su, recapping July guidance during Q3 prepared remarks",
+      "value": "4.5",
+      "unit": "USD billions"
+    },
+    "amd_gpu_inference_emphasis": {
+      "source": "call_qa",
+      "locator": "Page 13 \u00b7 Lisa Su, answer on training versus inference adoption",
+      "value": "Inference",
+      "unit": ""
     }
   },
   "market_window": {
@@ -96,5 +152,20 @@
     "quote_basis": "split-adjusted-close",
     "split_factor": "1",
     "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
-  }
+  },
+  "research_notes": [
+    {
+      "kind": "Interpretation",
+      "text": "The adjusted EPS print was in line with the reference. On the call, AMD raised its 2024 data center GPU revenue outlook above $5 billion from the $4.5 billion July guidance it cited, and described inference as the primary source of early traction. The stock still fell over the observed market window.",
+      "evidence": [
+        "adjusted_eps_reference",
+        "adjusted_eps",
+        "amd_data_center_gpu_outlook_floor",
+        "amd_data_center_gpu_prior_outlook",
+        "amd_gpu_inference_emphasis",
+        "before_close",
+        "after_close"
+      ]
+    }
+  ]
 }
