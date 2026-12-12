@@ -1,6 +1,31 @@
 # Demo kit: video script, recording recipe, X post
 
-## Before recording (do this once, ~5 minutes, rehearse it first)
+## Recorded hackathon submission
+
+The 62-second English demo shows NVIDIA Q3 FY2027, a review bundle with 21
+earnings cases, and two Micron scenarios whose receipts were restored from
+Archil. The local upload file is
+`out/night-desk-hackathon-demo-21-cases-captioned.mp4`.
+Its SHA-256 is `230654717147209410877bce8ee2819c4467fdb99e5f3aca20af4b3ad0757b17`.
+
+- [Exact code shown in the recording](https://github.com/aleksarriola-max/night-desk/tree/e1a0e23e116ad773d1626bb0bc5f04c3280eaab9)
+- [Verified bundle shown in the recording](https://github.com/aleksarriola-max/night-desk/actions/runs/48995767447/artifacts/16625489718)
+- [Extended 24-case research bundle](https://github.com/aleksarriola-max/night-desk/actions/runs/49008467064/artifacts/16631317474)
+
+The upload description is in `out/hackathon-youtube-21-cases.md` and the
+entry copy is in `out/hackathon-x-21-cases.txt`. Both point to the exact
+recorded revision. The extended bundle adds case evidence after the
+recording and is linked as supplementary research. GitHub Actions asks
+reviewers to sign in to download either bundle.
+
+The YouTube upload and X entry are pending approval. Once the upload is
+authorized, set it to Unlisted and verify playback from a signed-out
+session. The entry draft needs the resulting YouTube URL. Archive the
+published X link once posting is authorized and verified.
+
+## Optional live demonstration
+
+### Before recording
 
 The demo uses **real data**: the disk is seeded as of 7 days ago (real filings up to that day, plus Yahoo's own 7-day-ago consensus, labeled as a backfill), then tonight's real run catches everything that happened since.
 
@@ -17,7 +42,7 @@ python -m nightdesk.cli --disk nightdesk-rehearsal run --as-of $SEED --seed-esti
 python -m nightdesk.cli --disk nightdesk-rehearsal run --site
 ```
 
-Re-seed `nightdesk-demo` right before filming (delete the disk in the Archil console or use a fresh name) so the first live run is fresh.
+Seed a fresh demo disk before filming so the recorded run starts from the intended cutoff.
 
 **Recommended showcase seed (tested Dec 12 on real data).** Seeding before Nov 24 and watching eight names makes the live run catch a real
 $122M open-market purchase by a Palantir director, a 10-Q risk-language rewrite at NVIDIA, officer-change 8-Ks, and four earnings prints with consensus moves
@@ -30,12 +55,12 @@ python -m nightdesk.cli --disk nightdesk-film run --shards 4 --site             
 python -m nightdesk.cli --disk nightdesk-film packet PLTR                                                         # then show the research packet
 ```
 
-## 90-second script
+### Alternate 90-second live script
 
 | Time | On screen | Say |
 |---|---|---|
 | 0:00 | Title card: *Night Desk*, "the lamp stays on, the disk remembers" | "Night Desk is an overnight analyst agent. The agent forgets everything every night. Its memory is an Archil disk." |
-| 0:08 | GitHub Actions page: several green nightly runs | "It runs on a blank VM every night. Everything it knows lives on Archil." |
+| 0:08 | GitHub Actions: verified integration and the manual night shift | "A fresh VM runs the shift. Its research state lives on Archil." |
 | 0:15 | Terminal: `nightdesk run --site` (speed ramp the 15 s wait) | "Twenty companies, sharded across parallel Archil microVMs, each with the same disk mounted. EDGAR filings and earnings estimates in, diff out." |
 | 0:30 | Brief in the browser: hero "N things changed", scroll the paper | "Only what changed: a new 5.02 officer departure, 98 rewritten paragraphs of NVIDIA's risk factors, an estimate revision." |
 | 0:42 | Open an evidence stamp → source and line are visible | "Every claim links to the exact line on the disk. No claim without evidence." |
@@ -45,13 +70,13 @@ python -m nightdesk.cli --disk nightdesk-film packet PLTR                       
 | 1:22 | README section "What breaks without Archil" | "Without the disk there is no corpus, no revision trail, no diff, no proof. That is the product." |
 | 1:30 | End card: repo link, `@archildata` `#ArchilHolidayHack` | |
 
-Tips: record at 1080p; terminal font 18pt+; keep the brief page zoomed to ~110%; the Actions page needs 2–3 real nightly runs, so enable the workflow by Saturday night.
+Tips: record at 1080p; terminal font 18pt+; keep the brief page zoomed to ~110%; show the workflow event alongside the verified result.
 
 ## What the page shows (design notes)
 
 `DESIGN.md`: dark lamp-lit stage, cream paper brief, coral evidence stamps, serif display type. Read-only static HTML generated from the verified claims; no backend.
 
-## X post (the entry; must be live by Mon Dec 14, 11:59 PM PT)
+## Alternate X copy for the live demonstration
 
 Draft (fits 280 chars with two links):
 
@@ -62,7 +87,7 @@ Draft (fits 280 chars with two links):
 
 Attach a screenshot of the brief page. Post **hours** before the deadline, not minutes. Tag teammates if any.
 
-## YouTube
+## Alternate live video metadata
 
 - Title: `Night Desk: an overnight analyst agent whose memory is an Archil disk (#ArchilHolidayHack)`
 - Visibility: Public or Unlisted (anyone with the link can watch).
