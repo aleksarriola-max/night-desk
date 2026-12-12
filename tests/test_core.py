@@ -612,3 +612,22 @@ def test_ingest_records_reverted_eps_without_repeating_unchanged_rows(monkeypatc
     assert [row["ref"] for row in versions["observations"]] == [
         f"earnings/AAA/history.jsonl:L{line}" for line in (1, 2, 3)
     ]
+
+
+
+def test_packet_eps_cutoff_excludes_later_and_undated_observations():
+    watch("AAA")
+    base = {"d": "2026-12-09", "est": 1.05}
+    jl_append(p("earnings", "AAA", "history.jsonl"), [
+        {**base, "rep": 1.20, "fetched": "2026-12-09T22:00:00Z"},
+        {**base, "rep": 1.18, "fetched": "2026-12-10T22:00:00Z"},
+        {**base, "d": "2026-11-09", "rep": 1.10, "fetched": "x"},
+    ])
+    before = G.packet("AAA", eps_as_of="2026-12-10T16:59:59-05:00")
+    assert [row["rep"] for row in before["surprise_history"]] == [1.20]
+    assert before["provider_eps_versions"] == []
+    after = G.packet("AAA", eps_as_of="2026-12-10T17:00:00-05:00")
+    assert [row["rep"] for row in after["surprise_history"]] == [1.18]
+    versions, = after["provider_eps_versions"]
+    assert [row["rep"] for row in versions["observations"]] == [1.20, 1.18]
+    assert not G.packet("AAA", eps_as_of="2026-12-10")["ok"]

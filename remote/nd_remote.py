@@ -94,7 +94,7 @@ def cmd_backtest(a):
 
 
 def cmd_packet(a):
-    print(json.dumps(G.packet(a.ticker)))
+    print(json.dumps(G.packet(a.ticker, a.eps_as_of)))
 
 
 def cmd_verify(a):
@@ -114,7 +114,7 @@ def main():
     s = sp.add_parser("verify"); s.set_defaults(f=cmd_verify)
     s = sp.add_parser("query"); s.add_argument("sql_b64"); s.add_argument("--limit", type=int, default=500); s.set_defaults(f=cmd_query)
     s = sp.add_parser("backtest"); s.set_defaults(f=cmd_backtest)
-    s = sp.add_parser("packet"); s.add_argument("ticker"); s.set_defaults(f=cmd_packet)
+    s = sp.add_parser("packet"); s.add_argument("ticker"); s.add_argument("--eps-as-of"); s.set_defaults(f=cmd_packet)
     a = ap.parse_args()
     try:
         a.f(a)
