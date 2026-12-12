@@ -113,5 +113,18 @@ def test_walk_forward_excludes_old_and_undocumented_eps_adjustment_policies():
     result = validate([old, undocumented, comparable, target])
     last = result["folds"][-1]
     assert last["training_inputs"] == ["case-2"]
-    assert last["excluded_candidate_counts"]["different_comparability_metadata"] == 1
+    assert last["excluded_candidate_counts"]["different_eps_adjustment_policy"] == 1
     assert result["excluded_input_cases"][0]["reasons"] == ["missing_comparability_metadata"]
+
+
+def test_scenario_page_explains_policy_and_timing_exclusions():
+    from nightdesk.replay_site import render_scenarios
+    from nightdesk.return_study import scenario_preview
+
+    old, late, target = case(0), case(1, delayed=True), case(2)
+    old["study_cohort"]["eps_adjustment_policy"] = "excludes-stock-based-compensation"
+    snapshot = {**target, "as_of": target["cutoff"]}
+    html = render_scenarios(scenario_preview(snapshot, [old, late]))
+    assert "Different EPS adjustment policy: 1" in html
+    assert "Outcome unavailable at the cutoff: 1" in html
+    assert "Different benchmark:" not in html

@@ -65,12 +65,27 @@ def render_scenarios(data):
         span = f"{float(interval[0]):+.2f} to {float(interval[1]):+.2f} pp" if interval else "Insufficient comparable events"
         rows.append(f'<li><strong>{name}</strong><br>{span} · {scenario["n"]} comparable events</li>')
     benchmark = escape(data["benchmark"])
-    missing_reference = [item for item in data["excluded_input_cases"]
-                         if "missing_pre_release_eps_reference" in item["reasons"]]
     excluded = ""
-    if missing_reference:
-        labels = ", ".join(escape(f'{item["ticker"]} {item["quarter"]}') for item in missing_reference)
-        excluded = f'<p>Excluded for missing pre-release EPS reference: {labels}.</p>'
+    for reason, message in (
+        ("missing_pre_release_eps_reference", "Missing pre-release EPS reference"),
+        ("unavailable_adjusted_eps_comparison", "Adjusted EPS comparison unavailable"),
+        ("unavailable_relative_return", "Relative return unavailable"),
+        ("missing_comparability_metadata", "Missing benchmark or comparability details"),
+    ):
+        labels = ", ".join(escape(f'{item["ticker"]} {item["quarter"]}')
+                           for item in data["excluded_input_cases"] if reason in item["reasons"])
+        if labels:
+            excluded += f"<p>Excluded · {message}: {labels}.</p>"
+    counts = data["excluded_candidate_counts"]
+    reasons = (
+        ("different_benchmark", "Different benchmark"),
+        ("different_eps_adjustment_policy", "Different EPS adjustment policy"),
+        ("different_comparability_metadata", "Different EPS basis, estimate method, market window or price basis"),
+        ("outcome_unknown_at_cutoff", "Outcome unavailable at the cutoff"),
+    )
+    items = [f"<li>{label}: {counts[key]}</li>" for key, label in reasons if counts.get(key)]
+    if items:
+        excluded += f"<h3>Excluded historical events</h3><ul>{''.join(items)}</ul>"
     return (f'<section class="research"><h2>Pre-release scenarios</h2>'
             f'<p>Middle 50% of historical returns relative to {benchmark}. '
             f'At least {data["minimum_comparables"]} comparable events are required per scenario.</p>'

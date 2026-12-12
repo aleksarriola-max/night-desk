@@ -79,12 +79,15 @@ def eligible_events(results):
 def ranges_before(events, ticker, quarter, benchmark, cohort, cutoff):
     comparable = []
     excluded_counts = {"target_event": 0, "different_benchmark": 0,
-                       "different_comparability_metadata": 0, "outcome_unknown_at_cutoff": 0}
+                       "different_eps_adjustment_policy": 0, "different_comparability_metadata": 0,
+                       "outcome_unknown_at_cutoff": 0}
     for record in events:
         if record["ticker"] == ticker and record["quarter"] == quarter:
             excluded_counts["target_event"] += 1
         elif record["benchmark"] != benchmark:
             excluded_counts["different_benchmark"] += 1
+        elif record["cohort"]["eps_adjustment_policy"] != cohort["eps_adjustment_policy"]:
+            excluded_counts["different_eps_adjustment_policy"] += 1
         elif record["cohort"] != cohort:
             excluded_counts["different_comparability_metadata"] += 1
         elif record["known"] >= cutoff:
