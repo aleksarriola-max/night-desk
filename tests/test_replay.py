@@ -385,6 +385,10 @@ def test_eps_comparison_pairs_stock_reaction_with_both_kinds_of_beat(tmp_path):
     ).read_text(encoding="utf-8")
     assert 'data-eps="beat" data-move="down"' in output
     assert 'data-eps="beat" data-move="up"' in output
+    assert 'data-issuer="AVGO" data-year="2025"' in output
+    assert 'data-issuer="MU" data-year="2024"' in output
+    assert 'href="mu-fy24q2/release.html">Results</a>' in output
+    assert 'href="mu-fy24q2/market.html">Market</a>' in output
     assert 'Beat<br>+0.08 USD/share<br>+4.28%' in output
     assert 'href="avgo-fy25q4/market.html">-11.43%</a>' in output
     assert 'Beat<br>+0.70 USD/share</td>' in output

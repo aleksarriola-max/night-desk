@@ -337,10 +337,17 @@ def write_replay_comparison(bundles, destination):
 
     destination = Path(destination).resolve()
     rows, eps_rows, hyperscale_rows = [], [], []
+    issuers, years = set(), set()
     benchmark = None
     for bundle in bundles:
         bundle = Path(bundle).resolve()
-        data = json.loads(bundle.read_text(encoding="utf-8"))[-1]
+        stages = json.loads(bundle.read_text(encoding="utf-8"))
+        data = stages[-1]
+        release_date = stages[1]["as_of"][:10]
+        ticker, year = data["ticker"], release_date[:4]
+        issuers.add(ticker)
+        years.add(year)
+        filters = f'data-issuer="{escape(ticker)}" data-year="{escape(year)}"'
         metrics = data["metrics"]
         current_benchmark = data["benchmark"]
         if not current_benchmark or (benchmark is not None and benchmark != current_benchmark):
@@ -351,9 +358,13 @@ def write_replay_comparison(bundles, destination):
             value = metrics.get(key)
             values.append(f"{float(value):+.2f}" if value is not None else "Unavailable")
         link = Path(os.path.relpath(bundle.with_name("index.html"), destination.parent)).as_posix()
+        release_link = escape(Path(link).with_name("release.html").as_posix())
+        market_link = escape(Path(link).with_name("market.html").as_posix())
+        date = escape(release_date)
         rows.append(
-            f'<tr><th scope="row"><a href="{escape(link)}">'
-            f'{escape(data["ticker"])} · {escape(data["quarter"])}</a></th>'
+            f'<tr {filters}><th scope="row"><a href="{escape(link)}">'
+            f'{escape(ticker)} · {escape(data["quarter"])}</a><br><time datetime="{date}">{date}</time>'
+            f'<br><a href="{release_link}">Results</a> · <a href="{market_link}">Market</a></th>'
             + "".join(f"<td>{value}</td>" for value in values) + "</tr>"
         )
         observations = data.get("observations", {})
@@ -371,14 +382,13 @@ def write_replay_comparison(bundles, destination):
             surprise = f'{direction}<br>{difference:+.2f} USD/share'
             if eps_key in metrics:
                 surprise += f'<br>{Decimal(metrics[eps_key]):+.2f}%'
-            market_link = escape(Path(link).with_name("market.html").as_posix())
             price_move = values[1]
             reaction = "unavailable"
             if price_move != "Unavailable":
                 raw_return = Decimal(metrics.get("stock_return_unrounded_pct", metrics["close_to_close_return_pct"]))
                 reaction = "up" if raw_return > 0 else "down" if raw_return < 0 else "flat"
                 price_move = f'<a aria-label="{name} market evidence, {price_move}%" href="{market_link}">{price_move}%</a>'
-            eps_rows.append(f'<tr data-eps="{direction.lower()}" data-move="{reaction}">'
+            eps_rows.append(f'<tr data-eps="{direction.lower()}" data-move="{reaction}" {filters}>'
                             f'<th scope="row">{name}</th><td>{estimate}<br>{label}</td>' 
                             f'<td>{actual}</td><td>{surprise}</td><td>{price_move}</td></tr>')
         if reported := observations.get("hyperscale_revenue_reported"):
@@ -386,7 +396,7 @@ def write_replay_comparison(bundles, destination):
                 f'<td>{comparison_value(row, "USD billions")}</td>'
                 for row in (reported, observations.get("hyperscale_prior_recast"))
             ]
-            hyperscale_rows.append(f'<tr><th scope="row">{name}</th>{"".join(cells)}</tr>')
+            hyperscale_rows.append(f'<tr {filters}><th scope="row">{name}</th>{"".join(cells)}</tr>')
     eps = ""
     if eps_rows:
         eps = f"""<h2>EPS surprise and stock reaction</h2>
@@ -398,30 +408,45 @@ def write_replay_comparison(bundles, destination):
 <option value="unavailable">Unavailable</option></select></label>
 <p role="status" id="eps-matches"></p></form>
 <table id="eps-comparison">
-<caption>Adjusted diluted EPS in USD per share and the next-session stock return</caption>
+<caption>Adjusted diluted EPS in USD per share and the stock return over the event window</caption>
 <thead><tr><th scope="col">Event</th><th scope="col">Pre-release estimate</th>
 <th scope="col">Reported EPS</th><th scope="col">EPS surprise</th>
 <th scope="col">Stock return</th></tr></thead>
 <tbody>{"".join(eps_rows)}</tbody></table>
 <p>Percentage surprise requires a positive reference. Each row identifies its EPS reference source.</p>"""
-        eps += """<script>
-const filters = document.getElementById("eps-filters");
-const eventRows = document.querySelectorAll("#eps-comparison tbody tr");
-function showMatches() {
-    const {eps, move} = filters.elements;
-    let visible = 0;
-    for (const row of eventRows) {
-        row.hidden = (eps.value !== "" && row.dataset.eps !== eps.value)
-            || (move.value !== "" && row.dataset.move !== move.value);
-        if (!row.hidden) visible += 1;
-    }
-    document.getElementById("eps-matches").textContent =
-        visible === 0 ? "No matching events." : `${visible} of ${eventRows.length} events`;
+    filters_script = """<script>
+const caseFilters = document.getElementById("case-filters");
+const epsFilters = document.getElementById("eps-filters");
+const rows = document.querySelectorAll("tr[data-issuer]");
+function match(value, expected) {
+    return value === "" || value === expected;
 }
-filters.addEventListener("change", showMatches);
-filters.hidden = false;
+function showMatches() {
+    const {issuer, year} = caseFilters.elements;
+    const eps = epsFilters?.elements.eps.value ?? "";
+    const move = epsFilters?.elements.move.value ?? "";
+    let events = 0;
+    let epsEvents = 0;
+    for (const row of rows) {
+        const isEps = "eps" in row.dataset;
+        row.hidden = !match(issuer.value, row.dataset.issuer) || !match(year.value, row.dataset.year)
+            || (isEps && (!match(eps, row.dataset.eps) || !match(move, row.dataset.move)));
+        if (!row.hidden && row.closest("#event-comparison")) events += 1;
+        if (!row.hidden && isEps) epsEvents += 1;
+    }
+    document.getElementById("case-matches").textContent = events ? `${events} matching events` : "No matching events.";
+    if (epsFilters) document.getElementById("eps-matches").textContent =
+        epsEvents ? `${epsEvents} matching EPS events` : "No matching EPS events.";
+}
+for (const form of [caseFilters, epsFilters]) {
+    if (!form) continue;
+    form.addEventListener("change", showMatches);
+    form.hidden = false;
+}
 showMatches();
 </script>"""
+    issuer_options = "".join(f'<option>{escape(issuer)}</option>' for issuer in sorted(issuers))
+    year_options = "".join(f'<option>{escape(year)}</option>' for year in sorted(years, reverse=True))
     hyperscale = ""
     if hyperscale_rows:
         body = "".join(hyperscale_rows)
@@ -444,16 +469,20 @@ section {{background:#f8efe2;color:#251e18;padding:clamp(.7rem,4vw,2rem);border-
 table {{width:100%;table-layout:fixed;border-collapse:collapse;overflow-wrap:anywhere}}
 th,td {{text-align:left;border-bottom:1px solid #d5bc9e;padding:.65rem .35rem;vertical-align:top}}
 a {{color:#71331d;text-underline-offset:.2em}} a:focus-visible {{outline:3px solid #98562c;outline-offset:3px}}
-#eps-filters label {{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin:0 .5rem .35rem 0}}
+form label {{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin:0 .5rem .35rem 0}}
 select {{font:inherit;color:inherit;background:#fffaf3;border:1px solid #916d47;border-radius:.25rem;padding:.25rem}}
 select:focus-visible {{outline:3px solid #98562c;outline-offset:3px}}
 @media(max-width:450px) {{table {{font-size:.83rem}}}}
 </style></head><body><main><small>NIGHT DESK</small><h1>Compare earnings replays</h1>
-<section><table><thead><tr><th scope="col">Event</th><th scope="col">Revenue vs. guidance midpoint (%)</th>
-<th scope="col">Next-session return (%)</th><th scope="col">Vs. {escape(benchmark or "")} (pp)</th></tr></thead>
+<section><form id="case-filters" hidden>
+<label>Issuer <select name="issuer"><option value="">All issuers</option>{issuer_options}</select></label>
+<label>Release year <select name="year"><option value="">All years</option>{year_options}</select></label>
+<p role="status" id="case-matches"></p></form>
+<table id="event-comparison"><thead><tr><th scope="col">Event</th><th scope="col">Revenue vs. guidance midpoint (%)</th>
+<th scope="col">Window return (%)</th><th scope="col">Vs. {escape(benchmark or "")} (pp)</th></tr></thead>
 <tbody>{"".join(rows)}</tbody></table>
-<p>Market returns use the event-day and next-session regular closes. The two-close window can include additional news.</p>
+<p>Each market page shows the two regular closes used for that event. The window can include additional news.</p>
 {eps}
 {hyperscale}
-</section></main></body></html>""", encoding="utf-8")
+</section></main>{filters_script}</body></html>""", encoding="utf-8")
     return destination
