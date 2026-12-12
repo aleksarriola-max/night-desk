@@ -342,3 +342,10 @@ python scripts/replay_bundle.py verify path/to/unzipped-bundle
 
 Compare the manifest with the copy from the linked GitHub Actions run.
 The manifest detects changes relative to that copy; it is not a signature.
+
+
+A new-print claim credits a prior estimate to Night Desk only when the
+capture predates the print date and the source is not a retrospective seed.
+Snapshots keep a separate actual observation timestamp, while old live
+snapshots remain readable using their original capture timestamp. A missing
+Yahoo EPS estimate is reported as unavailable.

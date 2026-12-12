@@ -247,16 +247,26 @@ def build_change_claims(t, name, state, tdy):
             continue
         seen_dates.add(r["d"])
         sp = E.surprise_pct(r["est"], r["rep"])
-        text = f"{t} reported EPS {r['rep']:.2f} on {r['d']} versus Yahoo consensus {r['est']:.2f}" + (f" ({E.pct_text(r['est'], r['rep'])} surprise)" if sp is not None else "") + "."
+        text = f"{t} reported EPS {r['rep']:.2f} on {r['d']}"
+        if r["est"] is not None:
+            text += f" versus Yahoo consensus {r['est']:.2f}"
+            if sp is not None:
+                text += f" ({E.pct_text(r['est'], r['rep'])} surprise)"
+        else:
+            text += "; Yahoo consensus is unavailable"
+        text += "."
         evidence = evs(f"earnings/{t}/history.jsonl", [ln])
         data = {"line": ln, "d": r["d"], "est": r["est"], "rep": r["rep"], "sur": sp}
         # ---- our own ledger: the consensus WE had on disk before the print (only a persistent disk can have this)
-        pre = [(f, s) for f, s in snaps if s["fetched"][:10] < r["d"] and (s.get("next_earnings") or "") >= r["d"][:8] and (s.get("consensus") or {}).get("avg") is not None and (s.get("next_earnings") or "")[:7] == r["d"][:7]]
+        pre = [(f, s) for f, s in snaps if E.snapshot_precedes_print(s, r["d"]) and (s.get("next_earnings") or "") >= r["d"][:8] and (s.get("consensus") or {}).get("avg") is not None and (s.get("next_earnings") or "")[:7] == r["d"][:7]]
         if pre:
             pf, ps = pre[-1]
             mine = ps["consensus"]["avg"]; sp2 = E.surprise_pct(mine, r["rep"])
             text += f" Our own snapshot of {ps['fetched']} had consensus at {mine:.2f}" + (f" ({E.pct_text(mine, r['rep'])} versus our file)." if sp2 is not None else ".")
-            evidence.append(ev(rel(pf), find_line(pf, lambda l: '"avg"' in l)[0]))
+            evidence.extend(evs(rel(pf), [
+                find_line(pf, lambda l, field=field: field in l)[0]
+                for field in ('"avg"', '"fetched"', '"observed_at"', '"source"')
+            ]))
             data.update({"our_snap": rel(pf), "our_est": mine, "our_sur": sp2})
         claims.append(mk("new_print", t, text, evidence, data, {"hist": [t, ln]}))
     claims += build_insider_claims(t, ts, tdy)
@@ -530,8 +540,13 @@ class Verifier:
             r = json.loads(self.line(f"earnings/{t}/history.jsonl", d["line"]))
             if (r["d"], r["est"], r["rep"]) != (d["d"], d["est"], d["rep"]) or E.surprise_pct(r["est"], r["rep"]) != d["sur"]:
                 return "reported/estimate/surprise do not re-derive"
-            if d.get("our_snap") and (jload(p(d["our_snap"]))["consensus"]["avg"] != d["our_est"] or E.surprise_pct(d["our_est"], d["rep"]) != d["our_sur"]):
-                return "own-ledger surprise does not re-derive"
+            if d.get("our_snap"):
+                snap = jload(p(d["our_snap"]), {})
+                if not E.snapshot_precedes_print(snap, d["d"]):
+                    return "estimate snapshot was not observed before the print"
+                if ((snap.get("consensus") or {}).get("avg") != d["our_est"]
+                        or E.surprise_pct(d["our_est"], d["rep"]) != d["our_sur"]):
+                    return "own snapshot surprise does not re-derive"
         elif k in ("setup_consensus", "setup_history", "setup_revisions", "setup_verdict"):
             rows = [r for ln, r in E.history_rows(t) if ln <= d.get("hist_upto", 10**9)] if "hist_upto" in d else None
             snap = jload(p(d["snap"])) if d.get("snap") else None

@@ -491,3 +491,21 @@ def test_failed_publication_restores_previous_research_files(monkeypatch):
     assert second["wrote"]
     assert len(jl_read(p("briefs", "claims.jsonl"))) == 2
     assert G.verify_all()["ok"]
+
+
+@pytest.mark.parametrize("metadata", [
+    {"source": "yfinance; backfill from Yahoo eps_trend (7d ago)"},
+    {"observed_at": "2026-12-10T10:00:00Z"},
+])
+def test_report_does_not_credit_retrospective_snapshot_as_pre_release(metadata):
+    watch("AAA")
+    snapshot("AAA", "2026-12-05T10:00:00Z", 1.00, nxt="2026-12-09")
+    path, survey = E.snapshots("AAA")[0]
+    G.jsave(path, {**survey, **metadata})
+    G.night()
+    history("AAA", [("2026-12-09", None, 1.20)])
+    result = G.night()
+    [claim] = [claim for claim in result["claims"] if claim["kind"] == "new_print"]
+    assert "Yahoo consensus is unavailable" in claim["text"]
+    assert "our_snap" not in claim["data"]
+    assert G.verify_all()["ok"]

@@ -126,7 +126,15 @@ def snapshots(t):
 
 
 def comparable(s):
-    return {k: v for k, v in s.items() if k not in ("fetched", "source")}
+    return {k: v for k, v in s.items() if k not in ("fetched", "observed_at")}
+
+
+def snapshot_precedes_print(snapshot, print_day):
+    """Use captures known strictly before the print date; retrospective seeds cannot qualify."""
+    if "backfill" in (snapshot.get("source") or "").lower():
+        return False
+    captured = snapshot.get("observed_at") or snapshot.get("fetched") or ""
+    return bool(captured) and captured[:10] < print_day
 
 
 def history_rows(t):
@@ -167,8 +175,10 @@ def fetch_one(t, tdy, backfill_days=0):
     if nxt is None:
         fut = [i.date() for i, row in ed.iterrows() if _f(row.get("Reported EPS")) is None and i.date() >= tdy]
         nxt = min(fut).isoformat() if fut else None
-    stamp_dt = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=backfill_days)
-    snap = {"ticker": t, "fetched": stamp_dt.strftime("%Y-%m-%dT%H:%M:%SZ"), "source": SRC, "next_earnings": nxt, "consensus": None, "trend": None, "revisions": None}
+    captured = dt.datetime.now(dt.timezone.utc)
+    stamp_dt = captured - dt.timedelta(days=backfill_days)
+    snap = {"ticker": t, "fetched": stamp_dt.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "observed_at": captured.strftime("%Y-%m-%dT%H:%M:%SZ"), "source": SRC, "next_earnings": nxt, "consensus": None, "trend": None, "revisions": None}
     try:
         ee = yt.earnings_estimate
         if ee is not None and "0q" in ee.index:
