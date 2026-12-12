@@ -44,6 +44,18 @@ jobs:
           python -m nightdesk.cli replay "$case_file" --verify out/replay/replay.json
           echo "checked=true" >> "$GITHUB_OUTPUT"
           echo "Two fresh Archil execs recovered and verified case $digest." >> "$GITHUB_STEP_SUMMARY"
+      - name: Validate live SEC earnings exhibit on Archil
+        if: steps.replay.outputs.checked == 'true'
+        env:
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+        shell: bash
+        run: |
+          if [[ -z "$SEC_CONTACT" ]]; then
+            echo 'Live SEC validation skipped: contact secret is unavailable.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python scripts/check_sec_exhibit.py > out/replay/sec-exhibit-receipt.json
+          echo 'Live SEC exhibit archived and checked in an isolated Archil exec.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v5
         if: steps.replay.outputs.checked == 'true'
         with:
