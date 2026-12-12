@@ -435,6 +435,9 @@ def test_eps_comparison_pairs_stock_reaction_with_both_kinds_of_beat(tmp_path):
     assert output.count('class="plot-point"') == 1
     assert 'aria-label="AVGO Q4 FY2025, EPS surprise +4.28%, stock return -11.43%"' in output
     assert 'The chart includes only events with a positive EPS reference' in output
+    assert 'data-outcome="beat" data-direction="up">1</td>' in output
+    assert 'data-outcome="beat" data-direction="down">1</td>' in output
+    assert 'data-outcome="beat" data-direction="flat">0</td>' in output
 
 
 def test_nvidia_fy25q4_releases_written_cfo_evidence_after_cutoff(tmp_path):

@@ -1,6 +1,7 @@
 """Static research brief for each visible phase of a historical replay."""
 import json
 import math
+from collections import Counter
 from decimal import Decimal
 from html import escape
 from pathlib import Path
@@ -424,6 +425,19 @@ The table below provides the underlying values and identifies each reference sou
 <p id="eps-plot-empty" hidden>No matching events can be plotted.</p></figure>'''
 
 
+def eps_direction_table(counts):
+    rows = []
+    for outcome, label in (("beat", "Above reference"), ("met", "Met reference"), ("miss", "Below reference")):
+        cells = "".join(f'<td data-outcome="{outcome}" data-direction="{move}">{counts[outcome, move]}</td>'
+                        for move in ("up", "flat", "down", "unavailable"))
+        rows.append(f'<tr><th scope="row">{label}</th>{cells}</tr>')
+    return f'''<details class="direction-counts"><summary>Count stock moves by EPS outcome</summary>
+<table id="eps-directions"><caption>Observed stock moves in the selected cases</caption>
+<thead><tr><th scope="col">EPS outcome</th><th scope="col">Up</th><th scope="col">Flat</th>
+<th scope="col">Down</th><th scope="col">Unavailable</th></tr></thead><tbody>{"".join(rows)}</tbody></table>
+<p>Counts include events with zero or negative EPS references. They describe this historical sample.</p></details>'''
+
+
 def write_replay_comparison(bundles, destination):
     """Compare verified replay bundles without changing their event-specific timelines."""
     import os
@@ -431,6 +445,7 @@ def write_replay_comparison(bundles, destination):
     destination = Path(destination).resolve()
     rows, eps_rows, hyperscale_rows = [], [], []
     eps_points = []
+    directions = Counter()
     issuers, years = set(), set()
     benchmark = None
     for bundle in bundles:
@@ -489,6 +504,7 @@ def write_replay_comparison(bundles, destination):
             eps_rows.append(f'<tr data-eps="{direction.lower()}" data-move="{reaction}" {filters}>'
                             f'<th scope="row">{name}</th><td>{estimate}<br>{label}</td>' 
                             f'<td>{actual}</td><td>{surprise}</td><td>{price_move}</td></tr>')
+            directions[direction.lower(), reaction] += 1
         if reported := observations.get("hyperscale_revenue_reported"):
             cells = [
                 f'<td>{comparison_value(row, "USD billions")}</td>'
@@ -505,6 +521,7 @@ def write_replay_comparison(bundles, destination):
 <option value="up">Up</option><option value="flat">Flat</option><option value="down">Down</option>
 <option value="unavailable">Unavailable</option></select></label>
 <p role="status" id="eps-matches"></p></form>
+{eps_direction_table(directions)}
 {surprise_scatter(eps_points)}
 <table id="eps-comparison">
 <caption>Adjusted diluted EPS in USD per share and the stock return over the event window</caption>
@@ -518,6 +535,7 @@ const caseFilters = document.getElementById("case-filters");
 const epsFilters = document.getElementById("eps-filters");
 const rows = document.querySelectorAll("tr[data-issuer], [data-eps-point]");
 const emptyPlot = document.getElementById("eps-plot-empty");
+const directionCells = document.querySelectorAll("#eps-directions td[data-outcome]");
 const pointDetail = document.getElementById("eps-point-detail");
 let activePoint;
 function describePoint(event) {
@@ -540,12 +558,17 @@ function showMatches() {
     let events = 0;
     let epsEvents = 0;
     let points = 0;
+    const directionCounts = new Map();
     for (const row of rows) {
         const isEps = "eps" in row.dataset;
         row.hidden = !match(issuer.value, row.dataset.issuer) || !match(year.value, row.dataset.year)
             || (isEps && (!match(eps, row.dataset.eps) || !match(move, row.dataset.move)));
         if (!row.hidden && row.closest("#event-comparison")) events += 1;
-        if (!row.hidden && row.closest("#eps-comparison")) epsEvents += 1;
+        if (!row.hidden && row.closest("#eps-comparison")) {
+            epsEvents += 1;
+            const key = `${row.dataset.eps}:${row.dataset.move}`;
+            directionCounts.set(key, (directionCounts.get(key) ?? 0) + 1);
+        }
         if (!row.hidden && "epsPoint" in row.dataset) points += 1;
     }
     document.getElementById("case-matches").textContent = events ? `${events} matching events` : "No matching events.";
@@ -553,6 +576,9 @@ function showMatches() {
         epsEvents ? `${epsEvents} matching EPS events` : "No matching EPS events.";
     if (emptyPlot) emptyPlot.hidden = points !== 0;
     if (activePoint?.hidden) pointDetail.hidden = true;
+    for (const cell of directionCells) {
+        cell.textContent = directionCounts.get(`${cell.dataset.outcome}:${cell.dataset.direction}`) ?? 0;
+    }
 }
 for (const form of [caseFilters, epsFilters]) {
     if (!form) continue;
@@ -589,6 +615,9 @@ form label {{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.35rem;ma
 select {{font:inherit;color:inherit;background:#fffaf3;border:1px solid #916d47;border-radius:.25rem;padding:.25rem}}
 select:focus-visible {{outline:3px solid #98562c;outline-offset:3px}}
 .surprise-chart {{margin:1rem 0 1.6rem}}
+.direction-counts {{margin:.7rem 0 1rem}}
+.direction-counts caption {{text-align:left;margin-top:.6rem}}
+summary:focus-visible {{outline:3px solid #98562c;outline-offset:3px}}
 .surprise-chart figcaption {{font-weight:700;margin-bottom:.5rem}}
 .plot-label {{font-size:.85rem}}
 .plot-x-label {{text-align:center;margin-top:1.5rem}}
