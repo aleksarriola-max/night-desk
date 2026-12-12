@@ -57,6 +57,7 @@ def test_site_renders_phase_specific_evidence(tmp_path):
     assert 'href="#obs-adjusted_eps_reference">Argus estimate</a>' in release
     assert 'href="#obs-study_eps_reference">Newsquawk consensus</a>' in release
     assert "+9.39%" in release and "+8.50%" in release
+    assert 'USD/share<br><a href="#obs-adjusted_eps">Reported EPS</a>' in release
     assert "-2.89%" not in release and "150.96" not in release
     assert "-2.89%" in market and "150.96" in market
     assert "Nasdaq Composite" in market and "-3.31 pp" in market
@@ -454,4 +455,8 @@ def test_amd_q3_2024_distinguishes_prepared_remarks_from_qa(tmp_path):
     assert '<h3>Questions and answers</h3><ul><li><a href="#obs-amd_gpu_inference_emphasis">' in html
     assert 'data center GPU revenue outlook · above this level</a> · page 4' in html
     assert 'Primary use behind early GPU adoption</a> · page 13' in html
-    assert "Call evidence by section" not in (tmp_path / "market.html").read_text(encoding="utf-8")
+    assert "Threshold +0.50 billion USD" in html
+    assert 'href="#obs-amd_data_center_gpu_prior_outlook">July outlook cited in October · $4.5B' in html
+    assert 'href="#obs-amd_data_center_gpu_outlook_floor">October outlook · above $5.0B' in html
+    market_html = (tmp_path / "market.html").read_text(encoding="utf-8")
+    assert "Call evidence by section" not in market_html and "Threshold +0.50 billion USD" not in market_html

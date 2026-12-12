@@ -224,11 +224,12 @@ def render_phase(data, phase, timeline, scenario_panel=""):
             continue
         reference = observations[observation]
         reference_label = escape(reference.get("label", fallback))
+        difference = Decimal(observations["adjusted_eps"]["value"]) - Decimal(reference["value"])
+        absolute = f"{difference:+.2f} USD/share"
         if change := metrics.get(metric):
-            display = f"{float(change):+.2f}%"
+            display = f"{float(change):+.2f}%<br>{absolute}"
         elif Decimal(reference["value"]) <= 0:
-            difference = Decimal(observations["adjusted_eps"]["value"]) - Decimal(reference["value"])
-            display = f"{difference:+.2f} USD/share"
+            display = absolute
         else:
             continue
         cards.append((f"Adjusted EPS vs. {reference_label}",
@@ -250,6 +251,15 @@ def render_phase(data, phase, timeline, scenario_panel=""):
         cards.append(("FY2028 growth outlook revision",
                       f'{float(change):+.0f} pp<br><a href="#obs-prior_fy28_growth">Q2 call evidence</a>'
                       ' · <a href="#obs-current_fy28_growth">Q3 call evidence</a>'))
+    gpu_outlook = observations.get("amd_data_center_gpu_outlook_floor")
+    prior_gpu_outlook = observations.get("amd_data_center_gpu_prior_outlook")
+    if gpu_outlook and prior_gpu_outlook and gpu_outlook["unit"] == prior_gpu_outlook["unit"] == "USD billions":
+        prior = Decimal(prior_gpu_outlook["value"])
+        floor = Decimal(gpu_outlook["value"])
+        cards.append(("AMD FY2024 data center GPU outlook",
+                      f'Threshold {floor - prior:+.2f} billion USD<br>'
+                      f'<a href="#obs-amd_data_center_gpu_prior_outlook">July outlook cited in October · ${prior:.1f}B</a><br>'
+                      f'<a href="#obs-amd_data_center_gpu_outlook_floor">October outlook · above ${floor:.1f}B</a>'))
     summary = "".join(f'<div><dt>{label}</dt><dd>{value}</dd></div>' for label, value in cards)
     rows = []
     for key, label in OBSERVATIONS.items():
