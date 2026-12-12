@@ -225,6 +225,24 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path)
     with pytest.raises(ValueError, match="differs from the archived SEC exhibit"):
         reconcile(receipt, encode(changed), disk=disk, release_only=True)
 
+    historical = json.loads((examples / "mu-fy23q2.json").read_bytes())
+    captured = json.loads((examples / "nvda-market-close-receipt.json").read_bytes())["windows"]["mu-fy23q2"]
+    market = {**captured, "ticker": "MU", "benchmark": historical["benchmark"],
+              "window": historical["market_window"],
+              "sources": {"equity": historical["sources"]["prices"], "benchmark": historical["sources"]["benchmark"]}}
+    market_file, complete_file = tmp_path / "market.json", tmp_path / "complete.json"
+    market_file.write_bytes(encode(market))
+    cli.cmd_complete_market_replay(SimpleNamespace(release=output, market=market_file, output=complete_file))
+    completed = reconcile(receipt, complete_file.read_bytes(), disk=disk)
+    assert completed["observed_equity_return_pct"] == "7.19"
+    assert round(float(completed["observed_relative_return_pp"]), 2) == 5.39
+    assert json.loads(complete_file.read_bytes())["seal_cutoff"] == now.isoformat()
+    assert completed["checked_release_archive"]
+    market["benchmark"] = "Different benchmark"
+    market_file.write_bytes(encode(market))
+    with pytest.raises(ValueError, match="issuer or benchmark differs"):
+        cli.cmd_complete_market_replay(SimpleNamespace(release=output, market=market_file, output=complete_file))
+
     objects[archive] = raw.replace(b"1.91", b"1.92")
     with pytest.raises(ValueError, match="integrity check"):
         cli.cmd_prepare_micron_release(args)

@@ -524,6 +524,16 @@ def cmd_prepare_micron_release(a):
     print(f"Release-only replay written to {output}")
 
 
+def cmd_complete_market_replay(a):
+    from .scenario_capture import complete_market_replay
+
+    release = pathlib.Path(a.release).read_bytes()
+    market = json.loads(pathlib.Path(a.market).read_bytes())
+    output = pathlib.Path(a.output)
+    output.write_bytes(complete_market_replay(release, market))
+    print(f"Completed replay written to {output}")
+
+
 def cmd_reconcile_scenario(a):
     from .scenario_capture import reconcile
 
@@ -605,6 +615,11 @@ def main():
     s.add_argument("accession", help="Micron SEC filing accession archived by Night Desk")
     s.add_argument("--output", required=True, help="write a release-only replay case")
     s.set_defaults(f=cmd_prepare_micron_release)
+    s = sp.add_parser("complete-market-replay", help="attach sourced market closes to a release-only replay")
+    s.add_argument("release", help="release-only replay")
+    s.add_argument("market", help="JSON with market window, dated quotes and source URLs")
+    s.add_argument("--output", required=True, help="write the completed replay")
+    s.set_defaults(f=cmd_complete_market_replay)
     s = sp.add_parser("reconcile-scenario", help="compare a sealed expectation with a completed replay")
     s.add_argument("seal", help="JSON receipt from seal-scenarios")
     s.add_argument("outcome", help="sourced replay case")

@@ -482,6 +482,15 @@ surprise and identify the realized EPS scenario with just the official release
 and pre-release inputs. This mode returns `market_not_evaluated` and supplies
 no return or range coverage verdict.
 
+After independently capturing the stock and benchmark closes, use
+`nightdesk complete-market-replay RELEASE.json MARKET.json --output OUTCOME.json`.
+The market JSON carries `ticker`, `benchmark`, a replay-format `window`,
+`sources.equity.url` and `sources.benchmark.url`, the four dated close
+values under `source_rows`, and `intervening_closed_weekdays` from the
+market calendar. Use the close date recorded in each window endpoint.
+The completed replay preserves the seal cutoff separately from the first
+market observation.
+
 After the announcement and the next regular close, run
 `nightdesk reconcile-scenario SEAL.json OUTCOME.json --verify-on-disk`.
 Supply the official release time and source, reported diluted adjusted EPS,

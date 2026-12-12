@@ -169,6 +169,53 @@ def micron_release_from_archive(receipt, accession, disk):
     return encode(case)
 
 
+def complete_market_replay(release_raw, market):
+    """Attach dated equity and benchmark closes to a release-only replay."""
+    from .replay import closed_weekdays_between, phases
+
+    case = json.loads(release_raw.decode("utf-8-sig"))
+    if (case["ticker"], case["benchmark"]) != (market["ticker"], market["benchmark"]):
+        raise ValueError("Market receipt issuer or benchmark differs from the release")
+    if case.get("market_window") or "after_close" in case["observations"]:
+        raise ValueError("Expected a release-only replay")
+    if market["window"]["quote_basis"] != "split-adjusted-close" or case["study_cohort"]["price_basis"] != "regular-close-split-adjusted":
+        raise ValueError("Market receipt must use the split-adjusted close basis in the replay")
+
+    window = market["window"]
+    zones = ZoneInfo("America/New_York")
+    first, last = (timestamp(window[field]).astimezone(zones).date().isoformat()
+                   for field in ("before_close", "after_close"))
+    closed = market["intervening_closed_weekdays"]
+    if closed_weekdays_between(first, last, closed) != closed:
+        raise ValueError("Market receipt has unexpected closed weekdays")
+    for name, group in (("equity_close", "equity"), ("benchmark_close", "benchmark")):
+        source = market["sources"][group]
+        require_public_source(source)
+        case["sources"][name] = {"url": source["url"]}
+    for name, source, unit, field in (
+        ("before_close", "equity_close", "USD/share", "before_close"),
+        ("after_close", "equity_close", "USD/share", "after_close"),
+        ("benchmark_before_close", "benchmark_close", "index points", "before_close"),
+        ("benchmark_after_close", "benchmark_close", "index points", "after_close"),
+    ):
+        price = Decimal(market["source_rows"][name])
+        if not price.is_finite() or price <= 0:
+            raise ValueError(f"Invalid close for {name}")
+        available = timestamp(window[field]).astimezone(zones)
+        case["observations"][name] = {
+            "source": source, "value": str(price), "unit": unit,
+            "available": available.isoformat(), "locator": f"{available.date()} regular close",
+        }
+    case["market_window"] = window
+    # The pre-release market observation can occur after the scenario was sealed.
+    case["seal_cutoff"] = case["cutoff"]
+    if timestamp(window["before_close"]) > timestamp(case["cutoff"]):
+        case["cutoff"] = window["before_close"]
+    raw = encode(case)
+    phases(raw)
+    return raw
+
+
 def reconcile(receipt, outcome_raw, disk=None, *, release_only=False):
     """Review a sealed scenario against a completed, independently sourced replay."""
     from .replay import evaluate, phases
