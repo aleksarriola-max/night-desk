@@ -23,6 +23,7 @@ import nd_filings
 
 period = sys.argv[1]
 accession, filing_date, description = {
+    'q1': ('0001045810-26-000051', '2026-05-20', 'first quarter ended April 26, 2026'),
     'q2': ('0001045810-26-000073', '2026-08-26', 'second quarter ended July 26, 2026'),
     'q3': ('0001045810-26-000088', '2026-11-17', 'third quarter ended October 25, 2026'),
 }[period]
@@ -39,7 +40,7 @@ with TemporaryDirectory() as root:
     assert release['sha256'] == nd_common.sha(text)
     # Match the issuer's prose, including metric order, rather than searching for bare values.
     patterns = {
-        'revenue': (rf'reported revenue for the {re.escape(description)}, of \$([0-9.]+) billion', 1),
+        'revenue': (rf'reported (?:record )?revenue for the {re.escape(description)}, of \$([0-9.]+) billion', 1),
         'gaap_eps': (r'GAAP and non-GAAP earnings per diluted share were \$([0-9.]+) and \$([0-9.]+), respectively', 1),
         'adjusted_eps': (r'GAAP and non-GAAP earnings per diluted share were \$([0-9.]+) and \$([0-9.]+), respectively', 2),
     }
@@ -79,7 +80,7 @@ def main():
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     checks = {}
-    for period in ("q2", "q3"):
+    for period in ("q1", "q2", "q3"):
         result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
                            stream=True, timeout_seconds=150).wait()
         if result.exit_code:

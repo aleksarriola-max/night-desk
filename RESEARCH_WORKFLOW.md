@@ -27,11 +27,12 @@ y la revisión de la llamada de Q3.
 ## 2. Comparar el resultado operativo con la reacción de mercado
 
 ```bash
+python -m nightdesk.cli replay examples/nvda-fy27q1.json --site out/workflow/q1
 python -m nightdesk.cli replay examples/nvda-fy27q2.json --site out/workflow/q2
-python -m nightdesk.cli replay examples/nvda-fy27q3.json --site out/workflow/q3 --scenario-history examples/nvda-fy27q2.json
+python -m nightdesk.cli replay examples/nvda-fy27q3.json --site out/workflow/q3 --scenario-history examples/nvda-fy27q1.json examples/nvda-fy27q2.json
 python -m nightdesk.cli replay examples/nvda-fy27q2.json --verify out/workflow/q2/replay.json
 python -m nightdesk.cli replay examples/nvda-fy27q3.json --verify out/workflow/q3/replay.json
-python -m nightdesk.cli compare-replays out/workflow/q2/replay.json out/workflow/q3/replay.json --output out/workflow/compare.html
+python -m nightdesk.cli compare-replays out/workflow/q1/replay.json out/workflow/q2/replay.json out/workflow/q3/replay.json --output out/workflow/compare.html
 ```
 
 Abre `out/workflow/compare.html`. El caso compara el resultado de ingresos
@@ -41,10 +42,11 @@ Nasdaq Composite durante la misma ventana.
 
 | Caso | Ingresos frente al punto medio | Retorno de NVDA | Retorno relativo |
 | --- | ---: | ---: | ---: |
+| Q1 FY2027 | +4.62% | −1.77% | −1.86 pp |
 | Q2 FY2027 | +5.71% | +8.74% | +7.16 pp |
 | Q3 FY2027 | +7.22% | −2.89% | −3.31 pp |
 
-La reacción del mercado puede incorporar noticias adicionales. Los dos
+La reacción del mercado puede incorporar noticias adicionales. Los tres
 eventos describen un contraste observado y no alcanzan para calibrar una
 regla de predicción.
 
@@ -60,17 +62,17 @@ resultado y se evalúa cuando se publica el dato relevante.
 Para contrastar una cifra con el documento primario, usa el
 `sec-exhibit-receipt.json` del artefacto de CI. Se generó extrayendo los
 ingresos, el EPS GAAP y el EPS ajustado del anexo oficial y comparándolos
-con los casos de Q2 y Q3. El recibo de transcripción confirma el pasaje en la página
+con los casos de Q1, Q2 y Q3. El recibo de transcripción confirma el pasaje en la página
 citada; la interpretación sigue siendo un juicio del analista.
 
 ## 4. Evaluar si hay evidencia para un escenario
 
 ```bash
-python -m nightdesk.cli return-scenarios examples/nvda-fy27q3.json examples/nvda-fy27q2.json
-python -m nightdesk.cli return-study examples/nvda-fy27q2.json examples/nvda-fy27q3.json
+python -m nightdesk.cli return-scenarios examples/nvda-fy27q3.json examples/nvda-fy27q1.json examples/nvda-fy27q2.json
+python -m nightdesk.cli return-study examples/nvda-fy27q1.json examples/nvda-fy27q2.json examples/nvda-fy27q3.json
 ```
 
-**Comprobación.** El escenario de Q3 tiene un comparable elegible, Q2, porque ambos tienen
+**Comprobación.** El escenario de Q3 tiene dos comparables elegibles, Q1 y Q2, porque los tres casos tienen
 consenso previo publicado por Newsquawk. La evaluación todavía tiene cero
 eventos puntuables en común. Para ampliar el estudio,
 incorpora eventos de la misma base de EPS, método de estimación y ventana,

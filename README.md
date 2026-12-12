@@ -218,7 +218,7 @@ the curated input. This command currently runs locally from that input. The
 price change covers the full window, which can include other news. The Nasdaq Composite is the descriptive benchmark. Relative performance is the
 stock price return minus the index price return over the same regular closes.
 The Argus estimate is displayed as an analyst reference. The return study uses
-the separate, dated Newsquawk consensus reference for comparability across Q2 and Q3.
+the separate, dated Newsquawk consensus reference for comparability across Q1, Q2 and Q3.
 
 For a browser walkthrough, generate the linked stages and open
 `out/replay/index.html`. Each page contains only the observations for its cutoff.
@@ -282,19 +282,19 @@ pip install '.[transcripts]'
 python -m nightdesk.cli transcript-check call.pdf --source https://example.com/call.pdf --available-at 2026-11-19T00:00:00-05:00 --page 8 --evidence evidence.txt
 ```
 
-The second case, `examples/nvda-fy27q2.json`, uses the same release-to-market
-workflow for the August event. Both Q2 and Q3 exceeded their management
-revenue guidance midpoint, with opposite next-session returns. Both cases now include Newsquawk consensus references available before their
-cutoffs. The comparison still provides only one eligible prior event for Q3.
+The NVDA replays cover Q1, Q2 and Q3 FY2027. All three exceeded the
+management revenue guidance midpoint and the dated Newsquawk adjusted EPS
+consensus. NVDA rose in the Q2 window and fell in the Q1 and Q3 windows.
+Q1 and Q2 are eligible prior events for the Q3 scenario.
 
-After verifying both replay bundles, build a single comparison page:
+After verifying the replay bundles, build a single comparison page:
 
 ```bash
-python -m nightdesk.cli compare-replays out/replay-q2/replay.json out/replay/replay.json --output out/compare.html
+python -m nightdesk.cli compare-replays out/replay-q1/replay.json out/replay-q2/replay.json out/replay/replay.json --output out/compare.html
 ```
 
-The Archil PR workflow packages both verified replays and the comparison in
-one artifact. Open compare.html after unzipping to navigate to either event.
+The Archil PR workflow packages all three verified replays and the comparison
+in one artifact. Open compare.html after unzipping to navigate to each event.
 
 ### Recovering an interrupted publication
 
@@ -321,13 +321,13 @@ To ask for the conditional ranges **before** the Q3 release, pass a target
 case and any eligible observations of prior events:
 
 ```bash
-python -m nightdesk.cli return-scenarios examples/nvda-fy27q3.json examples/nvda-fy27q2.json
+python -m nightdesk.cli return-scenarios examples/nvda-fy27q3.json examples/nvda-fy27q1.json examples/nvda-fy27q2.json
 ```
 
 The target's EPS reference is read at its cutoff. The tool never uses its
 realized surprise or return to choose a scenario. It shows both scenarios
 and the source hashes of the prior cases considered. With the bundled input
-there is one eligible prior event, a beat in Q2. Both ranges remain unavailable.
+there are two eligible prior events, both beats. Both ranges remain unavailable.
 
 Replay schema 2 requires an explicit accounting basis on EPS observations
 and checks dollars per share independently. The older schema 1 remains
