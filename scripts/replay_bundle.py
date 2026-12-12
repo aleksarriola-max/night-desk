@@ -319,6 +319,57 @@ def study_event_section(root, study):
 <p>Coverage uses full-precision returns and bounds. Values here are rounded for display.</p>"""
 
 
+def study_availability_section(root, study):
+    from nightdesk.return_study import matched_intervals
+
+    folds = study.get("folds", [])
+    excluded = study.get("excluded_input_cases", [])
+    if not folds and not excluded:
+        return ""
+    index = json.loads((root / "replay-cases.json").read_bytes())
+    paths = {row["input_sha256"]: Path(row["replay"]).with_name("market.html").as_posix() for row in index}
+
+    def event_title(row):
+        target = escape(paths[row["input_sha256"]])
+        title = escape(f'{row["ticker"]} {row["quarter"]}')
+        return f'<th scope="row"><a href="{target}">{title}</a></th>'
+
+    def availability(fold, stock):
+        if matched_intervals(fold, stock=stock) is not None:
+            return "Scored"
+        range_key, count_key = ("stock_range_pct", "stock_n") if stock else ("range_pp", "n")
+        if fold["observed_stock_return_pct" if stock else "observed_return_pp"] is None:
+            return "Outcome unavailable"
+        conditional = fold["scenarios"][fold["realized_scenario"]]
+        missing = [(label, int(model[count_key])) for label, model in
+                   (("issuer history", fold["baseline"]), ("history by EPS outcome", conditional))
+                   if model[range_key] is None]
+        return "Range unavailable (" + "; ".join(f"{label}: {count} prior" for label, count in missing) + ")"
+
+    reasons = {
+        "missing_pre_release_eps_reference": "Missing pre-release EPS reference",
+        "unavailable_adjusted_eps_comparison": "Adjusted EPS comparison unavailable",
+        "unavailable_relative_return": "Benchmark-relative return unavailable",
+        "missing_comparability_metadata": "Missing comparability metadata",
+    }
+    rows = []
+    for fold in folds:
+        stock, relative = availability(fold, True), availability(fold, False)
+        if (stock, relative) != ("Scored", "Scored"):
+            rows.append(f'<tr>{event_title(fold)}<td>{stock}</td><td>{relative}</td></tr>')
+    for item in excluded:
+        detail = escape("; ".join(reasons.get(reason, reason) for reason in item["reasons"]))
+        rows.append(f'<tr>{event_title(item)}<td colspan="2">Excluded at input: {detail}</td></tr>')
+    if not rows:
+        return ""
+    minimum = int(study["minimum_comparables"])
+    return f"""<details><summary>Events without both paired scores ({len(rows)})</summary>
+<p>Each issuer-history range requires {minimum} comparable prior outcomes. Prior counts are evaluated at that event's cutoff.</p>
+<table><caption>Reasons an event has no paired score</caption><thead>
+<tr><th scope="col">Event</th><th scope="col">Stock return</th><th scope="col">Benchmark-relative return</th></tr>
+</thead><tbody>{"".join(rows)}</tbody></table></details>"""
+
+
 def threshold_study_section(root):
     path = root / "return-threshold-study.json"
     if not path.is_file():
@@ -424,6 +475,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 <p>{result} <a href="return-study.json">See the walk-forward study</a>.</p>
 {study_score_section(study)}
 {study_event_section(root, study)}
+{study_availability_section(root, study)}
 {threshold_study_section(root)}
 {sealed_scenarios_section(root)}
 {checkpoints}
