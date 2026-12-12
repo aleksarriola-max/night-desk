@@ -68,6 +68,9 @@ def write_replay_site(results, outdir, history=None):
     timeline = PHASES[:len(results)]
     if len(results) == len(PHASES) and "after_close" not in results[2]["observations"]:
         timeline = (*PHASES[:2], PHASES[3], PHASES[2])
+    if (results[-1].get("market_window") or {}).get("timing") == "before_open":
+        timeline = tuple((page, "Release session closed" if page == "market.html" else label)
+                         for page, label in timeline)
     for phase, ((filename, _), data) in enumerate(zip(timeline, results, strict=True)):
         panel = render_scenarios(scenarios, alternatives) if phase == 0 else ""
         (outdir / filename).write_text(render_phase(data, phase, timeline, panel), encoding="utf-8")
@@ -161,13 +164,22 @@ def render_scenarios(data, alternatives=()):
 
 def render_phase(data, phase, timeline, scenario_panel=""):
     ticker, quarter = escape(data["ticker"]), escape(data["quarter"])
-    _, title = PHASES[phase]
+    _, title = timeline[phase]
     nav = "".join(
         f'<a href="{page}"{" aria-current=step" if phase == i else ""}>{label}</a>'
         for i, (page, label) in enumerate(timeline)
     )
     metrics = data["metrics"]
     observations = data["observations"]
+    window = data.get("market_window")
+    market_labels = {}
+    if window and window["timing"] == "before_open":
+        market_labels = {
+            "before_close": "Prior-session regular close",
+            "after_close": "Release-session regular close",
+            "benchmark_before_close": "Benchmark · prior-session close",
+            "benchmark_after_close": "Benchmark · release-session close",
+        }
     cards = []
     if span := metrics.get("management_revenue_range_usd_bn"):
         cards.append(("Management revenue guidance", f"${float(span[0]):,.2f}B to ${float(span[1]):,.2f}B"))
@@ -180,7 +192,9 @@ def render_phase(data, phase, timeline, scenario_panel=""):
         reference_label = escape(observations["study_eps_reference"].get("label", "study reference"))
         cards.append((f"Adjusted EPS vs. {reference_label}", f"{float(change):+.2f}%"))
     if change := metrics.get("close_to_close_return_pct"):
-        cards.append(("Observed next-session return", f"{float(change):+.2f}%"))
+        cards.append(("Observed regular-session return",
+                      f'{float(change):+.2f}%<br><a href="#obs-before_close">Start close</a>'
+                      ' · <a href="#obs-after_close">End close</a>'))
     if difference := metrics.get("return_vs_benchmark_pp"):
         benchmark = escape(data["benchmark"] or "Benchmark")
         cards.append((f"{benchmark} return", f'{float(metrics["benchmark_return_pct"]):+.2f}%'))
@@ -195,7 +209,7 @@ def render_phase(data, phase, timeline, scenario_panel=""):
         if key not in observations:
             continue
         row = observations[key]
-        label = escape(row.get("label", label))
+        label = escape(market_labels.get(key, row.get("label", label)))
         locator = escape(row["locator"])
         url = urlsplit(row["url"])
         source = f'<a href="{escape(row["url"])}">{locator}</a>' if url.scheme == "https" and url.hostname else locator
@@ -224,11 +238,13 @@ def render_phase(data, phase, timeline, scenario_panel=""):
                      f'<p class="note-sources">{refs}</p></li>')
     commentary = f'<section class="research"><h2>Analyst notes</h2><ul>{"".join(notes)}</ul></section>' if notes else ""
     after = f'<a class="next" href="{timeline[phase + 1][0]}">{timeline[phase + 1][1]} &rarr;</a>' if phase + 1 < len(timeline) else ""
-    window = data.get("market_window")
     window_note = ""
     if window and "close_to_close_return_pct" in metrics:
         start, end = escape(window["before_close"]), escape(window["after_close"])
-        window_note = f'<p>Regular-session window <time datetime="{start}">{start}</time> to <time datetime="{end}">{end}</time>.</p>'
+        basis = "Raw closes" if window["quote_basis"] == "raw-close" else "Split-adjusted closes"
+        split = escape(str(window["split_factor"]))
+        window_note = (f'<p>Regular-session window <time datetime="{start}">{start}</time> to '
+                       f'<time datetime="{end}">{end}</time>. {basis}. Equity split factor: {split}.</p>')
     bundle = '<p><a href="replay.json">Review data for all stages (JSON)</a></p>' if phase + 1 == len(timeline) else ""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
