@@ -268,6 +268,12 @@ def cmd_transcript_check(a):
     print(json.dumps(receipt, indent=2))
 
 
+def cmd_compare_replays(a):
+    from .replay_site import write_replay_comparison
+
+    print(write_replay_comparison(a.bundles, a.output))
+
+
 def main():
     ap = argparse.ArgumentParser(prog="nightdesk", description="Overnight analyst agent whose memory is an Archil disk.")
     ap.add_argument("--disk", help="Archil disk name (default: nightdesk)")
@@ -309,6 +315,10 @@ def main():
     s.add_argument("--page", type=int, required=True, help="1-based page number")
     s.add_argument("--evidence", required=True, help="UTF-8 file with the exact evidence text")
     s.set_defaults(f=cmd_transcript_check)
+    s = sp.add_parser("compare-replays", help="render a comparison from verified replay bundles")
+    s.add_argument("bundles", nargs="+", help="paths to replay.json files")
+    s.add_argument("--output", required=True, help="path to the generated HTML")
+    s.set_defaults(f=cmd_compare_replays)
     s = sp.add_parser("site", help="build the read-only static brief site"); s.add_argument("--brief", help="'latest' or a brief file name to render an archived brief"); s.set_defaults(f=cmd_site)
     a = ap.parse_args(); a.f(a)
 

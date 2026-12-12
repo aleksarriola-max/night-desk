@@ -285,3 +285,12 @@ workflow for the August event. Both Q2 and Q3 exceeded their management
 revenue guidance midpoint, with opposite next-session returns. Q2 has no
 pinned pre-release EPS estimate with a verified cutoff, so it is available
 as a descriptive comparison and excluded from the EPS-conditioned study.
+
+After verifying both replay bundles, build a single comparison page:
+
+```bash
+python -m nightdesk.cli compare-replays out/replay-q2/replay.json out/replay/replay.json --output out/compare.html
+```
+
+The Archil PR workflow packages both verified replays and the comparison in
+one artifact. Open compare.html after unzipping to navigate to either event.

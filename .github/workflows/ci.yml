@@ -42,6 +42,11 @@ jobs:
           python -m nightdesk.cli replay "$digest" --from-disk > out/archil-replayed.json
           cmp out/replay/replay.json out/archil-replayed.json
           python -m nightdesk.cli replay "$case_file" --verify out/replay/replay.json
+          q2_case=examples/nvda-fy27q2.json
+          q2_digest=$(python -m nightdesk.cli replay "$q2_case" --pin)
+          python -m nightdesk.cli replay "$q2_digest" --from-disk --site out/replay/q2
+          python -m nightdesk.cli replay "$q2_case" --verify out/replay/q2/replay.json
+          python -m nightdesk.cli compare-replays out/replay/q2/replay.json out/replay/replay.json --output out/replay/compare.html
           echo "checked=true" >> "$GITHUB_OUTPUT"
           echo "Two fresh Archil execs recovered and verified case $digest." >> "$GITHUB_STEP_SUMMARY"
       - name: Validate live SEC earnings exhibit on Archil

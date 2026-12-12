@@ -165,3 +165,16 @@ def test_second_nvidia_event_replays_without_assuming_an_eps_reference(tmp_path)
     assert "adjusted_eps_vs_estimate_pct" not in result["metrics"]
     build_replay_site(q2, tmp_path)
     assert sorted(p.name for p in tmp_path.glob("*.html")) == ["index.html", "market.html", "release.html"]
+
+
+def test_two_verified_replays_are_linked_in_comparison(tmp_path):
+    from nightdesk.replay_site import build_replay_site, write_replay_comparison
+
+    build_replay_site(CASE.with_name("nvda-fy27q2.json"), tmp_path / "q2")
+    build_replay_site(CASE, tmp_path / "q3")
+    output = write_replay_comparison(
+        [tmp_path / "q2/replay.json", tmp_path / "q3/replay.json"], tmp_path / "compare.html",
+    ).read_text(encoding="utf-8")
+    assert 'href="q2/index.html"' in output and 'href="q3/index.html"' in output
+    assert "+5.71" in output and "+8.74" in output
+    assert "+7.22" in output and "-2.89" in output

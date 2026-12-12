@@ -138,3 +138,52 @@ code {{overflow-wrap:anywhere}}
 {bundle}
 <details><summary>Replay input SHA-256</summary><code>{escape(data["input_sha256"])}</code></details>
 <p>{after}</p></footer></article></main></body></html>"""
+
+
+def write_replay_comparison(bundles, destination):
+    """Compare verified replay bundles without changing their event-specific timelines."""
+    import os
+
+    destination = Path(destination).resolve()
+    rows = []
+    benchmark = None
+    for bundle in bundles:
+        bundle = Path(bundle).resolve()
+        data = json.loads(bundle.read_text(encoding="utf-8"))[-1]
+        metrics = data["metrics"]
+        current_benchmark = data["benchmark"]
+        if not current_benchmark or (benchmark is not None and benchmark != current_benchmark):
+            raise ValueError("All replays must use the same benchmark")
+        benchmark = current_benchmark
+        values = []
+        for key in ("revenue_vs_guidance_midpoint_pct", "close_to_close_return_pct", "return_vs_benchmark_pp"):
+            value = metrics.get(key)
+            values.append(f"{float(value):+.2f}" if value is not None else "Unavailable")
+        link = Path(os.path.relpath(bundle.with_name("index.html"), destination.parent)).as_posix()
+        rows.append(
+            f'<tr><th scope="row"><a href="{escape(link)}">'
+            f'{escape(data["ticker"])} · {escape(data["quarter"])}</a></th>'
+            + "".join(f"<td>{value}</td>" for value in values) + "</tr>"
+        )
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earnings comparison · Night Desk</title>
+<style>
+:root {{background:#161310;color:#f8eee1;font:16px/1.5 system-ui,sans-serif}}
+main {{width:min(62rem,calc(100% - 2rem));margin:3rem auto}}
+h1 {{font:normal clamp(2.3rem,6vw,4rem) Georgia,serif;margin:.5em 0}}
+small {{color:#f1c984;letter-spacing:.12em;font-weight:700}}
+section {{background:#f8efe2;color:#251e18;padding:clamp(.7rem,4vw,2rem);border-radius:.7rem}}
+table {{width:100%;table-layout:fixed;border-collapse:collapse;overflow-wrap:anywhere}}
+th,td {{text-align:left;border-bottom:1px solid #d5bc9e;padding:.65rem .35rem;vertical-align:top}}
+a {{color:#71331d;text-underline-offset:.2em}} a:focus-visible {{outline:3px solid #98562c;outline-offset:3px}}
+@media(max-width:450px) {{table {{font-size:.83rem}}}}
+</style></head><body><main><small>NIGHT DESK</small><h1>Compare earnings replays</h1>
+<section><table><thead><tr><th scope="col">Event</th><th scope="col">Revenue vs. guidance midpoint (%)</th>
+<th scope="col">Next-session return (%)</th><th scope="col">Vs. {escape(benchmark or "")} (pp)</th></tr></thead>
+<tbody>{"".join(rows)}</tbody></table>
+<p>Market returns use the event-day and next-session regular closes. The two-close window can include additional news.</p>
+</section></main></body></html>""", encoding="utf-8")
+    return destination
