@@ -110,39 +110,44 @@ medición describe la cobertura de ese archivo. Los replays curados usan
 recibos de fuentes con sus propias fechas de disponibilidad.
 [Medición en Archil](https://github.com/aleksarriola-max/night-desk/actions/runs/49005741371)
 
-### Medir cuánto cambia la comparación al retirar un dato de entrenamiento
+### Medir cuánto cambia la comparación al retirar datos de entrenamiento
 
-El paquete de 23 casos incorpora Micron Q1 FY2023, un EPS ajustado de
-−$0.04 frente al punto medio de guía de +$0.04. Los cuatro eventos
-puntuables de la comparación son resultados posteriores de Micron que
-superaron su referencia. Se mantienen esos mismos cuatro resultados y se
-recalculan los rangos al retirar Q1 FY2023 del universo de entrenamiento.
-[Paquete de 23 casos](https://github.com/aleksarriola-max/night-desk/actions/runs/49007820849/artifacts/16630792873)
+El paquete de 24 casos incluye dos trimestres de Micron por debajo del
+punto medio de guía. Los cuatro eventos puntuables son resultados
+posteriores de Micron que superaron su referencia. El ejercicio conserva
+esos cuatro resultados y vuelve a calcular los rangos al retirar las
+observaciones negativas del historial.
+[Paquete de 24 casos](https://github.com/aleksarriola-max/night-desk/actions/runs/49008467064/artifacts/16631317474)
 
 | Muestra | Retorno relativo dentro del rango histórico | Dentro del rango condicionado | Puntuación media histórica | Puntuación media condicionada |
 | --- | ---: | ---: | ---: | ---: |
-| 23 casos, incluido Micron Q1 FY2023 | 2 de 4 | 3 de 4 | 23.96 | 23.91 |
-| 22 casos, sin Micron Q1 FY2023 | 3 de 4 | 3 de 4 | 23.91 | 23.91 |
+| 24 casos, con ambos trimestres negativos | 2 de 4 | 3 de 4 | 23.09 | 23.91 |
+| 23 casos, sin Micron Q2 FY2023 | 2 de 4 | 3 de 4 | 23.96 | 23.91 |
+| 22 casos, sin Micron Q1 ni Q2 FY2023 | 3 de 4 | 3 de 4 | 23.91 | 23.91 |
 
-El rango condicionado usa solo sorpresas positivas para esos cuatro
-eventos y conserva su puntuación cuando se retira el trimestre negativo.
-El historial simple sí cambia. Esa sensibilidad limita lo que puede
-afirmarse sobre una mejora del modelo. Los casos al nivel o por debajo de
-la referencia aún no aportan eventos puntuables para esa categoría.
+Con los 24 casos, el rango condicionado cubre un retorno más y su amplitud
+media es de 16.18 puntos porcentuales, frente a los 12.67 del historial
+simple. La puntuación conjunta penaliza tanto la amplitud como la
+distancia de los retornos que quedaron fuera. En esa métrica, un valor
+menor favorece al historial simple en esta muestra. La diferencia cambia
+al retirar trimestres del entrenamiento. Sigue faltando evidencia pareada
+para evaluar la categoría de EPS al nivel o por debajo de la referencia.
 
 ```bash
 python - <<'PY'
 from pathlib import Path
 from nightdesk.replay import replay
-from nightdesk.return_study import validate
+from nightdesk.return_study import matched_intervals, validate
 
 cases = sorted(Path("examples").glob("*-fy??q?.json"))
-for label, sample in (
-    ("all", cases),
-    ("without MU Q1 FY2023", [path for path in cases if path.stem != "mu-fy23q1"]),
-):
-    report = validate([replay(path) for path in sample])
-    print(label, report["paired_folds"], report["scores"])
+for omitted in (set(), {"mu-fy23q2"}, {"mu-fy23q1", "mu-fy23q2"}):
+    report = validate([replay(path) for path in cases if path.stem not in omitted])
+    matched = [
+        (fold["ticker"], fold["quarter"])
+        for fold in report["folds"]
+        if matched_intervals(fold) is not None
+    ]
+    print(sorted(omitted), matched, report["scores"])
 PY
 ```
 
