@@ -92,3 +92,21 @@ def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch
     assert json.loads(snapshot)["skipped_sources"] == report["skipped_sources"]
     assert report["tickers_confirmed_for_attempted_sources"] == 1
     assert report["source_failures"]["filings"]["BBB"] == "no confirmed result from this source"
+
+    assert report["stages"]["publish"]["status"] == "confirmed"
+    assert report["published"] is False
+
+    def lose_confirmation(*args, **kwargs):
+        checkpoint = json.loads((tmp_path / "run-report.json").read_bytes())
+        assert checkpoint["stages"]["publish"]["status"] == "started"
+        return {"ok": False, "error": "exec disconnected"}
+
+    monkeypatch.setattr(cli.A, "run_remote", lose_confirmation)
+    with pytest.raises(SystemExit) as failure:
+        cli.cmd_run(args)
+    assert failure.value.code == 1
+    report = json.loads((tmp_path / "run-report.json").read_bytes())
+    assert report["stages"]["publish"]["status"] == "unconfirmed"
+    assert report["published"] is None
+    assert report["coverage_sha256"]
+    assert "BBB" in report["source_failures"]["filings"]

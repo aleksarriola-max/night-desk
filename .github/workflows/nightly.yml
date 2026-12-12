@@ -26,7 +26,7 @@ jobs:
         run: python -m nightdesk.cli run --site
       - name: Brief into the job summary
         if: success() || failure()
-        run: test -f out/latest_brief.md && cat out/latest_brief.md >> "$GITHUB_STEP_SUMMARY" || echo 'No brief produced (see the run step for the failure budget message).' >> "$GITHUB_STEP_SUMMARY"
+        run: test -f out/latest_brief.md && cat out/latest_brief.md >> "$GITHUB_STEP_SUMMARY" || echo 'No brief produced. See the run step and the run-report.json artifact when available.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() && hashFiles('out/run-report.json') != '' }}
         with:

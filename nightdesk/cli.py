@@ -158,19 +158,31 @@ def cmd_run(a):
         d.put_object(coverage_path, coverage_raw, "application/json")
     if (A.read(d, "coverage.json") or "") != cov:  # Only write the coverage snapshot when it changes.
         d.put_object("coverage.json", coverage_raw, "application/json")
-    start = time.monotonic()
-    n_out = A.run_remote(d, f"night --coverage-id {coverage_id}" + (f" --day {a.as_of}" if a.as_of else "") + (" --no-write" if a.dry else ""), today=a.as_of)
-    if not n_out.get("ok", True) or "brief" not in n_out:
-        print("night stage failed:", json.dumps(n_out)[:1200]); sys.exit(1)
-    timings["publish"] = {"seconds": round(time.monotonic() - start, 3)}
     OUT.mkdir(exist_ok=True)
-    report = {"run": n_out["run_ts"], "coverage_sha256": coverage_id, "ticker_count": len(expected),
-              "seconds": round(time.monotonic() - t0, 3), "stages": timings,
-              "source_failures": source_failures, "skipped_sources": skipped_sources,
+    report_path = OUT / "run-report.json"
+    report = {"run": None, "coverage_sha256": coverage_id, "ticker_count": len(expected),
+              "stages": timings, "source_failures": source_failures, "skipped_sources": skipped_sources,
               "tickers_confirmed_for_attempted_sources": len(expected) - len(failed),
-              "verified_changes": n_out["changes"],
-              "published": n_out["wrote"]}
-    (OUT / "run-report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+              "verified_changes": None, "published": None}
+
+    def save_report():
+        report["seconds"] = round(time.monotonic() - t0, 3)
+        temporary = report_path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        temporary.replace(report_path)
+
+    start = time.monotonic()
+    timings["publish"] = {"status": "started"}
+    save_report()
+    n_out = A.run_remote(d, f"night --coverage-id {coverage_id}" + (f" --day {a.as_of}" if a.as_of else "") + (" --no-write" if a.dry else ""), today=a.as_of)
+    timings["publish"]["seconds"] = round(time.monotonic() - start, 3)
+    if not n_out.get("ok", True) or "brief" not in n_out:
+        timings["publish"]["status"] = "unconfirmed"
+        save_report()
+        print("night stage failed:", json.dumps(n_out)[:1200]); sys.exit(1)
+    timings["publish"]["status"] = "confirmed"
+    report.update(run=n_out["run_ts"], verified_changes=n_out["changes"], published=n_out["wrote"])
+    save_report()
     (OUT / "latest_brief.md").write_text(n_out["brief"], encoding="utf-8")
     print(n_out["brief"])
     print(f"--- fetched {new} new filing(s) · {len(errs)} fetch error(s) · {n_out['changes']} verified change(s) · wrote={n_out['wrote']} · {time.monotonic()-t0:.1f}s")
