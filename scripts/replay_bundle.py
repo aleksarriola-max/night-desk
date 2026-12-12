@@ -421,8 +421,6 @@ def write_review_page(root):
             threshold = f'{check["threshold"]} {check["unit"]}'
             rows = [("Reference evidence", check["reference_evidence"][0])]
             rows.extend(("Guidance band evidence", item) for item in check["reference_evidence"][1:])
-            if len(rows) > 1 and rows[0][1]["url"] == rows[1][1]["url"]:
-                rows.pop(1)
             observed = check.get("outcome_evidence")
             detail = f'Threshold: {escape(threshold)}.'
             if observed:
@@ -430,13 +428,17 @@ def write_review_page(root):
                 rows.append(("Reported evidence", observed))
             if implication := check.get("if_triggered"):
                 detail += f' If triggered: {escape(implication)}'
-            links = []
+            citations = []
             for label, row in rows:
                 url = urlsplit(row["url"])
+                location = escape(row["locator"])
+                available = escape(row["available"])
                 if url.scheme == "https" and url.hostname:
-                    links.append(f'<a href="{escape(row["url"])}">{label}</a>')
+                    location = f'<a href="{escape(row["url"])}">{location}</a>'
+                citations.append(f'<li>{label} · {location}<br>'
+                                 f'Available <time datetime="{available}">{available}</time></li>')
             items.append(f'<li><strong>{escape(check["label"])}</strong><br>{statuses[check["status"]]}. '
-                         f'{detail} {" / ".join(links)}</li>')
+                         f'{detail}<ul>{"".join(citations)}</ul></li>')
         checkpoints = ('<h2>Research checkpoints</h2><ul>' + "".join(items)
                        + '</ul><p><a href="research-checks.json">Checkpoint rules and evidence</a></p>')
     receipts = (
