@@ -423,8 +423,16 @@ def cmd_packet(a):
          o["dossier"] or "(no dossier entries: nothing has changed for this company yet)", ""]
     if cutoff := o.get("eps_as_of"):
         L.append(f"Consensus and EPS history below use observations captured by {cutoff}.")
-    L += ["", "## Consensus trail (fetched, EPS avg, next earnings, source)"]
-    L += [f"- {x[0]} · {x[1]} · {x[2]} · {x[3]}" for x in o["consensus_trail"]] or ["No consensus captures match this view."]
+    L += ["", "## Consensus trail"]
+    if "consensus_evidence" in o:
+        rows = [
+            f"- Captured {row['observed_at'] or 'time unavailable'} · EPS {row['estimate']} · "
+            f"next earnings {row['next_earnings']} · {row['source']} [{row['path']}]"
+            for row in o["consensus_evidence"]
+        ]
+    else:
+        rows = [f"- {x[0]} · {x[1]} · {x[2]} · {x[3]}" for x in o["consensus_trail"]]
+    L += rows or ["No consensus captures match this view."]
     L += ["", "## Last prints"]
     L += [f"- {h['d']}: est {h['est']} rep {h['rep']} ({h['surprise_pct']}%) [{h['ref']}]" for h in o["surprise_history"]]
     if versions := o.get("provider_eps_versions"):

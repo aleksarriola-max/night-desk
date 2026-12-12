@@ -329,7 +329,9 @@ La fecha describe la disponibilidad de la fuente, no el momento de descarga
 o registro en Archil. Puedes combinarla con `--eps-as-of` para filtrar también
 el consenso y las observaciones EPS. El corte EPS excluye los backfills y
 usa la hora real de captura si se registró. Filings, insiders y el dossier
-muestran el archivo actual.
+muestran el archivo actual. Cada captura de consenso incluye la ruta del
+JSON en Archil. El campo `consensus_evidence` del paquete JSON expone la
+estimación y el instante de observación que deben coincidir con ese archivo.
 
 
 ### Descubrir transcripciones en AMD

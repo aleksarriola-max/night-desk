@@ -301,6 +301,11 @@ def verify_archived_evidence(backing, destination):
     assert before["provider_eps_versions"] == []
     assert {row[1] for row in before["consensus_trail"]} == {1.00}
     assert {row[1] for row in after["consensus_trail"]} == {1.00, 1.05}
+    assert [row["path"] for row in before["consensus_evidence"]] == ["earnings/TEST/snapshots/prior.json"]
+    for evidence in after["consensus_evidence"]:
+        archived = json.loads(disk.get_object(evidence["path"]))
+        assert archived["consensus"]["avg"] == evidence["estimate"]
+        assert archived["observed_at"] == evidence["observed_at"]
     assert [row["rep"] for row in before["surprise_history"]] == [1.20]
     assert [row["rep"] for row in after["surprise_history"]] == [1.18]
     versions, = after["provider_eps_versions"]

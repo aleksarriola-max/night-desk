@@ -642,6 +642,11 @@ def test_packet_eps_cutoff_excludes_later_and_undated_observations():
     after = G.packet("AAA", eps_as_of="2026-12-10T17:00:00-05:00")
     assert [row["rep"] for row in after["surprise_history"]] == [1.18]
     assert [row[1] for row in after["consensus_trail"]] == [1.0, 1.05]
+    assert [row["path"] for row in before["consensus_evidence"]] == ["earnings/AAA/snapshots/a.json"]
+    latest = after["consensus_evidence"][-1]
+    assert latest["path"] == "earnings/AAA/snapshots/b.json"
+    assert latest["observed_at"] == "2026-12-10T22:00:00Z"
+    assert jload(p(*latest["path"].split("/")))["consensus"]["avg"] == latest["estimate"]
     assert len(G.packet("AAA")["consensus_trail"]) == 4
     versions, = after["provider_eps_versions"]
     assert [row["rep"] for row in versions["observations"]] == [1.20, 1.18]

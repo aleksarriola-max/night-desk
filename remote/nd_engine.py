@@ -988,8 +988,14 @@ def packet(t, eps_as_of=None, transcripts_as_of=None):
             ((path, row) for path, row in snapshots if "backfill" not in (row.get("source") or "").lower()),
             cutoff,
         )
-    snaps = [(row["fetched"], (row.get("consensus") or {}).get("avg"),
-              row.get("next_earnings"), row.get("source", "")) for _, row in snapshots]
+    consensus_evidence = [
+        {"fetched": row["fetched"], "observed_at": row.get("observed_at", row["fetched"]),
+         "estimate": (row.get("consensus") or {}).get("avg"), "next_earnings": row.get("next_earnings"),
+         "source": row.get("source", ""), "path": Path(path).relative_to(p()).as_posix()}
+        for path, row in snapshots
+    ]
+    snaps = [(row["fetched"], row["estimate"], row["next_earnings"], row["source"])
+             for row in consensus_evidence]
     by = {}
     history = E.history_rows(t)
     for line, row in E.observed_by(history, cutoff) if cutoff is not None else history:
@@ -1037,7 +1043,7 @@ def packet(t, eps_as_of=None, transcripts_as_of=None):
     return {"ok": True, "ticker": t, "name": wl[t]["name"], "dossier": open(nb).read() if os.path.exists(nb) else None,
             "eps_as_of": cutoff.isoformat() if cutoff else None,
             "transcripts_as_of": transcript_cutoff.isoformat() if transcript_cutoff else None,
-            "consensus_trail": snaps, "surprise_history": hist[-8:], "provider_eps_versions": versions[-8:], "recent_filings": idx, "earnings_exhibits": exhibits, "transcript_receipts": [item for _, _, item in receipts[:20]], "insider_filings": ins,
+            "consensus_trail": snaps, "consensus_evidence": consensus_evidence, "surprise_history": hist[-8:], "provider_eps_versions": versions[-8:], "recent_filings": idx, "earnings_exhibits": exhibits, "transcript_receipts": [item for _, _, item in receipts[:20]], "insider_filings": ins,
             "archived_claims": [{"id": c["id"], "kind": c["kind"], "text": c["text"], "evidence": [f"{e['path']}:L{e['line']}" for e in c["evidence"]]} for c in claims],
             "how_to_cite": "Cite file:line from this disk. Re-verify a claim with `nightdesk verify`. Distinguish what the files say from your inference."}
 
