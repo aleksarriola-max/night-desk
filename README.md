@@ -349,3 +349,9 @@ capture predates the print date and the source is not a retrospective seed.
 Snapshots keep a separate actual observation timestamp, while old live
 snapshots remain readable using their original capture timestamp. A missing
 Yahoo EPS estimate is reported as unavailable.
+
+To make a checked transcript citation available in the issuer's
+`nightdesk packet`, add `--register-ticker NVDA --fiscal-quarter 2027Q3`
+to `transcript-check` and select the existing Archil disk with `--disk`.
+The receipt is stored under its content hash, and repeating the same input
+uses the same key. The disk receives the metadata and hashes only.

@@ -119,3 +119,21 @@ def run_replay(disk, digest):
     if len(results) not in (3, 4) or any(row.get("input_sha256") != digest for row in results):
         raise ValueError("Archil returned an incomplete or mismatched replay")
     return results
+
+
+def store_transcript_receipt(disk, ticker, quarter, receipt):
+    """Store only the receipt, under a content-addressed research path."""
+    import re
+    from hashlib import sha256
+
+    ticker = ticker.upper()
+    if not re.fullmatch(r"[A-Z0-9][A-Z0-9.-]{0,14}", ticker):
+        raise ValueError("Invalid issuer ticker")
+    if not re.fullmatch(r"[0-9]{4}Q[1-4]", quarter):
+        raise ValueError("Fiscal quarter must use YYYYQ1 through YYYYQ4")
+    document = {"schema": 1, "ticker": ticker, "fiscal_quarter": quarter, "receipt": receipt}
+    raw = json.dumps(document, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    digest = sha256(raw).hexdigest()
+    path = f"corpus/{ticker}/transcript-receipts/{digest}.json"
+    disk.put_object(path, raw, "application/json")
+    return path

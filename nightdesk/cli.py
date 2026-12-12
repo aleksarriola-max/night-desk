@@ -215,6 +215,13 @@ def cmd_packet(a):
     exhibits = [f"- {m['filed']} {e['type']} [{e['path']}] {e['url']}"
                 for m in o.get("earnings_exhibits", []) for e in m["exhibits"]]
     L += exhibits or ["No HTML earnings exhibits archived for the recent filings."]
+    receipts = o.get("transcript_receipts", [])
+    if receipts:
+        L += ["", "## Registered transcript receipts"]
+        for item in receipts:
+            evidence = item["receipt"]
+            L.append(f"- {item['fiscal_quarter']} · page {evidence['page']} · available {evidence['available_at']} "
+                     f"[{item['path']}] {evidence['page_url']}")
     L += ["", "## Insider Form 4 files (filed, open-market buys USD)"]
     L += [f"- {x[0]} ${x[1]:,.0f} [{x[2]}]" for x in o["insider_filings"]] + ["", "## Archived verified claims"]
     L += [f"- ({c['kind']}) {c['text']} {c['evidence']}" for c in o["archived_claims"]] + ["", o["how_to_cite"]]
@@ -297,6 +304,12 @@ def cmd_transcript_check(a):
 
     evidence = pathlib.Path(a.evidence).read_text(encoding="utf-8-sig")
     receipt = transcript_receipt(a.pdf, a.source, a.available_at, a.page, evidence)
+    if (a.ticker is None) != (a.quarter is None):
+        raise SystemExit("Supply both --register-ticker and --fiscal-quarter to register a receipt")
+    if a.ticker is not None:
+        disk = A.connect(a.disk, create=False)
+        path = A.store_transcript_receipt(disk, a.ticker, a.quarter, receipt)
+        receipt = {**receipt, "archive_path": path}
     print(json.dumps(receipt, indent=2))
 
 
@@ -357,6 +370,8 @@ def main():
     s.add_argument("--available-at", required=True, help="ISO 8601 availability time with UTC offset")
     s.add_argument("--page", type=int, required=True, help="1-based page number")
     s.add_argument("--evidence", required=True, help="UTF-8 file with the exact evidence text")
+    s.add_argument("--register-ticker", dest="ticker", help="store the receipt for this ticker on Archil")
+    s.add_argument("--fiscal-quarter", dest="quarter", help="fiscal quarter label such as 2027Q3")
     s.set_defaults(f=cmd_transcript_check)
     s = sp.add_parser("return-scenarios", help="show cutoff-stage conditional ranges from prior cases only")
     s.add_argument("target", help="case being evaluated")

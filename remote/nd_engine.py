@@ -913,10 +913,19 @@ def packet(t):
         manifest = jload(p("corpus", t, "exhibits", f"{accession}.json"))
         if manifest:
             exhibits.append(manifest)
+    receipts = []
+    for path in Path(p("corpus", t, "transcript-receipts")).glob("*.json"):
+        raw = path.read_bytes()
+        if sha(raw) != path.stem:
+            continue
+        item = json.loads(raw)
+        if item.get("schema") == 1 and item.get("ticker") == t:
+            receipts.append({**item, "path": path.relative_to(p()).as_posix()})
+    receipts.sort(key=lambda item: (item["receipt"]["available_at"], item["path"]), reverse=True)
     ins = sorted(((r["filed"], r["buy_usd"], f"corpus/{t}/insider/{a}.txt") for a, (_, r) in I.load_index(t).items()), reverse=True)[:10]
     claims = [c for _, c in jl_read(p("briefs", "claims.jsonl")) if c["ticker"] == t][-15:]
     return {"ok": True, "ticker": t, "name": wl[t]["name"], "dossier": open(nb).read() if os.path.exists(nb) else None,
-            "consensus_trail": snaps, "surprise_history": hist, "recent_filings": idx, "earnings_exhibits": exhibits, "insider_filings": ins,
+            "consensus_trail": snaps, "surprise_history": hist, "recent_filings": idx, "earnings_exhibits": exhibits, "transcript_receipts": receipts[:20], "insider_filings": ins,
             "archived_claims": [{"id": c["id"], "kind": c["kind"], "text": c["text"], "evidence": [f"{e['path']}:L{e['line']}" for e in c["evidence"]]} for c in claims],
             "how_to_cite": "Cite file:line from this disk. Re-verify a claim with `nightdesk verify`. Distinguish what the files say from your inference."}
 
