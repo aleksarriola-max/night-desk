@@ -214,8 +214,12 @@ def render_phase(data, phase, timeline, scenario_panel=""):
                       ' · <a href="#obs-after_close">End close</a>'))
     if difference := metrics.get("return_vs_benchmark_pp"):
         benchmark = escape(data["benchmark"] or "Benchmark")
-        cards.append((f"{benchmark} return", f'{float(metrics["benchmark_return_pct"]):+.2f}%'))
-        cards.append((f"{ticker} vs. {benchmark}", f"{float(difference):+.2f} pp"))
+        cards.append((f"{benchmark} return",
+                      f'{float(metrics["benchmark_return_pct"]):+.2f}%<br>'
+                      '<a href="#obs-benchmark_before_close">Index start close</a>'
+                      ' · <a href="#obs-benchmark_after_close">Index end close</a>'))
+        cards.append((f"{ticker} vs. {benchmark}",
+                      f'{float(difference):+.2f} pp<br><a href="#return-method">Return calculation</a>'))
     if change := metrics.get("fy28_guidance_delta_pp"):
         cards.append(("FY2028 growth outlook revision",
                       f'{float(change):+.0f} pp<br><a href="#obs-prior_fy28_growth">Q2 call evidence</a>'
@@ -262,6 +266,14 @@ def render_phase(data, phase, timeline, scenario_panel=""):
         split = escape(str(window["split_factor"]))
         window_note = (f'<p>Regular-session window <time datetime="{start}">{start}</time> to '
                        f'<time datetime="{end}">{end}</time>. {basis}. Equity split factor: {split}.</p>')
+        if "return_vs_benchmark_pp" in metrics:
+            window_note += (
+                '<section id="return-method" aria-labelledby="return-method-title">'
+                '<h2 id="return-method-title">Return calculation</h2>'
+                '<p>For each series, divide the end close by the start close, then subtract 1 and multiply by 100. '
+                'If the stock prices are raw, multiply the end close by the equity split factor first. '
+                'The relative move subtracts the index return from the stock return in percentage points.</p></section>'
+            )
     bundle = '<p><a href="replay.json">Review data for all stages (JSON)</a></p>' if phase + 1 == len(timeline) else ""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -283,6 +295,7 @@ h2 {{font:normal 2rem Georgia,serif;margin:0 0 .7rem}}
 dl {{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.3rem 0 2rem}}
 dl div {{flex:1 1 12rem;border:1px solid #d5bc9e;padding:.85rem;border-radius:.4rem}}
 dd {{font:normal 1.65rem Georgia,serif;margin:.35rem 0 0;font-variant-numeric:tabular-nums}}
+dd a {{font:normal .9rem/1.5 system-ui,sans-serif}}
 table {{width:100%;border-collapse:collapse;table-layout:fixed;overflow-wrap:anywhere}}
 caption {{text-align:left;font:bold 1.14rem system-ui;margin-bottom:.75rem}}
 th,td {{text-align:left;border-bottom:1px solid #d5bc9e;padding:.58rem .35rem;vertical-align:top}}

@@ -57,6 +57,10 @@ def test_site_renders_phase_specific_evidence(tmp_path):
     assert "-2.89%" not in release and "150.96" not in release
     assert "-2.89%" in market and "150.96" in market
     assert "Nasdaq Composite" in market and "-3.31 pp" in market
+    for anchor in ("obs-benchmark_before_close", "obs-benchmark_after_close", "return-method"):
+        assert f'href="#{anchor}"' in market and f'id="{anchor}"' in market
+        assert f'href="#{anchor}"' not in release
+    assert "percentage points" in market
     assert "24429.88" not in release
     assert "FY2028 growth outlook revision" not in market
     call = (tmp_path / "call.html").read_text(encoding="utf-8")
