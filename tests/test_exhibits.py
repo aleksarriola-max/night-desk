@@ -9,7 +9,7 @@ def test_archived_exhibit_is_pinned_and_repeatable(monkeypatch):
     root = "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088"
     index = root + f"/{accession}-index.htm"
     release = root + "/q3fy27pr.htm"
-    table = b"""<table summary="Document Format Files">
+    table = b"""<div><div class="infoHead">Accepted</div><div class="info">2026-11-17 16:20:51</div></div><table summary="Document Format Files">
       <tr><td>2</td><td>Release</td><td><a href="q3fy27pr.htm">release</a></td><td>EX-99.1</td></tr>
       <tr><td>3</td><td>Other</td><td><a href="https://other.example/doc.htm">other</a></td><td>EX-99.2</td></tr>
     </table>"""
@@ -26,6 +26,8 @@ def test_archived_exhibit_is_pinned_and_repeatable(monkeypatch):
     filings.archive_earnings_exhibits("NVDA", entry)
     assert fetched == [index, release]
     manifest = filings.jload(filings.p("corpus", "NVDA", "exhibits", accession + ".json"))
+    assert manifest["accepted_eastern"] == "2026-11-17T16:20:51"
+    assert manifest["index_sha256"] == filings.sha(table)
     [item] = manifest["exhibits"]
     archived = Path(filings.p(item["path"])).read_bytes()
     assert item["type"] == "EX-99.1" and item["url"] == release

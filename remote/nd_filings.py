@@ -83,6 +83,19 @@ def earnings_exhibit_links(raw, index_url):
     return links
 
 
+def filing_acceptance_time(index_html):
+    """Return the Eastern wall time displayed in EDGAR's filing index."""
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(index_html, "html.parser")
+    for label in soup.select(".infoHead"):
+        if label.get_text(strip=True) == "Accepted":
+            value = label.find_next_sibling(class_="info")
+            if value is not None:
+                return dt.datetime.strptime(value.get_text(strip=True), "%Y-%m-%d %H:%M:%S").isoformat()
+    return None
+
+
 def archive_earnings_exhibits(ticker, entry):
     """Commit the manifest after the exhibit text, so interrupted batches can be retried."""
     acc = entry["acc"]
@@ -92,7 +105,9 @@ def archive_earnings_exhibits(ticker, entry):
         return
     index_url = entry["url"].rsplit("/", 1)[0] + f"/{acc}-index.htm"
     exhibits = []
-    for url, kind in earnings_exhibit_links(get(index_url), index_url).items():
+    index_html = get(index_url)
+    accepted = filing_acceptance_time(index_html)
+    for url, kind in earnings_exhibit_links(index_html, index_url).items():
         name = f"{acc}-{url.rsplit('/', 1)[-1]}.txt"
         dest = os.path.join(folder, name)
         if not os.path.exists(dest):
@@ -107,7 +122,10 @@ def archive_earnings_exhibits(ticker, entry):
             content = f.read()
         exhibits.append({"type": kind, "url": url, "path": f"corpus/{ticker}/exhibits/{name}",
                          "sha256": sha(content), "lines": content.count(b"\n")})
-    jsave(manifest, {"acc": acc, "filed": entry["filed"], "index_url": index_url, "exhibits": exhibits})
+    document = {"acc": acc, "filed": entry["filed"], "index_url": index_url, "exhibits": exhibits}
+    if accepted is not None:
+        document.update(accepted_eastern=accepted, index_sha256=sha(index_html))
+    jsave(manifest, document)
 
 
 def verify_earnings_exhibits():

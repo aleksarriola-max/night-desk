@@ -11,16 +11,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from nightdesk import archil_io
+from nightdesk.replay import timestamp
 
 REMOTE_CHECK = r"""
 import json
 import re
 import sys
 from pathlib import Path
+from datetime import datetime
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 from tempfile import TemporaryDirectory
 import nd_common
 import nd_filings
+
+def acceptance(manifest):
+    return datetime.fromisoformat(manifest['accepted_eastern']).replace(tzinfo=ZoneInfo('America/New_York')).isoformat()
+
 
 period = sys.argv[1]
 accession, filing_date, description = {
@@ -99,7 +106,7 @@ with TemporaryDirectory() as root:
         prior_base = f'https://www.sec.gov/Archives/edgar/data/{cik}/' + prior_acc.replace('-', '')
         prior_filename = f"mu-{prior_filed.replace('-', '')}.htm"
         nd_filings.archive_earnings_exhibits(ticker, {
-            'acc': prior_acc, 'filed': prior_filed, 'url': f'{prior_base}/mu-{prior_filename}',
+            'acc': prior_acc, 'filed': prior_filed, 'url': f'{prior_base}/{prior_filename}',
         })
         prior = nd_common.jload(nd_common.p('corpus', ticker, 'exhibits', prior_acc + '.json'))
         exhibit = next(row for row in prior['exhibits'] if row['url'].endswith(f'a2026q{quarter - 1}ex991-pressrelease.htm'))
@@ -126,6 +133,8 @@ with TemporaryDirectory() as root:
         line, row = next((number, row) for number, row in enumerate(prior_bytes.decode('utf-8').splitlines(), 1)
                          if re.search(r'\$\s*' + re.escape(value), row))
         guidance = {'url': exhibit['url'], 'value': value, 'line': line,
+                    'accepted_at': acceptance(prior), 'sec_index_url': prior['index_url'],
+                    'sec_index_sha256': prior['index_sha256'],
                     'body_sha256': exhibit['sha256'], 'matched_evidence_sha256': nd_common.sha(guidance_row),
                     'line_sha256': nd_common.sha(row)}
     observations = {}
@@ -174,6 +183,8 @@ with TemporaryDirectory() as root:
     nd_filings.get = unexpected_request
     nd_filings.archive_earnings_exhibits(ticker, entry)
     print(json.dumps({'accession': accession, 'url': release['url'],
+                      'accepted_at': acceptance(manifest), 'sec_index_url': manifest['index_url'],
+                      'sec_index_sha256': manifest['index_sha256'],
                       'sha256': release['sha256'], 'lines': release['lines'],
                       'archived_exhibits': len(manifest['exhibits']), 'retry_used_network': False,
                       'observations': observations, 'guidance': guidance}))
@@ -205,6 +216,8 @@ def main():
         case = json.loads(case_raw.decode("utf-8-sig"))
         if receipt["url"] != case["sources"]["release"]["url"]:
             raise SystemExit(f"SEC exhibit source disagrees with the curated case for {period}")
+        if timestamp(receipt["accepted_at"]) != timestamp(case["sources"]["release"]["available"]):
+            raise SystemExit(f"{period}: SEC acceptance {receipt['accepted_at']} differs from the curated release time")
         for name, extracted in receipt["observations"].items():
             expected = case["observations"][name]
             if extracted.get("url", receipt["url"]) != case["sources"][expected["source"]]["url"]:
@@ -218,7 +231,8 @@ def main():
         if guidance := receipt["guidance"]:
             reference = case["observations"]["adjusted_eps_reference"]
             source = case["sources"][reference["source"]]
-            if guidance["url"] != source["url"] or Decimal(guidance["value"]) != Decimal(reference["value"]):
+            if (guidance["url"] != source["url"] or Decimal(guidance["value"]) != Decimal(reference["value"])
+                    or timestamp(guidance["accepted_at"]) != timestamp(source["available"])):
                 raise SystemExit("Micron issuer guidance differs from the curated case")
         checks[period] = receipt
     print(json.dumps(checks, indent=2))

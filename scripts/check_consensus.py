@@ -120,12 +120,14 @@ def issuer_guidance_receipt(path, sec_receipt):
     available = source_time(source["available"])
     if (report["input_sha256"] != digest(raw) or guidance["url"] != source["url"]
             or Decimal(guidance["value"]) != Decimal(reference["value"])
+            or source_time(guidance["accepted_at"]) != available
             or available >= source_time(case["cutoff"])):
         raise ValueError("Issuer guidance does not match the replay and cutoff")
     return {"case": path.stem, "input_sha256": digest(raw), "source": source["url"],
             "eps_usd": guidance["value"], "timestamp_kind": "sec_filing_acceptance",
             "document_timestamp": available.isoformat(), "available_for_replay": available.isoformat(),
             "cutoff": case["cutoff"], "body_sha256": guidance["body_sha256"],
+            "sec_index_url": guidance["sec_index_url"], "sec_index_sha256": guidance["sec_index_sha256"],
             "matched_evidence_sha256": guidance["matched_evidence_sha256"], "line": guidance["line"]}
 
 

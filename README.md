@@ -295,7 +295,7 @@ python -m nightdesk.cli compare-replays out/replay-q1/replay.json out/replay-q2/
 
 The Archil PR workflow packages the curated replay collection and the comparison
 in one artifact. Run `python scripts/build_replays.py out/replay --local` to rebuild the replay pages locally. Open `review.html` in the CI package after unzipping for the comparison, scenario study, and verification receipts.
-The market receipt checks that the two quoted sessions are adjacent in the Nasdaq Composite series. The embedded consensus receipts identify the exact EPS observation and timestamp
+The SEC receipts verify the Eastern acceptance time displayed in EDGAR against the stored release checkpoint. This is the filing acceptance time. The SEC does not give a first-publication timestamp for the filing content. The market receipt checks that the two quoted sessions are adjacent in the Nasdaq Composite series. The embedded consensus receipts identify the exact EPS observation and timestamp
 used at the cutoff. Five articles expose publication timestamps. The three
 weekly PDFs expose creation timestamps, which is recorded separately from the
 replays' issue-date availability convention. AMD and Broadcom Q3 FY2025 add two peer issuers to the historical NVIDIA cohort. Both exclude equity compensation from adjusted EPS. The pooled reference has too few events to estimate a range.
