@@ -32,7 +32,7 @@ def build_review(destination, disk, *, stage, registry=SEAL_REGISTRY, accession=
     with TemporaryDirectory(prefix=".micron-review-", dir=destination.parent) as scratch:
         bundle = Path(scratch) / "bundle"
         bundle.mkdir()
-        receipts = restore_pinned_seals(bundle, inventory, disk)
+        receipts = restore_pinned_seals(bundle, inventory, disk, verbose=False)
         anchor = next(iter(receipts.values()))
         scenario = anchor["packet"]["scenario"]
         identity = scenario["ticker"], scenario["quarter"]

@@ -879,6 +879,9 @@ def verify_bundle_outcomes(root, inputs):
             continue
         outcome = path.with_name(path.name.replace("-seal.json", "-outcome.json"))
         if not outcome.is_file():
+            release = path.with_name(path.name.replace("-seal.json", "-release-receipt.json"))
+            if release.is_file():  # The explicit SEC and market stages have their own receipt verifiers.
+                continue
             raise ValueError(f"Missing scenario outcome for {path.name}")
         recorded = json.loads(outcome.read_bytes())
         rebuilt = reconcile(receipt, inputs[identity])

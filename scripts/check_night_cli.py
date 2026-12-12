@@ -204,6 +204,7 @@ def verify_historical_micron_release(disk, destination):
     assert outcome["eps_surprise_usd_per_share"] == "-1.29" and outcome["checked_on_archil"] and outcome["checked_release_archive"]
     release_stage = destination / "synthetic-seal-release-stage"
     name = "micron-historical-pre-release-seal.json"
+    destination.mkdir(parents=True, exist_ok=True)
     registry = destination / "synthetic-seal-registry.json"
     registry.write_bytes(encode({name: Path(path).stem}))
     release_review = build_review(release_stage, disk, stage="release", registry=registry)

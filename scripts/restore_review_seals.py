@@ -79,7 +79,7 @@ def reconcile_market(destination, receipts, release_raw, market, documents, disk
             json.dumps(result, indent=2) + "\n", encoding="utf-8")
 
 
-def restore_pinned_seals(destination, inventory, disk):
+def restore_pinned_seals(destination, inventory, disk, *, verbose=True):
     receipts = {}
     for name, digest in inventory.items():
         if not re.fullmatch(r"[a-z0-9-]+-pre-release-seal\.json", name):
@@ -93,7 +93,8 @@ def restore_pinned_seals(destination, inventory, disk):
         else:
             receipt = read_seal(disk, digest)
             path.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
-            print(f"Restored {name}")
+            if verbose:
+                print(f"Restored {name}")
         receipts[name] = receipt
     return receipts
 

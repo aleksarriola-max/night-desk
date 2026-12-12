@@ -357,6 +357,21 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
     html = sealed_scenarios_section(review)
     assert html.count("stock +7.19%") == 2 and "Return scoring is pending" not in html
     assert html.count("Read the archived SEC exhibit") == 2
+    from scripts.advance_micron_review import build_review
+
+    registry = tmp_path / "seal-registry.json"
+    registry.write_bytes(encode({name: Path(seal["archive_path"]).stem for name, seal in review_seals.items()}))
+    release_review = tmp_path / "release-review"
+    market_review = tmp_path / "market-review"
+    result = build_review(release_review, disk, stage="release", registry=registry)
+    assert result["seals_checked"] == 2
+    with pytest.raises(ValueError, match="already exists"):
+        build_review(release_review, disk, stage="release", registry=registry)
+    result = build_review(market_review, disk, stage="market", registry=registry, fetch=fetch)
+    assert result["seals_checked"] == 2
+    assert (release_review / "review.html").read_text(encoding="utf-8").count("Return scoring is pending") == 2
+    assert (market_review / "review.html").read_text(encoding="utf-8").count("stock +7.19%") == 2
+
     assert html.count("GAAP diluted EPS -2.12 USD/share") == 2
     assert html.count("Reported revenue 3.69 USD billions") == 2
     assert html.count('href="sealed-release-evidence.html#reported_adjusted_eps"') == 2
