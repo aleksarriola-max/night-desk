@@ -66,6 +66,9 @@ jobs:
         run: |
           pip install pypdf==6.21.4
           python scripts/check_transcripts.py > out/replay/transcript-receipts.json
+      - name: Check publisher exclusion across Archil execs
+        if: steps.replay.outputs.checked == 'true'
+        run: python scripts/check_publish_lock.py
       - uses: actions/upload-artifact@v5
         if: steps.replay.outputs.checked == 'true'
         with:

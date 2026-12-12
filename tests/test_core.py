@@ -438,3 +438,30 @@ def test_failed_index_rebuild_preserves_published_index(monkeypatch):
         G.build_sqlite()
     assert index.read_bytes() == before
     assert list(index.parent.glob(".nd-index-*")) == []
+
+
+def test_overlapping_night_publish_is_rejected_then_can_retry(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    setup_basic()
+    entered, release = Event(), Event()
+    original = G.calculate_night
+
+    def hold_once(*args, **kwargs):
+        entered.set()
+        assert release.wait(10)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(G, "calculate_night", hold_once)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        publishing = pool.submit(G.night)
+        try:
+            assert entered.wait(10)
+            response = G.night()
+            assert response["ok"] is False and "already publishing" in response["error"]
+        finally:
+            release.set()
+        assert publishing.result()["wrote"]
+    assert not G.night()["wrote"]
+    assert len(jl_read(p("briefs", "claims.jsonl"))) == 1

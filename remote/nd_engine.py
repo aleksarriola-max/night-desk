@@ -1,6 +1,6 @@
 """Engine: diff -> claims -> templated brief -> RE-DERIVING verifier -> commit. No LLM anywhere: code computes and writes.
 Runs inside one exec (reads/writes only the Archil disk); pure helpers are importable for tests."""
-import datetime as dt, difflib, hashlib, json, os, re, sqlite3, tempfile
+import datetime as dt, difflib, errno, hashlib, json, os, re, sqlite3, tempfile
 from contextlib import closing
 from pathlib import Path
 from nd_common import *
@@ -680,6 +680,26 @@ def series_for(tickers):
 
 
 def night(day=None, no_write=False):
+    if no_write:
+        return calculate_night(day, no_write=True)
+    with open(p(".night-publish.lock"), "a+b") as lock:
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            if exc.errno not in (errno.EACCES, errno.EAGAIN):
+                raise
+            return {"ok": False, "error": "A night shift is already publishing. Retry after it finishes."}
+        return calculate_night(day)
+
+
+def calculate_night(day=None, no_write=False):
     tdy = today()
     day = day or tdy.isoformat()
     wl = watchlist()
