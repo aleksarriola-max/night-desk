@@ -473,9 +473,13 @@ source and includes the archive path, document hash and EPS line reference. Reco
 checks that the replay preserved the earnings release metadata.
 
 ```bash
-nightdesk --disk NAME prepare-micron-release SEAL.json ACCESSION --output RELEASE.json
+nightdesk --disk NAME prepare-micron-release SEAL.json --output RELEASE.json
 nightdesk --disk NAME reconcile-scenario SEAL.json RELEASE.json --release-only --verify-on-disk
 ```
+
+The command finds the archived SEC exhibit for the sealed fiscal quarter.
+If multiple committed exhibits match, supply the chosen accession after
+`SEAL.json` to identify the source explicitly.
 
 Immediately after the announcement, add `--release-only` to verify the EPS
 surprise and identify the realized EPS scenario with just the official release

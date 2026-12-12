@@ -520,8 +520,13 @@ def cmd_prepare_micron_release(a):
     disk = A.connect(a.disk, create=False)
     receipt = json.loads(pathlib.Path(a.seal).read_bytes())
     output = pathlib.Path(a.output)
-    output.write_bytes(micron_release_from_archive(receipt, a.accession, disk))
-    print(f"Release-only replay written to {output}")
+    try:
+        raw = micron_release_from_archive(receipt, a.accession, disk)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+    output.write_bytes(raw)
+    accession = json.loads(raw)["sources"]["release"]["accession"]
+    print(f"Release-only replay for {accession} written to {output}")
 
 
 def cmd_complete_market_replay(a):
@@ -641,7 +646,7 @@ def main():
     s.set_defaults(f=cmd_seal_scenarios)
     s = sp.add_parser("prepare-micron-release", help="build a release-only replay from a Micron exhibit on Archil")
     s.add_argument("seal", help="JSON receipt from seal-scenarios")
-    s.add_argument("accession", help="Micron SEC filing accession archived by Night Desk")
+    s.add_argument("accession", nargs="?", help="Micron SEC filing accession if multiple archived exhibits match")
     s.add_argument("--output", required=True, help="write a release-only replay case")
     s.set_defaults(f=cmd_prepare_micron_release)
     s = sp.add_parser("complete-market-replay", help="attach sourced market closes to a release-only replay")

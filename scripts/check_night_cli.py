@@ -190,7 +190,8 @@ def verify_historical_micron_release(disk, destination):
     disk.put_object(body["input_path"], encode(packet), "application/json")
     receipt = {**body, "archive_path": path}
 
-    raw = micron_release_from_archive(receipt, accession, disk)
+    raw = micron_release_from_archive(receipt, None, disk)
+    assert json.loads(raw)["sources"]["release"]["accession"] == accession
     outcome = reconcile(receipt, raw, disk=disk, release_only=True)
     assert outcome["status"] == "market_not_evaluated"
     assert outcome["actual_release"]["url"] == case["sources"]["release"]["url"]

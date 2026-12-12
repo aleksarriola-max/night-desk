@@ -206,12 +206,30 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
                 "accepted_eastern": "2023-03-28T16:01:45", "exhibits": [exhibit]}
     objects = {seal_path: encode(body), body["input_path"]: encode(packet),
                f"corpus/MU/exhibits/{accession}.json": encode(manifest), archive: raw}
-    disk = SimpleNamespace(get_object=objects.__getitem__)
+    disk = SimpleNamespace(get_object=objects.__getitem__, list_objects=lambda prefix: SimpleNamespace(
+        objects=[SimpleNamespace(key=key) for key in objects if key.startswith(prefix)]))
     seal_file, output = tmp_path / "seal.json", tmp_path / "release.json"
     seal_file.write_bytes(encode(receipt))
     monkeypatch.setattr(cli.A, "connect", lambda *args, **kwargs: disk)
     args = SimpleNamespace(disk="isolated", seal=seal_file, accession=accession, output=output)
     cli.cmd_prepare_micron_release(args)
+    explicit = output.read_bytes()
+    args.accession = None
+    cli.cmd_prepare_micron_release(args)
+    assert output.read_bytes() == explicit
+    duplicate = "0000723125-23-000019"
+    extra = f"corpus/MU/exhibits/{duplicate}-{filename}.txt"
+    objects[extra] = raw
+    cli.cmd_prepare_micron_release(args)
+    objects[f"corpus/MU/exhibits/{duplicate}.json"] = b"{}"
+    with pytest.raises(SystemExit, match="Multiple archived exhibits"):
+        cli.cmd_prepare_micron_release(args)
+    assert output.read_bytes() == explicit
+    del objects[f"corpus/MU/exhibits/{duplicate}.json"]
+    original = objects.pop(archive)
+    with pytest.raises(SystemExit, match="No committed SEC exhibit found for Micron"):
+        cli.cmd_prepare_micron_release(args)
+    objects[archive] = original
     outcome = reconcile(receipt, output.read_bytes(), disk=disk, release_only=True)
     assert outcome["reported_adjusted_eps"]["value"] == "-1.91"
     assert outcome["reported_adjusted_eps"]["locator"] == f"{archive}:L2"
@@ -285,7 +303,7 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
     assert complete_file.read_bytes() == accepted
 
     objects[archive] = raw.replace(b"1.91", b"1.92")
-    with pytest.raises(ValueError, match="integrity check"):
+    with pytest.raises(SystemExit, match="integrity check"):
         cli.cmd_prepare_micron_release(args)
 
 

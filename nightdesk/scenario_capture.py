@@ -118,14 +118,24 @@ def micron_release_from_archive(receipt, accession, disk):
     quarter = re.fullmatch(r"Q([1-4]) FY(20[0-9]{2})", scenario["quarter"])
     if scenario["ticker"] != "MU" or quarter is None:
         raise ValueError("Archived earnings extraction requires a Micron seal")
-    if not re.fullmatch(r"0000723125-[0-9]{2}-[0-9]{6}", accession):
-        raise ValueError("Expected a Micron SEC accession number")
     number, year = quarter.groups()
     ordinal = ("first", "second", "third", "fourth")[int(number) - 1]
     filename = f"a{year}q{number}ex991-pressrelease.htm"
+    root = "corpus/MU/exhibits"
+    if accession is None:
+        keys = {item.key for item in disk.list_objects(f"{root}/").objects}
+        pattern = rf"{re.escape(root)}/(0000723125-[0-9]{{2}}-[0-9]{{6}})-{re.escape(filename)}\.txt"
+        matches = sorted(match[1] for key in keys if (match := re.fullmatch(pattern, key))
+                         and f"{root}/{match[1]}.json" in keys)
+        if not matches:
+            raise ValueError(f"No committed SEC exhibit found for Micron {scenario['quarter']}")
+        if len(matches) != 1:
+            raise ValueError("Multiple archived exhibits match the Micron quarter. Specify an SEC accession: " + ", ".join(matches))
+        accession, = matches
+    if not re.fullmatch(r"0000723125-[0-9]{2}-[0-9]{6}", accession):
+        raise ValueError("Expected a Micron SEC accession number")
     base_url = f"https://www.sec.gov/Archives/edgar/data/723125/{accession.replace('-', '')}"
     url = f"{base_url}/{filename}"
-    root = "corpus/MU/exhibits"
     manifest = json.loads(disk.get_object(f"{root}/{accession}.json"))
     path = f"{root}/{accession}-{filename}.txt"
     matches = [entry for entry in manifest["exhibits"]
