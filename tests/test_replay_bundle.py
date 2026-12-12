@@ -220,6 +220,10 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert events.count("<br>Outside</td>") == 7
     assert events.count("<br>Inside</td>") == 9
     assert "MU Q3 FY2026" in events and "MU Q4 FY2026" in events
+    assert events.count("Prior events used</summary>") == 4
+    assert "MU Q1 FY2023</a> · Issuer history" in events
+    assert "MU Q2 FY2023</a> · Issuer history" in events
+    assert "MU Q1 FY2024</a> · Both ranges" in events
     assert "/market.html" in events
     from nightdesk.return_study import threshold_sensitivity
 

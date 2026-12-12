@@ -309,8 +309,23 @@ def study_event_section(root, study):
         return ""
     index = json.loads((root / "replay-cases.json").read_bytes())
     paths = {row["input_sha256"]: Path(row["replay"]).with_name("market.html").as_posix() for row in index}
+    historical_folds = {fold["input_sha256"]: fold for fold in study["folds"]}
     rows = []
     for fold in study["folds"]:
+        training = ""
+        items = []
+        for digest in fold.get("training_inputs", []):
+            sample = historical_folds[digest]
+            source = escape(paths[digest])
+            name = escape(f'{sample["ticker"]} {sample["quarter"]}')
+            model = ("Both ranges" if sample["realized_scenario"] == fold["realized_scenario"]
+                     else "Issuer history")
+            items.append(f'<li><a href="{source}">{name}</a> · {model}</li>')
+        if items:
+            cutoff = escape(fold["cutoff"])
+            training = ('<details><summary>Prior events used</summary>'
+                        f'<p>Cutoff <time datetime="{cutoff}">{cutoff}</time></p>'
+                        f'<ul>{"".join(items)}</ul></details>')
         for label, stock in (("Stock (%)", True), ("Relative (pp)", False)):
             pair = matched_intervals(fold, stock=stock)
             if pair is None:
@@ -324,6 +339,9 @@ def study_event_section(root, study):
             target = escape(paths[fold["input_sha256"]])
             rows.append(f'<tr><th scope="row"><a href="{target}">{title}</a><br>{label}</th>'
                         f'<td>{value:+.2f}</td>{"".join(intervals)}</tr>')
+            if training:
+                rows.append(f'<tr><td colspan="4">{training}</td></tr>')
+                training = ""
     return f"""<table><caption>Observed returns in the matched walk-forward comparisons</caption>
 <thead><tr><th scope="col">Event and return</th><th scope="col">Observed</th>
 <th scope="col">Issuer history</th><th scope="col">History by EPS outcome</th></tr></thead>
