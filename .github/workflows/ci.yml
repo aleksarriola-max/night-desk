@@ -110,3 +110,28 @@ jobs:
         with:
           name: night-desk-verified-archil-replay
           path: out/replay
+
+  archil-night-cli:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/nvidia-earnings-replay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
+      ARCHIL_REGION: aws-us-east-1
+      SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Verify the live Night Desk command in an isolated Archil prefix
+        if: env.ARCHIL_API_KEY != '' && env.SEC_CONTACT != ''
+        run: python scripts/check_night_cli.py out/night-cli-verification
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() && hashFiles('out/night-cli-verification/seed/run-report.json') != '' }}
+        with:
+          name: night-desk-live-cli-verification
+          path: out/night-cli-verification

@@ -1,0 +1,76 @@
+"""Exercise the public night-shift CLI against live sources in an Archil prefix."""
+import json
+import sys
+import uuid
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from nightdesk import archil_io, cli
+
+
+class IsolatedDisk:
+    """Expose an isolated root while using the disk's installed dependencies."""
+
+    def __init__(self, disk):
+        self.disk = disk
+        self.prefix = f"replays/smoke/night-cli-{uuid.uuid4().hex}/"
+
+    def put_object(self, key, content, media_type):
+        self.disk.put_object(self.prefix + key, content, media_type)
+
+    def get_object(self, key):
+        return self.disk.get_object(self.prefix + key)
+
+    def object_exists(self, key):
+        if key == ".pylib/.ok":
+            return True
+        return self.disk.object_exists(self.prefix + key)
+
+    def list_objects(self, prefix):
+        listing = self.disk.list_objects(self.prefix + prefix)
+        return SimpleNamespace(objects=[
+            SimpleNamespace(key=item.key.removeprefix(self.prefix)) for item in listing.objects
+        ])
+
+    def exec(self, command, *, env, **options):
+        mount = f"/mnt/archil/{self.prefix.rstrip('/')}"
+        return self.disk.exec(command.replace(archil_io.APP, f"{mount}/app"),
+                              env={**env, "ND_ROOT": mount}, **options)
+
+
+def run_shift(disk, destination, options):
+    with patch.object(archil_io, "connect", return_value=disk), patch.object(cli, "OUT", destination):
+        with patch.object(sys, "argv", ["nightdesk", "--disk", "isolated", "run", *options]):
+            cli.main()
+    report = json.loads((destination / "run-report.json").read_bytes())
+    with patch.object(archil_io, "connect", return_value=disk):
+        cli.cmd_check_run(SimpleNamespace(report=destination / "run-report.json", disk="isolated"))
+    assert report["stages"]["publish"]["status"] == "confirmed"
+    return report
+
+
+def main():
+    destination = Path(sys.argv[1]).resolve()
+    destination.mkdir(parents=True, exist_ok=True)
+    backing = archil_io.connect(create=False)
+    if not backing.object_exists(".pylib/.ok"):
+        raise SystemExit("The Archil disk needs its Night Desk dependencies installed")
+    disk = IsolatedDisk(backing)
+    seed = run_shift(disk, destination / "seed", [
+        "--watchlist", "NVDA", "--as-of", "2026-11-16", "--lookback", "45",
+        "--no-insiders", "--shards", "1",
+    ])
+    live = run_shift(disk, destination / "live", ["--lookback", "45", "--shards", "1", "--site"])
+    assert not live["skipped_sources"] and live["tickers_confirmed_for_attempted_sources"] == 1
+    assert (destination / "live/site/index.html").is_file()
+    verification = archil_io.run_remote(disk, "verify")
+    assert verification["ok"] and verification["run_coverage"]["verified_runs"] == 2
+    evidence = {"seed": seed, "live": live, "archil_verification": verification}
+    (destination / "verification.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
