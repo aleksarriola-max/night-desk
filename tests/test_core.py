@@ -345,3 +345,30 @@ def test_belief_claim_dropped_if_ledger_line_is_tampered():
     open(p("beliefs.jsonl"), "w").write(open(p("beliefs.jsonl")).read().replace("Rule 3: no rule fired", "Rule 9: edited"))
     ok, dropped = G.Verifier().verify([c])
     assert ok == [] and dropped[0]["kind"] == "belief_change"
+
+
+# ---------------------------------------------------------------- risk themes
+def _risk_pair(new_extra):
+    common = "our revenue depends on a handful of large enterprise contracts and macroeconomic conditions could reduce customer spending materially"
+    old = ["Item 1A.", "Risk Factors", common, "Item 1B."]
+    new = ["Item 1A.", "Risk Factors", common] + new_extra + ["Item 1B."]
+    watch("AAA")
+    filing("AAA", "0001-26-0000a1", "10-Q", "2026-09-01", lines=old)
+    filing("AAA", "0001-26-0000a2", "10-Q", "2026-12-09", lines=new)
+
+
+def test_risk_change_names_themes_with_evidence_and_rederives():
+    _risk_pair(["a ransomware attack or other cyber incident could disrupt our operations and expose customer data to unauthorized access by third parties",
+                "new tariffs and export controls imposed by governments could raise our costs and restrict the markets where we may sell our products"])
+    r = G.night(day="2026-12-11")
+    rc = [c for c in r["claims"] if c["kind"] == "risk_change"][0]
+    assert set(rc["data"]["themes"]) == {"cybersecurity", "tariffs and trade"} and "New paragraphs touch:" in rc["text"] and r["dropped"] == []
+    ok, dropped = G.Verifier().verify([rc]); assert ok and not dropped
+    forged = json.loads(json.dumps(rc)); forged["data"]["themes"]["litigation"] = rc["data"]["themes"]["cybersecurity"]
+    ok, dropped = G.Verifier().verify([forged]); assert dropped and not ok
+
+
+def test_risk_change_without_theme_words_has_no_themes():
+    _risk_pair(["the company may face changes in the preferences of its customers that are difficult to predict and could lower demand for its offerings overall"])
+    rc = [c for c in G.night(day="2026-12-11", no_write=True)["claims"] if c["kind"] == "risk_change"][0]
+    assert "themes" not in rc["data"] and "touch:" not in rc["text"]

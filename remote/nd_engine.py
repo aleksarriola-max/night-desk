@@ -100,6 +100,25 @@ def risk_diff(new_path, old_path):
     return {"added": [(l, t) for l, _, t in added], "removed": [(l, t) for l, _, t in removed], "modified": modified, "n_new": len(N), "n_old": len(O)}
 
 
+# Deterministic theme families for NEW risk-factor paragraphs. Plain keyword rules, so a skeptic can read, dispute and re-run them.
+THEMES = {
+    "litigation": r"\blawsuits?\b|\blitigation\b|\bclass action|\bsubpoena|\bgovernment investigation|\bsettlement",
+    "cybersecurity": r"\bcyber|\bransomware|\bdata breach|\bsecurity incident|\bunauthorized access",
+    "tariffs and trade": r"\btariffs?\b|\bexport controls?\b|\btrade restrictions?\b|\bsanctions?\b|\btrade war",
+    "liquidity and going concern": r"\bgoing concern|\bsubstantial doubt|\bcovenants?\b|\bliquidity\b|\brefinanc",
+    "customer concentration": r"\blargest customers?\b|\blimited number of customers|\bconcentration of (our )?(revenue|customers)|\bsignificant portion of our (revenue|sales)",
+    "AI": r"\bartificial intelligence|\bgenerative ai\b|\bmachine learning\b",
+    "supply chain": r"\bsupply chain|\bsole[- ]source|\bsingle[- ]source|\bsupply shortages?\b",
+    "key people": r"\bkey personnel|\bsuccession\b|\bretain (our )?(key|senior)|\bexecutive officers",
+    "digital assets": r"\bbitcoin|\bdigital assets?\b|\bcrypto",
+}
+_THEME_RX = {k: re.compile(v, re.I) for k, v in THEMES.items()}
+
+
+def themes_of(text):
+    return sorted(k for k, rx in _THEME_RX.items() if rx.search(text or ""))
+
+
 # ============================================================ state
 def load_state():
     return jload(p("state.json"), {"created": now(), "tickers": {}})
@@ -177,6 +196,14 @@ def build_change_claims(t, name, state, tdy):
                         elif d["modified"]: evidence += evs(f"corpus/{t}/filings/{acc}.txt", [d["modified"][0][0]])
                         if gone: evidence += evs(f"corpus/{t}/filings/{oacc}.txt", [gone[0]])
                         data = {"new_acc": acc, "old_acc": oacc, "added": len(d["added"]), "removed": len(d["removed"]), "modified": len(d["modified"])}
+                        th = {}
+                        for ln, _ in d["added"][:400]:
+                            for fam in themes_of(read_line(p("corpus", t, "filings", f"{acc}.txt"), ln)):
+                                th.setdefault(fam, []).append(ln)
+                        if th:
+                            data["themes"] = {k: v[:3] for k, v in sorted(th.items())}
+                            text += " New paragraphs touch: " + ", ".join(f"{k} ({len(v)})" for k, v in sorted(th.items(), key=lambda kv: -len(kv[1]))[:4]) + "."
+                            evidence += evs(f"corpus/{t}/filings/{acc}.txt", [v[0] for _, v in sorted(th.items(), key=lambda kv: -len(kv[1]))[:3]])
                         claims.append(mk("risk_change", t, text, evidence, data))
     routine = [c for c in claims if c["kind"] == "new_filing" and c["data"]["form"].startswith("8-K")]
     if len(routine) > 3:
@@ -427,6 +454,10 @@ class Verifier:
             r = risk_diff(p("corpus", t, "filings", f"{d['new_acc']}.txt"), p("corpus", t, "filings", f"{d['old_acc']}.txt"))
             if not r or (len(r["added"]), len(r["removed"]), len(r["modified"])) != (d["added"], d["removed"], d["modified"]):
                 return "risk-language diff does not re-derive"
+            for fam, lns in (d.get("themes") or {}).items():
+                for ln in lns:
+                    if fam not in themes_of(self.line(f"corpus/{t}/filings/{d['new_acc']}.txt", ln)) or ln not in [a[0] for a in r["added"]]:
+                        return f"theme '{fam}' does not re-derive from line {ln}"
         elif k == "restatement":
             a = json.loads(self.line(f"corpus/{t}/facts.jsonl", d["old_line"])); b = json.loads(self.line(f"corpus/{t}/facts.jsonl", d["new_line"]))
             rel_ = (b["v"] - a["v"]) / max(abs(a["v"]), 1e-9)
