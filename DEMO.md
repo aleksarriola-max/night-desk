@@ -19,6 +19,17 @@ python -m nightdesk.cli --disk nightdesk-rehearsal run --site
 
 Re-seed `nightdesk-demo` right before filming (delete the disk in the Archil console or use a fresh name) so the first live run is fresh.
 
+**Recommended showcase seed (tested Dec 12 on real data).** Seeding before Nov 24 and watching eight names makes the live run catch a real
+$122M open-market purchase by a Palantir director, a 10-Q risk-language rewrite at NVIDIA, officer-change 8-Ks, and four earnings prints with consensus moves
+(25 verified changes, 0 dropped). Use a fresh disk name for the filmed take, because a live run consumes the news:
+
+```bash
+W=PLTR,NVDA,LULU,COST,CIEN,RH,MSTR,ACN
+python -m nightdesk.cli --disk nightdesk-film run --watchlist $W --as-of 2026-11-23 --seed-estimates 7 --shards 4   # seed, do NOT film
+python -m nightdesk.cli --disk nightdesk-film run --shards 4 --site                                              # the filmed run (about 35 s)
+python -m nightdesk.cli --disk nightdesk-film packet PLTR                                                         # then show the research packet
+```
+
 ## 90-second script
 
 | Time | On screen | Say |
