@@ -24,6 +24,7 @@ import nd_filings
 
 period = sys.argv[1]
 accession, filing_date, description = {
+    'avgo-fy25q3': ('0001730168-25-000094', '2025-09-04', 'third quarter of 2025'),
     'amd-fy25q3': ('0000002488-25-000163', '2025-11-04', 'third quarter of 2025'),
     'fy26q2': ('0001045810-25-000207', '2025-08-27', 'second quarter ended July 27, 2025'),
     'fy26q3': ('0001045810-25-000228', '2025-11-19', 'third quarter ended October 26, 2025'),
@@ -32,7 +33,10 @@ accession, filing_date, description = {
     'q2': ('0001045810-26-000073', '2026-08-26', 'second quarter ended July 26, 2026'),
     'q3': ('0001045810-26-000088', '2026-11-17', 'third quarter ended October 25, 2026'),
 }[period]
-ticker, cik = ('AMD', '2488') if period == 'amd-fy25q3' else ('NVDA', '1045810')
+ticker, cik = {
+    'amd-fy25q3': ('AMD', '2488'),
+    'avgo-fy25q3': ('AVGO', '1730168'),
+}.get(period, ('NVDA', '1045810'))
 base = f'https://www.sec.gov/Archives/edgar/data/{cik}/' + accession.replace('-', '')
 entry = {'acc': accession, 'filed': filing_date,
          'url': f"{base}/{ticker.lower()}-{filing_date.replace('-', '')}.htm"}
@@ -41,7 +45,8 @@ with TemporaryDirectory() as root:
     nd_filings.archive_earnings_exhibits(ticker, entry)
     manifest = nd_common.jload(nd_common.p('corpus', ticker, 'exhibits', accession + '.json'))
     fiscal_year = '26' if period in ('fy26q2', 'fy26q3', 'q4') else '27'
-    filename = 'q32025991.htm' if ticker == 'AMD' else f'{period[-2:]}fy{fiscal_year}pr.htm'
+    filename = {'AMD': 'q32025991.htm', 'AVGO': 'avgo-08032025x8kxex99.htm'}.get(
+        ticker, f'{period[-2:]}fy{fiscal_year}pr.htm')
     release = next(row for row in manifest['exhibits'] if row['url'] == f'{base}/{filename}')
     text = Path(nd_common.p(release['path'])).read_bytes()
     assert release['type'] == 'EX-99.1'
@@ -66,6 +71,12 @@ with TemporaryDirectory() as root:
             'gaap_eps': (r'net income was \$1\.2 billion and diluted earnings per share was \$([0-9]+\.[0-9]+)', 1),
             'adjusted_eps': (r'net income was \$2 billion and diluted earnings per share was \$([0-9]+\.[0-9]+)', 1),
         }
+    if ticker == 'AVGO':
+        patterns = {
+            'revenue': (r'Revenue of \$([0-9,]+) million for the third quarter', 1),
+            'gaap_eps': (r'GAAP diluted EPS of \$([0-9]+\.[0-9]+) for the third quarter;', 1),
+            'adjusted_eps': (r'Non-GAAP diluted EPS of \$([0-9]+\.[0-9]+) for the third quarter', 1),
+        }
     observations = {}
     for name, (pattern, group) in patterns.items():
         matches = [(number, match.group(group), nd_common.sha(line))
@@ -74,6 +85,8 @@ with TemporaryDirectory() as root:
         if len(matches) != 1:
             raise ValueError(f'{name}: expected one matching line in the SEC exhibit, got {len(matches)}')
         number, value, line_hash = matches[0]
+        if ticker == 'AVGO' and name == 'revenue':
+            value = str(Decimal(value.replace(',', '')) / 1000)
         observations[name] = {'value': value, 'line': number, 'line_sha256': line_hash}
     observations['gaap_eps']['basis'] = 'gaap-diluted'
     observations['adjusted_eps']['basis'] = 'issuer-adjusted-diluted'
@@ -128,7 +141,7 @@ def main():
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     checks = {}
-    for period in ("amd-fy25q3", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
+    for period in ("avgo-fy25q3", "amd-fy25q3", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
         result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
                            stream=True, timeout_seconds=150).wait()
         if result.exit_code:
@@ -136,7 +149,7 @@ def main():
         receipt = json.loads(result.stdout)
         fiscal_year = "26" if period == "q4" else "27"
         case_id = period if period.startswith("fy") else f"fy{fiscal_year}{period}"
-        filename = "amd-fy25q3.json" if period == "amd-fy25q3" else f"nvda-{case_id}.json"
+        filename = f"{period}.json" if period.startswith(("amd-", "avgo-")) else f"nvda-{case_id}.json"
         case = json.loads((ROOT / "examples" / filename).read_text(encoding="utf-8-sig"))
         if receipt["url"] != case["sources"]["release"]["url"]:
             raise SystemExit(f"SEC exhibit source disagrees with the curated case for {period}")

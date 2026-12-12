@@ -1,8 +1,10 @@
 {
   "equity_source": "https://chartexchange.com/symbol/nasdaq-nvda/historical/",
-  "equity_body_sha256": "349aafbee8e4fd7b907f75d4ae54f9be65c43f42c207396c752955225d2fd885",
+  "equity_body_sha256": "7186744f3a800ec19040bca47c6b21b5c160c58713c5336eb7781c996b474cf7",
   "peer_equity_source": "https://chartexchange.com/symbol/nasdaq-amd/historical/",
-  "peer_equity_body_sha256": "0bb93abdf8f6b93c31f4edb36fcb6d8469d97f3d85f32a77993c2840dfe7b0a5",
+  "peer_equity_body_sha256": "591e4875c4bdee265fc289eb1ccc11beda9f8e9be03f1d5b67c9da6360746652",
+  "second_peer_equity_source": "https://chartexchange.com/symbol/nasdaq-avgo/historical/",
+  "second_peer_equity_body_sha256": "df8e790991c985e150425252bc70017723017ecf1f7e29ee8637670867c769d7",
   "index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2025-08-27&coed=2026-11-18",
   "index_body_sha256": "7c73f2b3f234ca1ffd3a5f3f0a5cb75825b8f76170e049c64a0b7a44ee98a9d8",
   "windows": {
@@ -123,6 +125,23 @@
         "close_to_close_return_pct": "2.51",
         "benchmark_return_pct": "0.65",
         "return_vs_benchmark_pp": "1.86"
+      }
+    },
+    "avgo-fy25q3": {
+      "dates": [
+        "2025-09-04",
+        "2025-09-05"
+      ],
+      "source_rows": {
+        "before_close": "306.10",
+        "after_close": "334.89",
+        "benchmark_before_close": "21707.690",
+        "benchmark_after_close": "21700.390"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "9.41",
+        "benchmark_return_pct": "-0.03",
+        "return_vs_benchmark_pp": "9.44"
       }
     }
   }

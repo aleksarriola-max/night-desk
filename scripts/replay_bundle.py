@@ -61,7 +61,7 @@ a {{color:#ffd68c;text-underline-offset:.18em}} a:focus-visible {{outline:3px so
 li {{margin:.45rem 0}}
 </style></head><body><main>
 <h1>Review Night Desk</h1>
-<p>Follow NVIDIA and AMD earnings from the pre-release cutoff to the next market close and the available call evidence.</p>
+<p>Follow NVIDIA, AMD and Broadcom earnings from the pre-release cutoff to the next market close and the available call evidence.</p>
 <p><a href="compare.html">Compare {count} earnings events</a></p>
 <h2>Scenario evaluation</h2>
 <p>{result} <a href="return-study.json">See the walk-forward study</a>.</p>

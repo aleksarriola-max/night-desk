@@ -1,4 +1,4 @@
-"""Independently cross-check NVDA and AMD event windows against dated close tables."""
+"""Independently cross-check NVDA, AMD and AVGO event windows against dated close tables."""
 import argparse
 import csv
 import hashlib
@@ -17,8 +17,9 @@ from nightdesk.replay import replay
 
 EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-nvda/historical/"
 PEER_EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-amd/historical/"
-PEER = "amd-fy25q3"
-PERIODS = ("fy26q2", "fy26q3", "q4", "q1", "q2", "q3", PEER)
+SECOND_PEER_EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-avgo/historical/"
+PEERS = {"amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO"}
+PERIODS = ("fy26q2", "fy26q3", "q4", "q1", "q2", "q3", *PEERS)
 INDEX_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2025-08-27&coed=2026-11-18"
 
 
@@ -49,7 +50,7 @@ def receipts(equities, index):
     for period in PERIODS:
         fiscal_year = "26" if period == "q4" else "27"
         case_id = period if period.startswith("fy") else f"fy{fiscal_year}{period}"
-        case = replay(ROOT / "examples" / (f"{PEER}.json" if period == PEER else f"nvda-{case_id}.json"))
+        case = replay(ROOT / "examples" / (f"{period}.json" if period in PEERS else f"nvda-{case_id}.json"))
         equity = equities[case["ticker"]]
         values = {}
         for key, table in (
@@ -79,11 +80,11 @@ def receipts(equities, index):
 
 def verify_saved(path):
     captured = json.loads(path.read_text(encoding="utf-8-sig"))
-    equities, index = {"NVDA": {}, "AMD": {}}, {}
+    equities, index = {"NVDA": {}, "AMD": {}, "AVGO": {}}, {}
     for period in PERIODS:
         row = captured["windows"][period]
         before, after = row["dates"]
-        equities["AMD" if period == PEER else "NVDA"].update({before: row["source_rows"]["before_close"], after: row["source_rows"]["after_close"]})
+        equities[PEERS.get(period, "NVDA")].update({before: row["source_rows"]["before_close"], after: row["source_rows"]["after_close"]})
         index.update({before: row["source_rows"]["benchmark_before_close"],
                       after: row["source_rows"]["benchmark_after_close"]})
     if receipts(equities, index) != captured["windows"]:
@@ -100,11 +101,15 @@ def main():
         return
     equity_raw, index_raw = download(EQUITY_URL), download(INDEX_URL)
     peer_raw = download(PEER_EQUITY_URL)
-    equities = {"NVDA": equity_closes(equity_raw), "AMD": equity_closes(peer_raw)}
+    second_peer_raw = download(SECOND_PEER_EQUITY_URL)
+    equities = {"NVDA": equity_closes(equity_raw), "AMD": equity_closes(peer_raw),
+                "AVGO": equity_closes(second_peer_raw)}
     index = {row["observation_date"]: row["NASDAQCOM"]
              for row in csv.DictReader(io.StringIO(index_raw.decode("utf-8-sig")))}
     print(json.dumps({"equity_source": EQUITY_URL, "equity_body_sha256": hashlib.sha256(equity_raw).hexdigest(),
                       "peer_equity_source": PEER_EQUITY_URL, "peer_equity_body_sha256": hashlib.sha256(peer_raw).hexdigest(),
+                      "second_peer_equity_source": SECOND_PEER_EQUITY_URL,
+                      "second_peer_equity_body_sha256": hashlib.sha256(second_peer_raw).hexdigest(),
                       "index_source": INDEX_URL, "index_body_sha256": hashlib.sha256(index_raw).hexdigest(),
                       "windows": receipts(equities, index)}, indent=2))
 

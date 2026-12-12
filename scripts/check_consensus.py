@@ -81,6 +81,7 @@ def verify(path, captures):
         raise ValueError("Expected a Newsquawk document")
     pdf_rows = {
         "nvda-fy26q3": (2, "NVDA NVDA NVIDIA NVIDIA Corp Corp"),
+        "avgo-fy25q3": (2, "AVGO AVGO Broadcom Broadcom Inc Inc"),
         "amd-fy25q3": (4, "AMD AMD Advanced Advanced Micro Devices Micro Devices Inc Inc"),
     }
     pdf_row = pdf_rows.get(path.stem)
@@ -112,5 +113,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--captures", type=Path, help="recheck previously captured source files")
     args = parser.parse_args()
-    receipts = [verify(path, args.captures) for path in sorted([*EXAMPLES.glob("nvda-fy*.json"), EXAMPLES / "amd-fy25q3.json"])]
+    receipts = [verify(path, args.captures) for path in sorted([*EXAMPLES.glob("nvda-fy*.json"), EXAMPLES / "amd-fy25q3.json", EXAMPLES / "avgo-fy25q3.json"])]
     print(json.dumps(receipts, indent=2))

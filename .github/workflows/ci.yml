@@ -36,6 +36,7 @@ jobs:
             echo 'Archil replay skipped: repository secret is unavailable.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
+          second_peer_case=examples/avgo-fy25q3.json
           peer_case=examples/amd-fy25q3.json
           fy26q2_case=examples/nvda-fy26q2.json
           fy26q3_case=examples/nvda-fy26q3.json
@@ -44,7 +45,7 @@ jobs:
           q2_case=examples/nvda-fy27q2.json
           case_file=examples/nvda-fy27q3.json
           digest=$(python -m nightdesk.cli replay "$case_file" --pin)
-          python -m nightdesk.cli replay "$digest" --from-disk --site out/replay --scenario-history "$fy26q2_case" "$peer_case" "$fy26q3_case" "$q4_case" "$q1_case" "$q2_case"
+          python -m nightdesk.cli replay "$digest" --from-disk --site out/replay --scenario-history "$fy26q2_case" "$second_peer_case" "$peer_case" "$fy26q3_case" "$q4_case" "$q1_case" "$q2_case"
           python -m nightdesk.cli replay "$digest" --from-disk > out/archil-replayed.json
           cmp out/replay/replay.json out/archil-replayed.json
           python -m nightdesk.cli replay "$case_file" --verify out/replay/replay.json
@@ -55,7 +56,7 @@ jobs:
           python -m nightdesk.cli replay "$q1_digest" --from-disk --site out/replay/q1
           python -m nightdesk.cli replay "$q1_case" --verify out/replay/q1/replay.json
           q4_digest=$(python -m nightdesk.cli replay "$q4_case" --pin)
-          python -m nightdesk.cli replay "$q4_digest" --from-disk --site out/replay/q4 --scenario-history "$fy26q2_case" "$peer_case" "$fy26q3_case"
+          python -m nightdesk.cli replay "$q4_digest" --from-disk --site out/replay/q4 --scenario-history "$fy26q2_case" "$second_peer_case" "$peer_case" "$fy26q3_case"
           python -m nightdesk.cli replay "$q4_case" --verify out/replay/q4/replay.json
           fy26q3_digest=$(python -m nightdesk.cli replay "$fy26q3_case" --pin)
           python -m nightdesk.cli replay "$fy26q3_digest" --from-disk --site out/replay/fy26q3
@@ -66,8 +67,11 @@ jobs:
           peer_digest=$(python -m nightdesk.cli replay "$peer_case" --pin)
           python -m nightdesk.cli replay "$peer_digest" --from-disk --site out/replay/amd
           python -m nightdesk.cli replay "$peer_case" --verify out/replay/amd/replay.json
-          python -m nightdesk.cli compare-replays out/replay/fy26q2/replay.json out/replay/amd/replay.json out/replay/fy26q3/replay.json out/replay/q4/replay.json out/replay/q1/replay.json out/replay/q2/replay.json out/replay/replay.json --output out/replay/compare.html
-          python -m nightdesk.cli return-study "$peer_case" "$fy26q2_case" "$fy26q3_case" "$q4_case" "$q1_case" "$q2_case" "$case_file" > out/replay/return-study.json
+          second_peer_digest=$(python -m nightdesk.cli replay "$second_peer_case" --pin)
+          python -m nightdesk.cli replay "$second_peer_digest" --from-disk --site out/replay/avgo
+          python -m nightdesk.cli replay "$second_peer_case" --verify out/replay/avgo/replay.json
+          python -m nightdesk.cli compare-replays out/replay/fy26q2/replay.json out/replay/avgo/replay.json out/replay/amd/replay.json out/replay/fy26q3/replay.json out/replay/q4/replay.json out/replay/q1/replay.json out/replay/q2/replay.json out/replay/replay.json --output out/replay/compare.html
+          python -m nightdesk.cli return-study "$second_peer_case" "$peer_case" "$fy26q2_case" "$fy26q3_case" "$q4_case" "$q1_case" "$q2_case" "$case_file" > out/replay/return-study.json
           echo "checked=true" >> "$GITHUB_OUTPUT"
           echo "Two fresh Archil execs recovered and verified case $digest." >> "$GITHUB_STEP_SUMMARY"
       - name: Validate live SEC earnings exhibit on Archil
