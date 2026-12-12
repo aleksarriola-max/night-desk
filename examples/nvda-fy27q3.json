@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "ticker": "NVDA",
   "cik": "0001045810",
   "quarter": "Q3 FY2027",
@@ -109,13 +109,15 @@
       "source": "prior",
       "locator": "Q2 FY27 GAAP summary, diluted EPS",
       "value": "2.46",
-      "unit": "USD/share"
+      "unit": "USD/share",
+      "basis": "gaap-diluted"
     },
     "adjusted_eps_reference": {
       "source": "argus",
       "locator": "Page 4 · Argus non-GAAP EPS estimate",
       "value": "2.45",
-      "unit": "USD/share"
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted"
     },
     "prior_fy28_growth": {
       "source": "prior_call",
@@ -139,13 +141,15 @@
       "source": "release",
       "locator": "Q3 FY27 GAAP summary, diluted EPS",
       "value": "2.70",
-      "unit": "USD/share"
+      "unit": "USD/share",
+      "basis": "gaap-diluted"
     },
     "adjusted_eps": {
       "source": "release",
       "locator": "Q3 FY27 non-GAAP summary, diluted EPS",
       "value": "2.68",
-      "unit": "USD/share"
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted"
     },
     "gross_margin_q3": {
       "source": "release",

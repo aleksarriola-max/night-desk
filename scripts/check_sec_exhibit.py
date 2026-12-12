@@ -46,6 +46,8 @@ with TemporaryDirectory() as root:
             raise ValueError(f'{name}: expected one matching line in the SEC exhibit, got {len(matches)}')
         number, value, line_hash = matches[0]
         observations[name] = {'value': value, 'line': number, 'line_sha256': line_hash}
+    observations['gaap_eps']['basis'] = 'gaap-diluted'
+    observations['adjusted_eps']['basis'] = 'issuer-adjusted-diluted'
     check = nd_filings.verify_earnings_exhibits()
     assert check == {'verified': len(manifest['exhibits']), 'errors': []}
     def unexpected_request(url):
@@ -77,7 +79,8 @@ def main():
     case = json.loads((ROOT / "examples" / "nvda-fy27q3.json").read_text(encoding="utf-8-sig"))
     for name, extracted in receipt["observations"].items():
         expected = case["observations"][name]
-        if Decimal(extracted["value"]) != Decimal(expected["value"]):
+        if (Decimal(extracted["value"]) != Decimal(expected["value"])
+                or extracted.get("basis") != expected.get("basis")):
             raise SystemExit(f"SEC exhibit disagrees with the curated case on {name}")
         extracted["unit"] = expected["unit"]
     print(json.dumps(receipt, indent=2))

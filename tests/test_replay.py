@@ -188,3 +188,20 @@ def test_replay_site_explains_scenario_abstention_before_release(tmp_path):
     assert "Pre-release scenarios" in before and "Insufficient comparable events" in before
     assert "Pre-release scenarios" not in release
     assert (tmp_path / "pre-release-scenarios.json").exists()
+
+
+def test_eps_with_same_units_and_wrong_accounting_basis_is_rejected(tmp_path):
+    import json
+
+    import pytest
+
+    case = json.loads(CASE.read_text(encoding="utf-8"))
+    case["observations"]["adjusted_eps_reference"]["basis"] = "gaap-diluted"
+    path = tmp_path / "wrong-basis.json"
+    path.write_text(json.dumps(case), encoding="utf-8")
+    with pytest.raises(ValueError, match="Incompatible EPS basis or unit for adjusted_eps_reference"):
+        replay(path)
+    del case["observations"]["adjusted_eps_reference"]["basis"]
+    path.write_text(json.dumps(case), encoding="utf-8")
+    with pytest.raises(ValueError, match="Incompatible EPS basis or unit"):
+        replay(path)

@@ -7,6 +7,13 @@ from decimal import Decimal
 from pathlib import Path
 
 
+EPS_BASES = {
+    "gaap_eps": "gaap-diluted", "prior_gaap_eps": "gaap-diluted",
+    "adjusted_eps": "issuer-adjusted-diluted",
+    "adjusted_eps_reference": "issuer-adjusted-diluted",
+}
+
+
 def timestamp(value):
     instant = datetime.fromisoformat(value)
     if instant.utcoffset() is None:
@@ -21,7 +28,7 @@ def replay(path, as_of=None):
 
 def evaluate(raw, as_of=None):
     case = json.loads(raw.decode("utf-8-sig"))
-    if case["schema"] != 1:
+    if case["schema"] not in (1, 2):
         raise ValueError("Unsupported replay schema")
     cutoff = timestamp(case["cutoff"])
     release = timestamp(case["sources"]["release"]["available"])
@@ -34,6 +41,9 @@ def evaluate(raw, as_of=None):
                           "gross_margin_q4_low", "gross_margin_q4_high", "q4_extra_weeks"}
     visible = {}
     for key, row in case["observations"].items():
+        if key in EPS_BASES and (case["schema"] == 2 or "basis" in row):
+            if row.get("basis") != EPS_BASES[key] or row["unit"] != "USD/share":
+                raise ValueError(f"Incompatible EPS basis or unit for {key}")
         source = case["sources"][row["source"]]
         availability = [timestamp(item["available"]) for item in (source, row) if "available" in item]
         if not availability:
@@ -59,6 +69,8 @@ def evaluate(raw, as_of=None):
 
     metrics = {}
     if {"revenue_guidance", "guidance_band_pct"} <= visible.keys():
+        if visible["revenue_guidance"]["unit"] != "USD billions" or visible["guidance_band_pct"]["unit"] != "%":
+            raise ValueError("Revenue guidance requires USD billions and a percentage band")
         midpoint = Decimal(visible["revenue_guidance"]["value"])
         width = Decimal(visible["guidance_band_pct"]["value"]) / 100
         metrics["management_revenue_range_usd_bn"] = [str(midpoint * (1 - width)), str(midpoint * (1 + width))]

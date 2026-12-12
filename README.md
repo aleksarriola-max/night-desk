@@ -327,3 +327,7 @@ The target's EPS reference is read at its cutoff. The tool never uses its
 realized surprise or return to choose a scenario. It shows both scenarios
 and the source hashes of the prior cases considered. With the bundled input
 there are no eligible prior EPS comparables, so both ranges are unavailable.
+
+Replay schema 2 requires an explicit accounting basis on EPS observations
+and checks dollars per share independently. The older schema 1 remains
+readable for legacy cases.
