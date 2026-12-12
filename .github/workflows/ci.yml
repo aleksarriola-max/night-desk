@@ -61,6 +61,17 @@ jobs:
           fi
           python scripts/check_sec_exhibit.py > out/replay/sec-exhibit-receipt.json
           echo 'Live SEC exhibit archived and checked in an isolated Archil exec.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify isolated EDGAR night shift and no-change retry
+        if: steps.replay.outputs.checked == 'true'
+        env:
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+        shell: bash
+        run: |
+          if [[ -z "$SEC_CONTACT" ]]; then
+            echo 'Live EDGAR night shift skipped: contact secret is unavailable.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python scripts/check_sec_shift.py > out/replay/sec-night-shift-receipt.json
       - name: Recheck official transcript page receipts
         if: steps.replay.outputs.checked == 'true'
         run: |

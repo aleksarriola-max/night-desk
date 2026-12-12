@@ -1,0 +1,75 @@
+"""Replay a live-source EDGAR night shift in an isolated Archil directory."""
+import datetime as dt
+import io
+import json
+import os
+import sys
+import uuid
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from nightdesk import archil_io
+
+PROGRAM = """
+import json
+import sys
+import nd_common as common
+import nd_engine as engine
+import nd_filings
+
+day = common.today()
+mode = sys.argv[1]
+issuer = {'cik': 1045810, 'name': 'NVIDIA'}
+if mode == 'seed':
+    common.jsave(common.p('watchlist.json'), {'tickers': {'NVDA': issuer}})
+acc = '0001045810-26-000088'
+fetched = nd_filings.fetch_one('NVDA', issuer, day, lookback_days=2, max_new=12, keep_periodic=1)
+result = engine.night()
+if mode == 'seed':
+    assert acc not in nd_filings.load_index('NVDA')
+elif mode == 'report':
+    assert result['wrote'] and result['changes'] > 0
+    assert any(c['data'].get('acc') == acc or acc in c['data'].get('accs', [])
+               for c in result['claims'])
+    assert any(m['acc'] == acc for m in engine.packet('NVDA')['earnings_exhibits'])
+else:
+    assert fetched['new'] == [] and not result['wrote'] and result['changes'] == 0
+verification = engine.verify_all()
+assert verification['ok']
+print(json.dumps({'cutoff': day.isoformat(), 'filings_added': len(fetched['new']),
+                  'published': result['wrote'], 'changes': result['changes'],
+                  'verified_claims': verification['verified'],
+                  'verified_exhibits': verification['earnings_exhibits']['verified']}))
+"""
+
+
+def main():
+    disk = archil_io.connect(create=False)
+    payload = io.BytesIO()
+    with zipfile.ZipFile(payload, "w") as archive:
+        for path in (ROOT / "remote").glob("*.py"):
+            archive.write(path, path.name)
+        archive.writestr("__main__.py", PROGRAM)
+
+    prefix = f"replays/smoke/sec-night-{uuid.uuid4().hex}"
+    key = f"{prefix}/runner.zip"
+    disk.put_object(key, payload.getvalue(), "application/zip")
+    env = {"ND_ROOT": f"/mnt/archil/{prefix}", "PYTHONPATH": archil_io.PYLIB,
+           "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
+    receipt = {}
+    dates = {"seed": dt.date(2026, 11, 16), "report": dt.date(2026, 11, 18), "retry": dt.date(2026, 11, 18)}
+    for mode, day in dates.items():
+        command = f"python3 /mnt/archil/{key} {mode}"
+        process = disk.exec(command, env={**env, "ND_TODAY": day.isoformat()},
+                            stream=True, timeout_seconds=120)
+        result = process.wait()
+        if result.exit_code:
+            raise SystemExit(f"EDGAR replay {mode} failed: {result.stderr}")
+        receipt[mode] = json.loads(result.stdout)
+    print(json.dumps(receipt, indent=2))
+
+
+if __name__ == "__main__":
+    main()
