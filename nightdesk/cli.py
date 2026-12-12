@@ -243,8 +243,18 @@ def cmd_run(a):
         n_out["publication_withheld"] = True
         n_out["brief"] = "> Preview. Publication held because the coverage failure budget was exceeded.\n\n" + n_out["brief"]
     report.update(run=n_out["run_ts"], verified_changes=n_out["changes"], published=n_out["wrote"])
+    if over_budget and not n_out["wrote"]:
+        held = {
+            "attempt_id": attempt_id, "coverage_sha256": coverage_id, "run": n_out["run_ts"],
+            "published": False, "reason": "coverage_budget_exceeded",
+            "ticker_count": len(expected), "failed_tickers": sorted(failed),
+        }
+        held_raw = json.dumps(held, sort_keys=True).encode()
+        report["held_receipt_sha256"] = hashlib.sha256(held_raw).hexdigest()
     save_report()
     (OUT / "latest_brief.md").write_text(n_out["brief"], encoding="utf-8")
+    if "held_receipt_sha256" in report:
+        d.put_object(f"attempts/held/{attempt_id}.json", held_raw, "application/json")
     print(n_out["brief"])
     print(f"--- fetched {new} new filing(s) · {len(errs)} fetch error(s) · {n_out['changes']} verified change(s) · wrote={n_out['wrote']} · {time.monotonic()-t0:.1f}s")
     for e in errs:
@@ -270,6 +280,20 @@ def cmd_check_run(a):
             or not isinstance(coverage_id, str) or not re.fullmatch(r"[0-9a-f]{64}", coverage_id)):
         raise SystemExit("Run report requires a valid attempt ID and coverage SHA-256.")
     disk = A.connect(a.disk, create=False)
+    if report.get("publication_withheld") is True:
+        archived = A.read(disk, f"attempts/held/{attempt_id}.json")
+        receipt = None
+        if archived and hashlib.sha256(archived.encode()).hexdigest() == report.get("held_receipt_sha256"):
+            candidate = json.loads(archived)
+            if (candidate["attempt_id"] == attempt_id and candidate["coverage_sha256"] == coverage_id
+                    and candidate["published"] is False and candidate["reason"] == "coverage_budget_exceeded"):
+                receipt = candidate
+        print(json.dumps({"attempt_id": attempt_id, "coverage_sha256": coverage_id,
+                          "status": "publication_withheld" if receipt else "unconfirmed",
+                          "held_receipt": receipt}, indent=2))
+        if receipt is None:
+            raise SystemExit(1)
+        return
     committed = find_committed_run(disk, attempt_id, coverage_id)
     print(json.dumps({
         "attempt_id": attempt_id, "coverage_sha256": coverage_id,

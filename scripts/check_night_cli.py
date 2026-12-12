@@ -57,9 +57,8 @@ def run_shift(disk, destination, options, *, expected_exit=0):
                 exit_code = exc.code
             assert exit_code == expected_exit
     report = json.loads((destination / "run-report.json").read_bytes())
-    if not report["publication_withheld"]:
-        with patch.object(archil_io, "connect", return_value=disk):
-            cli.cmd_check_run(SimpleNamespace(report=destination / "run-report.json", disk="isolated"))
+    with patch.object(archil_io, "connect", return_value=disk):
+        cli.cmd_check_run(SimpleNamespace(report=destination / "run-report.json", disk="isolated"))
     assert report["stages"]["publish"]["status"] == "confirmed"
     return report
 

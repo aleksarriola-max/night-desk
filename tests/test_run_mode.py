@@ -110,6 +110,9 @@ def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch
     assert report["published"] is False
     assert report["publication_withheld"] is True
     assert report["verified_changes"] == 1
+    held = json.loads(disk.get_object(f'attempts/held/{report["attempt_id"]}.json'))
+    assert held["failed_tickers"] == ["BBB"] and held["published"] is False
+    assert "runs.jsonl" not in disk.objects
     assert (tmp_path / "latest_brief.md").read_text(encoding="utf-8").startswith("> Preview.")
 
     def lose_confirmation(*args, **kwargs):
@@ -167,4 +170,29 @@ def test_check_run_uses_the_local_attempt_without_creating_a_disk(monkeypatch, t
     with pytest.raises(SystemExit) as error:
         cli.cmd_check_run(args)
     assert error.value.code == 1
+    assert json.loads(capsys.readouterr().out)["status"] == "unconfirmed"
+
+def test_check_run_confirms_a_held_publication_by_digest(monkeypatch, tmp_path, capsys):
+    import hashlib
+    import json
+    from nightdesk import cli
+
+    attempt, coverage = "a" * 32, "b" * 64
+    disk = Disk()
+    key = f"attempts/held/{attempt}.json"
+    original = {"attempt_id": attempt, "coverage_sha256": coverage,
+                "reason": "coverage_budget_exceeded", "published": False}
+    disk.objects[key] = json.dumps(original).encode()
+    report = tmp_path / "run-report.json"
+    report.write_text(json.dumps({"attempt_id": attempt, "coverage_sha256": coverage,
+                                  "publication_withheld": True,
+                                  "held_receipt_sha256": hashlib.sha256(disk.objects[key]).hexdigest()}), encoding="utf-8")
+    monkeypatch.setattr(cli.A, "connect", lambda *args, **kwargs: disk)
+    args = SimpleNamespace(report=report, disk="existing")
+    cli.cmd_check_run(args)
+    assert json.loads(capsys.readouterr().out)["status"] == "publication_withheld"
+    disk.objects[key] = json.dumps({**original, "published": True}).encode()
+    with pytest.raises(SystemExit) as failure:
+        cli.cmd_check_run(args)
+    assert failure.value.code == 1
     assert json.loads(capsys.readouterr().out)["status"] == "unconfirmed"

@@ -414,7 +414,9 @@ python -m nightdesk.cli --disk nightdesk check-run out/run-report.json
 ```
 
 The command reads the Archil log and prints the matching record, including
-whether a brief was written and its path. Exit code 1 indicates that the
+whether a brief was written and its path. If the shift exceeded the coverage
+budget, it can confirm the separate hold receipt without treating the
+preview as a published brief. Exit code 1 indicates that the
 archive could not confirm the attempt. The command leaves the disk and the
 local report untouched.
 
