@@ -14,6 +14,8 @@ MAX_PDF_BYTES = 12_000_000
 EVIDENCE = {
     "q1_call": ("nvda-fy27q1.json", "current_call", "s201.q4cdn.com",
                 "/141608511/files/doc_financials/2027/q1/", "Hyperscale revenue of $38 billion"),
+    "q1_qa": ("nvda-fy27q1.json", "call_qa", "s201.q4cdn.com",
+              "/141608511/files/doc_financials/2027/q1/", "we should be growing faster than hyperscale CapEx"),
     "prior_call": ("nvda-fy27q3.json", "prior_call", "investor.nvidia.com", "/files/content_files/", "approximately 70%"),
     "current_call": ("nvda-fy27q3.json", "current_call", "s201.q4cdn.com", "/141608511/files/content_files/", "75% growth"),
 }

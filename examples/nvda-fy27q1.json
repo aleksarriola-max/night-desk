@@ -49,6 +49,20 @@
     "cfo_commentary": {
       "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000051/q1fy27cfocommentary.htm",
       "available": "2026-05-20T16:21:19-04:00"
+    },
+    "call_qa": {
+      "url": "https://s201.q4cdn.com/141608511/files/doc_financials/2027/q1/NVDA-Q1-2027-Earnings-Call-20-May-2026-5_00-PM-ET.pdf#page=9",
+      "available": "2026-05-22T22:59:50+00:00",
+      "receipt": {
+        "source": "https://s201.q4cdn.com/141608511/files/doc_financials/2027/q1/NVDA-Q1-2027-Earnings-Call-20-May-2026-5_00-PM-ET.pdf",
+        "available_at": "2026-05-22T22:59:50+00:00",
+        "page": 9,
+        "page_url": "https://s201.q4cdn.com/141608511/files/doc_financials/2027/q1/NVDA-Q1-2027-Earnings-Call-20-May-2026-5_00-PM-ET.pdf#page=9",
+        "pdf_sha256": "bc270227348dd3ddb8bebe9f025d82afb83394916922d9c98160180754f32eb4",
+        "page_text_sha256": "9d73f48680ee095dfff9ff7ffd9b2ca6278846ba4f1ca60a6f4498579f204a82",
+        "matched_text_sha256": "0d22493a7e5678f9a2b9cdea1d47fe3b97e1a49af4daf4afd9a355a0c8e24307",
+        "extractor": "pypdf/6.21.4"
+      }
     }
   },
   "observations": {
@@ -131,6 +145,12 @@
       "locator": "Revenue by Market Platform, Hyperscale, Q1 FY2027",
       "value": "37.869",
       "unit": "USD billions"
+    },
+    "growth_vs_hyperscale_capex": {
+      "source": "call_qa",
+      "locator": "Page 9, Jensen Huang answers Ben Reitzes on growth versus hyperscale capital spending",
+      "value": "Management expects faster growth than hyperscale capital spending",
+      "unit": ""
     }
   },
   "market_window": {
@@ -149,6 +169,14 @@
       "text": "NVIDIA put hyperscale at about half of Data Center revenue. Track that mix alongside growth guidance to see whether demand is broadening beyond hyperscale buyers.",
       "evidence": [
         "hyperscale_revenue"
+      ]
+    },
+    {
+      "kind": "Q&A follow-up",
+      "text": "Huang tied the growth expectation to Data Center exposure beyond hyperscalers. Test it by comparing year-over-year Data Center revenue growth with a consistently defined group of hyperscaler capital-spending figures over the same period.",
+      "evidence": [
+        "hyperscale_revenue",
+        "growth_vs_hyperscale_capex"
       ]
     }
   ]

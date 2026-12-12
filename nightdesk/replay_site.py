@@ -23,6 +23,7 @@ OBSERVATIONS = {
     "prior_fy28_growth": "FY2028 revenue growth outlook · Q2 call",
     "hyperscale_revenue_reported": "Hyperscale revenue as reported",
     "hyperscale_prior_recast": "Prior-quarter hyperscale revenue as recast",
+    "growth_vs_hyperscale_capex": "Growth versus hyperscale capital spending (Q1 Q&A)",
     "hyperscale_revenue": "Hyperscale revenue (Q1 call)",
     "current_fy28_growth": "FY2028 revenue growth outlook · Q3 call",
     "revenue": "Reported revenue",
