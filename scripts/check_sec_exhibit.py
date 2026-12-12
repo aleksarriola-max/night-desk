@@ -82,7 +82,7 @@ with TemporaryDirectory() as root:
     guidance = None
     if ticker == 'MU':
         patterns = {
-            'revenue': (r'Revenue of \$([0-9]+\.[0-9]+) billion versus', 1),
+            'revenue': (r'Revenue of \$([0-9]+\.[0-9]+) billion versus \$[0-9]+\.[0-9]+ billion for the prior quarter', 1),
             'gaap_eps': (r'^.?GAAP net income of \$37\.70 billion, or \$([0-9]+\.[0-9]+) per diluted share', 1),
             'adjusted_eps': (r'Non-GAAP net income of \$38\.40 billion, or \$([0-9]+\.[0-9]+) per diluted share', 1),
         }
