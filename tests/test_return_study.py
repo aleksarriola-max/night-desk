@@ -59,3 +59,21 @@ def test_pre_release_scenarios_require_no_target_outcome():
     assert "observed_return_pp" not in result
     assert result["scenarios"]["beat"]["range_pp"] == ["3", "3"]
     assert result["scenarios"]["meet_or_miss"]["range_pp"] == ["-3", "-3"]
+
+
+def test_pooled_baseline_uses_identical_folds_and_excludes_late_peer_data():
+    own = [case(i) for i in range(20)]
+    peers = [
+        {**case(i), "ticker": ticker, "input_sha256": f"{ticker}-{i}"}
+        for ticker in ("PEER1", "PEER2") for i in range(5)
+    ]
+    late = {**case(1, delayed=True), "ticker": "LATE", "input_sha256": "late"}
+    output = validate([*own, *peers, late])
+    last = output["folds"][-1]
+    assert last["pooled_baseline"]["n"] == 10
+    assert last["pooled_baseline"]["issuers"] == ["PEER1", "PEER2"]
+    assert "late" not in last["pooled_training_inputs"]
+    assert not any(key.startswith("case-") for key in last["pooled_training_inputs"])
+    comparison = output["pooled_comparison"]
+    assert comparison["paired_folds"] > 0
+    assert set(comparison["scores"]) == {"baseline", "conditional", "pooled_baseline"}

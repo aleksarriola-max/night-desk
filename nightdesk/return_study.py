@@ -6,6 +6,7 @@ from .replay import timestamp
 
 
 MIN_HISTORY = 8
+MIN_POOLED_ISSUERS = 2
 COHORT_KEYS = ("eps_basis", "estimate_method", "market_window", "price_basis")
 
 
@@ -57,11 +58,18 @@ def eligible_events(results):
 
 
 def ranges_before(events, ticker, quarter, benchmark, cohort, cutoff):
-    history = [e for e in events if e["ticker"] == ticker and e["quarter"] != quarter
-               and e["benchmark"] == benchmark and e["cohort"] == cohort
-               and e["known"] < cutoff]
+    comparable = [e for e in events if e["benchmark"] == benchmark
+                  and e["cohort"] == cohort and e["known"] < cutoff]
+    history = [e for e in comparable if e["ticker"] == ticker and e["quarter"] != quarter]
+    peers = [e for e in comparable if e["ticker"] != ticker]
+    peer_issuers = sorted({e["ticker"] for e in peers})
+    pooled = summarize([e["return"] for e in peers]) if len(peer_issuers) >= MIN_POOLED_ISSUERS else {
+        "n": len(peers), "range_pp": None, "median_pp": None,
+    }
     return {
         "training_inputs": [e["sha256"] for e in sorted(history, key=lambda e: e["cutoff"])],
+        "pooled_training_inputs": [e["sha256"] for e in sorted(peers, key=lambda e: (e["cutoff"], e["ticker"]))],
+        "pooled_baseline": {**pooled, "issuers": peer_issuers},
         "baseline": summarize([e["return"] for e in history]),
         "scenarios": {
             "beat": summarize([e["return"] for e in history if e["beat"]]),
@@ -108,11 +116,24 @@ def validate(results):
 
     paired = [f for f in folds if f["baseline"]["range_pp"] is not None
               and f["scenarios"][f["realized_scenario"]]["range_pp"] is not None]
+    pooled_folds = [f for f in paired if f["pooled_baseline"]["range_pp"] is not None]
+    return {"input_cases": len(results), "eligible_cases": len(events),
+            "minimum_comparables": MIN_HISTORY, "paired_folds": len(paired),
+            "nominal_interval_pct": 50, "scores": score_folds(paired, ("baseline", "conditional")),
+            "pooled_comparison": {
+                "paired_folds": len(pooled_folds),
+                "minimum_peer_issuers": MIN_POOLED_ISSUERS,
+                "scores": score_folds(pooled_folds, ("baseline", "conditional", "pooled_baseline")),
+            },
+            "folds": folds}
+
+
+def score_folds(paired, models):
     scores = {}
-    for model in ("baseline", "conditional"):
+    for model in models:
         hits, widths, errors = 0, [], []
         for fold in paired:
-            sample = fold["baseline"] if model == "baseline" else fold["scenarios"][fold["realized_scenario"]]
+            sample = fold["scenarios"][fold["realized_scenario"]] if model == "conditional" else fold[model]
             lo, hi = map(Decimal, sample["range_pp"])
             actual = Decimal(fold["observed_return_pp"])
             hits += lo <= actual <= hi
@@ -124,6 +145,4 @@ def validate(results):
             "mean_width_pp": str(sum(widths) / len(paired)) if paired else None,
             "mean_absolute_error_pp": str(sum(errors) / len(paired)) if paired else None,
         }
-    return {"input_cases": len(results), "eligible_cases": len(events),
-            "minimum_comparables": MIN_HISTORY, "paired_folds": len(paired),
-            "nominal_interval_pct": 50, "scores": scores, "folds": folds}
+    return scores

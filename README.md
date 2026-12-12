@@ -361,3 +361,9 @@ to the exchange calendar. The replay validates the configured before-open
 or after-close timing and uses the same endpoints for equity and benchmark.
 When using raw prices through a split, supply a sourced split factor;
 already adjusted closes cannot be adjusted again.
+
+The walk-forward report also checks an external pooled baseline when
+enough comparable events exist across at least two other issuers. It keeps
+the pooled comparison on the same folds for all three models and reports
+the underlying case hashes. The bundled NVIDIA events alone cannot support
+this comparison. The CI artifact includes the resulting `return-study.json`.
