@@ -141,6 +141,16 @@ def history_rows(t):
     return jl_read(p("earnings", t, "history.jsonl"))
 
 
+def observed_by(rows, cutoff):
+    for line, row in rows:
+        try:
+            captured = dt.datetime.fromisoformat((row.get("fetched") or "").replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if captured.utcoffset() is not None and captured <= cutoff:
+            yield line, row
+
+
 def fetch_one(t, tdy, backfill_days=0):
     import yfinance as yf
     yt = yf.Ticker(t)

@@ -4,6 +4,7 @@ For every print i that has at least 6 earlier prints, apply the stated rules to 
 treated as flat because past consensus trails are not on the disk), then compare the verdict with what the print actually did.
 This reports what happened, with sample sizes and intervals. It is not a trading result and the sample is small and overlapping."""
 import math
+from zoneinfo import ZoneInfo
 import nd_earnings as E
 from nd_common import *
 
@@ -20,27 +21,40 @@ def wilson(k, n, z=1.96):
     return (round(max(0, c - h), 3), round(min(1, c + h), 3))
 
 
-def rows_for(t):
+def latest_complete_rows(history):
     by = {}
-    for _, r in E.history_rows(t):
+    for _, r in history:
         by[r["d"]] = r
     return [by[d] for d in sorted(by) if by[d].get("est") is not None and by[d].get("rep") is not None]
 
 
-def run(tickers):
+def run(tickers, *, point_in_time=False):
     buckets = {}
     def add(name, sp):
         b = buckets.setdefault(name, {"n": 0, "beats": 0, "misses": 0, "meets": 0, "sp": []})
         b["n"] += 1; b["sp"].append(sp)
         b["beats" if sp > 0 else "misses" if sp < 0 else "meets"] += 1
-    used = 0
+    used, unavailable = 0, 0
     for t in tickers:
-        rows = rows_for(t)
-        for i in range(MIN_PRIOR, len(rows)):
-            sp = E.surprise_pct(rows[i]["est"], rows[i]["rep"])
+        history = E.history_rows(t)
+        rows = latest_complete_rows(history)
+        for i, actual in enumerate(rows):
+            if i < MIN_PRIOR:
+                continue
+            sp = E.surprise_pct(actual["est"], actual["rep"])
             if sp is None:
                 continue
-            v, _ = E.setup_verdict(E.stats(rows[:i]), "flat")
+            prior = rows[:i]
+            if point_in_time:
+                # An earnings date alone cannot place a same-day capture before the release.
+                cutoff = dt.datetime.combine(dt.date.fromisoformat(actual["d"]), dt.time(),
+                                             tzinfo=ZoneInfo("America/New_York"))
+                prior = [row for row in latest_complete_rows(E.observed_by(history, cutoff))
+                         if row["d"] < actual["d"]]
+                if len(prior) < MIN_PRIOR:
+                    unavailable += 1
+                    continue
+            v, _ = E.setup_verdict(E.stats(prior), "flat")
             add(v, sp); add("ALL", sp); used += 1
     out = {"prints_evaluated": used, "tickers": len(tickers), "rows": [], "caveats": [
         "Windows overlap and prints of one company are not independent: intervals are optimistic.",
@@ -48,6 +62,12 @@ def run(tickers):
         "The watchlist was chosen from recent reporters: survivorship and selection bias are possible.",
         "Yahoo's history is unofficial and its depth varies by company.",
         "Descriptive only; not a trading result and not a recommendation."]}
+    out["history_mode"] = "point_in_time" if point_in_time else "latest_provider_versions"
+    out["insufficient_observed_history"] = unavailable
+    if point_in_time:
+        out["caveats"].append("Signals use only earlier prints captured by midnight Eastern at the start of the event date. Outcomes use the latest provider version.")
+    else:
+        out["caveats"].append("Training rows use the latest archived versions and may include retrospective provider revisions.")
     base = buckets.get("ALL")
     for name in ("conservative", "high", "mixed", "unreliable", "ALL"):
         b = buckets.get(name)

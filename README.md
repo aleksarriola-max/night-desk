@@ -94,6 +94,14 @@ The first two rows use `scripts/scale_test.py`; Archil usage stayed at $0.00 on 
 
 ## What the backtest says (and does not say)
 
+Use `nightdesk backtest --point-in-time --json` for a capture-aware
+walk-forward audit. It only trains on earlier prints observed by midnight
+Eastern at the start of the held-out earnings date. The output counts events
+skipped for insufficient observed history. Outcomes use the latest archived
+provider version. The default backtest is retrospective and may incorporate
+provider revisions made after a scored event.
+
+
 `nightdesk backtest` replays the history-only part of the stated setup rules over 358 real prints on the 20-ticker disk, judging each print using only the prints before it:
 
 | Verdict from history alone | Prints | Beat rate | 95% interval |

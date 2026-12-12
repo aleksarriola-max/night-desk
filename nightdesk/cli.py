@@ -410,7 +410,7 @@ def cmd_packet(a):
 def cmd_backtest(a):
     d = A.connect(a.disk, create=False)
     A.deploy(d)
-    o = A.run_remote(d, "backtest")
+    o = A.run_remote(d, "backtest --point-in-time" if a.point_in_time else "backtest")
     if a.json or "rows" not in o:
         print(json.dumps(o, indent=1)); return
     print(f"Backtest of the history-only setup rules: {o['prints_evaluated']} prints across {o['tickers']} tickers (each judged using only earlier prints)\n")
@@ -546,7 +546,7 @@ def main():
     s = sp.add_parser("verify", help="re-verify every archived claim against the disk (tamper test)"); s.set_defaults(f=cmd_verify)
     s = sp.add_parser("query", help="read-only SQL over the disk's SQLite index (tables: filings snapshots history facts insider claims runs)"); s.add_argument("sql"); s.add_argument("--limit", type=int, default=200); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_query)
     s = sp.add_parser("packet", help="research packet for one company: dossier, trails, filings, insiders, claims, with file:line refs"); s.add_argument("ticker"); s.add_argument("--json", action="store_true"); s.add_argument("--eps-as-of", help="limit provider EPS history to observations available by an ISO 8601 timestamp"); s.set_defaults(f=cmd_packet)
-    s = sp.add_parser("backtest", help="how often did the history-only setup verdicts precede beats? (offline, honest sample sizes)"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_backtest)
+    s = sp.add_parser("backtest", help="how often did the history-only setup verdicts precede beats? (offline, honest sample sizes)"); s.add_argument("--json", action="store_true"); s.add_argument("--point-in-time", action="store_true"); s.set_defaults(f=cmd_backtest)
     s = sp.add_parser("mcp", help="serve the disk to Claude Code / Codex as an MCP server over stdio"); s.set_defaults(f=cmd_mcp)
     s = sp.add_parser("replay", help="replay a sourced historical earnings event")
     s.add_argument("case", help="path to an event JSON file or, with --from-disk, the pinned SHA-256")

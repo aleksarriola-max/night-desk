@@ -976,14 +976,8 @@ def packet(t, eps_as_of=None):
     nb = p("notebook", f"{t}.md")
     snaps = [(x["fetched"], (x.get("consensus") or {}).get("avg"), x.get("next_earnings"), x.get("source", "")) for _, x in E.snapshots(t)]
     by = {}
-    for line, row in E.history_rows(t):
-        if cutoff is not None:
-            try:
-                captured = dt.datetime.fromisoformat((row.get("fetched") or "").replace("Z", "+00:00"))
-            except ValueError:
-                continue
-            if captured.utcoffset() is None or captured > cutoff:
-                continue
+    history = E.history_rows(t)
+    for line, row in E.observed_by(history, cutoff) if cutoff is not None else history:
         by.setdefault(row["d"], []).append((line, row))
     hist, versions = [], []
     for date, observations in sorted(by.items()):

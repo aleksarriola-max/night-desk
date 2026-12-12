@@ -631,3 +631,22 @@ def test_packet_eps_cutoff_excludes_later_and_undated_observations():
     versions, = after["provider_eps_versions"]
     assert [row["rep"] for row in versions["observations"]] == [1.20, 1.18]
     assert not G.packet("AAA", eps_as_of="2026-12-10")["ok"]
+
+
+
+def test_point_in_time_backtest_excludes_later_provider_revisions():
+    import nd_backtest as B
+
+    watch("AAA")
+    rows = [{"d": f"2025-0{month}-15", "est": 1.0, "rep": 1.08,
+             "fetched": f"2025-0{month}-16T01:00:00Z"} for month in range(1, 7)]
+    rows += [{"d": "2025-07-15", "est": 1.0, "rep": 0.9, "fetched": "2025-07-16T01:00:00Z"}]
+    rows += [{"d": f"2025-0{month}-15", "est": 1.0, "rep": 0.9,
+              "fetched": "2025-07-15T05:00:00Z"} for month in (5, 6)]
+    jl_append(p("earnings", "AAA", "history.jsonl"), rows)
+
+    historical = B.run(["AAA"], point_in_time=True)
+    retrospective = B.run(["AAA"])
+    assert historical["history_mode"] == "point_in_time" and historical["prints_evaluated"] == 1
+    assert {row["verdict"]: row["n"] for row in historical["rows"]}["conservative"] == 1
+    assert {row["verdict"]: row["n"] for row in retrospective["rows"]}["high"] == 1

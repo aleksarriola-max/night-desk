@@ -90,7 +90,7 @@ def cmd_query(a):
 
 
 def cmd_backtest(a):
-    print(json.dumps(B.run(sorted(jload(p("watchlist.json"), {"tickers": {}})["tickers"]))))
+    print(json.dumps(B.run(sorted(jload(p("watchlist.json"), {"tickers": {}})["tickers"]), point_in_time=a.point_in_time)))
 
 
 def cmd_packet(a):
@@ -113,7 +113,7 @@ def main():
     s = sp.add_parser("night"); s.add_argument("--day"); s.add_argument("--no-write", action="store_true"); s.add_argument("--coverage-id"); s.add_argument("--attempt-id"); s.set_defaults(f=cmd_night)
     s = sp.add_parser("verify"); s.set_defaults(f=cmd_verify)
     s = sp.add_parser("query"); s.add_argument("sql_b64"); s.add_argument("--limit", type=int, default=500); s.set_defaults(f=cmd_query)
-    s = sp.add_parser("backtest"); s.set_defaults(f=cmd_backtest)
+    s = sp.add_parser("backtest"); s.add_argument("--point-in-time", action="store_true"); s.set_defaults(f=cmd_backtest)
     s = sp.add_parser("packet"); s.add_argument("ticker"); s.add_argument("--eps-as-of"); s.set_defaults(f=cmd_packet)
     a = ap.parse_args()
     try:
