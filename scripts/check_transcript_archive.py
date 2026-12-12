@@ -17,7 +17,7 @@ PACKET_CHECK = """
 import json
 import nd_engine
 tickers = sorted(nd_engine.watchlist())
-cutoff = "2025-01-01T00:00:00Z"
+cutoff = __CUTOFF__
 print(json.dumps({
     "current": [nd_engine.packet(ticker) for ticker in tickers],
     "historical": [nd_engine.packet(ticker, transcripts_as_of=cutoff) for ticker in tickers],
@@ -63,11 +63,14 @@ def main():
     assert missing["status"] == "failed" and missing["stage"] == "verify", missing
     scratch.put_object("watchlist.json", json.dumps({"tickers": tickers}).encode(), "application/json")
 
+    available = {key: datetime.fromisoformat(row["receipt"]["available_at"])
+                 for key, row in verified.items()}
+    cutoff = min(available.values()).astimezone(timezone.utc)
     payload = io.BytesIO()
     with zipfile.ZipFile(payload, "w") as archive:
         for path in (ROOT / "remote").glob("*.py"):
             archive.write(path, path.name)
-        archive.writestr("__main__.py", PACKET_CHECK)
+        archive.writestr("__main__.py", PACKET_CHECK.replace("__CUTOFF__", repr(cutoff.isoformat())))
     scratch.put_object("packet-check.zip", payload.getvalue(), "application/zip")
     mounted = f"/mnt/archil/{prefix}"
     result = disk.exec(f"python3 {mounted}/packet-check.zip", env={"ND_ROOT": mounted},
@@ -77,10 +80,8 @@ def main():
     views = json.loads(result.stdout)
     packets = views["current"]
     historical = views["historical"]
-    cutoff = datetime(2025, 1, 1, tzinfo=timezone.utc)
     archived_by_cutoff = {
-        expected[key] for key, row in verified.items()
-        if datetime.fromisoformat(row["receipt"]["available_at"]) <= cutoff
+        expected[key] for key, when in available.items() if when <= cutoff
     }
     assert 0 < len(archived_by_cutoff) < len(set(expected.values()))
     assert all(packet["ok"] and packet["transcripts_as_of"] == cutoff.isoformat() for packet in historical)
