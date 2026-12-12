@@ -404,19 +404,21 @@ def cmd_query(a):
     print(f"({len(rows)} row{'s' if len(rows) != 1 else ''}{', truncated' if o.get('truncated') else ''})")
 
 
-def get_packet(d, ticker, eps_as_of=None, transcripts_as_of=None):
+def get_packet(d, ticker, eps_as_of=None, transcripts_as_of=None, filings_as_of=None):
     from shlex import quote
 
     A.deploy(d)
     time_filter = f" --eps-as-of={quote(eps_as_of)}" if eps_as_of else ""
     if transcripts_as_of:
         time_filter += f" --transcripts-as-of={quote(transcripts_as_of)}"
+    if filings_as_of:
+        time_filter += f" --filings-as-of={quote(filings_as_of)}"
     return A.run_remote(d, f"packet {quote(ticker)}{time_filter}")
 
 
 def cmd_packet(a):
     d = A.connect(a.disk, create=False)
-    o = get_packet(d, a.ticker, a.eps_as_of, a.transcripts_as_of)
+    o = get_packet(d, a.ticker, a.eps_as_of, a.transcripts_as_of, a.filings_as_of)
     if a.json or not o.get("ok"):
         print(json.dumps(o, indent=1)); return
     L = [f"# Research packet: {o['ticker']} ({o['name']})", "", "## Dossier",
@@ -443,7 +445,16 @@ def cmd_packet(a):
                 for row in event["observations"]
             ]
     L += ["", "## Recent filings"]
-    L += [f"- {x[0]} {x[1]} {x[2]} [{x[3]}]" for x in o["recent_filings"]]
+    if cutoff := o.get("filings_as_of"):
+        L.append(f"Filings and earnings exhibits accepted by EDGAR through {cutoff}.")
+    filing_timing = {row["path"]: row for row in o.get("filing_evidence", [])}
+    for filed, form, items, path in o["recent_filings"]:
+        timing = filing_timing.get(path, {})
+        accepted = timing.get("acceptance_at")
+        stamp = f" · EDGAR accepted {accepted} [{timing['acceptance_ref']}]" if accepted else ""
+        L.append(f"- {filed} {form} {items} [{path}]{stamp}")
+    if not o["recent_filings"]:
+        L.append("No archived filings with an eligible acceptance time for this view.")
     L += ["", "## Earnings exhibits"]
     exhibits = [f"- {m['filed']} {e['type']} [{e['path']}] {e['url']}"
                 for m in o.get("earnings_exhibits", []) for e in m["exhibits"]]
@@ -700,7 +711,7 @@ def main():
     s = sp.add_parser("dossier", help="print a company's living notebook"); s.add_argument("ticker"); s.set_defaults(f=cmd_dossier)
     s = sp.add_parser("verify", help="re-verify every archived claim against the disk (tamper test)"); s.set_defaults(f=cmd_verify)
     s = sp.add_parser("query", help="read-only SQL over the disk's SQLite index (tables: filings snapshots history facts insider claims runs)"); s.add_argument("sql"); s.add_argument("--limit", type=int, default=200); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_query)
-    s = sp.add_parser("packet", help="research packet for one company: dossier, trails, filings, insiders, claims, with file:line refs"); s.add_argument("ticker"); s.add_argument("--json", action="store_true"); s.add_argument("--eps-as-of", help="limit consensus and EPS history to captures by an ISO 8601 timestamp"); s.add_argument("--transcripts-as-of", help="limit transcript pages by documented publisher availability"); s.set_defaults(f=cmd_packet)
+    s = sp.add_parser("packet", help="research packet for one company: dossier, trails, filings, insiders, claims, with file:line refs"); s.add_argument("ticker"); s.add_argument("--json", action="store_true"); s.add_argument("--eps-as-of", help="limit consensus and EPS history to captures by an ISO 8601 timestamp"); s.add_argument("--transcripts-as-of", help="limit transcript pages by documented publisher availability"); s.add_argument("--filings-as-of", help="limit SEC filings and exhibits by EDGAR acceptance time"); s.set_defaults(f=cmd_packet)
     s = sp.add_parser("backtest", help="how often did the history-only setup verdicts precede beats? (offline, honest sample sizes)"); s.add_argument("--json", action="store_true"); s.add_argument("--point-in-time", action="store_true"); s.set_defaults(f=cmd_backtest)
     s = sp.add_parser("mcp", help="serve the disk to Claude Code / Codex as an MCP server over stdio"); s.set_defaults(f=cmd_mcp)
     s = sp.add_parser("replay", help="replay a sourced historical earnings event")

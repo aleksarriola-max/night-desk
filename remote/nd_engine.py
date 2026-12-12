@@ -959,7 +959,7 @@ def run_query(sql, limit=500):
     return {"ok": True, "columns": cols, "rows": [list(r) for r in rows[:limit]], "truncated": len(rows) > limit}
 
 
-def packet(t, eps_as_of=None, transcripts_as_of=None):
+def packet(t, eps_as_of=None, transcripts_as_of=None, filings_as_of=None):
     """Research packet: everything the disk knows about one company, with evidence pointers, for an analyst (human or agent)."""
     t = t.upper()
     wl = watchlist()
@@ -981,6 +981,9 @@ def packet(t, eps_as_of=None, transcripts_as_of=None):
                 raise ValueError
         except ValueError:
             return {"ok": False, "error": "Transcript cutoff requires an ISO 8601 timestamp with UTC offset"}
+    filing_cutoff = F.acceptance_timestamp(filings_as_of)
+    if filings_as_of is not None and filing_cutoff is None:
+        return {"ok": False, "error": "Filing cutoff requires an ISO 8601 timestamp with UTC offset"}
     nb = p("notebook", f"{t}.md")
     snapshots = [(path, row) for path, row in E.snapshots(t) if isinstance(row, dict)]
     if cutoff is not None:
@@ -1015,13 +1018,30 @@ def packet(t, eps_as_of=None, transcripts_as_of=None):
                  "ref": f"earnings/{t}/history.jsonl:L{line}"}
                 for line, row in reported
             ]})
-    idx = sorted(((r["filed"], r["form"], r["items"], f"corpus/{t}/filings/{a}.txt") for a, (_, r) in F.load_index(t).items()), reverse=True)[:12]
-    exhibits = []
-    for _, _, _, filing_path in idx:
-        accession = Path(filing_path).stem
-        manifest = jload(p("corpus", t, "exhibits", f"{accession}.json"))
+    idx, exhibits, filing_evidence = [], [], []
+    def filed_order(item):
+        accession, (_, filing) = item
+        return filing["filed"], filing["form"], filing["items"], accession
+
+    filings = sorted(F.load_index(t).items(), key=filed_order, reverse=True)
+    for accession, (line, filing) in filings:
+        manifest_ref = f"corpus/{t}/exhibits/{accession}.json"
+        manifest = jload(p(manifest_ref))
+        accepted = F.archived_filing_acceptance(filing, manifest)
+        if filing_cutoff is not None and (accepted is None or accepted > filing_cutoff):
+            continue
+        filing_path = f"corpus/{t}/filings/{accession}.txt"
+        idx.append((filing["filed"], filing["form"], filing["items"], filing_path))
+        index_ref = f"corpus/{t}/index.jsonl:L{line}"
+        acceptance_ref = None
+        if accepted:
+            acceptance_ref = index_ref if F.acceptance_timestamp(filing.get("accepted_at")) else manifest_ref
+        filing_evidence.append({"path": filing_path, "acceptance_at": accepted.isoformat() if accepted else None,
+                                "index_ref": index_ref, "acceptance_ref": acceptance_ref})
         if manifest:
             exhibits.append(manifest)
+        if len(idx) == 12:
+            break
     receipts = []
     for path in Path(p("corpus", t, "transcript-receipts")).glob("*.json"):
         raw = path.read_bytes()
@@ -1043,7 +1063,8 @@ def packet(t, eps_as_of=None, transcripts_as_of=None):
     return {"ok": True, "ticker": t, "name": wl[t]["name"], "dossier": open(nb).read() if os.path.exists(nb) else None,
             "eps_as_of": cutoff.isoformat() if cutoff else None,
             "transcripts_as_of": transcript_cutoff.isoformat() if transcript_cutoff else None,
-            "consensus_trail": snaps, "consensus_evidence": consensus_evidence, "surprise_history": hist[-8:], "provider_eps_versions": versions[-8:], "recent_filings": idx, "earnings_exhibits": exhibits, "transcript_receipts": [item for _, _, item in receipts[:20]], "insider_filings": ins,
+            "filings_as_of": filing_cutoff.isoformat() if filing_cutoff else None,
+            "consensus_trail": snaps, "consensus_evidence": consensus_evidence, "surprise_history": hist[-8:], "provider_eps_versions": versions[-8:], "recent_filings": idx, "filing_evidence": filing_evidence, "earnings_exhibits": exhibits, "transcript_receipts": [item for _, _, item in receipts[:20]], "insider_filings": ins,
             "archived_claims": [{"id": c["id"], "kind": c["kind"], "text": c["text"], "evidence": [f"{e['path']}:L{e['line']}" for e in c["evidence"]]} for c in claims],
             "how_to_cite": "Cite file:line from this disk. Re-verify a claim with `nightdesk verify`. Distinguish what the files say from your inference."}
 

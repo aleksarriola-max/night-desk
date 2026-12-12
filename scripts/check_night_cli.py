@@ -308,12 +308,22 @@ def verify_archived_evidence(backing, destination):
         assert archived["observed_at"] == evidence["observed_at"]
     assert [row["rep"] for row in before["surprise_history"]] == [1.20]
     assert [row["rep"] for row in after["surprise_history"]] == [1.18]
+    filing = {"acc": "SEC-CUTOFF", "form": "8-K", "filed": "2026-12-10", "items": "2.02"}
+    disk.put_object("corpus/TEST/index.jsonl", (json.dumps(filing) + "\n").encode(), "application/x-ndjson")
+    manifest = {**filing, "accepted_eastern": "2026-12-10T17:00:00", "exhibits": []}
+    disk.put_object("corpus/TEST/exhibits/SEC-CUTOFF.json", json.dumps(manifest).encode(), "application/json")
+    before_filing = cli.get_packet(disk, "TEST", filings_as_of="2026-12-10T21:59:59Z")
+    at_filing = cli.get_packet(disk, "TEST", filings_as_of="2026-12-10T22:00:00Z")
+    assert before_filing["recent_filings"] == before_filing["earnings_exhibits"] == []
+    assert len(at_filing["recent_filings"]) == 1 and at_filing["earnings_exhibits"] == [manifest]
+    assert at_filing["filing_evidence"][0]["acceptance_ref"] == "corpus/TEST/exhibits/SEC-CUTOFF.json"
     versions, = after["provider_eps_versions"]
     assert [row["ref"] for row in versions["observations"]] == [
         "earnings/TEST/history.jsonl:L1", "earnings/TEST/history.jsonl:L2",
     ]
     return {"fact_conflict": {"intact": intact["fact_conflicts"], "altered": tampered["fact_conflicts"]},
             "eps_cutoff": {"before": before, "after": after},
+            "filing_cutoff": {"before": before_filing, "at": at_filing},
             "micron_release": verify_historical_micron_release(disk, destination)}
 
 

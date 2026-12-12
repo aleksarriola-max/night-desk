@@ -705,3 +705,27 @@ def test_packet_filters_transcript_pages_by_publisher_time():
     assert [row["receipt"]["page"] for row in at["transcript_receipts"]] == [1]
     assert [row["receipt"]["page"] for row in G.packet("AAA")["transcript_receipts"]] == [2, 1]
     assert not G.packet("AAA", transcripts_as_of="2026-12-10")["ok"]
+
+
+def test_packet_filings_cutoff_uses_acceptance_even_when_filing_dates_match():
+    watch("AAA")
+    entries = [
+        {"acc": accession, "form": "8-K", "filed": "2026-08-04", "items": "2.02", **timing}
+        for accession, timing in (
+            ("A1", {"accepted_at": "2026-08-04T20:15:59Z"}),
+            ("A2", {}),
+            ("A3", {}),
+        )
+    ]
+    jl_append(p("corpus", "AAA", "index.jsonl"), entries)
+    manifest = {"acc": "A2", "filed": "2026-08-04", "accepted_eastern": "2026-08-04T16:16:00", "exhibits": []}
+    jsave(p("corpus", "AAA", "exhibits", "A2.json"), manifest)
+    before = G.packet("AAA", filings_as_of="2026-08-04T20:15:59Z")
+    assert len(before["recent_filings"]) == 1 and before["earnings_exhibits"] == []
+    at = G.packet("AAA", filings_as_of="2026-08-04T16:16:00-04:00")
+    assert len(at["recent_filings"]) == 2 and at["earnings_exhibits"] == [manifest]
+    assert [row["acceptance_ref"] for row in at["filing_evidence"]] == [
+        "corpus/AAA/exhibits/A2.json", "corpus/AAA/index.jsonl:L1",
+    ]
+    assert len(G.packet("AAA")["recent_filings"]) == 3
+    assert not G.packet("AAA", filings_as_of="2026-08-04")["ok"]

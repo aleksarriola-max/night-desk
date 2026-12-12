@@ -10,13 +10,14 @@ TOOLS = [
     {
         "name": "nd_packet",
         "description": ("Research packet for one watchlist ticker, including citations for filings and "
-                        "verified transcript pages. Optional time filters apply to EPS and transcripts."),
+                        "verified transcript pages. Optional time filters apply to EPS, transcripts and EDGAR acceptance."),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "ticker": {"type": "string"},
                 "eps_as_of": {"type": "string", "description": "ISO 8601 timestamp with UTC offset for EPS observations"},
                 "transcripts_as_of": {"type": "string", "description": "ISO 8601 timestamp with UTC offset for publisher availability"},
+                "filings_as_of": {"type": "string", "description": "ISO 8601 timestamp with UTC offset for EDGAR acceptance"},
             },
             "required": ["ticker"],
         },
@@ -33,7 +34,8 @@ def call(d, name, args):
     if name == "nd_query":
         return cli.run_query(d, args["sql"], int(args.get("limit", 200)))
     if name == "nd_packet":
-        return cli.get_packet(d, args["ticker"], args.get("eps_as_of"), args.get("transcripts_as_of"))
+        return cli.get_packet(d, args["ticker"], args.get("eps_as_of"),
+                              args.get("transcripts_as_of"), args.get("filings_as_of"))
     if name == "nd_brief":
         keys = sorted(o.key for o in d.list_objects("briefs/").objects if o.key.endswith(".md"))
         return {"brief": A.read(d, keys[-1]) if keys else None, "file": keys[-1] if keys else None}

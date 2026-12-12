@@ -328,8 +328,12 @@ incluye el límite exacto y conserva el trimestre fiscal de la página.
 La fecha describe la disponibilidad de la fuente, no el momento de descarga
 o registro en Archil. Puedes combinarla con `--eps-as-of` para filtrar también
 el consenso y las observaciones EPS. El corte EPS excluye los backfills y
-usa la hora real de captura si se registró. Filings, insiders y el dossier
-muestran el archivo actual. Cada captura de consenso incluye la ruta del
+usa la hora real de captura si se registró. Con `--filings-as-of` puedes
+filtrar los filings y sus anexos por la hora de aceptación de EDGAR.
+Los registros antiguos requieren un manifiesto con hora de aceptación.
+El corte describe aceptación en EDGAR. La hora de difusión pública puede
+ser posterior. Las operaciones de insiders y el dossier muestran el
+archivo actual. Cada captura de consenso incluye la ruta del
 JSON en Archil. El campo `consensus_evidence` del paquete JSON expone la
 estimación y el instante de observación que deben coincidir con ese archivo.
 

@@ -3,6 +3,7 @@ import datetime as dt, json, os, re
 from itertools import groupby
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
+from zoneinfo import ZoneInfo
 from nd_common import *
 
 FORMS = {"8-K", "10-K", "10-Q", "10-K/A", "10-Q/A", "8-K/A"}
@@ -97,6 +98,28 @@ def filing_acceptance_time(index_html):
     return None
 
 
+def acceptance_timestamp(value):
+    try:
+        stamp = dt.datetime.fromisoformat((value or "").replace("Z", "+00:00"))
+    except (AttributeError, ValueError):
+        return None
+    return stamp if stamp.utcoffset() is not None else None
+
+
+def archived_filing_acceptance(entry, manifest):
+    stamp = acceptance_timestamp(entry.get("accepted_at"))
+    if stamp is not None:
+        return stamp
+    if manifest and manifest.get("acc") == entry["acc"]:
+        eastern = manifest.get("accepted_eastern")
+        if eastern:
+            try:
+                return dt.datetime.fromisoformat(eastern).replace(tzinfo=ZoneInfo("America/New_York"))
+            except (TypeError, ValueError):
+                return None
+    return None
+
+
 def archive_earnings_exhibits(ticker, entry):
     """Commit the manifest after the exhibit text, so interrupted batches can be retried."""
     acc = entry["acc"]
@@ -188,6 +211,7 @@ def fetch_one(t, meta, as_of, lookback_days, max_new, keep_periodic=2):
             keep = recent_enough
         if keep:
             want.append(i)
+    acceptance_times = r.get("acceptanceDateTime") or []
     new, appended = [], []
     for i in want:
         acc = r["accessionNumber"][i]
@@ -205,6 +229,8 @@ def fetch_one(t, meta, as_of, lookback_days, max_new, keep_periodic=2):
                 f.write(text)
         entry = {"acc": acc, "form": form, "filed": filed, "items": r["items"][i], "url": url,
                  "reportDate": r["reportDate"][i], "sha256": sha(text), "lines": text.count("\n"), "fetched": now()}
+        if i < len(acceptance_times) and (accepted := acceptance_timestamp(acceptance_times[i])):
+            entry["accepted_at"] = accepted.isoformat()
         jl_append(p("corpus", t, "index.jsonl"), [entry])  # persist per filing: a timeout never loses progress
         new.append(entry)
     # Include previously indexed earnings releases so a missing exhibit can be recovered.
