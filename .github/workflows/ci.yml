@@ -12,7 +12,4 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt pytest
-      - run: python -m pytest tests -q
-      - name: No secrets in tree
-        run: |
-          if git ls-files | grep -E '(^|/)\.env$'; then echo ".env tracked"; exit 1; fi
+      - run: bash scripts/guard.sh
