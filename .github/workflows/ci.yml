@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 jobs:
   test:
     runs-on: ubuntu-24.04
@@ -32,7 +33,7 @@ jobs:
       - name: Check mobile replay navigation and the EPS comparison
         run: python scripts/check_replay_accessibility.py out/judge-current
   archil-replay:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/nvidia-earnings-replay'
+    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/nvidia-earnings-replay') || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 6
     permissions:
@@ -130,6 +131,7 @@ jobs:
         if: steps.replay.outputs.checked == 'true'
         env:
           NIGHTDESK_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          NIGHTDESK_FESTIVE: '1'
         run: |
           python scripts/replay_bundle.py create out/replay --check-evidence --review-page
           python scripts/replay_bundle.py verify out/replay --seal-registry examples/upcoming/verified-seals.json --require-training
@@ -144,6 +146,40 @@ jobs:
         with:
           name: night-desk-publication-recovery-diagnostics
           path: out/replay/publication-recovery-receipt.json
+
+  deploy-review:
+    if: github.ref == 'refs/heads/main'
+    needs: [test, archil-replay]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: night-desk-public-review
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v5
+        with:
+          name: night-desk-verified-archil-replay
+          path: out/public/review
+      - name: Verify the exact site and set the public entry point
+        run: |
+          pip install -r requirements.txt
+          python scripts/replay_bundle.py verify out/public/review --seal-registry examples/upcoming/verified-seals.json --require-training
+          printf '%s\n' '<!doctype html><html lang="en"><meta charset="utf-8"><title>Night Desk</title><meta http-equiv="refresh" content="0; url=review/review.html"><a href="review/review.html">Open Night Desk</a></html>' > out/public/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out/public
+      - uses: actions/deploy-pages@v4
+        id: deploy
 
   archil-night-cli:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/nvidia-earnings-replay'

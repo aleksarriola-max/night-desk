@@ -1,11 +1,22 @@
 # Night Desk
 
-[![ci](https://github.com/aleksarriola-max/night-desk/actions/workflows/ci.yml/badge.svg)](https://github.com/aleksarriola-max/night-desk/actions/workflows/ci.yml)
+![Night Desk: a computer works the night shift beside a sleeping analyst, a Christmas tree and falling snow](docs/img/hero.png)
 
-**An overnight analyst agent whose memory is an [Archil](https://archil.com) disk.**
-It watches a list of public companies and tells you only **what changed**: new SEC filings, rewritten risk language, silent restatements, earnings-estimate revisions, and earnings prints. Every sentence in the morning brief links to the exact file and line on the disk it came from, and a verifier re-derives each claim before it is allowed into the brief. If nothing changed, the brief says so. Silence is a result.
+**An overnight analyst agent whose memory is an Archil disk.** Each shift mounts the same disk in a fresh microVM, checks SEC filings and estimates, and writes a brief linked to its sources. The earnings replays show what was known before the release, at the release, at the next close, and at the call review.
 
-> Built for the Archil Holiday Hackathon (Dec 3–14, 2026). `#ArchilHolidayHack` · `@archildata`
+**[Open the live demo →](https://aleksarriola-max.github.io/night-desk/)** · [Demo guide](DEMO.md) · Built for the Archil Holiday Hackathon `#ArchilHolidayHack`
+
+| Replay a release | Sealed before Micron reports |
+|---|---|
+| ![NVDA Q3 FY2027 replay](docs/img/replay.png) | ![Micron seal](docs/img/sealed.png) |
+| **Compare EPS surprises and stock returns** | **Proof on Archil** |
+| ![Compare 52 events](docs/img/compare.png) | ![Proof on Archil](docs/img/proof.png) |
+
+[See the Tonight design](docs/img/tonight.png). These screenshots show the design handoff. The live review links to its run receipts.
+
+### How it uses Archil
+
+One durable disk holds the corpus, snapshots, seals, briefs and rebuildable SQLite index. The night shift fetches and verifies evidence in Archil microVMs. The review includes receipts from the repeated run and interrupted publication tests.
 
 ## Review the hackathon demo
 

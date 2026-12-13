@@ -271,12 +271,21 @@ def render_scenarios(data, alternatives=()):
     minimum = data["minimum_comparables"]
     reference = data["eps_reference"]
     label = escape(reference.get("label", "Pre-release EPS reference"))
-    table = scenario_table((
+    samples = (
         ("Reported EPS above reference", data["scenarios"]["beat"]),
         ("Reported EPS at or below reference", data["scenarios"]["meet_or_miss"]),
         ("Company history", data["baseline"]),
         ("Peer history", pooled),
-    ), minimum)
+    )
+    any_range = any(sample.get("range_pp") is not None or sample.get("stock_range_pct") is not None for _, sample in samples)
+    table = scenario_table(samples, minimum)
+    if not any_range:
+        table = (
+        '<div class="nd-card"><h3>Insufficient comparable events</h3>'
+        f'<p>{data["baseline"]["n"]} earlier issuer events met the rules. Each range needs at least {minimum}. '
+        'The historical inputs and exclusions are listed below.</p></div>'
+        f'<details><summary>Compare sample counts</summary>{table}</details>'
+        )
     thresholds = []
     for alternative in alternatives:
         threshold = alternative["surprise_threshold_pct"]
@@ -287,7 +296,9 @@ def render_scenarios(data, alternatives=()):
         thresholds.append(
             f'<details><summary>EPS surprise of at least +{escape(threshold)}%</summary>{table_at_threshold}</details>'
         )
-    threshold_panel = '<h3>Other surprise thresholds</h3>' + "".join(thresholds) if thresholds else ""
+    threshold_panel = ('<h3>Other surprise thresholds</h3>' + "".join(thresholds)) if thresholds else ""
+    if threshold_panel and not any_range:
+        threshold_panel = '<details><summary>Sample counts by surprise threshold</summary>' + threshold_panel + '</details>'
     if Decimal(reference["value"]) <= 0:
         threshold_panel = "<p>Percentage thresholds require a positive EPS reference.</p>"
     elif any(item["reasons"] == ["nonpositive_eps_reference_for_percentage_threshold"]

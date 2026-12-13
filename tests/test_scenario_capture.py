@@ -483,8 +483,8 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
         build_review(market_review, None, stage="market", registry=registry, calendar_document=bad_calendar)
     market_input = json.loads((market_review / "sealed-market/market.json").read_bytes())
     assert market_input["sources"]["calendar"]["sha256"] == hashlib.sha256(fetch(CALENDAR)).hexdigest()
-    assert (release_review / "review.html").read_text(encoding="utf-8").count("Return scoring is pending") == 2
-    assert (market_review / "review.html").read_text(encoding="utf-8").count("stock +7.19%") == 2
+    assert (release_review / "sealed.html").read_text(encoding="utf-8").count("Return scoring is pending") == 2
+    assert (market_review / "sealed.html").read_text(encoding="utf-8").count("stock +7.19%") == 2
     market_page = market_review / "review.html"
     original_page = market_page.read_bytes()
     market_page.write_bytes(original_page + b" ")

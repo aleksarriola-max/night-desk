@@ -1734,12 +1734,19 @@ def write_review_page(root):
         ("publication-recovery-receipt.json", "Interrupted publication recovery"),
         ("sec-night-shift-receipt.json", "EDGAR night shift and retry"),
         ("scenario-capture-smoke.json", "Pre-release Archil clock test (synthetic target)"),
+        ("micron-review-status.json", "Status of the archived Micron seals"),
     )
     links = "".join(
-        f'<li><a href="{escape(name)}">{escape(label)}</a></li>'
-        if (root / name).is_file() else f"<li>{escape(label)} (not included in this run)</li>"
-        for name, label in receipts
+        f'<li><span class="nd-proof-dot" aria-hidden="true">✓</span> <a href="{escape(name)}">{escape(label)}</a></li>'
+        for name, label in receipts if (root / name).is_file()
     )
+    missing_receipts = sum(not (root / name).is_file() for name, _ in receipts)
+    more_receipts = (f'<p>{missing_receipts} additional receipts are available in the '
+                     '<a href="https://github.com/aleksarriola-max/night-desk/actions/runs/49137166181/artifacts/16686001995">'
+                     'signed-in Actions bundle</a>.</p>') if missing_receipts else ""
+    proof = ('<section id="verification-receipts" class="nd-card"><h2>Verification receipts</h2>'
+             f'{review_workflow_links(workflow_provenance())}<ul>{links}</ul>{more_receipts}'
+             f'<p><a href="{MANIFEST}">Bundle manifest and file hashes</a></p></section>')
     market_note = ""
     if (root / "market-close-receipt.json").is_file() and not (root / "evidence-coverage.json").is_file():
         market_note = ('<p>The local bundle compares each replay with retained stock and Nasdaq Composite closing rows. '
@@ -1790,9 +1797,16 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 {review_workflow_links(workflow_provenance())}
 {market_note}
 <ul>{links}</ul>
+{more_receipts}
 <p><a href="{MANIFEST}">Bundle manifest and file hashes</a></p>
 </main></body></html>
 """, encoding="utf-8")
+    from scripts.review_design import write_dashboard
+
+    replay_path = root / "replay.json"
+    if replay_path.is_file() and len(json.loads(replay_path.read_bytes())) == 4 and len(case_pages) > 1:
+        (root / "review.html").replace(root / "research.html")
+        write_dashboard(root, study, sealed, proof, festive=os.environ.get("NIGHTDESK_FESTIVE") == "1")
 
 
 def create_manifest(root):
@@ -2072,7 +2086,6 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
                         if expected.get(name) != actual.get(name))
     if mismatched:
         raise ValueError("Replay bundle files changed: " + ", ".join(mismatched))
-    verify_offline_links(root, actual)
     path = root / "evidence-coverage.json"
     if path.is_file():
         recorded = json.loads(path.read_bytes())
@@ -2081,6 +2094,7 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
             raise ValueError("Evidence coverage does not match the bundled source receipts")
     verify_bundle_seals(root, seal_registry)
     verify_bundle_replays(root, actual, require_training=require_training)
+    verify_offline_links(root, actual)
     return manifest
 
 

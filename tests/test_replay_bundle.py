@@ -136,7 +136,6 @@ def test_collection_discovers_cases_and_uses_only_earlier_cutoffs(tmp_path):
     with pytest.raises(ValueError, match="EPS market CSV differs"):
         verify_manifest(destination)
     export.write_bytes(export_bytes)
-    (destination / "review.html").unlink()
     checkpoints = destination / "research-checks.json"
     checkpoint_bytes = checkpoints.read_bytes()
     checkpoints.unlink()

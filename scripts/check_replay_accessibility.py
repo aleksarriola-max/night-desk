@@ -5,10 +5,10 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 
-def check_review(root):
+def check_review(root, *, chromium=None):
     pages = ("index.html", "release.html", "market.html", "call.html")
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
+        browser = playwright.chromium.launch(executable_path=chromium)
         page = browser.new_page(viewport={"width": 320, "height": 740})
         for name in pages:
             page.goto("about:blank")
@@ -30,10 +30,31 @@ def check_review(root):
         expect(page.get_by_label("Minimum EPS surprise")).to_have_value("10")
         expect(page.locator("#eps-matches")).to_have_text("9 matching EPS events")
         expect(page.locator("#eps-observed-returns")).to_contain_text("MU 4/6")
-        print("Checked four replay stages and the +10% comparison at 320 CSS pixels.")
+        if (root / "earnings.html").is_file():
+            for width in (390, 1440):
+                page.set_viewport_size({"width": width, "height": 900})
+                page.emulate_media(reduced_motion="reduce")
+                for name in ("review.html", "sealed.html", "proof.html", "replays.html", "compare.html"):
+                    page.goto("about:blank")
+                    page.set_content((root / name).read_text(encoding="utf-8"))
+                    expect(page.get_by_role("navigation", name="Night Desk navigation")).to_be_visible()
+                    assert page.locator("html").evaluate("doc => doc.scrollWidth <= doc.clientWidth"), (name, width)
+                page.goto("about:blank")
+                page.set_content((root / "earnings.html").read_text(encoding="utf-8"))
+                expect(page.locator("#nd-stage")).to_contain_text("Insufficient comparable events")
+                expect(page.locator("#nd-stage")).not_to_contain_text("Revenue exceeded the top of guidance")
+                call = page.get_by_role("navigation", name="Replay stages").get_by_role("link", name="Call review")
+                call.focus()
+                call.press("Enter")
+                expect(page.locator("#nd-stage")).to_contain_text("Revenue exceeded the top of guidance")
+                expect(call).to_have_attribute("aria-current", "step")
+                assert page.locator("html").evaluate("doc => doc.scrollWidth <= doc.clientWidth"), width
+        print("Checked keyboard navigation and the +10% comparison at 320, 390, and 1440 CSS pixels.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, help="generated account-free review directory")
-    check_review(parser.parse_args().root)
+    parser.add_argument("--chromium", help="optional path to an installed Chromium executable")
+    args = parser.parse_args()
+    check_review(args.root, chromium=args.chromium)
