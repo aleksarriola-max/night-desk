@@ -1,9 +1,10 @@
 """Render the public Archil experiment from included measurements."""
+from decimal import Decimal
 from html import escape
 from statistics import median
 
 
-def experiment(recovery, benchmark):
+def experiment(recovery, benchmark, checkpoint):
     sections = []
     if recovery.get("confirmed_from_archil"):
         steps = [
@@ -32,14 +33,32 @@ def experiment(recovery, benchmark):
             f'<td>{min(times):.3f}–{max(times):.3f} s</td></tr>'
             for workers, times in series.items()
         )
+        estimate = Decimal(benchmark["default_exec_calls"]) * Decimal("0.00005")
         sections.append(
             '<section class="nd-card nd-proof"><h2>One worker vs. four</h2>'
             f'<p>{len(benchmark["inputs"])} pinned earnings cases per run · {escape(benchmark["region"])} · '
             f'{benchmark["default_exec_calls"]} default-size exec calls for the matrix.</p>'
             '<p>Wall time includes worker dispatch, writing results and confirmation in a new mounted execution. '
             'It excludes staging the corpus. Both configurations matched the independently calculated result hash.</p>'
+            f'<p>List-price estimate for these calls: ${estimate:.5f}. '
+            'Storage, other jobs and account minimums are excluded. <a href="https://archil.com/pricing">Archil pricing</a></p>'
             '<div class="nd-table"><table><thead><tr><th>Workers</th><th>Samples</th><th>Median</th><th>Range</th>'
             f'</tr></thead><tbody>{rows}</tbody></table></div>'
             '<p><a class="nd-stamp" href="archil-replay-benchmark.json" download>Download all samples and hashes</a></p></section>'
+        )
+    if checkpoint.get("status") == "passed":
+        fork_rows = "".join(
+            f'<tr><th scope="row">{fork["workers"]}</th><td>{fork["boot_wall_seconds"]:.3f} s</td>'
+            f'<td>{fork["replay_wall_seconds"]:.3f} s</td></tr>'
+            for fork in checkpoint["forks"]
+        )
+        sections.append(
+            '<section class="nd-card nd-proof"><h2>Two forks from one checkpoint</h2>'
+            f'<p>Both scratch sandboxes started from the same checkpoint and matched the independent hash across '
+            f'{checkpoint["input_count"]} cases. Each fork kept its own writes and the source remained unchanged.</p>'
+            '<div class="nd-table"><table><thead><tr><th>Workers</th><th>Fork and boot</th><th>Replay and verify</th>'
+            f'</tr></thead><tbody>{fork_rows}</tbody></table></div>'
+            '<p>One trial per fork. These timings include sandbox startup and cannot be compared directly with the serverless table.</p>'
+            '<p><a class="nd-stamp" href="archil-checkpoint-forks.json" download>Checkpoint experiment receipt</a></p></section>'
         )
     return "".join(sections)

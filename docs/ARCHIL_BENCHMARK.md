@@ -18,7 +18,7 @@ python scripts/check_publish_recovery.py > out/benchmark/publication-recovery.js
 
 The Archil commands use the configured account and region. The fan-out command writes to a unique prefix on an existing disk. The recovery script uses its own isolated prefix on the configured Night Desk disk and intentionally interrupts the test publisher. Both jobs retain their receipts. Run only on storage you own or administer.
 
-One serial trial uses two default-size calls and one four-worker trial uses five. The three-trial matrix uses 21 calls. Cost should be calculated from the plan and metered usage. Call count excludes corpus staging, the separate recovery experiment, disk storage and any account minimum. [Archil pricing](https://archil.com/pricing)
+One serial trial uses two default-size calls and one four-worker trial uses five. The three-trial matrix uses 21 calls. At the published rate of $0.05 per 1,000 default-size calls the matrix estimates $0.00105 in execution charges. This is a list-price estimate, not an invoice. Call count excludes corpus staging, the separate recovery experiment, disk storage and any account minimum. [Archil pricing](https://archil.com/pricing)
 
 ## Demo walkthrough
 
@@ -27,4 +27,15 @@ One serial trial uses two default-size calls and one four-worker trial uses five
 3. Compare the serial and four-worker ranges. Download the raw samples and show that all result hashes match the local reference.
 4. Return to the NVIDIA replay and open one source stamp so the viewer can see what the verified workload delivers.
 
-This receipt records a controlled interruption and application-level readback at defined checkpoints. It makes no claims about a platform outage, cross-region durability or checkpoints and branches.
+This receipt records a controlled interruption and application-level readback at defined checkpoints. It makes no claims about a platform outage or cross-region durability.
+
+## Checkpoint experiment
+
+A separate scratch sandbox staged the same 53 inputs. The experiment paused it, forked it twice from its persistent root checkpoint, and ran one and four workers in separate forks. Both matched the independently computed digest. A separate read after both writes confirmed that each fork kept its own selection file and that the source did not contain either write.
+
+| Fork | Start from checkpoint | Replay and verify |
+| --- | ---: | ---: |
+| One worker | 0.988 s | 0.099 s |
+| Four workers | 1.337 s | 0.223 s |
+
+This is one trial per configuration in a persistent sandbox. The startup times include the SDK request and waiting for the child to run. They do not measure the storage API in isolation. Before this run, a harness bug mixed process output into the JSON receipt and the verifier rejected it. The next run redirected worker output and passed. [Initial failed run](https://github.com/aleksarriola-max/night-desk/actions/runs/49158289263) · [Successful run](https://github.com/aleksarriola-max/night-desk/actions/runs/49158450264) · [Sanitized fork receipt](evidence/archil-checkpoint-forks.json) · [Archil sandbox docs](https://docs.archil.com/compute/sandboxes/introduction)
