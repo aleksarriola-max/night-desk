@@ -4,6 +4,7 @@ from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 from hashlib import sha256
 import json
+from math import isfinite
 from pathlib import Path
 from re import fullmatch
 
@@ -52,6 +53,33 @@ def public_filing_rows(rows, *, as_of, max_rows):
     return list(filings.values())
 
 
+def public_timings(report):
+    """Project only runtime clocks and bounded, numeric phase observations."""
+    if report.get("started_at") is None and report.get("finished_at") is None:
+        return None
+    try:
+        started = datetime.fromisoformat(report["started_at"])
+        finished = datetime.fromisoformat(report["finished_at"])
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Invalid nightly run timing window") from exc
+    if started.utcoffset() is None or finished.utcoffset() is None or finished < started:
+        raise ValueError("Invalid nightly run timing window")
+
+    def duration(value):
+        if type(value) not in {float, int} or not isfinite(value) or value < 0:
+            raise ValueError("Invalid nightly stage duration")
+        return round(value, 3)
+
+    phases = {}
+    for name in (*SOURCE_LABELS, "publish"):
+        stage = report["stages"].get(name)
+        if stage and not stage.get("skipped") and stage.get("seconds") is not None:
+            phases[name] = duration(stage["seconds"])
+    return {"started_at": started.astimezone(UTC).isoformat(),
+            "finished_at": finished.astimezone(UTC).isoformat(),
+            "verified_wall_seconds": duration(report["seconds"]), "phase_wall_seconds": phases}
+
+
 def public_snapshot(report, *, repository, commit, run_id, run_attempt):
     """Fail closed on unconfirmed or mismatched input and exclude free-form report text."""
     checked_id(repository, r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", "repository")
@@ -89,6 +117,7 @@ def public_snapshot(report, *, repository, commit, run_id, run_attempt):
     coverage = "unavailable" if not attempted or not total or not confirmed else (
         "partial" if incomplete or confirmed != total else "complete"
     )
+    timings = public_timings(report)
     return {
         "schema_version": 1,
         "run_id": run_id,
@@ -99,6 +128,7 @@ def public_snapshot(report, *, repository, commit, run_id, run_attempt):
         "coverage_sha256": checked_id(report["coverage_sha256"], r"[a-f0-9]{64}", "coverage hash"),
         "as_of": as_of.astimezone(UTC).isoformat(),
         "brief_written": report["published"],
+        **({"timings": timings} if timings is not None else {}),
         "filing_observations": public_filing_rows(report.get("public_filing_changes", []),
                                                    as_of=as_of, max_rows=changes if report["published"] else 0),
         "coverage": {"status": coverage, "expected_tickers": total, "confirmed_tickers": confirmed, "sources": sources},

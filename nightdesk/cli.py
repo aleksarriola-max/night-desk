@@ -178,6 +178,7 @@ def read_committed_result(disk, attempt_id, record):
 
 def cmd_run(a):
     t0 = time.monotonic()
+    started_at = dt.datetime.now(dt.timezone.utc).isoformat()
     if a.seed_estimates is not None and not a.as_of:
         raise SystemExit("--seed-estimates requires --as-of")
     if a.as_of:
@@ -302,7 +303,7 @@ def cmd_run(a):
     }
     if workflow["event"] == "schedule" and (cron := os.environ.get("NIGHT_SCHEDULE_CRON")):
         workflow["schedule_cron"] = cron
-    report = {"run": None, "attempt_id": attempt_id, "coverage_sha256": coverage_id, "ticker_count": len(expected),
+    report = {"run": None, "started_at": started_at, "finished_at": None, "attempt_id": attempt_id, "coverage_sha256": coverage_id, "ticker_count": len(expected),
               "workflow": workflow,
               "stages": timings, "source_failures": source_failures, "skipped_sources": skipped_sources,
               "source_coverage": source_coverage, "ambiguous_eps": ambiguous_eps,
@@ -345,6 +346,7 @@ def cmd_run(a):
                 timings["publish"]["status"] = "confirmed_from_archil"
                 report.update(run=committed["ts"], published=committed["wrote"],
                               verified_changes=committed["changes"])
+            report["finished_at"] = dt.datetime.now(dt.timezone.utc).isoformat()
             save_report()
             print("night stage failed:", json.dumps(n_out)[:1200])
             sys.exit(1)
@@ -366,6 +368,7 @@ def cmd_run(a):
         }
         held_raw = json.dumps(held, sort_keys=True).encode()
         report["held_receipt_sha256"] = hashlib.sha256(held_raw).hexdigest()
+    report["finished_at"] = dt.datetime.now(dt.timezone.utc).isoformat()
     save_report()
     (OUT / "latest_brief.md").write_text(n_out["brief"], encoding="utf-8")
     if "held_receipt_sha256" in report:

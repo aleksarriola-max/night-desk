@@ -170,3 +170,23 @@ def test_nightly_sec_filing_rows_are_public_evidence_only(report):
     report["public_filing_changes"] = [{**filing, "source_url": "https://www.sec.gov.example.com/filing.htm"}]
     with pytest.raises(ValueError, match="SEC filing URL"):
         export(report)
+
+
+def test_public_nightly_timings_are_normalized_and_exclude_raw_stage_details(report):
+    from scripts.review_nightly import nightly_status
+
+    report.update(started_at="2026-12-13T05:29:50-05:00", finished_at="2026-12-13T10:30:15Z",
+                  seconds=25.316)
+    report["stages"]["filings"] = {"seconds": 8.2, "err": "PRIVATE_SENTINEL"}
+    report["stages"]["publish"]["seconds"] = 2.25
+    result = export(report)
+    assert result["timings"] == {
+        "started_at": "2026-12-13T10:29:50+00:00", "finished_at": "2026-12-13T10:30:15+00:00",
+        "verified_wall_seconds": 25.316, "phase_wall_seconds": {"filings": 8.2, "publish": 2.25},
+    }
+    html = nightly_status({"schema_version": 1, "latest_run": result, "latest_brief_run": None})
+    assert "25.316 s" in html and "SEC filings · 8.200 s" in html
+    assert b"PRIVATE_SENTINEL" not in json_bytes(result)
+    report["finished_at"] = "2026-12-12T10:30:15Z"
+    with pytest.raises(ValueError, match="timing window"):
+        export(report)

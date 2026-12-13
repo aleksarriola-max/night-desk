@@ -56,6 +56,21 @@ def nightly_status(state):
         '<details><summary>Review coverage by source</summary><ul>' + "".join(source_rows) + '</ul></details>'
         if source_rows else ""
     )
+    timing_details = ""
+    if timings := run.get("timings"):
+        started = timestamp({"as_of": timings["started_at"]})
+        finished = timestamp({"as_of": timings["finished_at"]})
+        phases = {"publish": "Verification and archive", **SOURCE_LABELS}
+        samples = "".join(
+            f'<li>{escape(phases[phase])} · {seconds:.3f} s</li>'
+            for phase, seconds in timings["phase_wall_seconds"].items()
+        )
+        timing_details = (
+            '<details><summary>Run timing</summary>'
+            f'<p>Started {started} · verification finished {finished}. '
+            f'Total through verification {timings["verified_wall_seconds"]:.3f} s.</p>'
+            f'<ul>{samples}</ul><p>These are client wall times and exclude delivery through Pages.</p></details>'
+        )
     cutoff = escape(run["as_of"])
     return (
         '<section class="nd-card nd-nightly-status" aria-label="Verified nightly status">'
@@ -67,5 +82,5 @@ def nightly_status(state):
         f'{coverage["expected_tickers"]} companies confirmed for attempted sources</dd>'
         f'<dt>Changes</dt><dd>{change_status}</dd>'
         f'<dt>Last complete brief recorded</dt><dd>{latest_brief}</dd></dl>'
-        + sources + '<a href="nightly-state.json">Open run metadata</a></section>'
+        + sources + timing_details + '<a href="nightly-state.json">Open run metadata</a></section>'
     )
