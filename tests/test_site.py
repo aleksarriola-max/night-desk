@@ -51,7 +51,20 @@ def test_run_diagnostics_distinguishes_skipped_partial_and_withheld_stages():
               "stages": {"filings": {"skipped": False, "seconds": 1.25},
                          "earnings": {"skipped": True, "seconds": 0},
                          "publish": {"status": "confirmed", "seconds": 0.5}}}
+    source = "https://s25.q4cdn.com/621799436/files/doc_financials/2026/q4/remarks.pdf#page=9"
+    report["transcript_results"] = [
+        {"ticker": "MU", "fiscal_quarter": "2026Q4", "page": 9, "status": "verified",
+         "evidence_kind": "Prepared remarks", "page_url": source, "timing_basis": "verified_at",
+         "available_at": "2026-12-12T10:00:00Z"},
+        {"ticker": "MU", "fiscal_quarter": "2026Q3", "page": 3, "status": "failed",
+         "stage": "verify", "error": "publisher_pdf_changed"},
+    ]
     html = site.build_html(result, run_report=report)
+    assert f'href="{source}">Prepared remarks</a>' in html
+    assert 'verified at <time datetime="2026-12-12T10:00:00Z">' in html
+    assert "Publisher PDF changed (verify)" in html
+    report["transcript_results"][0]["page_url"] = "https://example.com/fake.pdf#page=9"
+    assert "fake.pdf" not in site.build_html(result, run_report=report)
     assert 'href="../run-report.json">Run report (JSON)</a>' in html
     assert "Publication withheld because coverage was incomplete." in html
     assert "SEC filings</th><td>1 company incomplete</td><td>1.250 s</td>" in html

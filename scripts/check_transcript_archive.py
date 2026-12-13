@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from nightdesk import archil_io
+from nightdesk import archil_io, site
 from nightdesk.transcript import inspect_publisher_document, inspected_locator, refresh_transcripts
 from check_transcripts import EVIDENCE
 
@@ -73,6 +73,9 @@ def main():
     replayed, duplicate = refresh_transcripts(scratch, [plan, plan])
     assert replayed == {**duplicate, "row": 1} and replayed["status"] == "verified"
     archived_inspection = replayed["archive_path"]
+    html = site.transcript_evidence({"transcript_results": [replayed]})
+    assert "Prepared remarks</a>" in html and "verified at <time" in html
+    assert inspected["receipt"]["page_url"] in html
 
     scratch.put_object("watchlist.json", json.dumps({"tickers": tickers}).encode(), "application/json")
 

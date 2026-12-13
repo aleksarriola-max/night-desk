@@ -14,6 +14,10 @@ from .archil_io import store_transcript_receipt
 from .replay import timestamp
 
 
+def transcript_timing_label(receipt):
+    return "verified at" if receipt.get("timing_basis") == "verified_at" else "recorded availability"
+
+
 def transcript_receipt(pdf, source, available_at, page, evidence):
     """Check a locator against the supplied document without redistributing its text."""
     return receipt_from_bytes(Path(pdf).read_bytes(), source, available_at, page, evidence)
@@ -265,7 +269,12 @@ def refresh_transcripts(disk, rows, discovery=None):
         except Exception as exc:
             results.append({**result, "status": "failed", "stage": "archive", "error": type(exc).__name__})
             continue
-        results.append({**result, "status": "verified", "archive_path": archive_path})
+        results.append({
+            **result, "status": "verified", "archive_path": archive_path,
+            "evidence_kind": "Prepared remarks" if ticker == "MU" else "Publisher transcript",
+            "page_url": receipt["page_url"], "available_at": receipt["available_at"],
+            **({"timing_basis": receipt["timing_basis"]} if pin else {}),
+        })
     return results
 
 

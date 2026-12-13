@@ -355,7 +355,8 @@ nightdesk --disk NOMBRE packet NVDA
 
 La primera operación se puede reintentar de forma independiente y devuelve
 código 1 si falla algún localizador. La segunda agrega el resultado por
-localizador a `out/run-report.json` y deja que la publicación utilice sus
+localizador a `out/run-report.json`. Con `--site`, la vista enlaza las páginas
+verificadas y muestra cuándo se comprobó cada PDF. La publicación utiliza sus
 controles habituales de cobertura de filings, EPS e insiders. Cada documento
 se descarga una vez por lote. En Archil se guarda el recibo direccionado por
 su hash. Repetir el mismo plan con los mismos bytes y versión del extractor
@@ -367,8 +368,9 @@ Para una consulta histórica, usa
 `nightdesk --disk NOMBRE packet NVDA --transcripts-as-of 2026-08-27T00:00:00Z`.
 La vista usa el instante de disponibilidad documentado para cada recibo,
 incluye el límite exacto y conserva el trimestre fiscal de la página.
-La fecha describe la disponibilidad de la fuente, no el momento de descarga
-o registro en Archil. Puedes combinarla con `--eps-as-of` para filtrar también
+Para los recibos con `timing_basis: verified_at`, el paquete muestra el
+instante de comprobación como límite conservador. Los demás recibos usan
+la disponibilidad documentada en el plan. Puedes combinarla con `--eps-as-of` para filtrar también
 el consenso y las observaciones EPS. El corte EPS excluye los backfills y
 usa la hora real de captura si se registró. Con `--filings-as-of` puedes
 filtrar los filings y sus anexos por la hora de aceptación de EDGAR.

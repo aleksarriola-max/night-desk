@@ -121,6 +121,42 @@ def range_viz(history, consensus, snapshot):
             f'{"".join(parts)}</svg><div class="trail">{cap}</div>{table}')
 
 
+def transcript_evidence(report):
+    from urllib.parse import urlsplit
+
+    from .transcript import publisher_target, transcript_timing_label
+
+    rows = []
+    failures = {"publisher_pdf_changed": "Publisher PDF changed",
+                "publisher_locator_changed": "Verified page or excerpt changed",
+                "unlisted": "Publisher PDF was not listed",
+                "index_unavailable": "Publisher index unavailable"}
+    for result in report.get("transcript_results", []):
+        title = esc(f'{result["ticker"]} {result["fiscal_quarter"]} · page {result["page"]}')
+        if result["status"] == "verified" and result.get("page_url"):
+            parts = urlsplit(result["page_url"])
+            try:
+                publisher_target(result["ticker"], parts._replace(fragment="").geturl())
+                if parts.fragment != f'page={result["page"]}':
+                    raise ValueError("Publisher page does not match the receipt")
+            except ValueError:
+                rows.append(f'<li><strong>{title}</strong> · Page link unavailable</li>')
+                continue
+            label = esc(result["evidence_kind"])
+            timing = esc(transcript_timing_label(result))
+            available = esc(result["available_at"])
+            rows.append(f'<li><strong>{title}</strong> · <a href="{esc(result["page_url"])}">{label}</a>'
+                        f' · {timing} <time datetime="{available}">{available}</time></li>')
+        elif result["status"] == "failed":
+            stage = esc(result["stage"])
+            reason = failures.get(result.get("error"), "Evidence could not be verified")
+            rows.append(f'<li><strong>{title}</strong> · {reason} ({stage})</li>')
+    if not rows:
+        return ""
+    return ('<details class="coverage"><summary>Publisher call evidence checked in this run</summary>'
+            '<ul>' + "".join(rows) + '</ul></details>')
+
+
 def run_diagnostics(report):
     if report["publication_withheld"]:
         publication = "Publication withheld because coverage was incomplete."
@@ -155,7 +191,8 @@ def run_diagnostics(report):
             status = f'{failures} {"company" if failures == 1 else "companies"} incomplete' if failures else "Completed"
         rows.append((label, status, duration))
     return (f'<p class="coverage">{publication} <a href="../run-report.json">Run report (JSON)</a></p>'
-            + chart_data("Run stages and timing", ("Stage", "Status", "Time"), rows))
+            + chart_data("Run stages and timing", ("Stage", "Status", "Time"), rows)
+            + transcript_evidence(report))
 
 
 def build_html(res, last_brief=None, last_brief_href=None, run_report=None):

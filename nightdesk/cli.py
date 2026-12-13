@@ -467,13 +467,16 @@ def cmd_packet(a):
     receipts = o.get("transcript_receipts", [])
     L += ["", "## Registered transcript receipts"]
     if cutoff := o.get("transcripts_as_of"):
-        L.append(f"Filtered by the documented publisher availability at {cutoff}.")
+        L.append(f"Filtered using the recorded evidence time at {cutoff}.")
     if not receipts:
         L.append("No verified transcript pages match this view.")
     else:
+        from .transcript import transcript_timing_label
+
         for item in receipts:
             evidence = item["receipt"]
-            L.append(f"- {item['fiscal_quarter']} · page {evidence['page']} · available {evidence['available_at']} "
+            timing = transcript_timing_label(evidence)
+            L.append(f"- {item['fiscal_quarter']} · page {evidence['page']} · {timing} {evidence['available_at']} "
                      f"[{item['path']}] {evidence['page_url']}")
     L += ["", "## Insider Form 4 files (filed, open-market buys USD)"]
     insider_timing = {row["path"]: row for row in o.get("insider_evidence", [])}
