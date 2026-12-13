@@ -736,7 +736,8 @@ def write_replay_comparison(bundles, destination):
 {reference_options}</select></label>
 {chart_picker}
 <button id="export-eps" type="button">Export matching EPS events (CSV)</button>
-<p role="status" id="eps-matches"></p></form>
+<p role="status" id="eps-matches"></p>
+<p id="eps-observed-returns" hidden></p></form>
 {eps_direction_table(directions)}
 {surprise_scatter(eps_points)}
 {surprise_scatter(relative_points, benchmark=benchmark)}
@@ -762,6 +763,7 @@ const stockHeadings = {up: "Up", flat: "Flat", down: "Down"};
 const epsOutcomes = {beat: "EPS above reference", met: "EPS met reference", miss: "EPS below reference"};
 const charts = document.querySelectorAll("[data-return-chart]");
 const exportButton = document.getElementById("export-eps");
+const observedReturns = document.getElementById("eps-observed-returns");
 const activePoints = new Map();
 const filterFields = document.querySelectorAll("#case-filters select, #eps-filters select");
 const filterDefaults = new Map(Array.from(filterFields, field => [field.name, field.value]));
@@ -822,6 +824,18 @@ for (const chart of charts) {
 function match(value, expected) {
     return value === "" || value === expected;
 }
+function describeObservedReturns(returns, relative) {
+    const label = relative ? "Benchmark-relative return" : "Stock return";
+    const unit = relative ? " pp" : "%";
+    returns.sort((a, b) => a - b);
+    const length = returns.length;
+    const middle = Math.floor(length / 2);
+    const median = length % 2 ? returns[middle] : (returns[middle - 1] + returns[middle]) / 2;
+    const format = new Intl.NumberFormat("en-US", {signDisplay: "exceptZero", minimumFractionDigits: 2, maximumFractionDigits: 2});
+    const shown = value => format.format(value) + unit;
+    return `${label} observed in ${length} ${length === 1 ? "event" : "events"}. `
+        + `Low ${shown(returns[0])} · Median ${shown(median)} · High ${shown(returns[length - 1])}.`;
+}
 function showMatches() {
     const {issuer, year, quarter} = caseFilters.elements;
     const eps = epsFilters?.elements.eps.value ?? "";
@@ -834,6 +848,7 @@ function showMatches() {
     let events = 0;
     let epsEvents = 0;
     const directionCounts = new Map();
+    const returns = [];
     for (const row of rows) {
         const isEps = "eps" in row.dataset;
         row.hidden = !match(issuer.value, row.dataset.issuer) || !match(year.value, row.dataset.year)
@@ -844,6 +859,11 @@ function showMatches() {
         if (!row.hidden && row.closest("#event-comparison")) events += 1;
         if (!row.hidden && row.closest("#eps-comparison")) {
             epsEvents += 1;
+            if (threshold > 0) {
+                const record = JSON.parse(row.dataset.export);
+                const value = countsRelative ? record.benchmark_relative_pp : record.stock_return_pct;
+                if (value !== null && Number.isFinite(Number(value))) returns.push(Number(value));
+            }
             const direction = countsRelative ? relativeDirections[row.dataset.relativeMove] : row.dataset.move;
             const key = `${row.dataset.eps}:${direction}`;
             directionCounts.set(key, (directionCounts.get(key) ?? 0) + 1);
@@ -852,6 +872,10 @@ function showMatches() {
     document.getElementById("case-matches").textContent = events ? `${events} matching events` : "No matching events.";
     if (epsFilters) document.getElementById("eps-matches").textContent =
         epsEvents ? `${epsEvents} matching EPS events` : "No matching EPS events.";
+    if (observedReturns) {
+        observedReturns.hidden = threshold === 0 || !returns.length;
+        if (!observedReturns.hidden) observedReturns.textContent = describeObservedReturns(returns, countsRelative);
+    }
     if (exportButton) exportButton.disabled = epsEvents === 0;
     for (const chart of charts) {
         chart.hidden = chart.dataset.returnChart !== returnMetric;
