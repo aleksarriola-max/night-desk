@@ -5,6 +5,14 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      verify_live_replay:
+        description: Verify live sources and replay receipts without deploying
+        type: boolean
+        default: false
+      verify_live_cli:
+        description: Verify the Night Desk CLI under an isolated Archil prefix
+        type: boolean
+        default: false
       verify_archil_staging:
         description: Reproduce the historical EDGAR shift and verify staging
         type: boolean
@@ -44,7 +52,9 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   archil-replay:
-    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(fromJSON('["codex/nvidia-earnings-replay","codex/night-desk-visual-fidelity","codex/night-desk-living-cover"]'), github.head_ref)) || github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'aleksarriola-max/night-desk' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.verify_live_replay))
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:
@@ -58,7 +68,7 @@ jobs:
           fetch-depth: 3
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
+          python-version: "3.12"
       - run: pip install -r requirements.txt
       - name: Recover and verify the pinned replay in fresh Archil execs
         id: replay
@@ -163,7 +173,7 @@ jobs:
           path: out/replay/publication-recovery-receipt.json
 
   deploy-review:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [test, archil-replay]
     runs-on: ubuntu-24.04
     permissions:
@@ -180,7 +190,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: '3.11'
+          python-version: '3.12'
       - uses: actions/download-artifact@v5
         with:
           name: night-desk-verified-archil-replay
@@ -219,7 +229,9 @@ jobs:
         run: python -m scripts.check_nightly_pages out/public/review
 
   archil-night-cli:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(fromJSON('["codex/nvidia-earnings-replay","codex/night-desk-visual-fidelity","codex/night-desk-living-cover"]'), github.head_ref)
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.verify_live_cli &&
+      github.repository == 'aleksarriola-max/night-desk' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -232,7 +244,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
+          python-version: "3.12"
       - run: pip install -r requirements.txt beautifulsoup4 pypdf==6.21.4 playwright==1.66.0
       - run: python -m playwright install chromium
       - name: Verify the live Night Desk command in an isolated Archil prefix
