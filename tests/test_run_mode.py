@@ -322,6 +322,12 @@ def test_nightly_summary_distinguishes_no_changes_partial_coverage_and_failed_ex
     assert "**Publication unconfirmed**" in failed
     assert "| Verified changes | Unconfirmed |" in failed
     assert "Run report unavailable" in render_summary(None, None, "failure")
+    held = render_summary({**report, "publication_withheld": True}, "Unpublished preview", "failure",
+                          archived_brief="Published brief from the prior run")
+    assert "Publication held" in held
+    assert "<summary>Open the unpublished preview</summary>" in held
+    assert held.index("Unpublished preview") < held.index("Open the last published brief with changes")
+    assert "Published brief from the prior run" in held
 
 def test_schedule_check_requires_schedule_identity_and_matches_the_report_attempt():
     from scripts.check_nightly_schedule import scheduled_status

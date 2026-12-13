@@ -20,7 +20,7 @@ def publication_status(report):
     return "No brief published"
 
 
-def render_summary(report, brief, outcome):
+def render_summary(report, brief, outcome, *, archived_brief=None):
     execution = {"success": "Succeeded", "failure": "Failed", "skipped": "Skipped"}.get(outcome, "Unknown")
     lines = ["## Night Desk", "", f"Execution **{execution}**", ""]
     if report is None:
@@ -53,7 +53,12 @@ def render_summary(report, brief, outcome):
             lines.extend(["", "| Source with incomplete refreshes | Companies |", "| --- | --- |"])
             lines.extend(f"| {label} | {tickers} |" for label, tickers in failures)
     if brief:
-        lines.extend(["", "<details>", "<summary>Open the brief</summary>", "", brief.strip(), "", "</details>"])
+        label = ("Open the unpublished preview" if report and report["publication_withheld"]
+                 else "Open the brief")
+        lines.extend(["", "<details>", f"<summary>{label}</summary>", "", brief.strip(), "", "</details>"])
+    if archived_brief and report is not None and report["published"] is not True:
+        lines.extend(["", "<details>", "<summary>Open the last published brief with changes</summary>",
+                      "", archived_brief.strip(), "", "</details>"])
     return "\n".join(lines) + "\n"
 
 
@@ -61,10 +66,12 @@ def main():
     output = Path("out")
     report = output / "run-report.json"
     brief = output / "latest_brief.md"
+    archived = output / "site/last-change/brief.md"
     print(render_summary(
         json.loads(report.read_bytes()) if report.is_file() else None,
         brief.read_text(encoding="utf-8") if brief.is_file() else None,
         sys.argv[1],
+        archived_brief=archived.read_text(encoding="utf-8") if archived.is_file() else None,
     ), end="")
 
 

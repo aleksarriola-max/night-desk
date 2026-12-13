@@ -146,7 +146,13 @@ def run_partial_shift(disk, destination, options, *, missing=1):
     assert f"<th scope=\"row\">Earnings data</th><td>{tickers}</td>" in html
     brief_path = destination / "latest_brief.md"
     brief = brief_path.read_text(encoding="utf-8") if brief_path.is_file() else None
-    summary = render_summary(report, brief, "failure" if held else "success")
+    archive_path = destination / "site/last-change/brief.md"
+    archived = archive_path.read_text(encoding="utf-8") if archive_path.is_file() else None
+    summary = render_summary(report, brief, "failure" if held else "success", archived_brief=archived)
+    if held:
+        assert archive_path.is_file()
+        assert "<summary>Open the last published brief with changes</summary>" in summary
+        assert archived.strip() in summary
     assert f"| Earnings data | {tickers} |" in summary
     (destination / "actions-summary.md").write_text(summary, encoding="utf-8")
     if missing == 1:
@@ -498,9 +504,15 @@ def main():
     prior_brief = disk.get_object(archived_view["archived_path"])
     partial = run_partial_shift(disk, destination / "partial", live_options)
     assert disk.get_object(archived_view["archived_path"]) == prior_brief
+    last_published = (repeat_site / "last-change/brief.md").read_bytes()
+    if partial["published"]:
+        partial_run = cli.find_committed_run(disk, partial["attempt_id"], partial["coverage_sha256"])
+        assert partial_run and partial_run["brief"]
+        last_published = disk.get_object(partial_run["brief"])
     archive_before = research_hashes(disk)
     runs_before = disk.get_object("runs.jsonl")
     withheld = run_partial_shift(disk, destination / "withheld", live_options, missing=2)
+    assert (destination / "withheld/site/last-change/brief.md").read_bytes() == last_published
     assert research_hashes(disk) == archive_before
     assert disk.get_object("runs.jsonl") == runs_before
     verification = archil_io.run_remote(disk, "verify")
