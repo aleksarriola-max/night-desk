@@ -405,7 +405,9 @@ pendiente.
 En el informe, abre **Historical inputs in this seal** debajo de los rangos.
 Cada fila enlaza un replay cuya huella coincide con la versión registrada
 en el sello. El desglose permite revisar los retornos del grupo incluso
-cuando hay pocos casos para publicar un rango. Si el paquete contiene
+cuando hay pocos casos para publicar un rango. El sello de +10% excluyó
+Micron Q2 FY2024 porque su referencia de EPS ajustado era −USD 0.28 por
+acción. El sello de cualquier superación sí pudo comparar valores absolutos. Si el paquete contiene
 todas las versiones fijadas en el sello, el verificador recalcula los
 rangos y conteos del historial del emisor y del conjunto de pares.
 

@@ -20,6 +20,13 @@ MANIFEST = "bundle-manifest.json"
 EPS_MARKET_CSV = "eps-market-events.csv"
 PUBLIC_EXHIBIT = "sealed-public-exhibit.html.bin"
 RELEASE_EVIDENCE = "sealed-release-evidence.html"
+INPUT_EXCLUSION_LABELS = {
+    "nonpositive_eps_reference_for_percentage_threshold": "The percentage rule requires a positive EPS reference",
+    "missing_pre_release_eps_reference": "Missing pre-release EPS reference",
+    "unavailable_adjusted_eps_comparison": "Adjusted EPS comparison unavailable",
+    "unavailable_relative_return": "Benchmark-relative return unavailable",
+    "missing_comparability_metadata": "Missing comparability metadata",
+}
 
 
 def render_release_evidence(root, result):
@@ -365,7 +372,8 @@ def sealed_training_section(scenario, buckets, market_pages, market_replays):
     from nightdesk.return_study import scenario_bucket
 
     inputs = scenario.get("training_inputs", [])
-    if not inputs or not market_pages:
+    exclusions = scenario.get("excluded_input_cases", [])
+    if not market_pages or not (inputs or exclusions):
         return ""
     labels = dict(buckets)
     threshold_raw = scenario.get("surprise_threshold_pct")
@@ -391,12 +399,22 @@ def sealed_training_section(scenario, buckets, market_pages, market_replays):
             f'<td>{escape(labels[bucket])}</td><td>{stock_label}</td><td>{relative:+.2f} pp</td></tr>'
         )
     unavailable = f"<p>{missing} sealed input versions are unavailable in this bundle.</p>" if missing else ""
+    excluded_rows = []
+    for entry in exclusions:
+        digest = entry["input_sha256"]
+        title = escape(f'{entry["ticker"]} {entry["quarter"]}')
+        if page := market_pages.get(digest):
+            title = f'<a href="{escape(page)}">{title}</a>'
+        detail = "; ".join(escape(INPUT_EXCLUSION_LABELS.get(reason, reason)) for reason in entry["reasons"])
+        excluded_rows.append(f"<li>{title} · {detail}.</li>")
+    excluded = (f'<p>Cases excluded by the input rules</p><ul>{"".join(excluded_rows)}</ul>'
+                if excluded_rows else "")
     return (
         f'<details><summary>Historical inputs in this seal ({len(inputs)})</summary>{unavailable}'
         '<table><caption>Returns for the replay versions recorded in the seal</caption><thead>'
         '<tr><th scope="col">Event</th><th scope="col">EPS outcome</th><th scope="col">Stock</th>'
         '<th scope="col">Relative</th></tr></thead>'
-        f'<tbody>{"".join(rows)}</tbody></table></details>'
+        f'<tbody>{"".join(rows)}</tbody></table>{excluded}</details>'
     )
 
 
@@ -1187,12 +1205,6 @@ def study_availability_section(root, study):
         counts = ", ".join(f"{label}: {count} prior" for label, count in missing)
         return f"{outcome}<br>Range unavailable ({counts})"
 
-    reasons = {
-        "missing_pre_release_eps_reference": "Missing pre-release EPS reference",
-        "unavailable_adjusted_eps_comparison": "Adjusted EPS comparison unavailable",
-        "unavailable_relative_return": "Benchmark-relative return unavailable",
-        "missing_comparability_metadata": "Missing comparability metadata",
-    }
     candidate_labels = {
         "outcome_unknown_at_cutoff": "Outcome unavailable at cutoff",
         "different_benchmark": "Different benchmark",
@@ -1226,7 +1238,7 @@ def study_availability_section(root, study):
         if not all(matched_intervals(fold, stock=measure) is not None for measure in (True, False)):
             rows.append(f'<tr>{event_title(fold)}<td>{stock}</td><td>{relative}</td><td>{evidence(fold)}</td></tr>')
     for item in excluded:
-        detail = escape("; ".join(reasons.get(reason, reason) for reason in item["reasons"]))
+        detail = escape("; ".join(INPUT_EXCLUSION_LABELS.get(reason, reason) for reason in item["reasons"]))
         rows.append(f'<tr>{event_title(item)}<td colspan="3">Excluded at input: {detail}</td></tr>')
     if not rows:
         return ""
