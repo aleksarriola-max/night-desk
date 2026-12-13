@@ -27,9 +27,9 @@ def write_timeline(root, replay, *, festive):
             article = article.replace('percentage points.</p></section>', 'percentage points.</p></details>', 1)
         article = P.humanize_times(P.abstention_card(article))
         if key in ("close", "call"):
-            article = replay_highlight(stage) + article
+            call_comparison = P.call_compare(stage) if key == "call" else ""
+            article = replay_highlight(stage, call_comparison=call_comparison) + article
         if key == "call":
-            article = article.replace('<div class="nd-grid">', P.call_compare(stage) + '<div class="nd-grid">', 1)
             notes = P.analyst_notes(stage)
             if notes and '<section class="research">' in article:
                 start = article.index('<section class="research">')
@@ -47,19 +47,24 @@ def write_timeline(root, replay, *, festive):
             "close": lambda: f'NVDA {Decimal(stage_metrics["close_to_close_return_pct"]):+.2f}%',
             "call": lambda: "Call evidence and analyst notes",
         }[key]()
-        known, pending = {
-            "before": ("The prior outlook and pre-release EPS reference were available.",
+        changed, known, pending = {
+            "before": ("This is the baseline for the replay.",
+                       "The prior outlook and pre-release EPS reference were available.",
                        "The reported EPS, revenue, next close and call review were still ahead."),
-            "release": ("The issuer published EPS and revenue. Compare them with the prior outlook and reference.",
+            "release": (preview + " were reported.",
+                        "The release and prior outlook can now be compared on their original bases.",
                         "The next regular close and subsequent call review were still ahead."),
-            "close": ("The first regular closing prices after the release were available.",
-                      "The archived call review was still ahead."),
-            "call": ("The archived call review adds management comments to the release and market evidence.",
+            "close": (preview + " at the first regular close after the release.",
+                      "The stock and benchmark closing prices allow a like-for-like return calculation.",
+                      "The archived call review was still ahead. The closing prices alone cannot explain the move."),
+            "call": ("The archived call review adds management’s updated growth outlook.",
+                     "The prior and current comments can be compared alongside the release and market evidence.",
                      "The replay ends at this cutoff without establishing what caused the stock move."),
         }[key]
-        article = (f'<section class="nd-card nd-stage-context"><h2 tabindex="-1" data-stage-heading>{label}</h2>'
-                   f'<p><strong>Available at this cutoff.</strong> {known}</p>'
-                   f'<p><strong>Limits at this cutoff.</strong> {pending}</p></section>' + article)
+        article = (f'<section class="nd-card nd-stage-context"><h2 tabindex="-1" data-stage-heading>{escape(label)}</h2>'
+                   f'<p><strong>What changed?</strong> {escape(changed)}</p>'
+                   f'<p><strong>What was known?</strong> {escape(known)}</p>'
+                   f'<p><strong>What remains unknown?</strong> {escape(pending)}</p></section>' + article)
         tabs.append(f'<a href="#{key}" data-stage="{key}"><span class="nd-stop" aria-hidden="true"></span>'
                     f'<small><time datetime="{when}">{display_time(stage["as_of"])}</time></small>'
                     f'{label}<span class="nd-stop-preview" hidden>{escape(preview)}</span></a>')
@@ -73,7 +78,7 @@ def write_timeline(root, replay, *, festive):
     practice = (
         '<section id="nd-practice" class="nd-card" hidden><h2>Replay practice</h2>'
         '<p>Write a hypothesis using the evidence available at this stage. '
-        'This archived case is preloaded for practice.</p>'
+        'The browser preloads this archived case. Practice here does not certify a blind test.</p>'
         '<label for="nd-hypothesis">Your hypothesis for this stage</label>'
         '<textarea id="nd-hypothesis" rows="3" maxlength="2000"></textarea>'
         '<p><button type="button" data-practice-save>Save hypothesis</button> '
@@ -210,7 +215,7 @@ addEventListener('hashchange',showStage);showStage();
     (root / "earnings.html").write_text(page.replace("<style>", f"<style>{original_style} [hidden]{{display:none!important}} #nd-hypothesis{{display:block;width:100%;box-sizing:border-box;margin:.5rem 0}}", 1), encoding="utf-8")
 
 
-def replay_highlight(stage):
+def replay_highlight(stage, *, call_comparison=""):
     obs = stage["observations"]
     metrics = stage["metrics"]
     revenue = Decimal(obs["revenue"]["value"])
@@ -230,7 +235,7 @@ def replay_highlight(stage):
             f'<h2>{headline}</h2><a class="nd-stamp" href="#obs-revenue">Reported revenue</a> '
             '<a class="nd-stamp" href="#obs-revenue_guidance">Prior outlook</a> '
             '<a class="nd-stamp" href="#obs-after_close">Market close</a></section>'
-            '<div class="nd-grid">'
+            + call_comparison + '<div class="nd-grid">'
             + tile("Revenue vs. guidance", f"${revenue:.1f}B", f"Guidance ${lower:.2f}B to ${upper:.2f}B"
                    + range_track(lower, upper, revenue, f"Guidance {lower:.2f} to {upper:.2f} billion dollars, actual {revenue:.1f} billion dollars"))
             + tile("Adjusted EPS", f"${eps:.2f}", f"Newsquawk reference ${expected:.2f}" + range_track(expected, expected + (eps-expected)/2, eps, f"Reference {expected:.2f}; actual {eps:.2f}"))
