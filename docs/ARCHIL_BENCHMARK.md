@@ -39,3 +39,15 @@ A separate scratch sandbox staged the same 53 inputs. The experiment paused it, 
 | Four workers | 1.337 s | 0.223 s |
 
 This is one trial per configuration in a persistent sandbox. The startup times include the SDK request and waiting for the child to run. They do not measure the storage API in isolation. Before this run, a harness bug mixed process output into the JSON receipt and the verifier rejected it. The next run redirected worker output and passed. [Initial failed run](https://github.com/aleksarriola-max/night-desk/actions/runs/49158289263) · [Successful run](https://github.com/aleksarriola-max/night-desk/actions/runs/49158450264) · [Sanitized fork receipt](evidence/archil-checkpoint-forks.json) · [Archil sandbox docs](https://docs.archil.com/compute/sandboxes/introduction)
+
+## What a reader sees during an interrupted publish
+
+The fixture writes a prior committed brief and interrupts the next publish after the run ledger was appended and before the publication journal is removed. Both readers use the same committed-archive resolver as the archived brief page. The resolver limits the claims and run ledgers to the byte counts recorded in the pending journal and checks recorded result hashes where available. The fixture uses synthetic filings in an isolated Archil prefix.
+
+```bash
+python scripts/check_brief_reader_visibility.py out/brief-reader-visibility.json
+```
+
+The proof records both readers before the fault, after deliberate exit and before recovery, during recovery, and after a further retry. The prior brief and the recovered brief are included in the receipt with full hashes, byte counts and committed publication paths. It also records the staged version's hash and verifies that it was never returned by a probe.
+
+Recovery timing starts just before the recovery call is dispatched from the orchestrator. The receipt reports the end of the first successful probe returning the new brief. The mounted probe starts a fresh microVM for each observation. The S3 adapter performs fresh GETs against the Archil API. Both times include probe work and transport, and timings from a single run cannot establish a performance advantage. The interval from fault observation includes an intentional diagnostic hold before recovery. No browser or CDN refresh is measured. [First mounted and S3 reader experiment](https://github.com/aleksarriola-max/night-desk/actions/runs/49163069443)

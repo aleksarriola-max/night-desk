@@ -2078,6 +2078,36 @@ def verify_bundle_markets(root, seals):
             raise ValueError(f"{path.name}: market receipt differs from the bundled evidence")
 
 
+def verify_reader_visibility(receipt):
+    """Check that the rendered timing claims agree with the included reader observations."""
+    if receipt["schema"] != 1 or receipt["status"] != "passed" or receipt["origin"] != "recovery_dispatch":
+        raise ValueError("Invalid reader visibility receipt")
+    if set(receipt["readers"]) != {"mounted", "api"}:
+        raise ValueError("Reader visibility receipt must contain both transports")
+    previous = receipt["briefs"]["previous"].encode("utf-8")
+    recovered = receipt["briefs"]["recovered"].encode("utf-8")
+    old_hash, new_hash = hashlib.sha256(previous).hexdigest(), hashlib.sha256(recovered).hexdigest()
+    if not previous or not recovered or old_hash == new_hash:
+        raise ValueError("Reader visibility receipt does not show two distinct briefs")
+    for reader in receipt["readers"].values():
+        old = reader["baseline"]["brief"]
+        new = reader["after_retry"]["brief"]
+        if (reader["during_failure"]["brief"] != old or old["sha256"] != old_hash
+                or new["sha256"] != new_hash or old["bytes"] != len(previous)
+                or new["bytes"] != len(recovered) or new["committed_paths"] != [old["path"], new["path"]]
+                or old["path"] == new["path"] or old["attempt"] == new["attempt"]):
+            raise ValueError("Reader observations disagree with the committed briefs")
+        if (not reader["polls"] or reader["polls"][-1]["brief"] != new
+                or any(row["brief"] != old for row in reader["polls"][:-1])
+                or reader["first_new_ms"] != reader["polls"][-1]["result_ms"]):
+            raise ValueError("Reader recovery timing does not match its probes")
+        last = 0
+        for row in reader["polls"]:
+            if not last <= row["start_ms"] <= row["result_ms"]:
+                raise ValueError("Reader visibility probe timings are out of order")
+            last = row["result_ms"]
+
+
 def verify_manifest(root, *, seal_registry=None, require_training=False):
     manifest = json.loads((root / MANIFEST).read_text(encoding="utf-8"))
     expected, actual = manifest["files"], inventory(root)
@@ -2093,6 +2123,8 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
         observed = verify_evidence_coverage(root, include_transcript="transcript" in recorded["coverage"])
         if recorded != observed:
             raise ValueError("Evidence coverage does not match the bundled source receipts")
+    if "brief-reader-visibility.json" in actual:
+        verify_reader_visibility(json.loads((root / "brief-reader-visibility.json").read_bytes()))
     verify_bundle_seals(root, seal_registry)
     verify_bundle_replays(root, actual, require_training=require_training)
     verify_offline_links(root, actual)
