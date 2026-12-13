@@ -758,7 +758,7 @@ def write_replay_comparison(bundles, destination):
 <form id="eps-filters" hidden>
 <label>EPS outcome <select name="eps"><option value="">All EPS outcomes</option>
 <option value="beat">Beat</option><option value="met">Met</option><option value="miss">Miss</option></select></label>
-<label>Minimum EPS surprise <select name="minimumSurprise"><option value="">Any size</option>
+<label id="eps-surprise-threshold">Minimum EPS surprise <select name="minimumSurprise"><option value="">Any size</option>
 {threshold_options}</select></label>
 <label>Stock move <select name="move"><option value="">All stock moves</option>
 <option value="up">Up</option><option value="flat">Flat</option><option value="down">Down</option>
@@ -804,8 +804,11 @@ const filterDefaults = new Map(Array.from(filterFields, field => [field.name, fi
 const filterPrefix = "#filters?";
 function restoreFilters() {
     const hash = location.hash;
-    const query = hash.startsWith(filterPrefix) ? hash.slice(filterPrefix.length)
-        : hash === "#eps-beats-stock-down" ? "eps=beat&move=down" : "";
+    const presets = {
+        "#eps-beats-stock-down": "eps=beat&move=down",
+        "#eps-surprise-threshold": "minimumSurprise=10",
+    };
+    const query = hash.startsWith(filterPrefix) ? hash.slice(filterPrefix.length) : (presets[hash] ?? "");
     const saved = new URLSearchParams(query);
     for (const field of filterFields) {
         const value = saved.get(field.name);
