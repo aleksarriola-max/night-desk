@@ -417,13 +417,20 @@ def test_schedule_check_requires_schedule_identity_and_matches_the_report_attemp
 
     def get_attempt(request, *, timeout):
         requests.append(request.full_url)
+        if request.full_url.startswith("https://raw.githubusercontent.com/"):
+            return io.BytesIO(b'on:\n  schedule:\n    - cron: "30 10 * * *"  # UTC\n  workflow_dispatch:\njobs:\n')
         return io.BytesIO(json.dumps(run).encode())
 
     monkeypatch.setattr(check_nightly_schedule, "urlopen", get_attempt)
     monkeypatch.setattr(sys, "argv", ["check_nightly_schedule.py", "--report", str(report_path)])
     check_nightly_schedule.main()
-    assert requests == ["https://api.github.com/repos/aleksarriola-max/night-desk/actions/runs/12/attempts/2"]
-    assert json.loads(capsys.readouterr().out)["report_verified"] is True
+    assert requests == [
+        "https://api.github.com/repos/aleksarriola-max/night-desk/actions/runs/12/attempts/2",
+        f"https://raw.githubusercontent.com/aleksarriola-max/night-desk/{run['head_sha']}/.github/workflows/nightly.yml",
+    ]
+    verified = json.loads(capsys.readouterr().out)
+    assert verified["report_verified"] is True
+    assert verified["workflow_cron"] == "30 10 * * *"
     with pytest.raises(ValueError, match="requires a scheduled run URL"):
         check_nightly_schedule.report_attempt_url({"workflow": {**report["workflow"], "run": url + "/artifacts"}})
 

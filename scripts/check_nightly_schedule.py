@@ -80,6 +80,18 @@ def scheduled_status(runs, report=None, *, expected_utc=None):
     return output
 
 
+def workflow_daily_cron(workflow):
+    # Match the repository's top-level schedule block, not examples in comments or job scripts.
+    trigger = re.search(r"(?m)^on:[ \t]*(?:#[^\n]*)?\n((?:^[ \t]+[^\n]*\n|^\n)*)", workflow)
+    schedule = re.search(r"(?m)^  schedule:[ \t]*(?:#[^\n]*)?\n((?:^    [^\n]*\n)*)",
+                         trigger[1]) if trigger else None
+    match = re.fullmatch(r"    - cron: ['\"]([0-5]?[0-9]) ([01]?[0-9]|2[0-3]) \* \* \*['\"]"
+                         r"[ \t]*(?:#[^\n]*)?\n", schedule[1]) if schedule else None
+    if match is None:
+        raise ValueError("Expected one daily UTC cron in the pinned Night Desk workflow")
+    return f"{match[1]} {match[2]} * * *", time(int(match[2]), int(match[1]))
+
+
 def observe_daily_window(status, expected_utc, now):
     now = now.astimezone(timezone.utc)
     due = datetime.combine(now.date(), expected_utc, timezone.utc)
@@ -114,8 +126,22 @@ def main():
             data = json.load(response)
         runs = [data] if report is not None else data["workflow_runs"]
         status = scheduled_status(runs, report, expected_utc=expected)
-        if report is None and expected is not None:
-            status["daily_window"] = observe_daily_window(status, expected, datetime.now(timezone.utc))
+        if runs:
+            source = f"https://raw.githubusercontent.com/{REPO}/{status['commit']}/{WORKFLOW}"
+            request = Request(source, headers={"User-Agent": "NightDesk schedule check"})
+            with urlopen(request, timeout=20) as response:
+                workflow = response.read(64_001)
+            if len(workflow) > 64_000:
+                raise ValueError("Pinned Night Desk workflow exceeds the size limit")
+            checked_cron, checked_time = workflow_daily_cron(workflow.decode("utf-8"))
+            if expected is not None and expected != checked_time:
+                raise ValueError("Expected UTC time differs from the cron at the executed commit")
+            if status.get("schedule_cron", checked_cron) != checked_cron:
+                raise ValueError("Run report cron differs from the cron at the executed commit")
+            status = scheduled_status(runs, report, expected_utc=checked_time)
+            status.update(workflow_cron=checked_cron, workflow_cron_source=source)
+            if report is None:
+                status["daily_window"] = observe_daily_window(status, checked_time, datetime.now(timezone.utc))
         print(json.dumps(status, indent=2))
     except (KeyError, OSError, TypeError, ValueError) as exc:
         parser.exit(1, f"{exc}\n")

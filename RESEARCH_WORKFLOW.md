@@ -635,7 +635,8 @@ python scripts/check_nightly_schedule.py --expected-utc 10:30 --report out/sched
 nightdesk --disk NOMBRE check-run out/scheduled/run-report.json
 ```
 
-La primera consulta lee el historial público de GitHub Actions. La segunda
+La primera consulta lee el historial público de GitHub Actions y obtiene el
+cron del archivo del workflow fijado al commit que GitHub ejecutó. La segunda
 consulta el intento exacto del informe descargado y coteja el evento
 `schedule` y el commit. Sigue funcionando cuando aparece otra corrida o
 GitHub vuelve a ejecutar el mismo workflow.
@@ -652,6 +653,6 @@ intento calcula también la diferencia entre creación e inicio. Para
 un reintento, esa diferencia queda sin calcular porque la creación
 pertenece al evento original. Un único desfase describe la ejecución
 observada y deja abierta la puntualidad del cron. La consulta sin `--report`
-incluye `daily_window` cuando se indica `--expected-utc`. Muestra el vencimiento
+incluye `daily_window` a partir del cron verificado. Muestra el vencimiento
 más reciente y si GitHub registró una creación desde esa hora hasta el momento
 de la consulta. Una corrida anterior permanece en el historial.
