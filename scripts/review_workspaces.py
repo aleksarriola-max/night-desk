@@ -178,6 +178,37 @@ function saveFilters() {
   history.replaceState(null, '', url);
 }
 
+const visitPanel = workspace.querySelector('[data-brief-visit]');
+const visitKey = 'night-desk.brief-visit.v1';
+const visitBaselineKey = 'night-desk.brief-visit-tab.v1';
+let previousBrief = null;
+if (visitPanel?.dataset.briefRun) {
+  const versions = [...workspace.querySelectorAll('#nightly-filings [data-observation]')]
+    .map(row => row.dataset.observation);
+  const current = {id: visitPanel.dataset.briefRun, versions};
+  try {
+    const local = JSON.parse(localStorage.getItem(visitKey) || 'null');
+    const tab = JSON.parse(sessionStorage.getItem(visitBaselineKey) || 'null');
+    previousBrief = tab?.current === current.id ? tab.previous : local;
+  } catch {}
+  try {
+    sessionStorage.setItem(visitBaselineKey, JSON.stringify({current: current.id, previous: previousBrief}));
+  } catch {}
+  try { localStorage.setItem(visitKey, JSON.stringify(current)); } catch {}
+}
+function renderBriefVisit() {
+  if (!visitPanel?.dataset.briefRun) return;
+  const status = visitPanel.querySelector('[data-brief-visit-summary]');
+  const seen = new Set(Array.isArray(previousBrief?.versions) ? previousBrief.versions : []);
+  const changes = [...workspace.querySelectorAll('#nightly-filings [data-observation]')].filter(row =>
+    !seen.has(row.dataset.observation) && (!watchOnly || saved.has(row.dataset.watchRow)));
+  const count = changes.length;
+  const label = count === 1 ? '1 filing' : count + ' filings';
+  const scope = watchOnly ? ' for followed companies' : '';
+  status.textContent = previousBrief
+    ? label + scope + (count === 1 ? ' is' : ' are') + ' new in the latest complete brief compared with your previous visit.'
+    : label + scope + ' in the latest complete brief. This device has no earlier visit to compare.';
+}
 function renderDesk() {
   if (!desk) return;
   const entries = desk.querySelector('[data-desk-entries]');
@@ -243,6 +274,7 @@ function renderDesk() {
 function render(message = '') {
   list.replaceChildren();
   renderDesk();
+  renderBriefVisit();
   undo.hidden = !lastRemoved;
   if (lastRemoved) undo.textContent = 'Undo unfollowing ' + lastRemoved;
   for (const ticker of [...saved].sort()) {
@@ -494,6 +526,22 @@ def event_card(event, micron_reference, metadata):
     )
 
 
+def brief_visit_section(nightly_state):
+    run = (nightly_state or {}).get("latest_brief_run")
+    if not run:
+        return (
+            '<section class="nd-card" data-brief-visit><h2>Since your last visit</h2>'
+            '<p>No complete nightly brief is available in this review for a visit-to-visit comparison.</p></section>'
+        )
+    identity = ":".join(str(run.get(key) or "") for key in ("run_id", "run_attempt", "as_of"))
+    return (
+        f'<section class="nd-card" data-brief-visit data-brief-run="{escape(identity)}">'
+        '<h2>Since your last visit</h2><p data-brief-visit-summary role="status">'
+        'This review contains the most recent complete brief available in the publication.</p>'
+        '<p>Visit history stays on this device. This comparison covers the available complete brief.</p></section>'
+    )
+
+
 def nightly_filing_section(state):
     run = state.get("latest_brief_run") if state else None
     if not run:
@@ -645,5 +693,5 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, fest
         '<span data-brief-count role="status"></span></section>'
     )
     save_page("morning-brief.html", "Morning brief", "Verified overnight research",
-              personal_desk(events, heading="Your watchlist brief", nightly_state=nightly_state) + nightly + brief_filters + nightly_filing_section(nightly_state)
+              brief_visit_section(nightly_state) + personal_desk(events, heading="Your watchlist brief", nightly_state=nightly_state) + nightly + brief_filters + nightly_filing_section(nightly_state)
               + ((P.brief_paper(night) if night else brief) if not nightly else "") + (observation_section(observations_feed) if observations_feed else "") + '<p><a href="earnings-week.html?watch=1">See upcoming calls for your watchlist</a></p>')
