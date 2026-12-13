@@ -10,7 +10,7 @@ Its SHA-256 is `230654717147209410877bce8ee2819c4467fdb99e5f3aca20af4b3ad0757b17
 
 - [Exact code shown in the recording](https://github.com/aleksarriola-max/night-desk/tree/e1a0e23e116ad773d1626bb0bc5f04c3280eaab9)
 - [Verified bundle shown in the recording](https://github.com/aleksarriola-max/night-desk/actions/runs/48995767447/artifacts/16625489718)
-- [Current 52-case research branch](https://github.com/aleksarriola-max/night-desk/tree/codex/nvidia-earnings-replay)
+- [Current 53-case research branch](https://github.com/aleksarriola-max/night-desk/tree/codex/nvidia-earnings-replay)
 
 The upload description is in `out/hackathon-youtube-21-cases.md` and the
 entry copy is in `out/hackathon-x-21-cases.txt`. Both point to the exact
@@ -66,7 +66,7 @@ and returns for every case to the retained market receipt. The Actions workflow 
 receipts recovered from Archil.
 
 [Browse the pinned seal receipts in the public repository](https://github.com/aleksarriola-max/night-desk/tree/89e06656eb0b890cdb1e814651a8a087470ca313/examples/upcoming).
-The [verification run](https://github.com/aleksarriola-max/night-desk/actions/runs/49076064231)
+The [53-case verification run](https://github.com/aleksarriola-max/night-desk/actions/runs/49088539496)
 includes the receipt restoration and the independent source checks.
 The [scheduled run on main](https://github.com/aleksarriola-max/night-desk/actions/runs/49055041236)
 records an unattended refresh of all 20 tracked tickers.
@@ -78,9 +78,12 @@ authorized, set it to Unlisted and verify playback from a signed-out
 session. The entry draft needs the resulting YouTube URL. Archive the
 published X link once posting is authorized and verified.
 
-The X post is the contest entry and is due December 14 at 11:59 p.m. Pacific.
-It needs an accessible video link, the public repository link, `@archildata`
-and `#ArchilHolidayHack`. [Official rules](https://archil.com/holiday-hackathon)
+The X post is the contest entry and is due December 14 at 11:59 p.m. Pacific
+(December 15 at 2:59 a.m. Eastern). The recorded entry uses the pinned public
+repository revision linked above. Keep that code link when replacing
+`<YOUTUBE_URL>` in the draft. Check that the published post contains both links,
+`@archildata` and `#ArchilHolidayHack`. Contest signup in the Archil console is
+still unconfirmed. [Official rules](https://archil.com/holiday-hackathon)
 
 ### Keyboard review of the current bundle
 
