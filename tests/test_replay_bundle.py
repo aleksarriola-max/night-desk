@@ -3,6 +3,30 @@ import pytest
 from scripts.replay_bundle import create_manifest, verify_manifest
 
 
+def test_sealed_ranges_show_medians_only_when_the_sample_supports_an_interval():
+    from decimal import Decimal
+
+    from bs4 import BeautifulSoup
+    from nightdesk.return_study import summarize_returns
+    from scripts.replay_bundle import sealed_ranges_table
+
+    returns = [-4, -3, -2, -1, 0, 1, 2, 3]
+    sample = summarize_returns([
+        {"ticker": "MU", "stock_return": Decimal(value) if value != -4 else None, "return": Decimal(value)}
+        for value in returns
+    ])
+    html = sealed_ranges_table({
+        "benchmark": "Nasdaq Composite", "minimum_comparables": 8, "scenarios": {"beat": sample},
+    }, [("beat", "Above reference")])
+    soup = BeautifulSoup(html, "html.parser")
+    stock, benchmark = (cell.get_text(" ") for cell in soup.select("tbody td"))
+    assert "Range unavailable (7 comparable events)" in stock
+    assert "Median" not in stock
+    assert "8 comparable events" in benchmark
+    assert "Median -0.50 pp" in benchmark
+    assert "3 outperformed, 1 matched, 4 underperformed" in benchmark
+
+
 def test_bundle_detects_replaced_missing_and_unexpected_files(tmp_path, monkeypatch):
     monkeypatch.setenv("GITHUB_SHA", "tested")
     monkeypatch.setenv("NIGHTDESK_PR_HEAD", "head")
