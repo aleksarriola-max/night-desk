@@ -80,7 +80,7 @@ def cmd_fetch_insiders(a):
 
 
 def cmd_night(a):
-    r = G.night(day=a.day, no_write=a.no_write)
+    r = G.night(day=a.day, no_write=a.no_write, coverage_id=a.coverage_id, attempt_id=a.attempt_id)
     print(json.dumps(r))
 
 
@@ -90,11 +90,11 @@ def cmd_query(a):
 
 
 def cmd_backtest(a):
-    print(json.dumps(B.run(sorted(jload(p("watchlist.json"), {"tickers": {}})["tickers"]))))
+    print(json.dumps(B.run(sorted(jload(p("watchlist.json"), {"tickers": {}})["tickers"]), point_in_time=a.point_in_time)))
 
 
 def cmd_packet(a):
-    print(json.dumps(G.packet(a.ticker)))
+    print(json.dumps(G.packet(a.ticker, a.eps_as_of, a.transcripts_as_of, a.filings_as_of, as_of=a.as_of)))
 
 
 def cmd_verify(a):
@@ -110,11 +110,11 @@ def main():
         s.add_argument("--as-of"); s.add_argument("--lookback", type=int, default=45); s.add_argument("--max-new", type=int, default=40)
         s.add_argument("--backfill-days", type=int, default=0)
         s.set_defaults(f=f)
-    s = sp.add_parser("night"); s.add_argument("--day"); s.add_argument("--no-write", action="store_true"); s.set_defaults(f=cmd_night)
+    s = sp.add_parser("night"); s.add_argument("--day"); s.add_argument("--no-write", action="store_true"); s.add_argument("--coverage-id"); s.add_argument("--attempt-id"); s.set_defaults(f=cmd_night)
     s = sp.add_parser("verify"); s.set_defaults(f=cmd_verify)
     s = sp.add_parser("query"); s.add_argument("sql_b64"); s.add_argument("--limit", type=int, default=500); s.set_defaults(f=cmd_query)
-    s = sp.add_parser("backtest"); s.set_defaults(f=cmd_backtest)
-    s = sp.add_parser("packet"); s.add_argument("ticker"); s.set_defaults(f=cmd_packet)
+    s = sp.add_parser("backtest"); s.add_argument("--point-in-time", action="store_true"); s.set_defaults(f=cmd_backtest)
+    s = sp.add_parser("packet"); s.add_argument("ticker"); s.add_argument("--eps-as-of"); s.add_argument("--transcripts-as-of"); s.add_argument("--filings-as-of"); s.add_argument("--as-of"); s.set_defaults(f=cmd_packet)
     a = ap.parse_args()
     try:
         a.f(a)

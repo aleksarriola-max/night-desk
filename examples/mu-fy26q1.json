@@ -1,0 +1,112 @@
+{
+  "schema": 2,
+  "ticker": "MU",
+  "cik": "0000723125",
+  "quarter": "Q1 FY2026",
+  "quarter_end": "2025-11-27",
+  "cutoff": "2025-12-17T16:00:00-05:00",
+  "benchmark": "Nasdaq Composite",
+  "study_cohort": {
+    "eps_basis": "issuer-adjusted-diluted",
+    "eps_adjustment_policy": "excludes-stock-based-compensation",
+    "estimate_method": "issuer-non-gaap-guidance-midpoint",
+    "market_window": "regular-close-to-next-regular-close",
+    "price_basis": "regular-close-split-adjusted"
+  },
+  "sources": {
+    "prior": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000024/a2025q4ex991-pressrelease.htm",
+      "available": "2025-09-23T16:02:28-04:00"
+    },
+    "release": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000044/a2026q1ex991-pressrelease.htm",
+      "available": "2025-12-17T16:03:26-05:00"
+    },
+    "prices": {
+      "url": "https://chartexchange.com/symbol/nasdaq-mu/historical/"
+    },
+    "benchmark": {
+      "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+    }
+  },
+  "observations": {
+    "revenue_guidance": {
+      "source": "prior",
+      "locator": "Business Outlook FQ1-26 revenue midpoint",
+      "value": "12.50",
+      "unit": "USD billions"
+    },
+    "adjusted_eps_reference": {
+      "source": "prior",
+      "locator": "Business Outlook FQ1-26, non-GAAP diluted EPS",
+      "value": "3.75",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted",
+      "label": "Issuer non-GAAP guidance midpoint"
+    },
+    "revenue": {
+      "source": "release",
+      "locator": "Fiscal Q1 highlights, revenue",
+      "value": "13.64",
+      "unit": "USD billions"
+    },
+    "gaap_eps": {
+      "source": "release",
+      "locator": "Lead paragraph, diluted GAAP EPS",
+      "value": "4.60",
+      "unit": "USD/share",
+      "basis": "gaap-diluted"
+    },
+    "adjusted_eps": {
+      "source": "release",
+      "locator": "Lead paragraph, diluted non-GAAP EPS",
+      "value": "4.78",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted"
+    },
+    "before_close": {
+      "source": "prices",
+      "locator": "2025-12-17 Close",
+      "value": "225.52",
+      "unit": "USD/share",
+      "available": "2025-12-17T16:00:00-05:00"
+    },
+    "after_close": {
+      "source": "prices",
+      "locator": "2025-12-18 Close",
+      "value": "248.55",
+      "unit": "USD/share",
+      "available": "2025-12-18T16:00:00-05:00"
+    },
+    "benchmark_before_close": {
+      "source": "benchmark",
+      "locator": "2025-12-17 Close",
+      "value": "22693.32",
+      "unit": "index points",
+      "available": "2025-12-17T16:00:00-05:00"
+    },
+    "benchmark_after_close": {
+      "source": "benchmark",
+      "locator": "2025-12-18 Close",
+      "value": "23006.36",
+      "unit": "index points",
+      "available": "2025-12-18T16:00:00-05:00"
+    },
+    "guidance_band_pct": {
+      "source": "prior",
+      "locator": "FQ1-26 revenue band: $300M divided by the $12.50B midpoint",
+      "value": "2.4",
+      "unit": "%"
+    }
+  },
+  "market_window": {
+    "timing": "after_close",
+    "before_close": "2025-12-17T16:00:00-05:00",
+    "after_close": "2025-12-18T16:00:00-05:00",
+    "release_session_open": "2025-12-17T09:30:00-05:00",
+    "release_session_close": "2025-12-17T16:00:00-05:00",
+    "quote_basis": "split-adjusted-close",
+    "split_factor": "1",
+    "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+  }
+}

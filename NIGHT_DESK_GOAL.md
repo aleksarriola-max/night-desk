@@ -1,0 +1,110 @@
+# Night Desk — meta de producto y entrega
+
+## Resultado
+
+Un analista puede abrir el brief de la mañana y reconstruir qué sabía Night Desk antes del reporte, qué publicó la compañía, qué dijo la dirección, qué hizo la acción y qué evidencia cambiaría la tesis. Un segundo analista puede repetir el flujo con los mismos insumos y comprobar cada afirmación material.
+
+## Entrega de Archil
+
+Fecha límite: lunes 14 de diciembre, 11:59 p. m. PT. Prioridad: un replay íntegro de NVDA y una corrida real sobre Archil. Si una fuente del caso carece de historial verificable, la pantalla debe mostrar esa limitación junto al dato; cualquier escenario manual debe indicar autor y fecha del supuesto.
+
+| Orden | Entregable | Criterio de aceptación |
+| --- | --- | --- |
+| 1 | Base de release | Las correcciones de cobertura, EPS y vista previa pasan sus regresiones. Registrar resultado en Windows, Linux/CI y Archil como verificaciones independientes. |
+| 2 | Evento de referencia | Un trimestre de NVDA con hora de anuncio y fuente, comunicado, trimestre de contraste y precios de una ventana documentada. Guardar un manifiesto con procedencia, fechas, unidades, base y hashes. |
+| 3 | Antes del anuncio | El escenario queda fijado con fecha de corte y versión de insumos. Probar que un documento o estimación publicados después del corte no entran. Si falta un consenso histórico, mostrarlo como desconocido o usar un supuesto explícito para la demo. |
+| 4 | Después del anuncio | Recalcular EPS publicado, diferencia frente al escenario y retorno observado. Una cita abre el fragmento que respalda cada cifra material. La reacción del precio y la explicación de la tesis aparecen como campos distintos. |
+| 5 | Brief | La primera vista muestra el estado de la corrida, evento, dato principal y enlace a evidencia. Vista móvil y teclado permiten recorrer el flujo. Los estados completos, parciales y sin cambios se distinguen en texto. |
+| 6 | Prueba de Archil | Con un proceso nuevo, recuperar el contexto del disco. Ejecutar dos veces sobre los mismos insumos y comparar evidencia, resultados y registros. Documentar en README la versión ejecutada y el resultado observado. |
+| 7 | Presentación | README ejecutable, video de 60–90 segundos accesible por enlace y borrador de X con ambos enlaces, @archildata y #ArchilHolidayHack. Confirmar acceso anónimo al repo y video y registrar el enlace final de la entrega cuando se publique. |
+
+### Guion del caso
+
+1. Abrir el escenario fechado y mostrar los datos disponibles al corte.
+2. Ejecutar el replay y recuperar la memoria desde el disco de Archil.
+3. Mostrar una diferencia relevante entre el reporte actual y el trimestre de contraste.
+4. Abrir la evidencia de esa diferencia y la ventana del movimiento de mercado.
+5. Repetir la verificación. Enseñar el estado que aparece cuando falta una fuente.
+
+## Estándar de producto
+
+### Investigación financiera y evidencia
+
+- Entidad: ticker, identificador estable, trimestre fiscal, hora de publicación con zona horaria y hora de primera observación. Una revisión posterior conserva la versión anterior.
+- Afirmación: sujeto, métrica, valor, unidad, moneda, base GAAP o ajustada, período y evidencia. Una diferencia entre bases queda identificada antes de calcular una sorpresa.
+- Fuente: empezar con documentos de relaciones con inversionistas y SEC; agregar transcripciones con acceso y uso permitidos. Conservar URL, tipo, fragmento, localizador, fecha y hash.
+- Comparación: comunicado frente a consenso histórico, trimestre frente a trimestre, guía actual frente a guía anterior, y Q&A frente a los comentarios preparados. Mantener citas para ambos lados.
+- Tesis: hechos, interpretación, evidencia contraria, pregunta pendiente y condición que cambiaría la conclusión. Cada interpretación conserva su vínculo con los hechos que la sustentan.
+- Aceptación: fixtures con emisor equivocado, fechas posteriores al corte, dato ausente, cero explícito, EPS de distinta base, documento corregido y transcripción incompleta.
+
+### Escenarios y evaluación
+
+- Usar ventanas predefinidas según la hora del anuncio. Registrar el precio de referencia, el final de la ventana, la política de splits, el benchmark y el calendario de negociación.
+- Mostrar retorno bruto y retorno relativo al benchmark con sus insumos. Guardar la sorpresa del EPS como una variable aparte.
+- Estimar rangos solo después de definir casos comparables, tamaño de muestra y respaldo mínimo. Si falta evidencia, mostrar casos históricos y abstención.
+- Hacer evaluación walk-forward con los datos disponibles en cada evento. Comparar con el historial incondicional del emisor y un baseline agrupado; informar tamaño de muestra, cobertura de intervalos, amplitud y errores por régimen.
+- Aceptación: prueba que detecte fuga temporal, splits y anuncios antes/después del cierre; tabla reproducible de resultados fuera de muestra. Cualquier afirmación predictiva requiere evidencia frente al baseline.
+
+### Backend y operación
+
+- Identidad estable por evento y versión de documento. Versionar entradas, reglas y resultados; tratar SQLite como índice reconstruible.
+- Modelar captura, normalización, verificación y publicación como etapas con estados explícitos. Publicar el manifiesto de un brief cuando estén disponibles sus artefactos.
+- Ejercitar deduplicación, reintentos, dos ejecuciones simultáneas, revisión de una fuente y caída durante la publicación. Mantener el último brief completo disponible en una falla parcial.
+- Medir cobertura, tiempo por etapa, deduplicación, fallas por fuente y trabajo rehecho. Comparar la persistencia en Archil con una ejecución nueva usando los mismos insumos.
+- Aceptación: recuperar un fallo inducido sin perder evidencia ni duplicar resultados; rederivar desde el manifiesto en un proceso limpio.
+
+### Frontend y workflow
+
+- Entrada: brief con estado de actualización, cambio principal, acciones y evidencia. Navegación por empresa, evento y fecha.
+- Detalle: expectativa sellada, publicación, mercado y tesis en orden cronológico. Tabla textual equivalente para las gráficas. Evidencia visible al pulsar o con teclado.
+- Revisión: abrir fuente, revisar cálculo, exportar caso y comparar versiones. Una cita histórica conserva su significado al abrir el archivo días después.
+- Aceptación: recorrer el flujo con teclado y en móvil, comprobar foco visible y contraste, y probar consultas con fuentes parciales o archivos históricos.
+
+## Dominio demostrable
+
+| Disciplina | Evidencia de dominio |
+| --- | --- |
+| Análisis de resultados | Caso anotado que reconcilia bases de EPS, distingue guía de resultados y rastrea cambios de discurso con citas. |
+| Diseño cuantitativo | Replay sin fuga temporal, comparación con baselines y errores explicados por caso. |
+| Ingeniería de datos | Contratos de esquema, ejemplos de revisión y recuperación reproducible. |
+| Diseño de producto | Tres tareas observables: orientarse en el brief, comprobar una afirmación y reconstruir el escenario previo. Registrar dónde se atora el usuario y medir de nuevo tras corregir. |
+| Operación y comunicación | Runbook con comandos y fallas reales, evidencia de CI/Archil, demo que muestra el flujo y registro de limitaciones conocidas. |
+
+En cada entrega registrar commit, entrada y salida reproducibles, pruebas, entorno, fallas abiertas y responsable de cualquier paso externo. CI, las corridas nuevas de Archil, el video y la publicación se verifican en sus respectivos entornos.
+
+## Evidencia de la entrega al 13 de diciembre de 2026
+
+Archil pide usar su plataforma, ofrecer un repositorio público con instrucciones, publicar una demo en YouTube accesible por enlace y registrar la entrada en X. La entrada en X debe estar visible antes de las 11:59 p. m., hora del Pacífico, del 14 de diciembre. [Reglas oficiales](https://archil.com/holiday-hackathon)
+
+| Criterio | Evidencia disponible | Estado |
+| --- | --- | --- |
+| Uso de Archil | La ejecución fijada verifica los resultados de la SEC, recupera los dos sellos y prueba la recuperación de una publicación interrumpida. [CI y Archil](https://github.com/aleksarriola-max/night-desk/actions/runs/48995767447) | Verificado para esta revisión |
+| Turno nocturno en main | GitHub registró el evento `schedule` en `main`, commit `bde91cf22fbab046104d25562c0f5b5d5202ca2f`, intento 1, a las 02:11:33 UTC del 13 de diciembre. El log de Archil reportó cobertura 20/20, cero errores de ingesta y cero cambios verificados. Se descargó el artefacto y su brief coincide con el log. La revisión desplegada subía únicamente `out/site`. El emparejamiento con `run-report.json` requiere una corrida de la revisión que lo publica. El workflow fijado al commit de producción confirma las 10:30 UTC del cron. El 13 de diciembre a las 10:50 UTC, la API solo mostraba la corrida de las 02:11:33 UTC. La puntualidad sigue pendiente. [Corrida programada](https://github.com/aleksarriola-max/night-desk/actions/runs/49055041236) · [Artefacto](https://github.com/aleksarriola-max/night-desk/actions/runs/49055041236/artifacts/16650594208) | Primera corrida automática verificada con el log y el brief. Informe estructurado y cadencia pendientes |
+| Código e instrucciones | El README de la revisión fijada se leyó sin iniciar sesión. El flujo local reconstruye los casos a partir de JSON. [Revisión del código](https://github.com/aleksarriola-max/night-desk/tree/e1a0e23e116ad773d1626bb0bc5f04c3280eaab9) | Acceso público comprobado |
+| Reproducción para jueces | Se descargó la revisión fijada sin credenciales y se reconstruyeron los 21 casos en un directorio limpio. El registro de casos, la evaluación walk-forward, el análisis por umbrales y los puntos de control coinciden con el ZIP de la demo. El verificador de esa misma revisión validó los 150 archivos y exigió los dos sellos registrados. | Verificado en Windows |
+| Revisión de investigación actual | La revisión `a31910b165e55ce3abee1dd86e7b8f5ba471855a` reconstruye 53 casos, 52 elegibles para el estudio. El paquete local verifica 344 archivos e incluye los dos sellos de Micron y sus versiones exactas de entrenamiento. Los tres trabajos de CI pasaron y los 170 tests del repositorio pasaron en Windows. [Código fijado](https://github.com/aleksarriola-max/night-desk/tree/a31910b165e55ce3abee1dd86e7b8f5ba471855a) · [CI](https://github.com/aleksarriola-max/night-desk/actions/runs/49124101697) · [Paquete](https://github.com/aleksarriola-max/night-desk/actions/runs/49124101697/artifacts/16680107887) | Verificado para esta revisión |
+| Sello prospectivo de NVIDIA | El caso Q3 FY2027 reconstruye el contexto histórico al corte. El registro de sellos prospectivos contiene los dos recibos de Micron. Para el siguiente trimestre de NVIDIA, la página oficial aún muestra que la fecha del próximo evento se anunciará más adelante. Para preparar el sello hacen falta la hora oficial, una referencia de EPS fechada con su base y una captura de Archil estrictamente anterior al anuncio. [Calendario oficial de NVIDIA](https://investor.nvidia.com/financial-info/financial-reports/) | Pendiente |
+| Evidencia de la demo | El ZIP coincide con la huella de GitHub Actions. Se verificaron sus 150 archivos, los 21 casos, los resultados históricos y los dos sellos fijados. [Paquete de revisión](https://github.com/aleksarriola-max/night-desk/actions/runs/48995767447/artifacts/16625489718) | Verificado. GitHub solicita iniciar sesión para descargar el ZIP |
+| YouTube | Video local de 62 segundos con narración y subtítulos. SHA-256 del MP4 con subtítulos impresos: `230654717147209410877bce8ee2819c4467fdb99e5f3aca20af4b3ad0757b17`. | Falta autorización, carga y verificación de reproducción por enlace |
+| X | Borrador con el repositorio, la mención a @archildata y #ArchilHolidayHack. | Falta autorización, enlace de YouTube y verificación del post publicado |
+| Registro personal | La página del concurso ofrece el registro mediante Archil. | Estado sin verificar |
+| Micron Q1 FY2027 | Los dos sellos se recuperaron de Archil y sus rangos se recalcularon con las versiones de entrenamiento fijadas. Ambos enlaces de guía se probaron con teclado a 320 px. Llevan al piso de $37,15 de la banda del emisor. El punto medio sellado es $38,15 de EPS ajustado. [Recibos y estado](https://github.com/aleksarriola-max/night-desk/actions/runs/49115098378/artifacts/16676248044) | Pendiente del comunicado y del siguiente cierre regular |
+
+
+### Cómo repetir los controles de la revisión actual
+
+```bash
+python -m pip install -r requirements.txt
+python scripts/build_replays.py out/judge-current --local --with-pinned-seals
+python -m nightdesk.cli replay out/judge-current/input.json --verify out/judge-current/replay.json
+python scripts/replay_bundle.py verify out/judge-current --seal-registry examples/upcoming/verified-seals.json
+```
+
+| Control | Evidencia y alcance |
+| --- | --- |
+| Caso principal NVDA Q3 FY2027 | El paquete fija el insumo y las fases. Las fuentes de resultados, mercado y llamadas se verifican en el trabajo `archil-replay`. La visita con teclado llevó desde las condiciones de la tesis a la observación correspondiente a 320 y 1440 px. [Reconstrucción y verificación de fuentes](https://github.com/aleksarriola-max/night-desk/actions/runs/49063033864) · [Revisión de navegación y pruebas](https://github.com/aleksarriola-max/night-desk/actions/runs/49060098551) |
+| Evaluación walk-forward | La revisión contiene 53 casos y 52 son elegibles. Once permiten puntuar ambos métodos del emisor y dos permiten además puntuar el rango de pares. En los once eventos comunes, los intervalos nominales del 50 % cubrieron 5 retornos de la acción con el historial del emisor y 4 con el rango condicionado. Ambos cubrieron 5 retornos relativos al Nasdaq. La puntuación media de intervalo (menor es mejor) pasó de 24,53 a 24,29 para la acción y de 24,23 a 23,83 frente al índice. El rango condicionado fue más ancho en ambas medidas. Micron aporta 9 de los 11 eventos comunes. Al puntuar únicamente los otros dos eventos con sus intervalos originales, la diferencia condicionada menos historial es de −0,70 para la acción y −0,34 frente al índice. Dos eventos aportan evidencia limitada sobre la generalización a otros emisores. [Código fijado](https://github.com/aleksarriola-max/night-desk/tree/d5830b98d726f90c33b1fb86f5d752ac7897dce4) · [Datos de la corrida](https://github.com/aleksarriola-max/night-desk/actions/runs/49110083374/artifacts/16674832050) |
+| Consultas históricas de llamadas | En el turno aislado se verificaron 4 de 4 páginas previstas. Archil devolvió las dos de AMD Q3 FY2024 y las de comentarios preparados de Micron Q3 y Q4 FY2026 al consultar sus cortes de verificación. Las consultas previas devolvieron cero. La comparación de las sesiones de analistas de Micron cita transcripciones de terceros y corrobora el calendario de capacidad con los PDF de Micron. El cotejo del Q&A con audio original sigue pendiente. [Recibos del turno](https://github.com/aleksarriola-max/night-desk/actions/runs/49078276865/artifacts/16660907089) |
+| Recuperación y operación | Se descargó el artefacto del turno aislado con fallos simulados de AMD y Broadcom y se verificó su SHA-256 de GitHub. Contiene el diagnóstico del intento retenido, la vista previa y el último brief publicado. Este último coincide byte por byte con el de un turno anterior. A las 13:28 UTC del 13 de diciembre, GitHub seguía mostrando una sola ejecución programada para la revisión vigente de `main`. El informe estructurado y el plan de transcripciones siguen pendientes de observar en un turno programado de producción. [Diagnóstico verificado](https://github.com/aleksarriola-max/night-desk/actions/runs/49110714717/artifacts/16674358343) · [Corrida programada en main](https://github.com/aleksarriola-max/night-desk/actions/runs/49055041236) |
+| Publicación simultánea y recuperación | Dos ejecuciones de Archil invocaron el publicador en el mismo espacio de prueba. La primera entró en la sección protegida y siguió sin emitir otro brief porque no había cambios. La segunda recibió la respuesta de bloqueo y su intento no quedó registrado. En el mismo control, una caída después de escribir el registro dejó el diario pendiente. Tras retirar el bloqueo residual del proceso de prueba que ya había terminado, otro proceso revirtió la escritura parcial, confirmó el nuevo brief y comprobó que los dos hallazgos eran únicos. La intervención sobre el bloqueo fue manual y ocurrió en el espacio aislado. [CI y Archil](https://github.com/aleksarriola-max/night-desk/actions/runs/49108920678) |
+| Revisión y exportación | Las dos descargas de un caso se verificaron byte por byte y reprodujeron NVDA. La comparación a 320 px exportó las cuatro filas visibles de Broadcom con retorno negativo, con base de EPS y ventana de mercado. Las pruebas de teclado y ancho cubren el recorrido técnico. La observación con un segundo analista sigue pendiente. [Exportación de caso](https://github.com/aleksarriola-max/night-desk/actions/runs/49060529933) · [Comparación y CSV](https://github.com/aleksarriola-max/night-desk/actions/runs/49060937016) |

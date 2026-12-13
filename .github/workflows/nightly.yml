@@ -2,7 +2,7 @@
 name: night-shift
 on:
   schedule:
-    - cron: "30 10 * * *"   # 05:30 America/New_York (EST), before the market opens
+    - cron: "30 10 * * *"   # 10:30 UTC, 05:30 EST or 06:30 EDT
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   night:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
@@ -21,12 +21,23 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements.txt pypdf==6.21.4 playwright==1.66.0
+      - run: python -m playwright install chromium
       - name: Run the night shift (disk, fetches and verifier all run on Archil)
-        run: python -m nightdesk.cli run --site
-      - name: Brief into the job summary
+        id: night
+        env:
+          NIGHT_SCHEDULE_CRON: ${{ github.event.schedule }}
+        run: python -m nightdesk.cli run --site --discover-transcripts --transcript-plan examples/nightly-transcript-plan.json
+      - name: Summarize execution, coverage, and brief
         if: success() || failure()
-        run: test -f out/latest_brief.md && cat out/latest_brief.md >> "$GITHUB_STEP_SUMMARY" || echo 'No brief produced (see the run step for the failure budget message).' >> "$GITHUB_STEP_SUMMARY"
+        env:
+          NIGHT_STEP_OUTCOME: ${{ steps.night.outcome }}
+        run: python -m scripts.nightly_summary "$NIGHT_STEP_OUTCOME" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v5
-        if: success()
-        with: { name: night-desk-site, path: out/site }
+        if: ${{ !cancelled() && hashFiles('out/run-report.json') != '' }}
+        with:
+          name: night-desk-site
+          path: |
+            out/site
+            out/latest_brief.md
+            out/run-report.json

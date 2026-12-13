@@ -1,4 +1,5 @@
 import json, os
+from pathlib import Path
 import pytest
 from helpers import *
 from nd_common import p, jl_read, jload, jl_append
@@ -59,6 +60,49 @@ def test_split_adjustment_is_not_a_restatement():
     assert len(r) == 1 and round(r[0]["rel"], 2) == 0.70
 
 
+def test_same_day_companyfacts_disagreement_has_no_proven_revision_order():
+    watch("AAA")
+    base = {"c": "StockholdersEquity", "u": "USD", "s": None, "e": "2024-06-30",
+            "filed": "2024-08-01", "form": "10-Q"}
+    path = p("corpus", "AAA", "facts.jsonl")
+    jl_append(path, [{**base, "v": 100, "a": "A1"},
+                     {**base, "v": 170, "a": "A2", "form": "10-Q/A"}])
+    assert F.restatements("AAA") == []
+    filing("AAA", "A1", "10-Q", "2024-08-01")
+    filing("AAA", "A2", "10-Q/A", "2024-08-01")
+    claims, notes = G.build_change_claims("AAA", "AAA", {"tickers": {}}, "2024-08-01")
+    assert "revision order unresolved" in notes["extra"][0]
+    assert "facts.jsonl`, lines 1, 2." in notes["extra"][1]
+    assert all(claim["kind"] != "restatement" for claim in claims)
+    from nightdesk.site import build_html
+
+    html = build_html({"claims": claims, "notes": notes, "date": "2024-08-01",
+                       "tickers": 1, "run_ts": "2024-08-01T23:00:00Z"})
+    assert "Unresolved SEC fact conflicts" in html
+    for evidence in notes["fact_conflicts"][0]["evidence"]:
+        assert f'facts.jsonl:L{evidence["line"]}' in html
+        assert evidence["line_sha256"] in html
+    jl_append(path, [{**base, "v": 180, "a": "A3", "filed": "2024-11-01"}])
+    assert F.restatements("AAA") == []
+    jl_append(path, [{**base, "v": 190, "a": "A4", "filed": "2025-02-01"}])
+    revision, = F.restatements("AAA")
+    assert (revision["old_line"], revision["new_line"]) == (3, 4)
+    assert (revision["old"], revision["new"]) == (180, 190)
+
+    jl_append(p("runs.jsonl"), [{"fact_conflicts": notes["fact_conflicts"]}])
+    assert G.verify_all()["fact_conflicts"] == {"verified": 1, "errors": []}
+    facts_file = Path(path)
+    original = facts_file.read_text(encoding="utf-8")
+    facts = original.splitlines()
+    row = json.loads(facts[0])
+    row["v"] = 999
+    facts[0] = json.dumps(row)
+    facts_file.write_text("\n".join(facts) + "\n", encoding="utf-8")
+    report = G.verify_all()
+    assert not report["ok"]
+    assert "evidence changed: corpus/AAA/facts.jsonl:L1" in report["fact_conflicts"]["errors"][0]["reason"]
+
+
 def test_risk_diff_added_removed_modified():
     base = "we depend on key suppliers and a small number of large customers whose loss would harm our results of operations"
     alpha = "regulatory changes in several jurisdictions could increase our compliance costs and limit how we may operate"
@@ -90,13 +134,16 @@ def test_new_filing_claim_verified_and_written():
     assert os.path.exists(p("notebook", "AAA.md")) and os.path.exists(p("index.sqlite"))
 
 
-def test_idempotent_second_run_touches_nothing():
+def test_idempotent_second_run_only_records_operational_telemetry():
     setup_basic()
-    G.night()
+    first = G.night()
     before = tree_hash()
     r = G.night()
     assert r["changes"] == 0 and not r["wrote"] and "**No changes.**" in r["brief"]
     assert tree_hash() == before
+    first_run, second_run = [row for _, row in jl_read(p("runs.jsonl"))]
+    assert first_run["brief"] == first["brief_path"]
+    assert second_run["brief"] is None and second_run["changes"] == 0
 
 
 def test_first_run_baseline_hides_old_filings():
@@ -173,7 +220,8 @@ def test_new_print_uses_our_own_snapshot_ledger():
     history("AAA", [("2026-12-09", 1.05, 1.20)])
     r = G.night()
     assert r["changes"] == 1
-    assert "reported EPS 1.20 on 2026-12-09 versus Yahoo consensus 1.05" in r["brief"]
+    assert "Yahoo Finance lists AAA reported EPS of 1.20 for 2026-12-09 versus Yahoo consensus 1.05" in r["brief"]
+    assert "provider row does not establish" in r["brief"]
     assert "Our own snapshot of 2026-12-05T10:00:00Z had consensus at 1.00" in r["brief"] and "+20.0% versus our file" in r["brief"]
     assert G.verify_all()["ok"]
 
@@ -194,7 +242,7 @@ def test_dropped_claim_is_never_softened():
     setup_basic()
     os.remove(p("corpus", "AAA", "filings", "0001-26-000001.txt"))  # evidence vanishes
     r = G.night()
-    assert r["changes"] == 0 and len(r["dropped"]) == 1 and "No changes" in r["brief"] and "DROPPED" in r["brief"]
+    assert r["changes"] == 0 and len(r["dropped"]) == 1 and "No verified changes" in r["brief"] and "DROPPED" in r["brief"]
 
 
 def test_rounding_noise_is_not_a_revision_but_drift_accumulates():
@@ -257,7 +305,7 @@ def put_form4(t, acc, filed, xml=F4):
     text = I.doc_text(acc, filed, parsed)
     path = p("corpus", t, "insider", f"{acc}.txt")
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    open(path, "w").write(text)
+    open(path, "w", encoding="utf-8", newline="\n").write(text)
     jl_append(p("corpus", t, "insider", "index.jsonl"), [{"acc": acc, "filed": filed, "sha256": sha(text), "lines": text.count("\n"),
               "url": "u", "buy_usd": round(sum(I.buy_value(x) for x in parsed["tx"]), 2), "fetched": "x"}])
     return path
@@ -386,7 +434,7 @@ def test_eps_basis_gap_is_reported_labelled_and_verified():
     _eps_fixture()
     r = G.night(day="2026-12-11")
     c = [c for c in r["claims"] if c["kind"] == "eps_basis"]
-    assert len(c) == 1 and "+55%" in c[0]["text"] and "not by itself an error" in c[0]["text"] and r["dropped"] == [] and r["wrote"]
+    assert len(c) == 1 and "+55%" in c[0]["text"] and "Yahoo row does not identify its accounting basis" in c[0]["text"] and r["dropped"] == [] and r["wrote"]
     assert not [x for x in G.night(day="2026-12-11")["claims"] if x["kind"] == "eps_basis"]  # reported once
 
 
@@ -398,6 +446,19 @@ def test_eps_close_values_and_non_quarter_periods_are_ignored():
         shutil.rmtree(p(d), ignore_errors=True)  # start the second scenario from a clean disk
     _eps_fixture(start="2026-01-01", end="2026-09-30")  # nine-month year-to-date is a different period
     assert not [c for c in G.night(day="2026-12-11", no_write=True)["claims"] if c["kind"] == "eps_basis"]
+
+
+def test_eps_cross_check_abstains_when_the_latest_sec_facts_conflict():
+    _eps_fixture()
+    path = p("corpus", "AAA", "facts.jsonl")
+    _, original = jl_read(path)[0]
+    jl_append(path, [{**original, "a": "same-day-copy"}])
+    assert len(G.eps_pairs("AAA")) == 1
+
+    jl_append(path, [{**original, "a": "same-day-conflict", "v": 0.75}])
+    assert G.eps_pairs("AAA") == []
+    assert not any(claim["kind"] == "eps_basis"
+                   for claim in G.night(day="2026-12-11", no_write=True)["claims"])
 
 
 def test_eps_claim_dropped_when_fact_line_is_tampered():
@@ -418,3 +479,296 @@ def test_backtest_uses_only_earlier_prints_and_reports_intervals():
     assert out["prints_evaluated"] == 1 and rows["conservative"]["n"] == 1 and rows["conservative"]["beat_rate"] == 0.0
     assert rows["conservative"]["beat_ci95"][0] == 0.0 and rows["ALL"]["n"] == 1 and out["caveats"]
     assert B.wilson(0, 0) == (None, None) and B.wilson(5, 10)[0] < 0.5 < B.wilson(5, 10)[1]
+
+
+def test_failed_index_rebuild_preserves_published_index(monkeypatch):
+    setup_basic()
+    G.night()
+    index = Path(p("index.sqlite"))
+    before = index.read_bytes()
+
+    def fail_to_read_watchlist():
+        raise OSError("simulated source failure")
+
+    monkeypatch.setattr(G, "watchlist", fail_to_read_watchlist)
+    with pytest.raises(OSError, match="source failure"):
+        G.build_sqlite()
+    assert index.read_bytes() == before
+    assert list(index.parent.glob(".nd-index-*")) == []
+
+
+def test_overlapping_night_publish_is_rejected_then_can_retry(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    setup_basic()
+    entered, release = Event(), Event()
+    original = G.calculate_night
+
+    def hold_once(*args, **kwargs):
+        entered.set()
+        assert release.wait(10)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(G, "calculate_night", hold_once)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        publishing = pool.submit(G.night)
+        try:
+            assert entered.wait(10)
+            response = G.night()
+            assert response["ok"] is False and "already publishing" in response["error"]
+        finally:
+            release.set()
+        assert publishing.result()["wrote"]
+    assert not G.night()["wrote"]
+    assert len(jl_read(p("briefs", "claims.jsonl"))) == 1
+
+
+def test_failed_publication_restores_previous_research_files(monkeypatch):
+    setup_basic()
+    first = G.night()
+    assert first["wrote"]
+    filing("AAA", "0001-26-000010", "8-K", "2026-12-11", "5.02")
+    before = tree_hash()
+    original_append = G.jl_append
+
+    def fail_after_run_log(path, rows):
+        original_append(path, rows)
+        if path == p("runs.jsonl"):
+            raise OSError("simulated interruption after publication writes")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(G, "jl_append", fail_after_run_log)
+        with pytest.raises(OSError, match="simulated interruption"):
+            G.night()
+
+    assert tree_hash() == before
+    assert len(jl_read(p("runs.jsonl"))) == 1
+    second = G.night()
+    assert second["wrote"]
+    assert len(jl_read(p("briefs", "claims.jsonl"))) == 2
+    assert G.verify_all()["ok"]
+
+
+@pytest.mark.parametrize("metadata", [
+    {"source": "yfinance; backfill from Yahoo eps_trend (7d ago)"},
+    {"observed_at": "2026-12-10T10:00:00Z"},
+])
+def test_report_does_not_credit_retrospective_snapshot_as_pre_release(metadata):
+    watch("AAA")
+    snapshot("AAA", "2026-12-05T10:00:00Z", 1.00, nxt="2026-12-09")
+    path, survey = E.snapshots("AAA")[0]
+    G.jsave(path, {**survey, **metadata})
+    G.night()
+    history("AAA", [("2026-12-09", None, 1.20)])
+    result = G.night()
+    [claim] = [claim for claim in result["claims"] if claim["kind"] == "new_print"]
+    assert "Yahoo consensus is unavailable" in claim["text"]
+    assert "our_snap" not in claim["data"]
+    assert G.verify_all()["ok"]
+
+
+
+def test_provider_eps_correction_references_the_previously_archived_row():
+    watch("AAA")
+    jsave(p("state.json"), {"tickers": {"AAA": {"baselined": True, "hist": 1}}})
+    history("AAA", [("2026-12-09", 1.05, 1.20), ("2026-12-09", 1.05, 1.18)])
+    result = G.night(day="2026-12-11")
+    claim, = [item for item in result["claims"] if item["kind"] == "new_print"]
+    assert "Revised provider row. Previously archived: EPS 1.20, estimate 1.05." in claim["text"]
+    assert {item["line"] for item in claim["evidence"]} == {1, 2}
+    assert G.verify_all()["ok"]
+    assert not any(item["kind"] == "new_print" for item in G.night(day="2026-12-11")["claims"])
+
+
+
+def test_ingest_records_reverted_eps_without_repeating_unchanged_rows(monkeypatch):
+    import datetime as dt
+    import sys
+    from types import SimpleNamespace
+
+    watch("AAA")
+    print_at = dt.datetime(2026, 12, 9)
+    today = dt.date(2026, 12, 11)
+
+    class EarningsDates(list):
+        def iterrows(self):
+            return iter(self)
+
+    response = EarningsDates()
+    ticker = SimpleNamespace(calendar={}, earnings_estimate=None, eps_trend=None, eps_revisions=None,
+                             get_earnings_dates=lambda **_: response)
+    monkeypatch.setitem(sys.modules, "yfinance", SimpleNamespace(Ticker=lambda _: ticker))
+    for values, expected_count in (([1.20], 1), ([1.18], 1), ([1.20], 1), ([1.20, 1.20], 0), ([1.18, 1.20], 0)):
+        response[:] = [(print_at, {"Reported EPS": value, "EPS Estimate": 1.05}) for value in values]
+        result = E.fetch_one("AAA", today)
+        assert result["new_history_rows"] == expected_count
+    assert result["ambiguous_history_dates"] == ["2026-12-09"]
+    assert [row["rep"] for _, row in E.history_rows("AAA")] == [1.20, 1.18, 1.20]
+    packet = G.packet("AAA")
+    assert packet["surprise_history"][0]["rep"] == 1.20
+    versions, = packet["provider_eps_versions"]
+    assert [row["rep"] for row in versions["observations"]] == [1.20, 1.18, 1.20]
+    assert [row["ref"] for row in versions["observations"]] == [
+        f"earnings/AAA/history.jsonl:L{line}" for line in (1, 2, 3)
+    ]
+
+
+
+def test_packet_eps_cutoff_excludes_later_and_undated_observations():
+    watch("AAA")
+    base = {"d": "2026-12-09", "est": 1.05}
+    jl_append(p("earnings", "AAA", "history.jsonl"), [
+        {**base, "rep": 1.20, "fetched": "2026-12-09T22:00:00Z"},
+        {**base, "rep": 1.18, "fetched": "2026-12-10T22:00:00Z"},
+        {**base, "d": "2026-11-09", "rep": 1.10, "fetched": "x"},
+        {**base, "rep": 1.22, "fetched": "2026-12-09T16:45:00-05:00"},
+    ])
+    directory = Path(E.snap_dir("AAA"))
+    directory.mkdir(parents=True)
+    for name, fetched, observed, estimate, source in (
+        ("a", "2026-12-09T22:00:00Z", None, 1.0, "provider"),
+        ("b", "2026-12-09T23:00:00Z", "2026-12-10T22:00:00Z", 1.05, "provider"),
+        ("c", "2026-12-09T22:00:00Z", "2026-12-09T22:00:00Z", 2.0, "provider backfill"),
+        ("d", "2026-12-09T22:00:00Z", "2026-12-09", 3.0, "provider"),
+    ):
+        payload = {"fetched": fetched, "source": source, "consensus": {"avg": estimate}}
+        if observed is not None:
+            payload["observed_at"] = observed
+        (directory / f"{name}.json").write_text(json.dumps(payload), encoding="utf-8")
+    before = G.packet("AAA", eps_as_of="2026-12-10T16:59:59-05:00")
+    assert [row["rep"] for row in before["surprise_history"]] == [1.20]
+    first_versions, = before["provider_eps_versions"]
+    assert [row["rep"] for row in first_versions["observations"]] == [1.22, 1.20]
+    assert [row[1] for row in before["consensus_trail"]] == [1.0]
+    after = G.packet("AAA", eps_as_of="2026-12-10T17:00:00-05:00")
+    assert [row["rep"] for row in after["surprise_history"]] == [1.18]
+    assert [row[1] for row in after["consensus_trail"]] == [1.0, 1.05]
+    assert [row["path"] for row in before["consensus_evidence"]] == ["earnings/AAA/snapshots/a.json"]
+    latest = after["consensus_evidence"][-1]
+    assert latest["path"] == "earnings/AAA/snapshots/b.json"
+    assert latest["observed_at"] == "2026-12-10T22:00:00Z"
+    assert jload(p(*latest["path"].split("/")))["consensus"]["avg"] == latest["estimate"]
+    current = G.packet("AAA")
+    assert len(current["consensus_trail"]) == 4
+    assert [row["rep"] for row in current["surprise_history"]] == [1.10, 1.18]
+    assert current["provider_eps_versions"] == after["provider_eps_versions"]
+    versions, = after["provider_eps_versions"]
+    assert [row["rep"] for row in versions["observations"]] == [1.22, 1.20, 1.18]
+    assert [row["ref"].split(":L")[-1] for row in versions["observations"]] == ["4", "1", "2"]
+    assert not G.packet("AAA", eps_as_of="2026-12-10")["ok"]
+
+
+
+def test_point_in_time_backtest_excludes_later_provider_revisions():
+    import nd_backtest as B
+
+    watch("AAA")
+    rows = [{"d": f"2025-0{month}-15", "est": 1.0, "rep": 1.08,
+             "fetched": f"2025-0{month}-16T01:00:00Z"} for month in range(1, 7)]
+    rows += [{"d": "2025-07-15", "est": 1.0, "rep": 0.9, "fetched": "2025-07-16T01:00:00Z"}]
+    rows += [{"d": f"2025-0{month}-15", "est": 1.0, "rep": 0.9,
+              "fetched": "2025-07-15T05:00:00Z"} for month in (5, 6)]
+    rows.append({"d": "2025-05-15", "est": 1.0, "rep": 0.9, "fetched": "2025-05-15T23:30:00Z"})
+    jl_append(p("earnings", "AAA", "history.jsonl"), rows)
+
+    historical = B.run(["AAA"], point_in_time=True)
+    retrospective = B.run(["AAA"])
+    assert historical["history_mode"] == "point_in_time" and historical["prints_evaluated"] == 1
+    assert {row["verdict"]: row["n"] for row in historical["rows"]}["conservative"] == 1
+    assert {row["verdict"]: row["n"] for row in retrospective["rows"]}["high"] == 1
+    fold, = historical["folds"]
+    assert fold["status"] == "scored" and fold["verdict"] == "conservative"
+    assert fold["outcome_ref"] == "earnings/AAA/history.jsonl:L7"
+    assert fold["training_refs"] == [f"earnings/AAA/history.jsonl:L{line}" for line in range(6, 0, -1)]
+    assert fold["cutoff"] == "2025-07-15T00:00:00-04:00"
+
+    zero_history = [{**row, "est": 0.0} if row["d"] == "2025-06-15" else row for row in rows]
+    Path(p("earnings", "AAA", "history.jsonl")).write_text(
+        "".join(json.dumps(row) + "\n" for row in zero_history), encoding="utf-8",
+    )
+    no_score = B.run(["AAA"], point_in_time=True)
+    assert no_score["prints_evaluated"] == 0 and no_score["insufficient_observed_history"] == 1
+    assert no_score["folds"][0]["usable_training_count"] == 5
+
+
+def test_packet_filters_transcript_pages_by_publisher_time():
+    from hashlib import sha256
+
+    watch("AAA")
+    root = Path(p("corpus", "AAA", "transcript-receipts"))
+    root.mkdir(parents=True)
+    for page, available in enumerate(("2026-12-11T03:00:00+05:00",
+                                      "2026-12-10T18:00:00-05:00",
+                                      "2026-12-10"), 1):
+        item = {"schema": 1, "ticker": "AAA", "fiscal_quarter": "2026Q4",
+                "receipt": {"available_at": available, "page": page}}
+        raw = json.dumps(item).encode()
+        (root / f"{sha256(raw).hexdigest()}.json").write_bytes(raw)
+    before = G.packet("AAA", transcripts_as_of="2026-12-10T21:59:59Z")
+    assert before["transcript_receipts"] == []
+    at = G.packet("AAA", transcripts_as_of="2026-12-10T22:00:00Z")
+    assert at["transcripts_as_of"] == "2026-12-10T22:00:00+00:00"
+    assert [row["receipt"]["page"] for row in at["transcript_receipts"]] == [1]
+    assert [row["receipt"]["page"] for row in G.packet("AAA")["transcript_receipts"]] == [2, 1]
+    assert not G.packet("AAA", transcripts_as_of="2026-12-10")["ok"]
+
+
+def test_packet_filings_cutoff_uses_acceptance_even_when_filing_dates_match():
+    watch("AAA")
+    entries = [
+        {"acc": accession, "form": "8-K", "filed": "2026-08-04", "items": "2.02", **timing}
+        for accession, timing in (
+            ("A1", {"accepted_at": "2026-08-04T20:15:59Z"}),
+            ("A2", {}),
+            ("A3", {}),
+        )
+    ]
+    jl_append(p("corpus", "AAA", "index.jsonl"), entries)
+    manifest = {"acc": "A2", "filed": "2026-08-04", "accepted_eastern": "2026-08-04T16:16:00", "exhibits": []}
+    jsave(p("corpus", "AAA", "exhibits", "A2.json"), manifest)
+    before = G.packet("AAA", filings_as_of="2026-08-04T20:15:59Z")
+    assert len(before["recent_filings"]) == 1 and before["earnings_exhibits"] == []
+    at = G.packet("AAA", filings_as_of="2026-08-04T16:16:00-04:00")
+    assert len(at["recent_filings"]) == 2 and at["earnings_exhibits"] == [manifest]
+    assert [row["acceptance_ref"] for row in at["filing_evidence"]] == [
+        "corpus/AAA/exhibits/A2.json", "corpus/AAA/index.jsonl:L1",
+    ]
+    assert len(G.packet("AAA")["recent_filings"]) == 3
+    assert not G.packet("AAA", filings_as_of="2026-08-04")["ok"]
+
+
+def test_full_packet_cutoff_excludes_later_insider_disclosures_and_current_narrative():
+    import datetime as dt
+
+    watch("AAA")
+    notebook = Path(p("notebook", "AAA.md"))
+    notebook.parent.mkdir(parents=True)
+    notebook.write_text("Later dossier conclusion", encoding="utf-8")
+    jl_append(p("briefs", "claims.jsonl"), [
+        {"ticker": "AAA", "id": "1", "kind": "filing", "text": "Later analysis", "evidence": []},
+    ])
+    entries = [
+        {"acc": accession, "filed": "2026-12-10", "buy_usd": 100_000, **timing}
+        for accession, timing in (
+            ("A1", {"accepted_at": "2026-12-10T22:00:00Z"}),
+            ("A2", {"accepted_at": "2026-12-10T22:00:01Z"}),
+            ("A3", {}),
+        )
+    ]
+    jl_append(p("corpus", "AAA", "insider", "index.jsonl"), entries)
+    before = G.packet("AAA", as_of="2026-12-10T21:59:59Z")
+    assert before["insider_filings"] == []
+    at = G.packet("AAA", as_of="2026-12-10T17:00:00-05:00")
+    assert at["insider_evidence"] == [{
+        "path": "corpus/AAA/insider/A1.txt", "acceptance_at": "2026-12-10T22:00:00+00:00",
+        "index_ref": "corpus/AAA/insider/index.jsonl:L1",
+    }]
+    for key in ("as_of", "eps_as_of", "transcripts_as_of", "filings_as_of"):
+        assert dt.datetime.fromisoformat(at[key]) == dt.datetime(2026, 12, 10, 22, tzinfo=dt.timezone.utc)
+    assert at["dossier"] is None and at["archived_claims"] == []
+    current = G.packet("AAA")
+    assert current["dossier"] == "Later dossier conclusion" and len(current["archived_claims"]) == 1
+    assert len(current["insider_filings"]) == 3
+    assert not G.packet("AAA", as_of="2026-12-10")["ok"]
+    assert not G.packet("AAA", as_of=at["as_of"], eps_as_of=at["as_of"])["ok"]

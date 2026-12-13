@@ -1,6 +1,9 @@
 """Engine: diff -> claims -> templated brief -> RE-DERIVING verifier -> commit. No LLM anywhere: code computes and writes.
 Runs inside one exec (reads/writes only the Archil disk); pure helpers are importable for tests."""
-import datetime as dt, difflib, hashlib, json, os, re, sqlite3, shutil
+import base64
+import datetime as dt, difflib, hashlib, json, os, re, sqlite3, tempfile
+from contextlib import closing
+from pathlib import Path
 from nd_common import *
 import nd_filings as F
 import nd_earnings as E
@@ -150,7 +153,21 @@ def build_change_claims(t, name, state, tdy):
     new = sorted([(r["filed"], acc) for acc, (_, r) in idx.items() if acc not in briefed])
     new_accs = {a for _, a in new}
     # --- restatements first (facts are the strongest signal)
-    rs = [r for r in F.restatements(t) if r["new_acc"] in new_accs]
+    fact_conflicts = []
+    rs = [r for r in F.restatements(t, conflicts=fact_conflicts) if r["new_acc"] in new_accs]
+    recent_conflicts = [rows for rows in fact_conflicts if any(row["a"] in new_accs for _, row in rows)]
+    if recent_conflicts:
+        notes.setdefault("extra", []).append(
+            f"{t}: {len(recent_conflicts)} same-day XBRL fact groups disagree. "
+            "Filing dates alone leave their revision order unresolved."
+        )
+        for rows in recent_conflicts[:3]:
+            fact = rows[0][1]
+            path = f"corpus/{t}/facts.jsonl"
+            lines = [line for line, _ in rows]
+            label = f"{t}: {fact['c']} ({fact['u']}, period ending {fact['e']}, filed {fact['filed']})."
+            notes["extra"].append(f"{label} See `{path}`, lines {', '.join(map(str, lines))}.")
+            notes.setdefault("fact_conflicts", []).append({"label": label, "evidence": evs(path, lines)})
     rs.sort(key=lambda r: -abs(r["rel"]))
     for r in rs[:3]:
         text = (f"{t} {r['concept']} for the period ending {r['end']} now reads {r['new']:,.4g} {r['unit']} in filing {r['new_acc']} "
@@ -238,22 +255,41 @@ def build_change_claims(t, name, state, tdy):
                 evidence = [ev(rel(af), find_line(af, lambda l: '"next_earnings"' in l)[0]), ev(rel(bf), find_line(bf, lambda l: '"next_earnings"' in l)[0])]
                 claims.append(mk("date_change", t, text, evidence, {"old_snap": rel(af), "new_snap": rel(bf), "old": a.get("next_earnings"), "new": b.get("next_earnings")}, {"snap": [t, names[-1]]}))
     hl = ts.get("hist", 0)
+    previous_prints = {row["d"]: (line, row) for line, row in hist if line <= hl and row.get("rep") is not None}
     seen_dates = set()
     for ln, r in sorted(hist, key=lambda x: -x[0]):
         if ln <= hl or r.get("rep") is None or r["d"] in seen_dates:
             continue
         seen_dates.add(r["d"])
         sp = E.surprise_pct(r["est"], r["rep"])
-        text = f"{t} reported EPS {r['rep']:.2f} on {r['d']} versus Yahoo consensus {r['est']:.2f}" + (f" ({E.pct_text(r['est'], r['rep'])} surprise)" if sp is not None else "") + "."
+        text = f"Yahoo Finance lists {t} reported EPS of {r['rep']:.2f} for {r['d']}"
+        if r["est"] is not None:
+            text += f" versus Yahoo consensus {r['est']:.2f}"
+            if sp is not None:
+                text += f" ({E.pct_text(r['est'], r['rep'])} surprise)"
+        else:
+            text += "; Yahoo consensus is unavailable"
+        text += ". The provider row does not establish the issuer’s accounting basis."
         evidence = evs(f"earnings/{t}/history.jsonl", [ln])
         data = {"line": ln, "d": r["d"], "est": r["est"], "rep": r["rep"], "sur": sp}
+        if prior := previous_prints.get(r["d"]):
+            prior_line, prior_row = prior
+            previous = (prior_row["est"], prior_row["rep"])
+            if previous != (r["est"], r["rep"]):
+                before_estimate = f'{prior_row["est"]:.2f}' if prior_row["est"] is not None else "unavailable"
+                text += f' Revised provider row. Previously archived: EPS {prior_row["rep"]:.2f}, estimate {before_estimate}.'
+                evidence.extend(evs(f"earnings/{t}/history.jsonl", [prior_line]))
+                data.update(previous_line=prior_line, previous_est=prior_row["est"], previous_rep=prior_row["rep"])
         # ---- our own ledger: the consensus WE had on disk before the print (only a persistent disk can have this)
-        pre = [(f, s) for f, s in snaps if s["fetched"][:10] < r["d"] and (s.get("next_earnings") or "") >= r["d"][:8] and (s.get("consensus") or {}).get("avg") is not None and (s.get("next_earnings") or "")[:7] == r["d"][:7]]
+        pre = [(f, s) for f, s in snaps if E.snapshot_precedes_print(s, r["d"]) and (s.get("next_earnings") or "") >= r["d"][:8] and (s.get("consensus") or {}).get("avg") is not None and (s.get("next_earnings") or "")[:7] == r["d"][:7]]
         if pre:
             pf, ps = pre[-1]
             mine = ps["consensus"]["avg"]; sp2 = E.surprise_pct(mine, r["rep"])
             text += f" Our own snapshot of {ps['fetched']} had consensus at {mine:.2f}" + (f" ({E.pct_text(mine, r['rep'])} versus our file)." if sp2 is not None else ".")
-            evidence.append(ev(rel(pf), find_line(pf, lambda l: '"avg"' in l)[0]))
+            evidence.extend(evs(rel(pf), [
+                find_line(pf, lambda l, field=field: field in l)[0]
+                for field in ('"avg"', '"fetched"', '"observed_at"', '"source"')
+            ]))
             data.update({"our_snap": rel(pf), "our_est": mine, "our_sur": sp2})
         claims.append(mk("new_print", t, text, evidence, data, {"hist": [t, ln]}))
     claims += build_insider_claims(t, ts, tdy)
@@ -371,7 +407,11 @@ def eps_pairs(t):
         cands = [(ln, r) for ln, r in facts if 80 <= (_d(r["e"]) - _d(r["s"])).days <= 100 and 7 <= (_d(d) - _d(r["e"])).days <= 100]
         if not cands:
             continue
-        fln, f = max(cands, key=lambda x: (x[1]["e"], x[1]["filed"], x[0]))
+        latest = max((row["e"], row["filed"]) for _, row in cands)
+        same_day = [(line, row) for line, row in cands if (row["e"], row["filed"]) == latest]
+        if len({(row["s"], row["v"]) for _, row in same_day}) != 1:
+            continue
+        fln, f = same_day[-1]
         gaap = f["v"]
         if not gaap or abs(h["rep"] - gaap) < EPS_GAP_ABS or abs(h["rep"] - gaap) / abs(gaap) < EPS_GAP_REL:
             continue
@@ -386,7 +426,7 @@ def build_eps_basis_claims(t, ts):
         if x["key"] in done:
             continue
         text = (f"{t} print of {x['d']}: Yahoo reports EPS {x['rep']:g}, while SEC XBRL GAAP diluted EPS for the quarter ended {x['end']} is {x['gaap']:g} "
-                f"(filing {x['acc']}), a gap of {x['gap']*100:+.0f}%. A gap this size usually means the two use different bases (adjusted versus GAAP); it is not by itself an error in either source.")
+                f"(filing {x['acc']}), a gap of {x['gap']*100:+.0f}%. The SEC figure is GAAP diluted EPS. The Yahoo row does not identify its accounting basis. The quarter match uses fiscal dates, and the gap alone does not establish a source error.")
         out.append(mk("eps_basis", t, text, evs(f"earnings/{t}/history.jsonl", [x["hln"]]) + evs(f"corpus/{t}/facts.jsonl", [x["fln"]]),
                       {k: x[k] for k in ("d", "hln", "fln", "rep", "gaap", "end", "acc")}, {"eps": [t, x["key"]]}))
     return out
@@ -527,8 +567,19 @@ class Verifier:
             r = json.loads(self.line(f"earnings/{t}/history.jsonl", d["line"]))
             if (r["d"], r["est"], r["rep"]) != (d["d"], d["est"], d["rep"]) or E.surprise_pct(r["est"], r["rep"]) != d["sur"]:
                 return "reported/estimate/surprise do not re-derive"
-            if d.get("our_snap") and (jload(p(d["our_snap"]))["consensus"]["avg"] != d["our_est"] or E.surprise_pct(d["our_est"], d["rep"]) != d["our_sur"]):
-                return "own-ledger surprise does not re-derive"
+            if previous_line := d.get("previous_line"):
+                previous = json.loads(self.line(f"earnings/{t}/history.jsonl", previous_line))
+                if (previous_line >= d["line"] or previous["d"] != r["d"]
+                        or (previous["est"], previous["rep"]) != (d["previous_est"], d["previous_rep"])
+                        or (previous["est"], previous["rep"]) == (r["est"], r["rep"])):
+                    return "previous provider row does not re-derive"
+            if d.get("our_snap"):
+                snap = jload(p(d["our_snap"]), {})
+                if not E.snapshot_precedes_print(snap, d["d"]):
+                    return "estimate snapshot was not observed before the print"
+                if ((snap.get("consensus") or {}).get("avg") != d["our_est"]
+                        or E.surprise_pct(d["our_est"], d["rep"]) != d["our_sur"]):
+                    return "own snapshot surprise does not re-derive"
         elif k in ("setup_consensus", "setup_history", "setup_revisions", "setup_verdict"):
             rows = [r for ln, r in E.history_rows(t) if ln <= d.get("hist_upto", 10**9)] if "hist_upto" in d else None
             snap = jload(p(d["snap"])) if d.get("snap") else None
@@ -570,7 +621,7 @@ class Verifier:
 
 # ============================================================ brief
 LIMITS = [
-    "Filings covered: 8-K, 10-K, 10-Q (and amendments) from SEC EDGAR; proxy statements and exhibits are not read. Form 4 insider filings are read only to surface open-market purchases of $100k or more (sales are not surfaced: plans and tax withholding make them mostly noise). Diffs cannot see what a filing omits or text inside images/exhibits.",
+    "Filings covered: 8-K, 10-K, 10-Q (and amendments) from SEC EDGAR; Item 2.02 HTML exhibits are archived separately for research packets. Proxy statements are not imported. Form 4 insider filings are read only to surface open-market purchases of $100k or more (sales are not surfaced: plans and tax withholding make them mostly noise). Diffs cannot see what a filing omits or text inside images/exhibits.",
     "Restatement flags compare XBRL values for the same period across filings: they include legitimate reclassifications and are candidates, not conclusions.",
     f"Consensus, dates and reported EPS come from {E.SRC}; it can be wrong, stale or blocked. Revision history before our first snapshot is Yahoo's own trend table.",
     "Surprise ranges are descriptive statistics over at most 8 quarters (thin). Percent surprises are unreliable when estimates are near zero or change sign (e.g. fair-value accounting) and no range is shown then.",
@@ -587,7 +638,9 @@ def render_brief(day, run_ts, n_tickers, names, changes, setups, dropped, notes,
         cnt = Counter(c["kind"] for c in changes)
         L += ["**At a glance:** " + " · ".join(f"{cnt[k]} {lab[k]}" for k in PRIORITY if cnt.get(k)) + ".", ""]
     L += ["## What changed", ""]
-    if not changes:
+    if not changes and (notes.get("failed") or notes.get("skipped_sources") or notes.get("ambiguous_eps") or dropped):
+        L += ["**No verified changes.** See the refresh coverage and verification results below.", ""]
+    elif not changes:
         L += ["**No changes.** No new filings, estimate revisions, date moves or reported prints since the last verified run. Silence is a result.", ""]
     else:
         by = {}
@@ -611,11 +664,16 @@ def render_brief(day, run_ts, n_tickers, names, changes, setups, dropped, notes,
     L += [f"- Verified {len(changes) + len(setups)} claims; dropped {len(dropped)}."] + [f"- DROPPED {d['ticker']} {d['kind']}: {d['reason']}" for d in dropped]
     if notes.get("risk_compared"):
         L += [f"- Item 1A language compared for {notes['risk_compared']} periodic filing(s); {notes['risk_unchanged']} unchanged."]
+    for ticker, dates in sorted(notes.get("ambiguous_eps", {}).items()):
+        L.append(f"- {ticker}: the provider supplied conflicting EPS rows for {', '.join(dates)}. "
+                 "Any displayed EPS for those dates comes from the prior archive.")
     L += [f"- {x}" for x in notes.get("extra", [])]
     if notes.get("failed"):
         L += [f"- COVERAGE GAP: {len(notes['failed'])} of {n_tickers} tickers could not be fully refreshed tonight ({', '.join(sorted(notes['failed']))}); their sections show the last good data. Silence about them is not a result."]
-    else:
+    elif not notes.get("skipped_sources"):
         L += [f"- Coverage: all {n_tickers} tickers refreshed."]
+    if skipped := notes.get("skipped_sources"):
+        L += [f"- Sources skipped for this run: {', '.join(skipped)}."]
     L += [""]
     if limits:
         L += ["## Sources and honest limits", ""] + [f"- {x}" for x in LIMITS] + [""]
@@ -677,7 +735,71 @@ def series_for(tickers):
     return out
 
 
-def night(day=None, no_write=False):
+def recover_publication():
+    """Undo writes from an interrupted publication before computing a replacement."""
+    journal = Path(p(".night-publish.json"))
+    record = jload(journal)
+    if record is None:
+        return
+    for relpath, size in record["append_files"].items():
+        path = Path(p(relpath))
+        if size is None:
+            path.unlink(missing_ok=True)
+        else:
+            with path.open("r+b") as file:
+                file.truncate(size)
+    state = Path(p("state.json"))
+    previous = record["state"]
+    if previous is None:
+        state.unlink(missing_ok=True)
+    else:
+        temp = state.with_suffix(".restore")
+        temp.write_bytes(base64.b64decode(previous))
+        temp.replace(state)
+    journal.unlink()
+
+
+def load_run_coverage(coverage_id):
+    if coverage_id is None:
+        return jload(p("coverage.json"), {"failed": {}})
+    if not re.fullmatch(r"[0-9a-f]{64}", coverage_id):
+        raise ValueError("Invalid coverage snapshot ID")
+    path = Path(p("coverage", coverage_id + ".json"))
+    if not path.is_file():
+        raise ValueError("Coverage snapshot is missing")
+    raw = path.read_bytes()
+    if sha(raw) != coverage_id:
+        raise ValueError("Coverage snapshot hash mismatch")
+    snapshot = json.loads(raw)
+    if (not isinstance(snapshot, dict) or not isinstance(snapshot.get("failed"), dict)
+            or not isinstance(snapshot.get("skipped_sources"), list)):
+        raise ValueError("Coverage snapshot has an invalid structure")
+    return snapshot
+
+
+def night(day=None, no_write=False, coverage_id=None, attempt_id=None):
+    if attempt_id is not None and not re.fullmatch(r"[0-9a-f]{32}", attempt_id):
+        raise ValueError("Invalid night shift attempt ID")
+    if no_write:
+        return calculate_night(day, no_write=True, coverage_id=coverage_id)
+    lock = Path(p(".night-publish"))
+    try:
+        lock.mkdir()
+    except FileExistsError:
+        return {"ok": False, "error": "A night shift is already publishing. Retry after it finishes."}
+    try:
+        recover_publication()
+        try:
+            return calculate_night(day, coverage_id=coverage_id, attempt_id=attempt_id)
+        except Exception:
+            recover_publication()
+            raise
+    finally:
+        lock.rmdir()
+
+
+def calculate_night(day=None, no_write=False, coverage_id=None, attempt_id=None):
+    cov = load_run_coverage(coverage_id)
     tdy = today()
     day = day or tdy.isoformat()
     wl = watchlist()
@@ -691,6 +813,7 @@ def night(day=None, no_write=False):
         changes += c
         notes["risk_compared"] += n["risk_compared"]; notes["risk_unchanged"] += n["risk_unchanged"]
         notes.setdefault("extra", []).extend(n.get("extra", []))
+        notes.setdefault("fact_conflicts", []).extend(n.get("fact_conflicts", []))
     setups = []
     for t in sorted(wl):
         setups += build_setup_claims(t, names[t], tdy)
@@ -700,25 +823,43 @@ def night(day=None, no_write=False):
     dropped = d1 + d2
     ok_b, d3 = V.verify(build_belief_claims(ok_setups, tdy))
     ok_changes += ok_b; dropped += d3
-    cov = jload(p("coverage.json"), {"failed": {}})
     notes["failed"] = cov.get("failed", {})
+    notes["skipped_sources"] = cov.get("skipped_sources", [])
+    notes["by_source"] = cov.get("by_source")
+    notes["ambiguous_eps"] = cov.get("ambiguous_eps", {})
     brief = render_brief(day, run_ts, len(wl), names, ok_changes, ok_setups, dropped, notes)
     res = {"ok": True, "date": day, "run_ts": run_ts, "tickers": len(wl), "names": names, "changes": len(ok_changes), "setups": len(ok_setups),
            "dropped": dropped, "wrote": False, "brief": brief, "claims": ok_changes + ok_setups, "notes": notes,
            "series": series_for(sorted({c["ticker"] for c in ok_setups}))}
-    if ok_changes and not no_write:
-        # ---- commit: briefs, claims ledger, notebook, state, sqlite. Nothing is touched on a no-change night.
+    if no_write:
+        return res
+    result_path = f"attempts/completed/{attempt_id}.json" if attempt_id else None
+    if result_path and os.path.exists(p(result_path)):
+        raise ValueError("Night shift attempt already has an archived result")
+    if ok_changes:
+        # Publish research files only when there are changes to report.
         name = f"{day}.md"
         k = 2
         while os.path.exists(p("briefs", name)):
             name = f"{day}-{k}.md"; k += 1
-        os.makedirs(p("briefs"), exist_ok=True)
-        with open(p("briefs", name), "w") as f:
-            f.write(brief)
-        jl_append(p("briefs", "claims.jsonl"), [{**c, "brief": f"briefs/{name}", "run": run_ts} for c in ok_changes + ok_setups])
         by = {}
         for c in ok_changes:
             by.setdefault(c["ticker"], []).append(c)
+        backup_paths = [f"briefs/{name}", "briefs/claims.jsonl", "beliefs.jsonl", "runs.jsonl"]
+        backup_paths.extend(f"notebook/{t}.md" for t in by)
+        if result_path:
+            backup_paths.append(result_path)
+        append_files = {
+            relpath: os.path.getsize(p(relpath)) if os.path.exists(p(relpath)) else None
+            for relpath in backup_paths
+        }
+        state_path = Path(p("state.json"))
+        previous = base64.b64encode(state_path.read_bytes()).decode("ascii") if state_path.exists() else None
+        jsave(p(".night-publish.json"), {"state": previous, "append_files": append_files})
+        os.makedirs(p("briefs"), exist_ok=True)
+        with open(p("briefs", name), "w", encoding="utf-8") as f:
+            f.write(brief)
+        jl_append(p("briefs", "claims.jsonl"), [{**c, "brief": f"briefs/{name}", "run": run_ts} for c in ok_changes + ok_setups])
         for t, cs in by.items():
             nb = p("notebook", f"{t}.md")
             os.makedirs(os.path.dirname(nb), exist_ok=True)
@@ -731,14 +872,27 @@ def night(day=None, no_write=False):
         apply_marks(state, ok_changes)
         state["last_run"] = run_ts
         jsave(p("state.json"), state)
-        ensure_sqlite()
         res.update({"wrote": True, "brief_path": f"briefs/{name}"})
-    elif not no_write:
+    else:
         # baseline bookkeeping only (e.g. first run of a ticker with nothing newsworthy)
         old = jload(p("state.json"))
         if old is None or any(not (old.get("tickers", {}).get(t) or {}).get("baselined") for t in wl):
             jsave(p("state.json"), state)
-    jl_append(p("runs.jsonl"), [{"ts": run_ts, "changes": len(ok_changes), "setups": len(ok_setups), "dropped": len(dropped), "wrote": res["wrote"], "failed": sorted(notes["failed"]), "tickers": len(wl)}])
+    result_digest = {}
+    if result_path:
+        jsave(p(result_path), res)
+        result_digest["result_sha256"] = sha(Path(p(result_path)).read_bytes())
+    jl_append(p("runs.jsonl"), [{
+        **result_digest,
+        "ts": run_ts, "attempt_id": attempt_id, "brief": res.get("brief_path"), "changes": len(ok_changes),
+        "setups": len(ok_setups), "dropped": len(dropped), "wrote": res["wrote"],
+        "coverage_sha256": coverage_id, "by_source": notes["by_source"], "failed": sorted(notes["failed"]), "skipped_sources": notes["skipped_sources"], "tickers": len(wl),
+        **({"ambiguous_eps": notes["ambiguous_eps"]} if notes["ambiguous_eps"] else {}),
+        **({"fact_conflicts": notes["fact_conflicts"]} if notes.get("fact_conflicts") else {}),
+    }])
+    if res["wrote"]:
+        Path(p(".night-publish.json")).unlink()
+        ensure_sqlite()
     return res
 
 
@@ -764,11 +918,10 @@ def ensure_sqlite(force=False):
 
 def build_sqlite():
     """A real query layer over the disk: plain SQLite, rebuilt from the append-only files (the files stay the source of truth)."""
-    tmp = "/tmp/nd_index.sqlite"
-    if os.path.exists(tmp):
-        os.remove(tmp)
-    db = sqlite3.connect(tmp)
-    db.executescript("""
+    with tempfile.TemporaryDirectory(prefix=".nd-index-", dir=p()) as workdir:
+        tmp = os.path.join(workdir, "index.sqlite")
+        with closing(sqlite3.connect(tmp)) as db:
+            db.executescript("""
     CREATE TABLE filings(ticker, acc, form, filed, items, sha256, lines);
     CREATE TABLE snapshots(ticker, file, fetched, next_earnings, consensus_avg, consensus_low, consensus_high, analysts);
     CREATE TABLE history(ticker, d, est, rep, surprise_pct);
@@ -779,24 +932,24 @@ def build_sqlite():
     CREATE INDEX i_filings ON filings(ticker, filed); CREATE INDEX i_hist ON history(ticker, d); CREATE INDEX i_claims ON claims(ticker, kind);
     CREATE VIEW v_latest_consensus AS SELECT s.* FROM snapshots s JOIN (SELECT ticker, MAX(fetched) m FROM snapshots GROUP BY ticker) x ON x.ticker=s.ticker AND x.m=s.fetched;
     CREATE VIEW v_insider_buys AS SELECT * FROM insider WHERE buy_usd > 0 ORDER BY filed DESC;""")
-    for t in watchlist():
-        for acc, (_, r) in F.load_index(t).items():
-            db.execute("INSERT INTO filings VALUES(?,?,?,?,?,?,?)", (t, acc, r["form"], r["filed"], r["items"], r["sha256"], r["lines"]))
-        for f, s in E.snapshots(t):
-            c = s.get("consensus") or {}
-            db.execute("INSERT INTO snapshots VALUES(?,?,?,?,?,?,?,?)", (t, rel(f), s["fetched"], s.get("next_earnings"), c.get("avg"), c.get("low"), c.get("high"), c.get("analysts")))
-        for _, r in E.history_rows(t):
-            db.execute("INSERT INTO history VALUES(?,?,?,?,?)", (t, r["d"], r["est"], r["rep"], E.surprise_pct(r["est"], r["rep"])))
-        for ln, r in jl_read(p("corpus", t, "facts.jsonl")):
-            db.execute("INSERT INTO facts VALUES(?,?,?,?,?,?,?,?,?)", (t, r["c"], r["u"], r["s"], r["e"], r["v"], r["a"], r["filed"], ln))
-        for acc, (_, r) in I.load_index(t).items():
-            db.execute("INSERT INTO insider VALUES(?,?,?,?,?,?)", (t, acc, r["filed"], r["buy_usd"], r["lines"], r["sha256"]))
-    for _, c in jl_read(p("briefs", "claims.jsonl")):
-        db.execute("INSERT INTO claims VALUES(?,?,?,?,?,?,?)", (c["id"], c["brief"], c["ticker"], c["kind"], c["text"], json.dumps(c["evidence"]), c.get("run")))
-    for _, r in jl_read(p("runs.jsonl")):
-        db.execute("INSERT INTO runs VALUES(?,?,?,?,?,?,?)", (r["ts"], r.get("changes"), r.get("setups"), r.get("dropped"), int(bool(r.get("wrote"))), r.get("tickers"), json.dumps(r.get("failed", []))))
-    db.commit(); db.close()
-    shutil.copyfile(tmp, p("index.sqlite"))
+            for t in watchlist():
+                for acc, (_, r) in F.load_index(t).items():
+                    db.execute("INSERT INTO filings VALUES(?,?,?,?,?,?,?)", (t, acc, r["form"], r["filed"], r["items"], r["sha256"], r["lines"]))
+                for f, s in E.snapshots(t):
+                    c = s.get("consensus") or {}
+                    db.execute("INSERT INTO snapshots VALUES(?,?,?,?,?,?,?,?)", (t, rel(f), s["fetched"], s.get("next_earnings"), c.get("avg"), c.get("low"), c.get("high"), c.get("analysts")))
+                for _, r in E.history_rows(t):
+                    db.execute("INSERT INTO history VALUES(?,?,?,?,?)", (t, r["d"], r["est"], r["rep"], E.surprise_pct(r["est"], r["rep"])))
+                for ln, r in jl_read(p("corpus", t, "facts.jsonl")):
+                    db.execute("INSERT INTO facts VALUES(?,?,?,?,?,?,?,?,?)", (t, r["c"], r["u"], r["s"], r["e"], r["v"], r["a"], r["filed"], ln))
+                for acc, (_, r) in I.load_index(t).items():
+                    db.execute("INSERT INTO insider VALUES(?,?,?,?,?,?)", (t, acc, r["filed"], r["buy_usd"], r["lines"], r["sha256"]))
+            for _, c in jl_read(p("briefs", "claims.jsonl")):
+                db.execute("INSERT INTO claims VALUES(?,?,?,?,?,?,?)", (c["id"], c["brief"], c["ticker"], c["kind"], c["text"], json.dumps(c["evidence"]), c.get("run")))
+            for _, r in jl_read(p("runs.jsonl")):
+                db.execute("INSERT INTO runs VALUES(?,?,?,?,?,?,?)", (r["ts"], r.get("changes"), r.get("setups"), r.get("dropped"), int(bool(r.get("wrote"))), r.get("tickers"), json.dumps(r.get("failed", []))))
+            db.commit()
+        os.replace(tmp, p("index.sqlite"))
 
 
 def run_query(sql, limit=500):
@@ -804,37 +957,228 @@ def run_query(sql, limit=500):
     ensure_sqlite()
     if ";" in sql.strip().rstrip(";"):
         return {"ok": False, "error": "one statement only"}
-    db = sqlite3.connect(f"file:{p('index.sqlite')}?mode=ro", uri=True)
-    db.execute("PRAGMA query_only=1")
+    uri = Path(p("index.sqlite")).resolve().as_uri() + "?mode=ro"
     try:
-        cur = db.execute(sql.strip().rstrip(";"))
-        cols = [c[0] for c in cur.description or []]
-        rows = cur.fetchmany(limit + 1)
+        with closing(sqlite3.connect(uri, uri=True)) as db:
+            db.execute("PRAGMA query_only=1")
+            cur = db.execute(sql.strip().rstrip(";"))
+            cols = [c[0] for c in cur.description or []]
+            rows = cur.fetchmany(limit + 1)
     except sqlite3.Error as e:
         return {"ok": False, "error": f"{type(e).__name__}: {e}"}
     return {"ok": True, "columns": cols, "rows": [list(r) for r in rows[:limit]], "truncated": len(rows) > limit}
 
 
-def packet(t):
+def latest_transcript_index(ticker, cutoff):
+    latest = None
+    for path in Path(p("corpus", ticker, "transcript-index")).glob("*.json"):
+        try:
+            raw = path.read_bytes()
+            if sha(raw) != path.stem:
+                continue
+            item = json.loads(raw)
+            if item["ticker"] != ticker or item["status"] != "completed" or not isinstance(item["documents"], list):
+                continue
+            observed = acceptance_timestamp(item["observed_at"])
+        except (OSError, KeyError, TypeError, ValueError):
+            continue
+        if observed is None or (cutoff is not None and observed > cutoff):
+            continue
+        rank = (observed, path.name)
+        if latest is None or rank > latest[0]:
+            latest = (rank, {**item, "archive_path": path.relative_to(p()).as_posix()})
+    return latest[1] if latest else None
+
+
+def packet(t, eps_as_of=None, transcripts_as_of=None, filings_as_of=None, *, as_of=None):
     """Research packet: everything the disk knows about one company, with evidence pointers, for an analyst (human or agent)."""
     t = t.upper()
     wl = watchlist()
     if t not in wl:
         return {"ok": False, "error": f"{t} is not on the watchlist"}
+    packet_cutoff = acceptance_timestamp(as_of)
+    if as_of is not None:
+        if packet_cutoff is None:
+            return {"ok": False, "error": "Packet cutoff requires an ISO 8601 timestamp with UTC offset"}
+        if any(value is not None for value in (eps_as_of, transcripts_as_of, filings_as_of)):
+            return {"ok": False, "error": "Choose a packet cutoff or section cutoffs"}
+        eps_as_of = transcripts_as_of = filings_as_of = as_of
+    cutoff = None
+    if eps_as_of is not None:
+        try:
+            cutoff = dt.datetime.fromisoformat(eps_as_of.replace("Z", "+00:00"))
+            if cutoff.utcoffset() is None:
+                raise ValueError
+        except ValueError:
+            return {"ok": False, "error": "EPS cutoff requires an ISO 8601 timestamp with UTC offset"}
+    transcript_cutoff = None
+    if transcripts_as_of is not None:
+        try:
+            transcript_cutoff = dt.datetime.fromisoformat(transcripts_as_of.replace("Z", "+00:00"))
+            if transcript_cutoff.utcoffset() is None:
+                raise ValueError
+        except ValueError:
+            return {"ok": False, "error": "Transcript cutoff requires an ISO 8601 timestamp with UTC offset"}
+    filing_cutoff = acceptance_timestamp(filings_as_of)
+    if filings_as_of is not None and filing_cutoff is None:
+        return {"ok": False, "error": "Filing cutoff requires an ISO 8601 timestamp with UTC offset"}
     nb = p("notebook", f"{t}.md")
-    snaps = [(x["fetched"], (x.get("consensus") or {}).get("avg"), x.get("next_earnings"), x.get("source", "")) for _, x in E.snapshots(t)]
+    snapshots = [(path, row) for path, row in E.snapshots(t) if isinstance(row, dict)]
+    if cutoff is not None:
+        snapshots = E.observed_by(
+            ((path, row) for path, row in snapshots if "backfill" not in (row.get("source") or "").lower()),
+            cutoff,
+        )
+    consensus_evidence = [
+        {"fetched": row["fetched"], "observed_at": row.get("observed_at", row["fetched"]),
+         "estimate": (row.get("consensus") or {}).get("avg"), "next_earnings": row.get("next_earnings"),
+         "source": row.get("source", ""), "path": Path(path).relative_to(p()).as_posix()}
+        for path, row in snapshots
+    ]
+    snaps = [(row["fetched"], row["estimate"], row["next_earnings"], row["source"])
+             for row in consensus_evidence]
     by = {}
-    for ln, r in E.history_rows(t):
-        by[r["d"]] = (ln, r)  # a date can be appended again when Yahoo fills in the reported value: the latest line wins
-    hist = [{"d": d, "est": r["est"], "rep": r["rep"], "surprise_pct": E.surprise_pct(r["est"], r["rep"]), "ref": f"earnings/{t}/history.jsonl:L{ln}"}
-            for d, (ln, r) in sorted(by.items()) if r.get("rep") is not None][-8:]
-    idx = sorted(((r["filed"], r["form"], r["items"], f"corpus/{t}/filings/{a}.txt") for a, (_, r) in F.load_index(t).items()), reverse=True)[:12]
-    ins = sorted(((r["filed"], r["buy_usd"], f"corpus/{t}/insider/{a}.txt") for a, (_, r) in I.load_index(t).items()), reverse=True)[:10]
-    claims = [c for _, c in jl_read(p("briefs", "claims.jsonl")) if c["ticker"] == t][-15:]
-    return {"ok": True, "ticker": t, "name": wl[t]["name"], "dossier": open(nb).read() if os.path.exists(nb) else None,
-            "consensus_trail": snaps, "surprise_history": hist, "recent_filings": idx, "insider_filings": ins,
+    history = E.history_rows(t)
+    for line, row in E.observed_by(history, cutoff):
+        by.setdefault(row["d"], []).append((line, row))
+    hist, versions = [], []
+    for date, observations in sorted(by.items()):
+        line, row = observations[-1]
+        if row.get("rep") is None:
+            continue
+        hist.append({"d": date, "est": row["est"], "rep": row["rep"],
+                     "surprise_pct": E.surprise_pct(row["est"], row["rep"]),
+                     "ref": f"earnings/{t}/history.jsonl:L{line}"})
+        reported = [(line, row) for line, row in observations if row.get("rep") is not None]
+        if len({(row["est"], row["rep"]) for _, row in reported}) > 1:
+            versions.append({"d": date, "observations": [
+                {"est": row["est"], "rep": row["rep"], "fetched": row.get("fetched"),
+                 "ref": f"earnings/{t}/history.jsonl:L{line}"}
+                for line, row in reported
+            ]})
+    idx, exhibits, filing_evidence = [], [], []
+    def filed_order(item):
+        accession, (_, filing) = item
+        return filing["filed"], filing["form"], filing["items"], accession
+
+    filings = sorted(F.load_index(t).items(), key=filed_order, reverse=True)
+    for accession, (line, filing) in filings:
+        manifest_ref = f"corpus/{t}/exhibits/{accession}.json"
+        manifest = jload(p(manifest_ref))
+        accepted = F.archived_filing_acceptance(filing, manifest)
+        if filing_cutoff is not None and (accepted is None or accepted > filing_cutoff):
+            continue
+        filing_path = f"corpus/{t}/filings/{accession}.txt"
+        idx.append((filing["filed"], filing["form"], filing["items"], filing_path))
+        index_ref = f"corpus/{t}/index.jsonl:L{line}"
+        acceptance_ref = None
+        if accepted:
+            acceptance_ref = index_ref if acceptance_timestamp(filing.get("accepted_at")) else manifest_ref
+        filing_evidence.append({"path": filing_path, "acceptance_at": accepted.isoformat() if accepted else None,
+                                "index_ref": index_ref, "acceptance_ref": acceptance_ref})
+        if manifest:
+            exhibits.append(manifest)
+        if len(idx) == 12:
+            break
+    receipts = []
+    for path in Path(p("corpus", t, "transcript-receipts")).glob("*.json"):
+        raw = path.read_bytes()
+        if sha(raw) != path.stem:
+            continue
+        try:
+            item = json.loads(raw)
+            if item["schema"] != 1 or item["ticker"] != t:
+                continue
+            available = dt.datetime.fromisoformat(item["receipt"]["available_at"].replace("Z", "+00:00"))
+            if available.utcoffset() is None or (transcript_cutoff and available > transcript_cutoff):
+                continue
+        except (AttributeError, KeyError, TypeError, ValueError):
+            continue
+        receipts.append((available, path.name, {**item, "path": path.relative_to(p()).as_posix()}))
+    receipts.sort(reverse=True)
+    insiders = sorted(I.load_index(t).items(), key=lambda item: (item[1][1]["filed"], item[1][1]["buy_usd"], item[0]),
+                      reverse=True)
+    ins, insider_evidence = [], []
+    for accession, (line, row) in insiders:
+        accepted = acceptance_timestamp(row.get("accepted_at"))
+        if packet_cutoff and (accepted is None or accepted > packet_cutoff):
+            continue
+        path = f"corpus/{t}/insider/{accession}.txt"
+        ins.append((row["filed"], row["buy_usd"], path))
+        insider_evidence.append({"path": path, "acceptance_at": accepted.isoformat() if accepted else None,
+                                 "index_ref": f"corpus/{t}/insider/index.jsonl:L{line}"})
+        if len(ins) == 10:
+            break
+    dossier = None
+    claims = []
+    if packet_cutoff is None:
+        dossier = Path(nb).read_text(encoding="utf-8") if os.path.exists(nb) else None
+        claims = [c for _, c in jl_read(p("briefs", "claims.jsonl")) if c["ticker"] == t][-15:]
+    return {"ok": True, "ticker": t, "name": wl[t]["name"], "dossier": dossier,
+            "as_of": packet_cutoff.isoformat() if packet_cutoff else None,
+            "eps_as_of": cutoff.isoformat() if cutoff else None,
+            "transcripts_as_of": transcript_cutoff.isoformat() if transcript_cutoff else None,
+            "transcript_index": latest_transcript_index(t, transcript_cutoff),
+            "filings_as_of": filing_cutoff.isoformat() if filing_cutoff else None,
+            "consensus_trail": snaps, "consensus_evidence": consensus_evidence, "surprise_history": hist[-8:], "provider_eps_versions": versions[-8:], "recent_filings": idx, "filing_evidence": filing_evidence, "earnings_exhibits": exhibits, "transcript_receipts": [item for _, _, item in receipts[:20]], "insider_filings": ins, "insider_evidence": insider_evidence,
             "archived_claims": [{"id": c["id"], "kind": c["kind"], "text": c["text"], "evidence": [f"{e['path']}:L{e['line']}" for e in c["evidence"]]} for c in claims],
             "how_to_cite": "Cite file:line from this disk. Re-verify a claim with `nightdesk verify`. Distinguish what the files say from your inference."}
+
+
+def verify_run_coverage():
+    verified, legacy, errors = 0, 0, []
+    snapshots = {}
+    for line, run in jl_read(p("runs.jsonl")):
+        digest = run.get("coverage_sha256")
+        if digest is None:
+            legacy += 1
+            continue
+        try:
+            if not isinstance(digest, str):
+                raise ValueError("Invalid coverage snapshot ID")
+            if digest not in snapshots:
+                snapshots[digest] = load_run_coverage(digest)
+            snapshot = snapshots[digest]
+            if (run.get("failed") != sorted(snapshot["failed"])
+                    or run.get("skipped_sources") != snapshot["skipped_sources"]
+                    or run.get("by_source") != snapshot.get("by_source")
+                    or run.get("ambiguous_eps", {}) != snapshot.get("ambiguous_eps", {})):
+                raise ValueError("Run coverage disagrees with the pinned snapshot")
+            if "result_sha256" in run:
+                attempt = run.get("attempt_id")
+                if not isinstance(attempt, str) or not re.fullmatch(r"[0-9a-f]{32}", attempt):
+                    raise ValueError("Invalid attempt ID for archived result")
+                raw_result = Path(p("attempts", "completed", attempt + ".json")).read_bytes()
+                if sha(raw_result) != run["result_sha256"]:
+                    raise ValueError("Archived result hash disagrees with the committed run")
+            verified += 1
+        except (ValueError, OSError) as exc:
+            errors.append({"run_line": line, "reason": str(exc)})
+    return {"verified_runs": verified, "legacy_runs": legacy, "errors": errors}
+
+
+def verify_fact_conflicts(verifier):
+    verified, errors = 0, []
+    for line, run in jl_read(p("runs.jsonl")):
+        for conflict in run.get("fact_conflicts", []):
+            try:
+                evidence = conflict["evidence"]
+                if len({item["path"] for item in evidence}) != 1:
+                    raise ValueError("Conflicting facts must belong to the same issuer archive")
+                facts = []
+                for item in evidence:
+                    if problem := verifier.check_evidence(item):
+                        raise ValueError(problem)
+                    facts.append(json.loads(verifier.line(item["path"], item["line"])))
+                identity = ("c", "u", "s", "e", "filed")
+                if len({tuple(row[key] for key in identity) for row in facts}) != 1:
+                    raise ValueError("Conflicting facts have different periods, units, concepts or filing dates")
+                if len({row["v"] for row in facts}) < 2:
+                    raise ValueError("Archived rows do not contain conflicting values")
+                verified += 1
+            except (ValueError, KeyError, TypeError, OSError) as exc:
+                errors.append({"run_line": line, "reason": str(exc)})
+    return {"verified": verified, "errors": errors}
 
 
 def verify_all():
@@ -842,4 +1186,9 @@ def verify_all():
     V = Verifier()
     rows = [c for _, c in jl_read(p("briefs", "claims.jsonl"))]
     ok, dropped = V.verify(rows)
-    return {"ok": not dropped, "claims": len(rows), "verified": len(ok), "dropped": dropped}
+    exhibits = F.verify_earnings_exhibits()
+    coverage = verify_run_coverage()
+    conflicts = verify_fact_conflicts(V)
+    return {"ok": not any((dropped, exhibits["errors"], coverage["errors"], conflicts["errors"])), "claims": len(rows),
+            "verified": len(ok), "dropped": dropped, "earnings_exhibits": exhibits,
+            "run_coverage": coverage, "fact_conflicts": conflicts}

@@ -66,13 +66,16 @@ def run_remote(disk, args: str, timeout=290, today=None):
             break
         except Exception as e:
             if attempt == 1 or not idempotent:
-                return {"ok": False, "error": f"exec failed: {type(e).__name__}: {str(e)[:200]}"}
+                return {"ok": False, "remote_failure": "transport", "error": f"exec failed: {type(e).__name__}: {str(e)[:200]}"}
             time.sleep(10)
     lines = [l for l in (res.stdout or "").splitlines() if l.strip()]
     try:
-        out = json.loads(lines[-1])
-    except Exception:
-        out = {"ok": False, "error": "no JSON from remote", "stdout_tail": (res.stdout or "")[-400:]}
+        out = json.loads(lines[-1]) if lines else None
+    except json.JSONDecodeError:
+        out = None
+    if not isinstance(out, dict):
+        out = {"ok": False, "remote_failure": "invalid_response",
+               "error": "no JSON object from remote", "stdout_tail": (res.stdout or "")[-400:]}
     if res.exit_code != 0:
         out["ok"] = False
         out["stderr_tail"] = (res.stderr or "")[-600:]
@@ -84,3 +87,85 @@ def read(disk, key):
         return disk.get_object(key).decode("utf-8", "replace")
     except Exception:
         return None
+
+
+def store_replay(disk, raw):
+    """Pin a validated case by its content hash. An identical retry uses the same object."""
+    from hashlib import sha256
+
+    from .replay import phases
+
+    phases(raw)
+    digest = sha256(raw).hexdigest()
+    disk.put_object(f"replays/cases/{digest}.json", raw, "application/json")
+    return digest
+
+
+def run_replay(disk, digest):
+    """Read the pinned case from a mounted disk and compute every recorded phase in a fresh exec."""
+    import re
+    from hashlib import sha256
+
+    if not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError("Replay ID must be a lowercase SHA-256 hash")
+    engine = pathlib.Path(__file__).with_name("replay.py").read_bytes()
+    engine_key = f"replays/engines/{sha256(engine).hexdigest()}.py"
+    case_key = f"replays/cases/{digest}.json"
+    disk.put_object(engine_key, engine, "text/x-python")
+    command = f"python3 /mnt/archil/{engine_key} /mnt/archil/{case_key} {digest}"
+    process = disk.exec(command, timeout_seconds=60)
+    if process.exit_code:
+        detail = (getattr(process, "stderr", "") or "").strip()[-450:]
+        raise ValueError(f"Archil could not replay the pinned case (exit {process.exit_code}): {detail}")
+    results = json.loads(process.stdout)
+    if len(results) not in (3, 4) or any(row.get("input_sha256") != digest for row in results):
+        raise ValueError("Archil returned an incomplete or mismatched replay")
+    return results
+
+
+def store_transcript_receipt(disk, ticker, quarter, receipt):
+    """Store only the receipt, under a content-addressed research path."""
+    import re
+    from hashlib import sha256
+
+    ticker = ticker.upper()
+    if not re.fullmatch(r"[A-Z0-9][A-Z0-9.-]{0,14}", ticker):
+        raise ValueError("Invalid issuer ticker")
+    if not re.fullmatch(r"[0-9]{4}Q[1-4]", quarter):
+        raise ValueError("Fiscal quarter must use YYYYQ1 through YYYYQ4")
+    document = {"schema": 1, "ticker": ticker, "fiscal_quarter": quarter, "receipt": receipt}
+    raw = json.dumps(document, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    digest = sha256(raw).hexdigest()
+    path = f"corpus/{ticker}/transcript-receipts/{digest}.json"
+    disk.put_object(path, raw, "application/json")
+    return path
+
+
+def store_transcript_index(disk, discovery):
+    """Persist public index observations before any excerpts are verified."""
+    from hashlib import sha256
+
+    ticker = discovery["ticker"]
+    if ticker not in ("AMD", "NVDA") or discovery["status"] != "completed":
+        raise ValueError("Expected a completed publisher index observation")
+    raw = json.dumps(discovery, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    digest = sha256(raw).hexdigest()
+    path = f"corpus/{ticker}/transcript-index/{digest}.json"
+    disk.put_object(path, raw, "application/json")
+    return path
+
+
+def read_transcript_index(disk, ticker, digest):
+    import re
+    from hashlib import sha256
+
+    if ticker not in ("AMD", "NVDA") or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError("Expected a supported issuer and a lowercase SHA-256 hash")
+    path = f"corpus/{ticker}/transcript-index/{digest}.json"
+    raw = disk.get_object(path)
+    if sha256(raw).hexdigest() != digest:
+        raise ValueError("Archived transcript index failed its integrity check")
+    discovery = json.loads(raw)
+    if discovery.get("ticker") != ticker or discovery.get("status") != "completed":
+        raise ValueError("Archived transcript index has an unexpected issuer or status")
+    return {**discovery, "archive_path": path}

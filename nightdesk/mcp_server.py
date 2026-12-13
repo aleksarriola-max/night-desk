@@ -7,8 +7,22 @@ from . import archil_io as A
 TOOLS = [
     {"name": "nd_query", "description": "Read-only SQL (single SELECT) over the Night Desk SQLite index. Tables: filings, snapshots, history, facts, insider, claims, runs; views v_latest_consensus, v_insider_buys.",
      "inputSchema": {"type": "object", "properties": {"sql": {"type": "string"}, "limit": {"type": "integer"}}, "required": ["sql"]}},
-    {"name": "nd_packet", "description": "Research packet for one watchlist ticker: dossier, consensus trail, surprise history, recent filings, insider filings, archived verified claims, all with file:line refs.",
-     "inputSchema": {"type": "object", "properties": {"ticker": {"type": "string"}}, "required": ["ticker"]}},
+    {
+        "name": "nd_packet",
+        "description": ("Research packet for one watchlist ticker, including citations for filings and "
+                        "verified transcript pages. Optional time filters apply to EPS, transcripts and EDGAR acceptance."),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "ticker": {"type": "string"},
+                "as_of": {"type": "string", "description": "ISO 8601 timestamp with UTC offset for the historical packet"},
+                "eps_as_of": {"type": "string", "description": "ISO 8601 timestamp with UTC offset for EPS observations"},
+                "transcripts_as_of": {"type": "string", "description": "ISO 8601 timestamp with UTC offset for publisher availability"},
+                "filings_as_of": {"type": "string", "description": "ISO 8601 timestamp with UTC offset for EDGAR acceptance"},
+            },
+            "required": ["ticker"],
+        },
+    },
     {"name": "nd_brief", "description": "The latest archived overnight brief (markdown with evidence stamps).", "inputSchema": {"type": "object", "properties": {}}},
     {"name": "nd_read", "description": "Read lines of an evidence file on the disk (path relative to the disk root, e.g. corpus/NVDA/filings/<acc>.txt) so you can quote the source yourself.",
      "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}, "from_line": {"type": "integer"}, "to_line": {"type": "integer"}}, "required": ["path", "from_line"]}},
@@ -21,7 +35,8 @@ def call(d, name, args):
     if name == "nd_query":
         return cli.run_query(d, args["sql"], int(args.get("limit", 200)))
     if name == "nd_packet":
-        return cli.get_packet(d, args["ticker"])
+        return cli.get_packet(d, args["ticker"], args.get("eps_as_of"),
+                              args.get("transcripts_as_of"), args.get("filings_as_of"), as_of=args.get("as_of"))
     if name == "nd_brief":
         keys = sorted(o.key for o in d.list_objects("briefs/").objects if o.key.endswith(".md"))
         return {"brief": A.read(d, keys[-1]) if keys else None, "file": keys[-1] if keys else None}

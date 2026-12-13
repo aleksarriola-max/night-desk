@@ -1,0 +1,163 @@
+{
+  "schema": 2,
+  "ticker": "MU",
+  "cik": "0000723125",
+  "quarter": "Q4 FY2026",
+  "quarter_end": "2026-09-03",
+  "cutoff": "2026-09-30T16:00:00-04:00",
+  "benchmark": "Nasdaq Composite",
+  "study_cohort": {
+    "eps_basis": "issuer-adjusted-diluted",
+    "eps_adjustment_policy": "excludes-stock-based-compensation",
+    "estimate_method": "issuer-non-gaap-guidance-midpoint",
+    "market_window": "regular-close-to-next-regular-close",
+    "price_basis": "regular-close-split-adjusted"
+  },
+  "sources": {
+    "prior": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000013/a2026q3ex991-pressrelease.htm",
+      "available": "2026-06-24T16:02:01-04:00"
+    },
+    "release": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000018/a2026q4ex991-pressrelease.htm",
+      "available": "2026-09-30T16:02:22-04:00"
+    },
+    "prices": {
+      "url": "https://chartexchange.com/symbol/nasdaq-mu/historical/"
+    },
+    "benchmark": {
+      "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+    },
+    "current_call": {
+      "url": "https://s25.q4cdn.com/621799436/files/doc_financials/2026/q4/Q4-FY26-Prepared-Remarks.pdf#page=9",
+      "available": "2026-09-30T16:30:00-04:00",
+      "receipt": {
+        "source": "https://s25.q4cdn.com/621799436/files/doc_financials/2026/q4/Q4-FY26-Prepared-Remarks.pdf",
+        "available_at": "2026-09-30T16:30:00-04:00",
+        "page": 9,
+        "page_url": "https://s25.q4cdn.com/621799436/files/doc_financials/2026/q4/Q4-FY26-Prepared-Remarks.pdf#page=9",
+        "pdf_sha256": "2821d4ccaae50b40dcd28cd4e766c69c509e73d666e4109d5907c7205a03b700",
+        "page_text_sha256": "7b50798d6922fffcada1b5979adb081351075e05b275995a52144a38b291aa35",
+        "matched_text_sha256": "15b5bd29bef2892acc10380891dd42fc983e3f0147ba64236cca30b232cccb40",
+        "extractor": "pypdf/6.21.4"
+      }
+    }
+  },
+  "research_notes": [
+    {
+      "kind": "Interpretation",
+      "text": "The Q4 release supports a higher near-term earnings base. Revenue and adjusted diluted EPS exceeded their prior guidance midpoints. The Q1 adjusted EPS midpoint implies another sequential increase if delivered.",
+      "evidence": ["revenue", "revenue_guidance", "adjusted_eps", "adjusted_eps_reference", "next_quarter_adjusted_eps_guidance"]
+    },
+    {
+      "kind": "Counterpoint",
+      "text": "Capacity expansion carries a cash commitment. Q4 net capital expenditures were $10.77 billion. Check whether operating cash generation continues to fund that investment before extrapolating the EPS increase.",
+      "evidence": ["net_capital_expenditures"]
+    },
+    {
+      "kind": "What would change the view",
+      "text": "Revisit the higher earnings base if Q1 adjusted diluted EPS lands below $37.15, the bottom of the September guidance range. An outcome from $37.15 to just under $38.15 stays within guidance and falls below the midpoint used in the sealed scenario.",
+      "evidence": ["next_quarter_adjusted_eps_guidance", "next_quarter_adjusted_eps_guidance_low"]
+    }
+  ],
+  "observations": {
+    "revenue_guidance": {
+      "source": "prior",
+      "locator": "Business Outlook FQ4-26 revenue midpoint",
+      "value": "50.0",
+      "unit": "USD billions"
+    },
+    "adjusted_eps_reference": {
+      "source": "prior",
+      "locator": "Business Outlook FQ4-26, non-GAAP diluted EPS",
+      "value": "31.00",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted",
+      "label": "Issuer non-GAAP guidance midpoint"
+    },
+    "revenue": {
+      "source": "release",
+      "locator": "Fiscal Q4 highlights, revenue",
+      "value": "54.23",
+      "unit": "USD billions"
+    },
+    "gaap_eps": {
+      "source": "release",
+      "locator": "Lead paragraph, diluted GAAP EPS",
+      "value": "32.87",
+      "unit": "USD/share",
+      "basis": "gaap-diluted"
+    },
+    "adjusted_eps": {
+      "source": "release",
+      "locator": "Lead paragraph, diluted non-GAAP EPS",
+      "value": "33.42",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted"
+    },
+    "net_capital_expenditures": {
+      "source": "release",
+      "locator": "Quarterly highlights, investments in capital expenditures, net",
+      "value": "10.77",
+      "unit": "USD billions"
+    },
+    "next_quarter_adjusted_eps_guidance_low": {
+      "source": "release",
+      "locator": "Business Outlook FQ1-27, non-GAAP diluted EPS ($38.15 less the $1.00 band)",
+      "value": "37.15",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted"
+    },
+    "before_close": {
+      "source": "prices",
+      "locator": "2026-09-30 Close",
+      "value": "1065.11",
+      "unit": "USD/share",
+      "available": "2026-09-30T16:00:00-04:00"
+    },
+    "after_close": {
+      "source": "prices",
+      "locator": "2026-10-01 Close",
+      "value": "1097.39",
+      "unit": "USD/share",
+      "available": "2026-10-01T16:00:00-04:00"
+    },
+    "benchmark_before_close": {
+      "source": "benchmark",
+      "locator": "2026-09-30 Close",
+      "value": "26861.06",
+      "unit": "index points",
+      "available": "2026-09-30T16:00:00-04:00"
+    },
+    "benchmark_after_close": {
+      "source": "benchmark",
+      "locator": "2026-10-01 Close",
+      "value": "26871.60",
+      "unit": "index points",
+      "available": "2026-10-01T16:00:00-04:00"
+    },
+    "guidance_band_pct": {
+      "source": "prior",
+      "locator": "FQ4-26 revenue band: $1.0B divided by the $50.0B midpoint",
+      "value": "2",
+      "unit": "%"
+    },
+    "next_quarter_adjusted_eps_guidance": {
+      "source": "current_call",
+      "locator": "Page 9 · Mark Murphy, fiscal Q1 FY2027 outlook",
+      "value": "38.15",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted"
+    }
+  },
+  "market_window": {
+    "timing": "after_close",
+    "before_close": "2026-09-30T16:00:00-04:00",
+    "after_close": "2026-10-01T16:00:00-04:00",
+    "release_session_open": "2026-09-30T09:30:00-04:00",
+    "release_session_close": "2026-09-30T16:00:00-04:00",
+    "quote_basis": "split-adjusted-close",
+    "split_factor": "1",
+    "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+  }
+}

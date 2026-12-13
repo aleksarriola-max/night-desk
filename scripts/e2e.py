@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """End-to-end proof on a scratch Archil disk with REAL data (3 tickers, a few minutes):
   1. seed the disk as of 7 days ago (filings + Yahoo's own 7-day-ago consensus), then run tonight's shift
-  2. run again: must be "No changes" and leave the whole disk byte-identical (idempotency)
+  2. run again: must be "No changes" and leave the research artifacts byte-identical (idempotency)
   3. verify: every archived claim re-derives
   4. tamper with one stored filing line: verify must fail and name the claim
 Usage: python scripts/e2e.py [--keep]"""
@@ -47,7 +47,7 @@ def main():
     rc, out = cli("run", "--shards", "3")
     h2 = tree_hash(d)
     check("second run says 'No changes'", "**No changes.**" in out, out[:300])
-    check("second run leaves the disk byte-identical (idempotent)", h1 == h2, f"{h1[:12]} vs {h2[:12]}")
+    check("second run leaves research artifacts byte-identical (idempotent)", h1 == h2, f"{h1[:12]} vs {h2[:12]}")
     rc, out = cli("verify")
     check("verify: all archived claims re-derive", rc == 0 and '"ok": true' in out, out[-300:])
     # ---- tamper: change one character on one filing line that a claim points at

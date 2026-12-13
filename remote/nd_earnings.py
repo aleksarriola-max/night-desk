@@ -126,11 +126,39 @@ def snapshots(t):
 
 
 def comparable(s):
-    return {k: v for k, v in s.items() if k not in ("fetched", "source")}
+    return {k: v for k, v in s.items() if k not in ("fetched", "observed_at")}
+
+
+def snapshot_precedes_print(snapshot, print_day):
+    """Use captures known strictly before the print date; retrospective seeds cannot qualify."""
+    if "backfill" in (snapshot.get("source") or "").lower():
+        return False
+    captured = snapshot.get("observed_at") or snapshot.get("fetched") or ""
+    return bool(captured) and captured[:10] < print_day
 
 
 def history_rows(t):
     return jl_read(p("earnings", t, "history.jsonl"))
+
+
+def observed_by(rows, cutoff=None):
+    """Order captures chronologically, keeping undated legacy rows only in the current view."""
+    eligible = []
+    legacy = []
+    for ref, row in rows:
+        stamp = row.get("observed_at", row.get("fetched"))
+        try:
+            captured = dt.datetime.fromisoformat((stamp or "").replace("Z", "+00:00"))
+        except (AttributeError, ValueError):
+            captured = None
+        if captured is None or captured.utcoffset() is None:
+            if cutoff is None:
+                legacy.append((ref, row))
+        elif cutoff is None or captured <= cutoff:
+            eligible.append((captured, ref, row))
+    yield from legacy
+    for _, ref, row in sorted(eligible, key=lambda item: item[0]):
+        yield ref, row
 
 
 def fetch_one(t, tdy, backfill_days=0):
@@ -146,8 +174,9 @@ def fetch_one(t, tdy, backfill_days=0):
     if ed is None or len(ed) == 0:
         return {"ticker": t, "status": "no_data"}
     # ---- history (append-only)
-    have = {(r["d"], r.get("est"), r.get("rep")) for _, r in history_rows(t)}
-    new_hist = []
+    latest = {r["d"]: (r.get("est"), r.get("rep")) for _, r in observed_by(history_rows(t))}
+    response = {}
+    conflicts = set()
     for idx, row in ed.iterrows():
         rep, est = _f(row.get("Reported EPS")), _f(row.get("EPS Estimate"))
         if rep is None:
@@ -155,8 +184,13 @@ def fetch_one(t, tdy, backfill_days=0):
         if os.environ.get("ND_TODAY") and idx.date() > tdy:
             continue  # replay mode: never ingest prints from after the as-of date
         r = {"d": idx.date().isoformat(), "est": est, "rep": rep, "yahoo_surprise_pct": _f(row.get("Surprise(%)")), "fetched": now()}
-        if (r["d"], est, rep) not in have:
-            new_hist.append(r)
+        prior = response.setdefault(r["d"], r)
+        if (prior["est"], prior["rep"]) != (est, rep):
+            conflicts.add(r["d"])
+    new_hist = [row for date, row in response.items()
+                if date not in conflicts and latest.get(date) != (row["est"], row["rep"])]
+    if conflicts:
+        info["ambiguous_history_dates"] = sorted(conflicts)
     jl_append(p("earnings", t, "history.jsonl"), new_hist)
     # ---- next date: calendar first; fall back to a FUTURE unreported row (Yahoo's rows can be stale)
     nxt = None
@@ -167,8 +201,10 @@ def fetch_one(t, tdy, backfill_days=0):
     if nxt is None:
         fut = [i.date() for i, row in ed.iterrows() if _f(row.get("Reported EPS")) is None and i.date() >= tdy]
         nxt = min(fut).isoformat() if fut else None
-    stamp_dt = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=backfill_days)
-    snap = {"ticker": t, "fetched": stamp_dt.strftime("%Y-%m-%dT%H:%M:%SZ"), "source": SRC, "next_earnings": nxt, "consensus": None, "trend": None, "revisions": None}
+    captured = dt.datetime.now(dt.timezone.utc)
+    stamp_dt = captured - dt.timedelta(days=backfill_days)
+    snap = {"ticker": t, "fetched": stamp_dt.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "observed_at": captured.strftime("%Y-%m-%dT%H:%M:%SZ"), "source": SRC, "next_earnings": nxt, "consensus": None, "trend": None, "revisions": None}
     try:
         ee = yt.earnings_estimate
         if ee is not None and "0q" in ee.index:

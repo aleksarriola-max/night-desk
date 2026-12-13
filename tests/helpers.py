@@ -10,7 +10,7 @@ def filing(t, acc, form, filed, items="", lines=None):
     text = "\n".join(lines or ([f"FORM {form}"] + [f"Item {i}. something" for i in items.split(",") if i] + ["body text"])) + "\n"
     path = p("corpus", t, "filings", f"{acc}.txt")
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    open(path, "w").write(text)
+    open(path, "w", encoding="utf-8", newline="\n").write(text)
     jl_append(p("corpus", t, "index.jsonl"), [{"acc": acc, "form": form, "filed": filed, "items": items, "url": "u", "reportDate": filed, "sha256": sha(text), "lines": text.count("\n"), "fetched": "x"}])
     return path
 

@@ -3,13 +3,206 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
-      - run: pip install -r requirements.txt pytest
+      - run: pip install -r requirements.txt pytest beautifulsoup4 pypdf
       - run: bash scripts/guard.sh
+      - name: Rebuild the account-free review with pinned seals
+        run: python scripts/build_replays.py out/judge-current --local --with-pinned-seals
+      - name: Discover the featured transcript on NVIDIA's financial reports page
+        run: |
+          python -m pip install playwright==1.66.0
+          python -m playwright install chromium
+          python -m nightdesk.cli transcript-discover --ticker NVDA --fiscal-quarter 2027Q3 > out/nvidia-transcript-index.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          result = json.loads(Path("out/nvidia-transcript-index.json").read_bytes())
+          case = json.loads(Path("examples/nvda-fy27q3.json").read_bytes())
+          assert result["status"] == "listed", result
+          assert result["documents"][0]["source"] == case["sources"]["current_call"]["receipt"]["source"], result
+          print(result["publisher_index"], result["index_representation"], result["index_sha256"])
+          PY
+      - name: Check mobile replay navigation and the EPS comparison
+        run: python scripts/check_replay_accessibility.py out/judge-current
+  archil-replay:
+    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/nvidia-earnings-replay') || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    env:
+      ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
+      ARCHIL_REGION: aws-us-east-1
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Recover and verify the pinned replay in fresh Archil execs
+        id: replay
+        shell: bash
+        run: |
+          if [[ -z "$ARCHIL_API_KEY" ]]; then
+            echo 'Archil replay skipped: repository secret is unavailable.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python scripts/build_replays.py out/replay | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "checked=true" >> "$GITHUB_OUTPUT"
+      - name: Validate live SEC earnings exhibit on Archil
+        if: steps.replay.outputs.checked == 'true'
+        env:
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+        shell: bash
+        run: |
+          if [[ -z "$SEC_CONTACT" ]]; then
+            echo 'Live SEC validation skipped: contact secret is unavailable.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python scripts/check_sec_exhibit.py > out/replay/sec-exhibit-receipt.json
+          echo 'Live SEC exhibit archived and checked in an isolated Archil exec.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify isolated EDGAR shift, retry and partial coverage
+        if: steps.replay.outputs.checked == 'true'
+        env:
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+        shell: bash
+        run: |
+          if [[ -z "$SEC_CONTACT" ]]; then
+            echo 'Live EDGAR night shift skipped: contact secret is unavailable.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python scripts/check_sec_shift.py > out/replay/sec-night-shift-receipt.json
+      - name: Recheck official transcript page receipts
+        if: steps.replay.outputs.checked == 'true'
+        run: |
+          pip install pypdf==6.21.4
+          python scripts/check_transcripts.py > out/replay/transcript-receipts.json
+      - name: Round-trip transcript receipts through Archil research packets
+        if: steps.replay.outputs.checked == 'true'
+        run: python scripts/check_transcript_archive.py out/replay/transcript-receipts.json > out/replay/transcript-archive-receipt.json
+      - name: Recompute returns from the captured market rows
+        if: steps.replay.outputs.checked == 'true'
+        run: |
+          pip install beautifulsoup4
+          python scripts/check_market_closes.py --receipt examples/nvda-market-close-receipt.json > out/replay/market-close-receipt.json
+      - name: Seal a synthetic future scenario on Archil
+        if: steps.replay.outputs.checked == 'true'
+        run: python scripts/check_scenario_capture.py > out/replay/scenario-capture-smoke.json
+      - name: Restore verified pre-release seals from Archil
+        if: steps.replay.outputs.checked == 'true'
+        run: |
+          python scripts/restore_review_seals.py out/replay
+          for receipt in examples/upcoming/*-pre-release-seal.json; do
+            cmp "$receipt" "out/replay/$(basename "$receipt")"
+          done
+      - name: Check the status of the pinned Micron seals
+        if: steps.replay.outputs.checked == 'true'
+        shell: bash
+        run: python scripts/advance_micron_review.py status | tee out/replay/micron-review-status.json
+      - name: Check publisher exclusion across Archil execs
+        if: steps.replay.outputs.checked == 'true'
+        run: python scripts/check_publish_lock.py
+      - name: Recover an interrupted publisher in a fresh Archil exec
+        id: publication-recovery
+        if: steps.replay.outputs.checked == 'true'
+        run: python scripts/check_publish_recovery.py > out/replay/publication-recovery-receipt.json
+      - name: Verify pre-release EPS references
+        if: steps.replay.outputs.checked == 'true'
+        shell: bash
+        run: |
+          args=(--retained examples/retained-consensus-extracts.json)
+          receipt=out/replay/sec-exhibit-receipt.json
+          if [[ -f "$receipt" ]]; then
+            args+=(--sec-receipt "$receipt")
+          fi
+          python scripts/check_consensus.py "${args[@]}" > out/replay/consensus-receipts.tmp
+          mv out/replay/consensus-receipts.tmp out/replay/consensus-receipts.json
+      - name: Seal the replay bundle and verify its inventory
+        if: steps.replay.outputs.checked == 'true'
+        env:
+          NIGHTDESK_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          NIGHTDESK_FESTIVE: '1'
+        run: |
+          python scripts/replay_bundle.py create out/replay --check-evidence --review-page
+          python scripts/replay_bundle.py verify out/replay --seal-registry examples/upcoming/verified-seals.json --require-training
+      - uses: actions/upload-artifact@v5
+        if: steps.replay.outputs.checked == 'true'
+        with:
+          name: night-desk-verified-archil-replay
+          path: out/replay
+
+      - uses: actions/upload-artifact@v5
+        if: ${{ failure() && steps.publication-recovery.outcome == 'success' }}
+        with:
+          name: night-desk-publication-recovery-diagnostics
+          path: out/replay/publication-recovery-receipt.json
+
+  deploy-review:
+    if: github.ref == 'refs/heads/main'
+    needs: [test, archil-replay]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: night-desk-public-review
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v5
+        with:
+          name: night-desk-verified-archil-replay
+          path: out/public/review
+      - name: Verify the exact site and set the public entry point
+        run: |
+          pip install -r requirements.txt
+          python scripts/replay_bundle.py verify out/public/review --seal-registry examples/upcoming/verified-seals.json --require-training
+          printf '%s\n' '<!doctype html><html lang="en"><meta charset="utf-8"><title>Night Desk</title><meta http-equiv="refresh" content="0; url=review/review.html"><a href="review/review.html">Open Night Desk</a></html>' > out/public/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out/public
+      - uses: actions/deploy-pages@v4
+        id: deploy
+
+  archil-night-cli:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/nvidia-earnings-replay'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
+      ARCHIL_REGION: aws-us-east-1
+      SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt beautifulsoup4 pypdf==6.21.4 playwright==1.66.0
+      - run: python -m playwright install chromium
+      - name: Verify the live Night Desk command in an isolated Archil prefix
+        if: env.ARCHIL_API_KEY != '' && env.SEC_CONTACT != ''
+        run: python scripts/check_night_cli.py out/night-cli-verification
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() && hashFiles('out/night-cli-verification/seed/run-report.json') != '' }}
+        with:
+          name: night-desk-live-cli-verification
+          path: out/night-cli-verification

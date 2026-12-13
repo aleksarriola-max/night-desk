@@ -1,5 +1,9 @@
 """Filings core: EDGAR fetch -> immutable corpus, 8-K item tags, XBRL facts, silent-restatement detection."""
 import datetime as dt, json, os, re
+from itertools import groupby
+from pathlib import Path
+from urllib.parse import urljoin, urlsplit
+from zoneinfo import ZoneInfo
 from nd_common import *
 
 FORMS = {"8-K", "10-K", "10-Q", "10-K/A", "10-Q/A", "8-K/A"}
@@ -55,6 +59,130 @@ def load_index(t):
     return {r["acc"]: (ln, r) for ln, r in jl_read(p("corpus", t, "index.jsonl"))}
 
 
+def earnings_exhibit_links(raw, index_url):
+    """Read exhibits 99.x from the SEC index, keeping only direct documents in the accession."""
+    from bs4 import BeautifulSoup
+
+    table = BeautifulSoup(raw, "html.parser").find("table", summary="Document Format Files")
+    if table is None:
+        raise ValueError("SEC filing index is missing the document table")
+    accession = urlsplit(index_url).path.rsplit("/", 1)[0]
+    links = {}
+    for row in table.find_all("tr"):
+        cells = row.find_all("td", recursive=False)
+        if len(cells) < 4:
+            continue
+        kind = cells[3].get_text(strip=True).upper()
+        link = cells[2].find("a", href=True)
+        if not re.fullmatch(r"EX-99\.\d+", kind) or not link:
+            continue
+        url = urlsplit(urljoin(index_url, link["href"]))
+        folder, filename = url.path.rsplit("/", 1)
+        if (url.scheme == "https" and url.netloc == "www.sec.gov" and folder == accession
+                and not url.query and not url.fragment
+                and re.fullmatch(r"[A-Za-z0-9_.-]+\.html?", filename, re.IGNORECASE)):
+            links[url.geturl()] = kind
+    return links
+
+
+def filing_acceptance_time(index_html):
+    """Return the Eastern wall time displayed in EDGAR's filing index."""
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(index_html, "html.parser")
+    for label in soup.select(".infoHead"):
+        if label.get_text(strip=True) == "Accepted":
+            value = label.find_next_sibling(class_="info")
+            if value is not None:
+                return dt.datetime.strptime(value.get_text(strip=True), "%Y-%m-%d %H:%M:%S").isoformat()
+    return None
+
+
+def archived_filing_acceptance(entry, manifest):
+    stamp = acceptance_timestamp(entry.get("accepted_at"))
+    if stamp is not None:
+        return stamp
+    if manifest and manifest.get("acc") == entry["acc"]:
+        eastern = manifest.get("accepted_eastern")
+        if eastern:
+            try:
+                return dt.datetime.fromisoformat(eastern).replace(tzinfo=ZoneInfo("America/New_York"))
+            except (TypeError, ValueError):
+                return None
+    return None
+
+
+def archive_earnings_exhibits(ticker, entry):
+    """Commit the manifest after the exhibit text, so interrupted batches can be retried."""
+    acc = entry["acc"]
+    folder = p("corpus", ticker, "exhibits")
+    manifest = os.path.join(folder, f"{acc}.json")
+    if os.path.exists(manifest):
+        return
+    index_url = entry["url"].rsplit("/", 1)[0] + f"/{acc}-index.htm"
+    exhibits = []
+    index_html = get(index_url)
+    accepted = filing_acceptance_time(index_html)
+    for url, kind in earnings_exhibit_links(index_html, index_url).items():
+        name = f"{acc}-{url.rsplit('/', 1)[-1]}.txt"
+        dest = os.path.join(folder, name)
+        if not os.path.exists(dest):
+            text = html_to_text(get(url))
+            if not text.strip():
+                raise ValueError("SEC exhibit has no extractable text")
+            os.makedirs(folder, exist_ok=True)
+            with open(dest + ".tmp", "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
+            os.replace(dest + ".tmp", dest)
+        with open(dest, "rb") as f:
+            content = f.read()
+        exhibits.append({"type": kind, "url": url, "path": f"corpus/{ticker}/exhibits/{name}",
+                         "sha256": sha(content), "lines": content.count(b"\n")})
+    document = {"acc": acc, "filed": entry["filed"], "index_url": index_url, "exhibits": exhibits}
+    if accepted is not None:
+        document.update(accepted_eastern=accepted, index_sha256=sha(index_html))
+    jsave(manifest, document)
+
+
+def verify_earnings_exhibits():
+    """Verify archived exhibit bytes independently of the brief claim ledger."""
+    checked = 0
+    errors = []
+    for manifest_path in sorted(Path(p("corpus")).glob("*/exhibits/*.json")):
+        manifest_ref = manifest_path.relative_to(p()).as_posix()
+        try:
+            manifest = jload(manifest_path)
+            if manifest["acc"] != manifest_path.stem or not isinstance(manifest["exhibits"], list):
+                raise ValueError("invalid accession or exhibit list")
+        except (KeyError, TypeError, OSError, ValueError) as exc:
+            errors.append({"path": manifest_ref, "reason": f"invalid manifest: {type(exc).__name__}"})
+            continue
+
+        expected_parent = manifest_path.parent.relative_to(p()).as_posix()
+        for item in manifest["exhibits"]:
+            ref = manifest_ref
+            try:
+                ref = item["path"]
+                filename = ref.rsplit("/", 1)[-1]
+                if ref != f"{expected_parent}/{filename}" or not re.fullmatch(
+                    re.escape(manifest["acc"]) + r"-[A-Za-z0-9_.-]+\.html?\.txt", filename, re.IGNORECASE
+                ):
+                    raise ValueError("invalid archive path")
+                path = manifest_path.parent / filename
+                if path.is_symlink():
+                    raise ValueError("invalid archive path")
+                content = path.read_bytes()
+                if sha(content) != item["sha256"] or content.count(b"\n") != item["lines"]:
+                    raise ValueError("archive hash or line count changed")
+                checked += 1
+            except OSError:
+                errors.append({"path": ref, "reason": "archive missing or unreadable"})
+            except (KeyError, TypeError, ValueError, AttributeError) as exc:
+                detail = str(exc) if isinstance(exc, ValueError) else "invalid exhibit entry"
+                errors.append({"path": ref, "reason": detail})
+    return {"verified": checked, "errors": errors}
+
+
 def fetch_one(t, meta, as_of, lookback_days, max_new, keep_periodic=2):
     cik = meta["cik"]
     idx = load_index(t)
@@ -75,6 +203,7 @@ def fetch_one(t, meta, as_of, lookback_days, max_new, keep_periodic=2):
             keep = recent_enough
         if keep:
             want.append(i)
+    acceptance_times = r.get("acceptanceDateTime") or []
     new, appended = [], []
     for i in want:
         acc = r["accessionNumber"][i]
@@ -88,12 +217,23 @@ def fetch_one(t, meta, as_of, lookback_days, max_new, keep_periodic=2):
         path = p("corpus", t, "filings", f"{acc}.txt")
         os.makedirs(os.path.dirname(path), exist_ok=True)
         if not os.path.exists(path):  # immutable corpus
-            with open(path, "w") as f:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
                 f.write(text)
         entry = {"acc": acc, "form": form, "filed": filed, "items": r["items"][i], "url": url,
                  "reportDate": r["reportDate"][i], "sha256": sha(text), "lines": text.count("\n"), "fetched": now()}
+        if i < len(acceptance_times) and (accepted := acceptance_timestamp(acceptance_times[i])):
+            entry["accepted_at"] = accepted.isoformat()
         jl_append(p("corpus", t, "index.jsonl"), [entry])  # persist per filing: a timeout never loses progress
         new.append(entry)
+    # Include previously indexed earnings releases so a missing exhibit can be recovered.
+    for i in want:
+        acc = r["accessionNumber"][i]
+        entry = idx.get(acc, (None, None))[1]
+        if entry and entry["form"] in ("8-K", "8-K/A") and "2.02" in item_codes(entry["items"]):
+            archive_earnings_exhibits(t, entry)
+    for entry in new:
+        if entry["form"] in ("8-K", "8-K/A") and "2.02" in item_codes(entry["items"]):
+            archive_earnings_exhibits(t, entry)
     return {"ticker": t, "new": new, "considered": len(want), "total": len(load_index(t))}
 
 
@@ -131,7 +271,7 @@ def _split_like(r):
     return False
 
 
-def restatements(t, min_rel=0.005):
+def restatements(t, min_rel=0.005, *, conflicts=None):
     """Same concept+period reported with a different value in a LATER filing. Returns list with line refs."""
     rows = jl_read(p("corpus", t, "facts.jsonl"))
     grp = {}
@@ -140,7 +280,19 @@ def restatements(t, min_rel=0.005):
     out = []
     for k, lst in grp.items():
         lst.sort(key=lambda x: (x[1]["filed"], x[0]))
-        for (l0, a), (l1, b) in zip(lst, lst[1:]):
+        days = []
+        for _, group in groupby(lst, key=lambda item: item[1]["filed"]):
+            filings = list(group)
+            # Companyfacts has filing dates. A day with conflicting values has no proven last value.
+            consistent = len({row["v"] for _, row in filings}) == 1
+            days.append(filings[-1] if consistent else None)
+            if not consistent and conflicts is not None:
+                conflicts.append(filings)
+        for prior, current in zip(days, days[1:]):
+            if prior is None or current is None:
+                continue
+            l0, a = prior
+            l1, b = current
             if a["v"] == b["v"] or a["a"] == b["a"]:
                 continue
             base = max(abs(a["v"]), 1e-9)
