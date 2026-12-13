@@ -330,6 +330,8 @@ def test_nightly_summary_distinguishes_no_changes_partial_coverage_and_failed_ex
     assert "Published brief from the prior run" in held
 
 def test_schedule_check_requires_schedule_identity_and_matches_the_report_attempt():
+    from datetime import time
+
     from scripts.check_nightly_schedule import scheduled_status
 
     assert scheduled_status([])["status"] == "awaiting_first_scheduled_run"
@@ -342,6 +344,16 @@ def test_schedule_check_requires_schedule_identity_and_matches_the_report_attemp
               "stages": {"publish": {"status": "confirmed"}}, "verified_changes": 0}
     assert scheduled_status([run], report)["report_verified"] is True
     assert scheduled_status([run])["report_verified"] is False
+    measured = {**run, "created_at": "2026-12-13T02:11:33Z",
+                "run_started_at": "2026-12-13T02:12:00Z", "run_attempt": 1}
+    assert scheduled_status([measured], expected_utc=time(10, 30))["cadence"] == {
+        "same_day_reference_utc": "2026-12-13T10:30:00+00:00",
+        "created_offset_seconds": -29907,
+        "attempt_started_at": "2026-12-13T02:12:00Z",
+        "first_attempt_queue_seconds": 27,
+    }
+    rerun = {**measured, "run_attempt": 2}
+    assert scheduled_status([rerun], expected_utc=time(10, 30))["cadence"]["first_attempt_queue_seconds"] is None
     with pytest.raises(ValueError, match="outside the scheduled workflow"):
         scheduled_status([{**run, "event": "workflow_dispatch"}])
     with pytest.raises(ValueError, match="differs from the scheduled run"):

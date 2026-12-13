@@ -510,11 +510,11 @@ fuera de la vista histórica. El dossier y las conclusiones archivadas se
 consultan en la vista actual. El paquete reconstruye una vista del archivo
 disponible hoy y conserva los relojes de cada fuente.
 
-### Comprobar el primer turno programado
+### Comprobar el turno programado y su cadencia
 
 ```sh
-python scripts/check_nightly_schedule.py
-python scripts/check_nightly_schedule.py --report out/scheduled/run-report.json
+python scripts/check_nightly_schedule.py --expected-utc 10:30
+python scripts/check_nightly_schedule.py --expected-utc 10:30 --report out/scheduled/run-report.json
 nightdesk --disk NOMBRE check-run out/scheduled/run-report.json
 ```
 
@@ -523,3 +523,11 @@ cruza el informe descargado con el evento `schedule`, el commit y el intento.
 La tercera consulta Archil para confirmar la evidencia de la misma corrida.
 Si GitHub aún carece de una corrida programada en `main`, el estado es
 `awaiting_first_scheduled_run`.
+
+El comando compara la creación del último evento programado en `main`
+con las 10:30 UTC de la misma fecha. El resultado conserva el desfase
+con signo y la hora de inicio publicada por GitHub. En el primer
+intento calcula también la diferencia entre creación e inicio. Para
+un reintento, esa diferencia queda sin calcular porque la creación
+pertenece al evento original. Un único desfase describe la ejecución
+observada y deja abierta la puntualidad del cron.

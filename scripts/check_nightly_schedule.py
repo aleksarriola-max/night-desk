@@ -2,6 +2,7 @@
 import argparse
 import json
 import re
+from datetime import datetime, time, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -11,7 +12,7 @@ RUNS_URL = (f"https://api.github.com/repos/{REPO}/actions/workflows/nightly.yml/
             "?branch=main&event=schedule&per_page=1")
 
 
-def scheduled_status(runs, report=None):
+def scheduled_status(runs, report=None, *, expected_utc=None):
     if not runs:
         if report is not None:
             raise ValueError("No scheduled run is available to match this report")
@@ -31,6 +32,19 @@ def scheduled_status(runs, report=None):
         "commit": commit, "run_attempt": int(run["run_attempt"]), "created_at": run["created_at"],
         "report_verified": False,
     }
+    if expected_utc is not None:
+        created = datetime.fromisoformat(run["created_at"]).astimezone(timezone.utc)
+        planned = datetime.combine(created.date(), expected_utc, timezone.utc)
+        started_at = run.get("run_started_at")
+        output["cadence"] = {
+            "same_day_reference_utc": planned.isoformat(),
+            "created_offset_seconds": int((created - planned).total_seconds()),
+            "attempt_started_at": started_at,
+            "first_attempt_queue_seconds": None,
+        }
+        if started_at and output["run_attempt"] == 1:
+            started = datetime.fromisoformat(started_at)
+            output["cadence"]["first_attempt_queue_seconds"] = int((started - created).total_seconds())
     if report is not None:
         expected = {"event": "schedule", "commit": commit, "run": url}
         provenance = report["workflow"]
@@ -50,13 +64,20 @@ def scheduled_status(runs, report=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", type=Path, help="run-report.json extracted from the scheduled GitHub artifact")
+    parser.add_argument("--expected-utc", metavar="HH:MM",
+                        help="compare creation with this UTC time on the same date")
     args = parser.parse_args()
+    expected = None
+    if args.expected_utc:
+        if not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", args.expected_utc):
+            parser.error("--expected-utc requires HH:MM (24-hour UTC)")
+        expected = time.fromisoformat(args.expected_utc)
     request = Request(RUNS_URL, headers={"Accept": "application/vnd.github+json", "User-Agent": "NightDesk schedule check"})
     try:
         with urlopen(request, timeout=20) as response:
             data = json.load(response)
         report = json.loads(args.report.read_bytes()) if args.report else None
-        print(json.dumps(scheduled_status(data["workflow_runs"], report), indent=2))
+        print(json.dumps(scheduled_status(data["workflow_runs"], report, expected_utc=expected), indent=2))
     except (KeyError, OSError, TypeError, ValueError) as exc:
         parser.exit(1, f"{exc}\n")
 
