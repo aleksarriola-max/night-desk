@@ -358,19 +358,48 @@ class NvidiaTranscriptIndex(HTMLParser):
             self.documents.setdefault(year + quarter.upper(), set()).add(source)
 
 
-def discover_publisher_transcripts(ticker, index, parser):
+def rendered_nvidia_index(index):
+    try:
+        from playwright.sync_api import Error, sync_playwright
+    except ImportError as exc:
+        raise ValueError("NVIDIA's interactive index requires Playwright with Chromium installed") from exc
+
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            page = browser.new_page(user_agent="NightDesk verification/1.0")
+            page.goto(index, wait_until="domcontentloaded", timeout=20_000)
+            if urlsplit(page.url).netloc != urlsplit(index).netloc:
+                raise ValueError("NVIDIA's index redirected outside the investor relations site")
+            page.get_by_role("link", name=NvidiaTranscriptIndex.label).first.wait_for(state="attached", timeout=15_000)
+            return page.content().encode("utf-8")
+    except Error as exc:
+        raise ValueError("Unable to render NVIDIA's public transcript index") from exc
+
+
+def discover_publisher_transcripts(ticker, index, parser, *, render=None):
     request = Request(index, headers={"User-Agent": "NightDesk verification/1.0", "Accept": "text/html"})
     raw, attempts = fetch_publisher_bytes(request, limit=3_000_000)
     if len(raw) > 3_000_000:
         raise ValueError(f"{ticker} publisher index exceeded the size limit")
     parser.feed(raw.decode("utf-8"))
     parser.close()
+    index_representation = "http_response"
+    if not parser.documents and render is not None:
+        raw = render(index)
+        if len(raw) > 3_000_000:
+            raise ValueError(f"{ticker} rendered publisher index exceeded the size limit")
+        parser = type(parser)()
+        parser.feed(raw.decode("utf-8"))
+        parser.close()
+        index_representation = "rendered_html"
     if not parser.documents:
         raise ValueError(f"{ticker} returned no recognized transcript links")
     observed = datetime.now(timezone.utc).isoformat()
     return {"ticker": ticker, "publisher_index": index, "observed_at": observed,
             "http_attempts": attempts,
             "index_sha256": hashlib.sha256(raw).hexdigest(),
+            **({"index_representation": index_representation} if render is not None else {}),
             "documents": [{"fiscal_quarter": quarter, "source": next(iter(urls)) if len(urls) == 1 else None,
                            "status": "listed" if len(urls) == 1 else "ambiguous",
                            "candidates": sorted(urls)}
@@ -382,4 +411,5 @@ def discover_amd_transcripts():
 
 
 def discover_nvidia_transcripts():
-    return discover_publisher_transcripts("NVDA", NVIDIA_RESULTS_INDEX, NvidiaTranscriptIndex())
+    return discover_publisher_transcripts("NVDA", NVIDIA_RESULTS_INDEX, NvidiaTranscriptIndex(),
+                                          render=rendered_nvidia_index)

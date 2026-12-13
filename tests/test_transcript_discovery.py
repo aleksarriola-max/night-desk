@@ -30,6 +30,15 @@ def test_nvidia_discovery_uses_labeled_links_and_does_not_infer_missing_quarters
     monkeypatch.setattr(sys, "argv", ["nightdesk", "transcript-discover", "--ticker", "NVDA", "--fiscal-quarter", "2027Q4"])
     main()
     assert json.loads(capsys.readouterr().out)["status"] == "unlisted"
+    monkeypatch.setattr(transcript, "fetch_publisher_bytes", lambda *args, **kwargs: (b"<main></main>", 1))
+
+    def render(index):
+        assert index == transcript.NVIDIA_RESULTS_INDEX
+        return raw
+
+    monkeypatch.setattr(transcript, "rendered_nvidia_index", render)
+    rendered = transcript.discover_nvidia_transcripts()
+    assert rendered["index_representation"] == "rendered_html" and rendered["documents"][0] == newest
 
 
 def test_amd_discovery_keeps_fiscal_identity_and_marks_ambiguous_links(monkeypatch):

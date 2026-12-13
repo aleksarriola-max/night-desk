@@ -441,8 +441,14 @@ encontrado para verificar la portada fiscal y el pasaje de interés antes de
 agregar un localizador al plan nocturno.
 
 ```bash
+python -m pip install playwright==1.66.0
+python -m playwright install chromium
 python -m nightdesk.cli transcript-discover --ticker NVDA --fiscal-quarter 2027Q3
 ```
+
+Chromium se usa cuando el HTML inicial de NVIDIA aún no contiene los enlaces.
+El campo `index_representation` indica si la huella corresponde a la respuesta
+HTTP o al HTML renderizado.
 
 Confirma la hora prevista de publicación en el anuncio de NVIDIA. Usa un
 corte anterior a la publicación y registra la fuente de esa hora en
