@@ -68,6 +68,34 @@ def run_shift(disk, destination, options, *, expected_exit=0):
     return report
 
 
+def run_recovered_shift(disk, destination, options):
+    """Omit the first ticker without an error, then let the real retry fetch it."""
+    original = archil_io.run_remote
+    retry_calls = []
+    missing = WATCHLIST[0]
+    healthy = ",".join(WATCHLIST[SHARDS::SHARDS])
+
+    def omit_result(scope, command, **kwargs):
+        if command == f"fetch-earnings --shard 0/{SHARDS}":
+            return original(scope, f"{command} --tickers {healthy}", **kwargs)
+        if command == f"fetch-earnings --shard 0/1 --tickers {missing}":
+            retry_calls.append(command)
+        return original(scope, command, **kwargs)
+
+    with patch.object(archil_io, "run_remote", side_effect=omit_result):
+        report = run_shift(disk, destination, options)
+    assert len(retry_calls) == 1
+    assert report["stages"]["earnings"]["retried_tickers"] == 1
+    assert report["stages"]["earnings"]["recovered_tickers"] == 1
+    assert report["source_failures"]["earnings"] == {}
+    assert not report["publication_withheld"]
+    assert report["source_coverage"]["earnings"]["confirmed"] == len(WATCHLIST)
+    html = (destination / "site/index.html").read_text(encoding="utf-8")
+    assert "1 of 1 recovered on retry" in html
+    assert "Partial data refresh" not in html
+    return report
+
+
 def run_partial_shift(disk, destination, options, *, missing=1):
     """Hold one or more issuer earnings responses unavailable through retries."""
     original = archil_io.run_remote
@@ -419,7 +447,11 @@ def main():
     source_before = earnings_hashes(disk)
     provider_updates = []
     for number in range(1, 4):
-        repeat = run_shift(disk, destination / f"repeat-{number}", live_options)
+        target = destination / f"repeat-{number}"
+        if number == 1:
+            repeat = recovery = run_recovered_shift(disk, target, live_options)
+        else:
+            repeat = run_shift(disk, target, live_options)
         after = research_hashes(disk)
         source_after = earnings_hashes(disk)
         assert repeat["tickers_confirmed_for_attempted_sources"] == len(WATCHLIST)
@@ -468,7 +500,7 @@ def main():
     }, sort_keys=True))
     evidence = {"watchlist": WATCHLIST, "shards_per_source": SHARDS,
                 "seed": seed, "live": live, "repeat": repeat, "unchanged_research_hashes": after,
-                "transcript_roundtrip": transcript_roundtrip,
+                "transcript_roundtrip": transcript_roundtrip, "recovered_shift": recovery,
                 "provider_updates": provider_updates, "archived_view": archived_view,
                 "partial": partial, "withheld": withheld,
                 "archil_verification": verification,
