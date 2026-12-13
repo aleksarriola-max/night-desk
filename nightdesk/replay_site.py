@@ -5,7 +5,7 @@ from collections import Counter
 from decimal import Decimal
 from html import escape
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from .replay import phases, replay
 from .return_study import SURPRISE_THRESHOLDS, scenario_preview
@@ -289,12 +289,21 @@ def render_phase(data, phase, timeline, scenario_panel=""):
                       f'<a href="#obs-amd_data_center_gpu_prior_outlook">July outlook cited in October · ${prior:.1f}B</a><br>'
                       f'<a href="#obs-amd_data_center_gpu_outlook_floor">October outlook · above ${floor:.1f}B</a>'))
     summary = "".join(f'<div><dt>{label}</dt><dd>{value}</dd></div>' for label, value in cards)
+    research_notes = data.get("research_notes", [])
+    cited_keys = (key for note in research_notes for key in note["evidence"])
+    evidence_keys = dict.fromkeys((*OBSERVATIONS, *cited_keys))
+
+    def observation_label(key):
+        return escape(market_labels.get(key, observations[key].get(
+            "label", OBSERVATIONS.get(key, key.replace("_", " ").capitalize()),
+        )))
+
     rows = []
-    for key, label in OBSERVATIONS.items():
+    for key in evidence_keys:
         if key not in observations:
             continue
         row = observations[key]
-        label = escape(market_labels.get(key, row.get("label", label)))
+        label = observation_label(key)
         locator = escape(row["locator"])
         url = urlsplit(row["url"])
         source = f'<a href="{escape(row["url"])}">{locator}</a>' if url.scheme == "https" and url.hostname else locator
@@ -313,12 +322,12 @@ def render_phase(data, phase, timeline, scenario_panel=""):
                        f'<p>PDF SHA-256 <code>{escape(receipt["pdf_sha256"])}</code></p>'
                        f'<p>Page text SHA-256 <code>{escape(receipt["page_text_sha256"])}</code></p>'
                        f'<p>Extractor {escape(receipt["extractor"])}</p>{timing_detail}</details>')
-        rows.append(f'<tr id="obs-{key}" tabindex="-1"><th scope="row">{label}</th><td>{escape(row["value"])} '
+        rows.append(f'<tr id="obs-{escape(key)}" tabindex="-1"><th scope="row">{label}</th><td>{escape(row["value"])} '
                     f'<span>{escape(row["unit"])}</span></td><td>{source}</td></tr>')
     notes = []
-    for note in data.get("research_notes", []):
-        refs = ", ".join(f'<a href="#obs-{key}">{escape(OBSERVATIONS[key])}</a>'
-                         for key in note["evidence"] if key in OBSERVATIONS)
+    for note in research_notes:
+        refs = ", ".join(f'<a href="#obs-{quote(key, safe="")}">{observation_label(key)}</a>'
+                         for key in note["evidence"])
         notes.append(f'<li><strong>{escape(note["kind"])}</strong> {escape(note["text"])}'
                      f'<p class="note-sources">{refs}</p></li>')
     commentary = f'<section class="research"><h2>Analyst notes</h2><ul>{"".join(notes)}</ul></section>' if notes else ""
@@ -378,10 +387,10 @@ code {{overflow-wrap:anywhere}}
 <dl>{summary}</dl>
 {scenario_panel}
 {call_contents}
+{commentary}
 <table><caption>Available observations and sources</caption><thead>
 <tr><th scope="col">Observation</th><th scope="col">Value</th><th scope="col">Source location</th></tr>
 </thead><tbody>{"".join(rows)}</tbody></table>
-{commentary}
 <footer>{window_note}<p>The market window includes other news that reached investors between the two closes.</p>
 {bundle}
 <details><summary>Replay input SHA-256</summary><code>{escape(data["input_sha256"])}</code></details>

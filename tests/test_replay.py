@@ -157,6 +157,30 @@ def test_research_notes_follow_the_evidence_timeline():
     ]
 
 
+def test_research_notes_render_cited_issuer_specific_observations(tmp_path):
+    import json
+
+    from nightdesk.replay_site import build_replay_site
+
+    case = json.loads(CASE.read_bytes())
+    case["observations"]["issuer_specific_outlook"] = {
+        **case["observations"]["current_fy28_growth"],
+        "label": "Issuer growth outlook",
+    }
+    case["research_notes"][-1]["evidence"].append("issuer_specific_outlook")
+    path = tmp_path / "issuer-outlook.json"
+    path.write_text(json.dumps(case), encoding="utf-8")
+    site = tmp_path / "site"
+    build_replay_site(path, site)
+
+    release = (site / "release.html").read_text(encoding="utf-8")
+    call = (site / "call.html").read_text(encoding="utf-8")
+    assert "issuer_specific_outlook" not in release
+    assert '<a href="#obs-issuer_specific_outlook">Issuer growth outlook</a>' in call
+    assert '<tr id="obs-issuer_specific_outlook" tabindex="-1"><th scope="row">Issuer growth outlook</th>' in call
+    assert call.index("Analyst notes") < call.index("Available observations and sources")
+
+
 def test_transcript_receipts_are_timed_and_bound_to_the_source(tmp_path):
     import json
 
