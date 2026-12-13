@@ -161,10 +161,13 @@ def read_committed_result(disk, attempt_id, record):
     raw = A.read(disk, f"attempts/completed/{attempt_id}.json")
     if raw is None or hashlib.sha256(raw.encode("utf-8")).hexdigest() != record.get("result_sha256"):
         return None
-    result = json.loads(raw)
-    if (result["run_ts"], result["changes"], result["wrote"]) != (
-        record["ts"], record["changes"], record["wrote"]
-    ):
+    try:
+        result = json.loads(raw)
+    except ValueError:
+        return None
+    if (not isinstance(result, dict) or not isinstance(result.get("brief"), str)
+            or (result.get("run_ts"), result.get("changes"), result.get("wrote")) != (
+                record.get("ts"), record.get("changes"), record.get("wrote"))):
         return None
     return result
 
@@ -405,9 +408,13 @@ def cmd_check_run(a):
             raise SystemExit(1)
         return
     committed = find_committed_run(disk, attempt_id, coverage_id)
+    has_result = committed is not None and "result_sha256" in committed
+    result = read_committed_result(disk, attempt_id, committed) if has_result else None
+    status = "confirmed_from_archil" if committed else "unconfirmed"
+    if has_result and result is None:
+        status = "archived_response_unverified"
     restored = {}
-    if destination is not None and committed is not None:
-        result = read_committed_result(disk, attempt_id, committed)
+    if destination is not None and status == "confirmed_from_archil":
         if result is None:
             raise SystemExit("The committed attempt has no verifiable archived response to restore.")
         try:
@@ -416,11 +423,11 @@ def cmd_check_run(a):
             raise SystemExit(str(exc)) from exc
     print(json.dumps({
         "attempt_id": attempt_id, "coverage_sha256": coverage_id,
-        "status": "confirmed_from_archil" if committed else "unconfirmed",
-        "archived_run": committed,
+        "status": status, "archived_run": committed,
+        "archived_response_verified": (result is not None) if has_result else None,
         **restored,
     }, indent=2))
-    if committed is None:
+    if status != "confirmed_from_archil":
         raise SystemExit(1)
 
 

@@ -252,7 +252,24 @@ def test_check_run_uses_the_local_attempt_without_creating_a_disk(monkeypatch, t
     monkeypatch.setattr(cli.A, "connect", connect)
     args = SimpleNamespace(report=report, disk="existing")
     cli.cmd_check_run(args)
-    assert json.loads(capsys.readouterr().out)["archived_run"] == row
+    legacy = json.loads(capsys.readouterr().out)
+    assert legacy["archived_run"] == row and legacy["archived_response_verified"] is None
+
+    from hashlib import sha256
+
+    response = json.dumps({"run_ts": "2026-12-13T10:30:00Z", "changes": 1, "wrote": True, "brief": "Example"}).encode()
+    committed = {**row, "ts": "2026-12-13T10:30:00Z", "changes": 1, "result_sha256": sha256(response).hexdigest()}
+    key = f"attempts/completed/{attempt}.json"
+    disk.objects["runs.jsonl"] = json.dumps(committed).encode()
+    disk.objects[key] = response
+    cli.cmd_check_run(args)
+    assert json.loads(capsys.readouterr().out)["archived_response_verified"] is True
+    disk.objects[key] = response + b" "
+    with pytest.raises(SystemExit) as error:
+        cli.cmd_check_run(args)
+    assert error.value.code == 1
+    assert json.loads(capsys.readouterr().out)["status"] == "archived_response_unverified"
+
     disk.objects[".night-publish.json"] = b"{}"
     with pytest.raises(SystemExit) as error:
         cli.cmd_check_run(args)
