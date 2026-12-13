@@ -316,6 +316,33 @@ def outcome_interval(label, interval, covered, unit):
     return f"{label} was {status} the sealed interval ({low:+.2f} to {high:+.2f} {unit})."
 
 
+def sealed_ranges_table(scenario, buckets):
+    def interval(sample, range_key, count_key, unit):
+        count = int(sample[count_key])
+        bounds = sample[range_key]
+        if bounds is None:
+            return f"Range unavailable ({count} comparable events)"
+        low, high = map(Decimal, bounds)
+        return f"{low:+.2f} to {high:+.2f} {unit} ({count} comparable events)"
+
+    rows = []
+    for key, label in buckets:
+        sample = scenario["scenarios"][key]
+        stock = interval(sample, "stock_range_pct", "stock_n", "%")
+        if sample["stock_n"] and (directions := sample.get("stock_directions")):
+            stock += (f'<br>{int(directions["up"])} up, {int(directions["flat"])} flat, '
+                      f'{int(directions["down"])} down')
+        relative = interval(sample, "range_pp", "n", "pp")
+        rows.append(f'<tr><th scope="row">{escape(label)}</th><td>{stock}</td><td>{relative}</td></tr>')
+    benchmark = escape(scenario["benchmark"])
+    minimum = int(scenario["minimum_comparables"])
+    return (f'<table><caption>Middle 50% of the comparable historical returns '
+            f'({minimum} prior events required per range)</caption>'
+            '<thead><tr><th scope="col">EPS outcome</th><th scope="col">Stock return</th>'
+            f'<th scope="col">Return versus {benchmark}</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table>')
+
+
 def sealed_scenarios_section(root):
     rows = []
     for path in sorted(root.glob("*-pre-release-seal.json")):
@@ -323,14 +350,14 @@ def sealed_scenarios_section(root):
         scenario = receipt["packet"]["scenario"]
         schedule = receipt["packet"]["scheduled_release"]
         threshold = scenario.get("surprise_threshold_pct")
-        bucket = "at_least_threshold" if threshold is not None else "beat"
-        sample = scenario["scenarios"][bucket]
         title = f'{scenario["ticker"]} {scenario["quarter"]}'
         condition = f"EPS at least +{threshold}% versus the reference" if threshold is not None else "EPS above the reference"
         reference = scenario["eps_reference"]
         reference_label = escape(f'{reference["value"]} {reference["unit"]}')
         trigger = ""
+        buckets = (("beat", "Above reference"), ("meet_or_miss", "At or below reference"))
         if threshold is not None:
+            buckets = (("at_least_threshold", f"At least +{threshold}%"), ("below_threshold", f"Below +{threshold}%"))
             target_eps = Decimal(reference["value"]) * (1 + Decimal(threshold) / 100)
             target_label = escape(f'{target_eps.normalize():f} {reference["unit"]}')
             trigger = f' The threshold is met at {target_label} or higher.'
@@ -345,13 +372,6 @@ def sealed_scenarios_section(root):
                 plan += f' <a href="{escape(url)}">{caption}</a>.'
         if timing_basis:
             plan += f' {timing_basis}'
-        stock = sample.get("stock_range_pct")
-        spread = (f"Middle 50% of historical stock returns: {float(stock[0]):+.2f}% to {float(stock[1]):+.2f}%."
-                  if stock is not None else "Range unavailable at this sample size.")
-        directions = sample.get("stock_directions")
-        counts = ""
-        if directions:
-            counts = f' Observed moves: {int(directions["up"])} up, {int(directions["flat"])} flat, {int(directions["down"])} down.'
         outcome = path.with_name(path.name.replace("-seal.json", "-outcome.json"))
         market_outcome = path.with_name(path.name.replace("-seal.json", "-market-receipt.json"))
         if market_outcome.is_file():
@@ -368,9 +388,7 @@ def sealed_scenarios_section(root):
             eps = escape(result["reported_adjusted_eps"]["value"])
             unit = escape(result["reported_adjusted_eps"]["unit"])
             delta = Decimal(result["eps_surprise_usd_per_share"])
-            outcome_labels = {"beat": "Above reference", "meet_or_miss": "At or below reference",
-                              "at_least_threshold": f"At least +{threshold}%", "below_threshold": f"Below +{threshold}%"}
-            realized = escape(outcome_labels[result["realized_scenario"]])
+            realized = escape(dict(buckets)[result["realized_scenario"]])
             result_line = (f'<br>Reported EPS {eps} {unit}. Surprise {delta:+.2f} {unit}. Outcome: {realized}. '
                            f'Return scoring is pending the completed market window. '
                            f'<a href="{escape(release_receipt.name)}">Open the release-stage receipt</a>.')
@@ -389,11 +407,7 @@ def sealed_scenarios_section(root):
             surprise = f'{delta:+.2f} {unit} versus the sealed reference'
             if result["eps_surprise_pct"] is not None:
                 surprise += f' ({Decimal(result["eps_surprise_pct"]):+.2f}%)'
-            outcomes = {
-                "beat": "Above reference", "meet_or_miss": "At or below reference",
-                "at_least_threshold": f"At least +{threshold}%", "below_threshold": f"Below +{threshold}%",
-            }
-            realized = escape(outcomes[result["realized_scenario"]])
+            realized = escape(dict(buckets)[result["realized_scenario"]])
             window = result["market_window"]
             before = escape(window["before_close"][:10])
             after = escape(window["after_close"][:10])
@@ -422,8 +436,8 @@ def sealed_scenarios_section(root):
                         result_line += f' <a href="{RELEASE_EVIDENCE}#{key}">{label}</a>.'
         rows.append(f'<li><article><h3>{escape(title)} · {escape(condition)}</h3>'
                     f'<p class="seal-stage">{escape(stage)}</p>'
-                    f'<p>Sealed EPS reference: {reference_label}.{trigger} '
-                    f'{int(sample["stock_n"])} comparable events. {spread}{counts}</p>'
+                    f'<p>Sealed EPS reference: {reference_label}.{trigger}</p>'
+                    f'{sealed_ranges_table(scenario, buckets)}'
                     f'<p>Captured <time datetime="{escape(recorded)}">{escape(recorded)}</time> by Archil. '
                     f'<a href="{escape(path.name)}">Open the seal receipt</a>.<br>{plan}{result_line}</p></article></li>')
     return ('<section aria-labelledby="pre-release-captures">'

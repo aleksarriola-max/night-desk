@@ -108,6 +108,10 @@ def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing(tmp_path)
     assert "Reported EPS 1.62 USD/share. Surprise +0.01 USD/share. Outcome: Below +10%" in html
     assert "Release reconciled · Awaiting market closes" in html
     assert "The threshold is met at 1.771 USD/share or higher." in html
+    assert 'scope="row">At least +10%</th>' in html
+    assert 'scope="row">Below +10%</th>' in html
+    assert 'scope="col">Return versus Nasdaq Composite</th>' in html
+    assert 'Range unavailable (' in html
     assert "Return scoring is pending" in html
     create_manifest(tmp_path)
     verify_manifest(tmp_path)
