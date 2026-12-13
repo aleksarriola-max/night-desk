@@ -1,0 +1,152 @@
+{
+  "schema": 2,
+  "ticker": "NVDA",
+  "cik": "0001045810",
+  "quarter": "Q4 FY2024",
+  "quarter_end": "2024-01-28",
+  "cutoff": "2024-02-21T16:00:00-05:00",
+  "benchmark": "Nasdaq Composite",
+  "study_cohort": {
+    "eps_basis": "issuer-adjusted-diluted",
+    "eps_adjustment_policy": "excludes-stock-based-compensation",
+    "estimate_method": "newsquawk-reported-consensus",
+    "market_window": "regular-close-to-next-regular-close",
+    "price_basis": "regular-close-split-adjusted"
+  },
+  "sources": {
+    "prior": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581023000225/q3fy24pr.htm",
+      "available": "2023-11-22T00:00:00-05:00"
+    },
+    "release": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000028/q4fy24pr.htm",
+      "available": "2024-02-21T16:22:09-05:00"
+    },
+    "consensus": {
+      "url": "https://www.newsquawk.com/research_sheets/34923/download#page=2",
+      "available": "2024-02-19T23:59:59Z"
+    },
+    "prices": {
+      "url": "https://quantellect.ai/us/stocks/nasdaq/nvda/price-history/2024-02"
+    },
+    "benchmark": {
+      "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+    }
+  },
+  "observations": {
+    "revenue": {
+      "source": "release",
+      "locator": "Lead paragraph, Q4 revenue",
+      "value": "22.1",
+      "unit": "USD billions"
+    },
+    "gaap_eps": {
+      "source": "release",
+      "locator": "Lead paragraph, diluted GAAP EPS",
+      "value": "4.93",
+      "unit": "USD/share",
+      "basis": "gaap-diluted",
+      "share_basis": "Pre-split shares"
+    },
+    "adjusted_eps": {
+      "source": "release",
+      "locator": "Lead paragraph, diluted non-GAAP EPS",
+      "value": "5.16",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted",
+      "share_basis": "Pre-split shares"
+    },
+    "before_close": {
+      "source": "prices",
+      "locator": "2024-02-21 regular split-adjusted close",
+      "value": "67.47",
+      "unit": "USD/share",
+      "available": "2024-02-21T16:00:00-05:00"
+    },
+    "after_close": {
+      "source": "prices",
+      "locator": "2024-02-22 regular split-adjusted close",
+      "value": "78.54",
+      "unit": "USD/share",
+      "available": "2024-02-22T16:00:00-05:00"
+    },
+    "benchmark_before_close": {
+      "source": "benchmark",
+      "locator": "2024-02-21 regular close",
+      "value": "15580.870",
+      "unit": "index points",
+      "available": "2024-02-21T16:00:00-05:00"
+    },
+    "benchmark_after_close": {
+      "source": "benchmark",
+      "locator": "2024-02-22 regular close",
+      "value": "16041.620",
+      "unit": "index points",
+      "available": "2024-02-22T16:00:00-05:00"
+    },
+    "adjusted_eps_reference": {
+      "source": "consensus",
+      "locator": "Weekly US Earnings Estimates, page 2, NVDA row",
+      "value": "4.63",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted",
+      "label": "Newsquawk consensus",
+      "share_basis": "Pre-split shares"
+    },
+    "revenue_guidance": {
+      "source": "prior",
+      "locator": "Outlook for Q4 FY2024",
+      "value": "20.00",
+      "unit": "USD billions"
+    },
+    "guidance_band_pct": {
+      "source": "prior",
+      "locator": "Outlook for Q4 FY2024 revenue range",
+      "value": "2",
+      "unit": "%"
+    },
+    "nvda_next_adjusted_gross_margin_guide": {
+      "source": "release",
+      "locator": "Outlook for Q1 FY2025 adjusted gross margin",
+      "value": "77.0",
+      "unit": "%",
+      "basis": "issuer-adjusted-gross-margin"
+    },
+    "nvda_next_gross_margin_guide_band": {
+      "source": "release",
+      "locator": "Outlook for Q1 FY2025, 50 basis points per side",
+      "value": "50",
+      "unit": "basis points"
+    }
+  },
+  "market_window": {
+    "timing": "after_close",
+    "before_close": "2024-02-21T16:00:00-05:00",
+    "after_close": "2024-02-22T16:00:00-05:00",
+    "release_session_open": "2024-02-21T09:30:00-05:00",
+    "release_session_close": "2024-02-21T16:00:00-05:00",
+    "quote_basis": "split-adjusted-close",
+    "split_factor": "1",
+    "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+  },
+  "research_notes": [
+    {
+      "kind": "Share basis",
+      "text": "The reported EPS and its consensus both use the original pre-split share basis. The 10-for-1 split took effect June 7 after both regular closes. The historical stock closes use split-adjusted prices on both dates.",
+      "evidence": [
+        "adjusted_eps",
+        "adjusted_eps_reference",
+        "before_close",
+        "after_close"
+      ]
+    },
+    {
+      "kind": "Margin outlook",
+      "text": "Management projected Q1 FY2025 non-GAAP gross margin of 77.0%, with a band of 50 basis points on either side.",
+      "evidence": [
+        "nvda_next_adjusted_gross_margin_guide",
+        "nvda_next_gross_margin_guide_band"
+      ]
+    }
+  ]
+}

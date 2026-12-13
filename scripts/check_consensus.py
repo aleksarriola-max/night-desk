@@ -113,22 +113,31 @@ def retained_article_evidence(case_id, record, url):
     return match.group(1), evidence, stamp
 
 
-def verify(path, captures, retained=None):
+def verify(path, captures, retained=None, *, primary=False):
     case_raw = path.read_bytes()
     case = json.loads(case_raw.decode("utf-8-sig"))
     rows = case["observations"]
-    estimate = rows.get("study_eps_reference") or rows.get("adjusted_eps_reference")
+    estimate = rows.get("adjusted_eps_reference") if primary else (
+        rows.get("study_eps_reference") or rows.get("adjusted_eps_reference")
+    )
     if estimate is None:
         return {"case": path.stem, "input_sha256": digest(case_raw), "status": "unavailable",
                 "reason": "no_verified_comparable_eps_reference"}
     source = case["sources"][estimate["source"]]
     url, fragment = urldefrag(source["url"])
     parts = urlsplit(url)
-    publisher = {"nvda-fy25q4": "www.interactivebrokers.com",
-                 "amd-fy26q3": "www.metatrader.com"}.get(path.stem, "www.newsquawk.com")
+    if primary:
+        publisher = "www.interactivebrokers.com"
+    elif path.stem == "amd-fy26q3":
+        publisher = "www.metatrader.com"
+    else:
+        publisher = "www.newsquawk.com"
     if parts.scheme != "https" or parts.netloc != publisher:
         raise ValueError("Unexpected consensus publisher")
     pdf_rows = {
+        "nvda-fy24q3": (2, "NVDA NVIDIA Corp"),
+        "nvda-fy24q4": (2, "NVDA NVIDIA Corp"),
+        "nvda-fy25q4": (3, "NVDA NVIDIA Corp"),
         "nvda-fy25q1": (2, "NVDA NVIDIA Corp"),
         "nvda-fy25q3": (1, "NVDA NVIDIA Corp"),
         "nvda-fy26q3": (2, "NVDA NVDA NVIDIA NVIDIA Corp Corp"),
@@ -137,7 +146,7 @@ def verify(path, captures, retained=None):
         "amd-fy24q3": (2, "AMD Advanced Micro Devices Inc"),
         "amd-fy25q3": (4, "AMD AMD Advanced Advanced Micro Devices Micro Devices Inc Inc"),
     }
-    pdf_row = pdf_rows.get(path.stem)
+    pdf_row = None if primary else pdf_rows.get(path.stem)
     is_pdf = pdf_row is not None
     if is_pdf and fragment != f"page={pdf_row[0]}":
         raise ValueError("Unexpected consensus page")
@@ -162,15 +171,18 @@ def verify(path, captures, retained=None):
         if stamp >= available:
             raise ValueError("PDF creation must predate the recorded issue availability")
     else:
-        timestamp_kind = "publisher_revision" if path.stem == "nvda-fy25q4" else "publisher_publication"
+        timestamp_kind = "publisher_revision" if primary else "publisher_publication"
         if stamp != available:
             raise ValueError(f"{path.stem}: published timestamp differs from the pinned case")
     if Decimal(value) != Decimal(estimate["value"]) or available >= source_time(case["cutoff"]):
         raise ValueError(f"{path.stem}: value differs or publication is beyond the cutoff")
-    return {"case": path.stem, "input_sha256": digest(case_raw), "source": source["url"], "eps_usd": value,
+    result = {"case": path.stem, "input_sha256": digest(case_raw), "source": source["url"], "eps_usd": value,
             "timestamp_kind": timestamp_kind, "document_timestamp": stamp.isoformat(),
             "available_for_replay": available.isoformat(), "cutoff": case["cutoff"],
             "body_sha256": body_sha256, "matched_evidence_sha256": digest(evidence.encode()), **provenance}
+    if path.stem == "nvda-fy25q4" and not primary:
+        result["primary_reference"] = verify(path, captures, primary=True)
+    return result
 
 
 def issuer_guidance_receipt(path, sec_receipt):

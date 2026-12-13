@@ -9,7 +9,7 @@
   "study_cohort": {
     "eps_basis": "issuer-adjusted-diluted",
     "eps_adjustment_policy": "excludes-stock-based-compensation",
-    "estimate_method": "interactive-brokers-reported-consensus",
+    "estimate_method": "newsquawk-reported-consensus",
     "market_window": "regular-close-to-next-regular-close",
     "price_basis": "regular-close-split-adjusted"
   },
@@ -31,6 +31,10 @@
     "cfo_commentary": {
       "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25cfocommentary.htm",
       "available": "2025-02-26T16:21:32-05:00"
+    },
+    "study_consensus": {
+      "url": "https://www.newsquawk.com/research_sheets/37661/download#page=3",
+      "available": "2025-02-24T23:59:59Z"
     }
   },
   "observations": {
@@ -122,6 +126,14 @@
       "value": "50",
       "unit": "basis points",
       "locator": "First-quarter fiscal 2026 outlook, gross margin guidance band"
+    },
+    "study_eps_reference": {
+      "source": "study_consensus",
+      "locator": "Weekly US Earnings Estimates for February 24–28, page 3, NVDA row",
+      "value": "0.83",
+      "basis": "issuer-adjusted-diluted",
+      "unit": "USD/share",
+      "label": "Newsquawk consensus"
     }
   },
   "market_window": {

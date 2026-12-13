@@ -122,11 +122,13 @@ def verify_market_receipt(row, replay):
         raise ValueError(f"market: captured returns differ from replay for {case}")
 
 
-def verify_consensus_receipt(row, replay):
+def verify_consensus_receipt(row, replay, *, primary=False):
     from nightdesk.replay import timestamp
 
     observations = replay["observations"]
-    reference = observations.get("study_eps_reference") or observations.get("adjusted_eps_reference")
+    reference = observations.get("adjusted_eps_reference") if primary else (
+        observations.get("study_eps_reference") or observations.get("adjusted_eps_reference")
+    )
     if row.get("status") == "unavailable":
         if reference is not None or row.get("reason") != "no_verified_comparable_eps_reference":
             raise ValueError(f"consensus: unavailable status differs from replay for {row['case']}")
@@ -153,6 +155,11 @@ def verify_consensus_receipt(row, replay):
     if (available != timestamp(reference["available"]) or cutoff != timestamp(replay["cutoff"])
             or available >= cutoff or not timing_ok):
         raise ValueError(f"consensus: captured timing differs from replay for {row['case']}")
+    if row["case"] == "nvda-fy25q4" and not primary and "study_eps_reference" in observations:
+        alternate = row["primary_reference"]
+        if any(alternate[key] != row[key] for key in ("case", "input_sha256")):
+            raise ValueError("consensus: primary receipt identifies a different replay")
+        verify_consensus_receipt(alternate, replay, primary=True)
 
 
 def verify_sec_receipt(row, replay):
