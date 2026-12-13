@@ -460,8 +460,11 @@ python -m nightdesk.cli seal-scenarios path/to/nvda-target.json examples/nvda-fy
 Tras el anuncio, verifica la hora efectiva de publicación. Obtén el
 comunicado SEC, conserva el localizador del EPS y arma el caso de replay
 con la misma base que el sello. Registra el cierre de la acción y el índice
-en ambos extremos de la ventana. El comando de reconciliación es genérico.
-La extracción automática del comunicado archivado está implementada para Micron.
+en ambos extremos de la ventana. Para NVIDIA, `--verify-on-disk` verifica
+las dos copias del sello en Archil. Comprueba el comunicado de NVIDIA
+contra la fuente SEC. Para Micron, el extractor también puede comprobar
+el resultado directamente contra el comunicado archivado y devuelve
+`checked_release_archive` cuando lo verifica.
 
 ```bash
 python -m nightdesk.cli reconcile-scenario nvda-scenario-seal.json path/to/nvda-outcome.json --verify-on-disk

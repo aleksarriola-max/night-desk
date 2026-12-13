@@ -359,7 +359,8 @@ def reconcile(receipt, outcome_raw, disk=None, *, release_only=False):
     release = case["sources"]["release"]
     require_public_source(release)
     checked_release_archive = False
-    if disk is not None and release.get("timing_basis") == "sec_filing_acceptance":
+    if (disk is not None and scenario["ticker"] == "MU"
+            and release.get("timing_basis") == "sec_filing_acceptance"):
         archived = json.loads(micron_release_from_archive(receipt, release["accession"], disk))
         if (release != archived["sources"]["release"]
                 or case["observations"].get("adjusted_eps") != archived["observations"]["adjusted_eps"]

@@ -81,6 +81,16 @@ def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing(tmp_path)
     assert result["observed_equity_return_pct"] == "-5.46"
     assert result["interval_covered"] is None
 
+    sec_case = {**case, "sources": {**case["sources"], "release": {
+        **case["sources"]["release"], "timing_basis": "sec_filing_acceptance",
+        "accession": "0001045810-26-000019",
+    }}}
+    sec_result = reconcile(receipt, encode(sec_case), disk=disk)
+    assert sec_result["checked_on_archil"] is True
+    assert not sec_result.get("checked_release_archive")
+    assert sec_result["actual_release"]["accession"] == "0001045810-26-000019"
+    assert sec_result["reported_adjusted_eps"] == result["reported_adjusted_eps"]
+
     case_at_release = {**case, "observations": {key: value for key, value in case["observations"].items()
                                                if key not in {"after_close", "benchmark_after_close"}}}
     case_at_release.pop("market_window")
