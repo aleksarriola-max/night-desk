@@ -82,6 +82,24 @@ def test_retry_recovers_only_issuers_with_confirmed_results(monkeypatch):
     }
 
 
+def test_failed_tickers_keep_parallel_capacity_on_retry(monkeypatch):
+    from nightdesk import cli
+
+    monkeypatch.setattr(cli.time, "sleep", lambda _: None)
+    monkeypatch.setattr(cli, "pexec", lambda *_: [{"ok": False}, {"ok": False}])
+
+    def fetch(_, command, *, today):
+        tickers = command.split("--tickers ", 1)[1].split(",")
+        assert len(tickers) == 2
+        return {"ok": True, "results": [{"ticker": ticker} for ticker in tickers]}
+
+    monkeypatch.setattr(cli.A, "run_remote", fetch)
+    expected = ("AAA", "BBB", "CCC", "DDD")
+    outcomes, attempts = cli.pexec_retry(object(), "fetch-filings", "", 2, expected)
+    assert attempts["recovered_tickers"] == 4
+    assert cli.stage_coverage(expected, outcomes) == {}
+
+
 def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch, tmp_path):
     import json
 

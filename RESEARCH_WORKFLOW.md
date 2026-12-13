@@ -198,7 +198,9 @@ En el [artefacto de la prueba aislada en Archil](https://github.com/aleksarriola
 compara `partial/run-report.json` y `withheld/run-report.json` con el
 brief `site/index.html` de cada directorio. La prueba dejó sin respuesta
 los resultados de AMD en el primer turno y los de AMD y Broadcom en el
-segundo, incluso durante el reintento.
+segundo, incluso durante el reintento. Los tickers sin confirmar se reparten
+entre los ejecutores configurados para la fuente. Cada recuperación exige
+un resultado confirmado del ticker en el reintento.
 
 - **AMD:** tres de cuatro empresas confirmadas en resultados, un
   reintento sin recuperación y cobertura parcial.

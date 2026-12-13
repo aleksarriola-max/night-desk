@@ -119,8 +119,9 @@ def run_partial_shift(disk, destination, options, *, missing=1):
                     {**row, "ambiguous_history_dates": ["2026-10-31"]}
                     if row["ticker"] == "MU" else row for row in result.get("results", [])
                 ]}
-        elif command == f"fetch-earnings --shard 0/1 --tickers {','.join(unavailable)}":
-            affected = set(unavailable)
+        elif command.startswith("fetch-earnings --shard 0/1 --tickers "):
+            affected = set(command.split("--tickers ", 1)[1].split(","))
+            assert affected <= set(unavailable)
             result = {"results": [], "errors": []}
         else:
             return original(scope, command, **kwargs)
@@ -131,7 +132,7 @@ def run_partial_shift(disk, destination, options, *, missing=1):
     held = missing / len(WATCHLIST) > cli.FAIL_BUDGET
     with patch.object(archil_io, "run_remote", side_effect=fetch_with_gap):
         report = run_shift(disk, destination, options, expected_exit=3 if held else 0)
-    assert len(attempts) == missing + 1
+    assert len(attempts) == missing + min(SHARDS, missing)
     assert report["publication_withheld"] is held
     assert report["stages"]["earnings"]["retried_tickers"] == missing
     assert report["stages"]["earnings"]["recovered_tickers"] == 0

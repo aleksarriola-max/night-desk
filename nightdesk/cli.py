@@ -49,6 +49,15 @@ def stage_coverage(expected, outcomes):
 def pexec_retry(d, stage, extra, n, expected, today=None, rounds=12):
     """Run a stage across n parallel microVMs. A shard that runs out of its time budget defers the rest of its tickers;
     deferred tickers are re-sharded and run again (so any watchlist size finishes), then failures get one patient retry."""
+    def fetch_groups(tickers):
+        groups = [tickers[i::n] for i in range(min(n, len(tickers)))]
+
+        def fetch(group):
+            return A.run_remote(d, f"{stage} --shard 0/1 --tickers {','.join(group)}{extra}", today=today)
+
+        with cf.ThreadPoolExecutor(len(groups)) as executor:
+            return list(executor.map(fetch, groups))
+
     attempts = {"deferred_rounds": 0, "deferred_ticker_attempts": 0, "retried_tickers": 0, "recovered_tickers": 0}
     outs = pexec(d, stage + " --shard {i}/{n}" + extra, n, today)
     for _ in range(rounds):
@@ -61,8 +70,7 @@ def pexec_retry(d, stage, extra, n, expected, today=None, rounds=12):
         attempts["deferred_ticker_attempts"] += len(pending)
         for o in outs:
             o["deferred"] = []
-        groups = [pending[i::n] for i in range(min(n, len(pending)))]
-        outs += list(cf.ThreadPoolExecutor(len(groups)).map(lambda g: A.run_remote(d, f"{stage} --shard 0/1 --tickers {','.join(g)}{extra}", today=today), groups))
+        outs.extend(fetch_groups(pending))
     left = sorted({t for o in outs for t in o.get("deferred", [])})
     if left:
         outs.append({"ok": False, "errors": [{"ticker": t, "error": "out of time budget after all rounds"} for t in left]})
@@ -70,17 +78,18 @@ def pexec_retry(d, stage, extra, n, expected, today=None, rounds=12):
     if bad:
         attempts["retried_tickers"] = len(bad)
         time.sleep(20)
-        retry = A.run_remote(d, f"{stage} --shard 0/1 --tickers {','.join(sorted(bad))}{extra}", today=today)
-        still = stage_coverage(bad, [retry])
+        retries = fetch_groups(sorted(bad))
+        still = stage_coverage(bad, retries)
         recovered = bad.keys() - still.keys()
         attempts["recovered_tickers"] = len(recovered)
         for outcome in outs:
             outcome["errors"] = [error for error in outcome.get("errors", []) if error.get("ticker") not in recovered]
-        retry["errors"] = [
-            *[error for error in retry.get("errors", []) if not error.get("ticker")],
-            *[{"ticker": ticker, "error": reason} for ticker, reason in still.items()],
-        ]
-        outs.append(retry)
+        for retry in retries:
+            retry["errors"] = [error for error in retry.get("errors", []) if not error.get("ticker")]
+        outs.extend(retries)
+        if still:
+            outs.append({"ok": False, "errors": [{"ticker": ticker, "error": reason}
+                                                for ticker, reason in still.items()]})
     return outs, attempts
 
 
