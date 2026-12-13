@@ -157,6 +157,12 @@
       "locator": "Q4 2026 Current Outlook",
       "value": "17",
       "unit": "USD billions"
+    },
+    "amd_helios_initial_workload_customers": {
+      "source": "release",
+      "locator": "Recent Highlights, Anthropic, Meta, Microsoft, OpenAI and Oracle Cloud Infrastructure",
+      "value": "5",
+      "unit": "named customers"
     }
   },
   "market_window": {

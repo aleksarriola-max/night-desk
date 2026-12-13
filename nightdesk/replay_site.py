@@ -40,6 +40,7 @@ OBSERVATIONS = {
     "amd_mi308_revenue_in_guidance": "MI308 revenue included in Q4 guidance",
     "amd_anthropic_helios_deployment": "Anthropic Helios deployment timetable",
     "amd_helios_ramp_timing": "Helios ramp timing",
+    "amd_helios_initial_workload_customers": "Customers running workloads on the first Helios systems",
     "next_quarter_adjusted_eps_guidance": "Next-quarter adjusted EPS guidance midpoint",
     "next_quarter_adjusted_eps_guidance_low": "Next-quarter adjusted EPS guidance lower bound",
     "net_capital_expenditures": "Net capital expenditures",

@@ -1401,6 +1401,28 @@ accelerator revenue for the annual disclosure. Each link opens the replay eviden
 and its source timestamp.</p></section>'''
 
 
+def amd_helios_section(cases, replays):
+    by_case = {case["case"]: case for case in cases}
+    if not {"amd-fy26q2", "amd-fy26q3"} <= by_case.keys():
+        return ""
+    prior, current = (by_case[name] for name in ("amd-fy26q2", "amd-fy26q3"))
+    prior_rows, current_rows = (replays[case["input_sha256"]]["observations"] for case in (prior, current))
+    ramp = prior_rows.get("amd_helios_ramp_timing")
+    deployment = prior_rows.get("amd_anthropic_helios_deployment")
+    workloads = current_rows.get("amd_helios_initial_workload_customers")
+    if not (ramp and deployment and workloads):
+        return ""
+    previous_call = escape(Path(prior["replay"]).with_name("call.html").as_posix())
+    release = escape(Path(current["replay"]).with_name("release.html").as_posix())
+    return f'''<details><summary>AMD Helios from Q2 plans to Q3 reported workloads</summary>
+<ul><li><a href="{previous_call}#obs-amd_helios_ramp_timing">Q2 schedule for the ramp</a> ·
+{escape(ramp["value"])}.</li>
+<li><a href="{release}#obs-amd_helios_initial_workload_customers">Q3 reported use</a> ·
+AMD named {escape(workloads["value"])} customers already running workloads on the first Helios systems.</li>
+<li><a href="{previous_call}#obs-amd_anthropic_helios_deployment">Anthropic deployment milestone</a> ·
+{escape(deployment["value"])}. The Q3 disclosure gives no commissioned capacity figure.</li></ul></details>'''
+
+
 def write_review_page(root):
     comparison = root / "compare.html"
     if not comparison.is_file():
@@ -1410,6 +1432,7 @@ def write_review_page(root):
     showcase = ""
     quick_links = []
     amd_outlook = ""
+    amd_helios = ""
     case_pages = {}
     market_pages = {}
     market_replays = {}
@@ -1428,6 +1451,7 @@ def write_review_page(root):
         }
         replay_observations = {digest: replay["observations"] for digest, replay in market_replays.items()}
         amd_outlook = amd_gpu_outlook_section(cases, market_replays)
+        amd_helios = amd_helios_section(cases, market_replays)
         if target := case_pages.get("nvda-fy27q3"):
             showcase = f'<p><a href="{target}">Open NVIDIA Q3 FY2027, the demo replay</a></p>'
             call_page = next((Path(case["replay"]).with_name("call.html") for case in cases
@@ -1567,6 +1591,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 {core_coverage_section(root, case_pages)}
 {nvidia_split_section(root)}
 {amd_outlook}
+{amd_helios}
 <h2 id="scenario-evaluation" tabindex="-1">Scenario evaluation</h2>
 <p>{result} <a href="return-study.json">See the walk-forward study</a>.{market_export}</p>
 {study_regime_section(study, market_pages, replay_observations)}

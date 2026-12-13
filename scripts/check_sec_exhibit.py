@@ -375,6 +375,10 @@ with TemporaryDirectory() as root:
         patterns['net_capital_expenditures'] = (
             r'Investments in capital expenditures, net\s*(?:\(2\))?\s*were \$\s*([0-9.]+) billion for the fourth quarter', 1,
         )
+    if period == 'amd-fy26q3':
+        patterns['amd_helios_initial_workload_customers'] = (
+            r'([A-Za-z, ]+) are running models and workloads on the first AMD Helios', 1,
+        )
     observations = dict(prior_observations)
     for name, (pattern, group) in patterns.items():
         matches = [(number, match.group(group), nd_common.sha(line))
@@ -397,6 +401,11 @@ with TemporaryDirectory() as root:
             value = '-' + value
         if period in ('amd-fy25q4', 'amd-fy26q1') and name == 'guidance_band_pct':
             value = str(Decimal(value) / 10 / Decimal(observations['revenue_guidance']['value']))
+        if name == 'amd_helios_initial_workload_customers':
+            names = re.split(r',\s+|\s+and\s+', value.strip())
+            if any(not name for name in names) or len(set(names)) != len(names):
+                raise ValueError("Expected distinct named Helios customers")
+            value = str(len(names))
         observations[name] = {'value': value, 'line': number, 'line_sha256': line_hash}
         if period in ('amd-fy25q4', 'amd-fy26q1') and name in ('revenue_guidance', 'guidance_band_pct'):
             observations[name]['accepted_at'] = acceptance(manifest)
