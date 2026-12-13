@@ -486,6 +486,8 @@ body {{margin:0;background:radial-gradient(ellipse at top,#37291c,transparent 58
 main {{width:min(65rem,calc(100% - 2rem));margin:auto;padding:2rem 0 4rem}}
 a {{color:#71331d;text-underline-offset:.2em}} a:focus-visible,summary:focus-visible {{outline:3px solid #98562c;outline-offset:4px}}
 tr:target {{background:#f4e4cc;scroll-margin-block:1rem}}
+#observations {{scroll-margin-block:1rem}}
+#observations:focus-visible {{outline:3px solid #98562c;outline-offset:4px}}
 .brand {{font-weight:700;letter-spacing:.11em;color:#f1c984}}
 h1 {{font:normal clamp(2.7rem,8vw,6rem)/1 Georgia,serif;margin:.5em 0 .16em}}
 .subtitle {{color:#e1ceba;margin:0 0 1.5rem}}
@@ -507,17 +509,22 @@ td span {{white-space:normal;color:#604f41}}
 .call-evidence {{margin:1.5rem 0}} .call-evidence h3 {{margin-bottom:.25rem}} .call-evidence ul {{margin-top:0;padding-left:1.4rem}}
 footer {{margin-top:1rem;color:#5d4c3c}}
 code {{overflow-wrap:anywhere}}
-@media(max-width:460px) {{table {{font-size:.87rem}} nav a {{font-size:.9rem}}}}
+@media(max-width:460px) {{
+  table {{font-size:.87rem}} nav a {{font-size:.9rem}}
+  #observations th:nth-child(1) {{width:28%}}
+  #observations th:nth-child(2) {{width:22%}}
+}}
 </style></head><body><main>
 <header><div class="brand">NIGHT DESK</div><h1>{ticker} · {quarter}</h1>
 <p class="subtitle">Historical earnings replay · CIK {escape(data["cik"])}</p></header>
 <nav aria-label="Replay timeline">{nav}</nav>
 <article><h2>{title}</h2><p>Available through <time datetime="{escape(data["as_of"])}">{escape(data["as_of"])}</time></p>
+<p><a href="#observations">Jump to observations and sources</a></p>
 <dl>{summary}</dl>
 {scenario_panel}
 {call_contents}
 {commentary}
-<table><caption>Available observations and sources</caption><thead>
+<table id="observations" tabindex="-1"><caption>Available observations and sources</caption><thead>
 <tr><th scope="col">Observation</th><th scope="col">Value</th><th scope="col">Source location</th></tr>
 </thead><tbody>{"".join(rows)}</tbody></table>
 <footer>{window_note}<p>The market window includes other news that reached investors between the two closes.</p>
