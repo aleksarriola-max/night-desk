@@ -499,9 +499,9 @@ def test_eps_comparison_pairs_stock_reaction_with_both_kinds_of_beat(tmp_path):
     assert 'aria-label="EPS surprise and return vs. nasdaq composite chart" hidden' in output
     assert '<option value="relative">Vs. Nasdaq Composite</option>' in output
     assert 'The chart includes only events with a positive EPS reference' in output
-    assert 'data-outcome="beat" data-direction="up">1</td>' in output
-    assert 'data-outcome="beat" data-direction="down">1</td>' in output
-    assert 'data-outcome="beat" data-direction="flat">0</td>' in output
+    assert 'data-outcome="beat" data-direction="up"><span>1</span>' in output
+    assert 'data-outcome="beat" data-direction="down"><span>1</span>' in output
+    assert 'data-outcome="beat" data-direction="flat"><span>0</span>' in output
     from bs4 import BeautifulSoup
 
     exported = [json.loads(row["data-export"]) for row in BeautifulSoup(output, "html.parser").select("tr[data-export]")]

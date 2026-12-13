@@ -550,7 +550,8 @@ Each point links to the market window. The table identifies the EPS reference so
 def eps_direction_table(counts):
     rows = []
     for outcome, label in (("beat", "Above reference"), ("met", "Met reference"), ("miss", "Below reference")):
-        cells = "".join(f'<td data-outcome="{outcome}" data-direction="{move}">{counts[outcome, move]}</td>'
+        cells = "".join(f'<td data-outcome="{outcome}" data-direction="{move}">'
+                        f'<span>{counts[outcome, move]}</span><button type="button" hidden></button></td>'
                         for move in ("up", "flat", "down", "unavailable"))
         rows.append(f'<tr><th scope="row">{label}</th>{cells}</tr>')
     return f'''<details class="direction-counts"><summary>Count stock moves by EPS outcome</summary>
@@ -736,8 +737,10 @@ const directionTable = document.getElementById("eps-directions");
 const directionCells = directionTable?.querySelectorAll("td[data-outcome]") ?? [];
 const directionHeadings = directionTable?.querySelectorAll("[data-direction-heading]") ?? [];
 const relativeDirections = {outperformed: "up", matched: "flat", underperformed: "down", unavailable: "unavailable"};
+const relativeFilters = {up: "outperformed", flat: "matched", down: "underperformed", unavailable: "unavailable"};
 const relativeHeadings = {up: "Outperformed", flat: "Matched", down: "Underperformed"};
 const stockHeadings = {up: "Up", flat: "Flat", down: "Down"};
+const epsOutcomes = {beat: "EPS above reference", met: "EPS met reference", miss: "EPS below reference"};
 const charts = document.querySelectorAll("[data-return-chart]");
 const exportButton = document.getElementById("export-eps");
 const activePoints = new Map();
@@ -840,9 +843,34 @@ function showMatches() {
         for (const heading of directionHeadings) heading.textContent = headings[heading.dataset.directionHeading];
     }
     for (const cell of directionCells) {
-        cell.textContent = directionCounts.get(`${cell.dataset.outcome}:${cell.dataset.direction}`) ?? 0;
+        const {outcome, direction} = cell.dataset;
+        const count = directionCounts.get(`${outcome}:${direction}`) ?? 0;
+        const heading = (countsRelative ? relativeHeadings : stockHeadings)[direction] ?? "Return unavailable";
+        const button = cell.querySelector("button");
+        const text = cell.querySelector("span");
+        text.textContent = count;
+        text.hidden = count > 0;
+        button.hidden = count === 0;
+        button.textContent = count;
+        button.setAttribute("aria-label", `Show ${count} matching events, ${epsOutcomes[outcome]}, ${heading}`);
     }
 }
+directionTable?.addEventListener("click", event => {
+    const cell = event.target.closest("button")?.closest("td[data-outcome]");
+    if (!cell) return;
+    const {eps, move, relative, chart} = epsFilters.elements;
+    eps.value = cell.dataset.outcome;
+    if (chart?.value === "relative") {
+        relative.value = relativeFilters[cell.dataset.direction];
+    } else {
+        move.value = cell.dataset.direction;
+    }
+    showMatches();
+    saveFilters();
+    const caption = document.querySelector("#eps-comparison caption");
+    caption.tabIndex = -1;
+    caption.focus();
+});
 for (const form of [caseFilters, epsFilters]) {
     if (!form) continue;
     form.addEventListener("change", () => { showMatches(); saveFilters(); });
