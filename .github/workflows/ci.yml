@@ -35,7 +35,7 @@ jobs:
   archil-replay:
     if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(fromJSON('["codex/nvidia-earnings-replay","codex/night-desk-visual-fidelity","codex/night-desk-living-cover"]'), github.head_ref)) || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 8
     permissions:
       contents: read
     env:
@@ -133,6 +133,9 @@ jobs:
       - name: Benchmark replay fan-out on the verified corpus
         if: steps.replay.outputs.checked == 'true' && github.ref == 'refs/heads/main'
         run: python scripts/measure_archil_replays.py out/replay/archil-replay-benchmark.json --disk nightdesk
+      - name: Measure unchanged and partial-update incremental replay
+        if: steps.replay.outputs.checked == 'true' && github.ref == 'refs/heads/main'
+        run: python scripts/measure_archil_incremental.py out/replay/archil-incremental-replay.json --disk nightdesk
       - name: Seal the replay bundle and verify its inventory
         if: steps.replay.outputs.checked == 'true'
         env:
@@ -227,6 +230,30 @@ jobs:
         with:
           name: night-desk-reader-visibility
           path: out/brief-reader-visibility.json
+          if-no-files-found: error
+
+  archil-incremental-replay:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/archil-incremental-replay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    env:
+      ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
+      ARCHIL_REGION: aws-us-east-1
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: python scripts/measure_archil_incremental.py out/archil-incremental-replay.json --disk nightdesk
+      - uses: actions/upload-artifact@v5
+        with:
+          name: night-desk-incremental-replay
+          path: out/archil-incremental-replay.json
           if-no-files-found: error
 
   deploy-review:

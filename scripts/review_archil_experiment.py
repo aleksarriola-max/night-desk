@@ -38,8 +38,38 @@ def reader_visibility(receipt):
     )
 
 
-def experiment(recovery, benchmark, checkpoint, visibility=None):
+def incremental_replay(receipt):
+    rows = []
+    for scenario, label in (("unchanged", "No changes"), ("partial", "Partial update")):
+        for workers in (1, 4):
+            samples = [row for row in receipt["samples"]
+                       if row["scenario"] == scenario and row["configured_workers"] == workers]
+            first = samples[0]
+            timings = "".join(f'<td>{median(row[key] for row in samples):.3f} s</td>'
+                              for key in ("detect_seconds", "replay_seconds", "verify_seconds", "total_seconds"))
+            rows.append(f'<tr><th scope="row">{label} · {workers}</th><td>{first["active_workers"]}</td>'
+                        f'<td>{first["reused"]}</td><td>{first["reprocessed"]}</td>{timings}</tr>')
+    return (
+        '<section class="nd-card nd-proof"><div class="nd-label">Incremental Night Desk replay · Archil</div>'
+        '<h2>What work did Night Desk skip?</h2>'
+        f'<p>{len(receipt["inputs"]["unchanged"])} cases on a prewarmed cache. For the partial update, '
+        f'{len(receipt["changed_cases"])} closing-price inputs change by a synthetic $0.01 in the test corpus.</p>'
+        '<div class="nd-table"><table><caption>Median wall time by phase, including fresh exec overhead</caption>'
+        '<thead><tr><th scope="col">Scenario · configured workers</th><th scope="col">Started</th>'
+        '<th scope="col">Reused</th><th scope="col">Reprocessed</th><th scope="col">Detect</th>'
+        '<th scope="col">Replay + write</th><th scope="col">Verify + commit</th><th scope="col">Total</th>'
+        f'</tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
+        '<p>Detection rehashes all inputs. Reused results are reread and checked without running their replay again. '
+        'Every complete result matches a separate full recomputation. Corpus upload and cache seeding are outside '
+        'the timed phases. Phase medians are measured separately.</p>'
+        '<p><a class="nd-stamp" href="archil-incremental-replay.json" download>Download trials and hashes</a></p></section>'
+    )
+
+
+def experiment(recovery, benchmark, checkpoint, visibility=None, incremental=None):
     sections = [reader_visibility(visibility)] if visibility and visibility.get("status") == "passed" else []
+    if incremental and incremental.get("backend") == "archil":
+        sections.append(incremental_replay(incremental))
     if recovery.get("confirmed_from_archil"):
         steps = [
             ("Interrupt", "The test exits while the publication journal is still pending.",
