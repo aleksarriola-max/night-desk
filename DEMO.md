@@ -10,7 +10,7 @@ Its SHA-256 is `230654717147209410877bce8ee2819c4467fdb99e5f3aca20af4b3ad0757b17
 
 - [Exact code shown in the recording](https://github.com/aleksarriola-max/night-desk/tree/e1a0e23e116ad773d1626bb0bc5f04c3280eaab9)
 - [Verified bundle shown in the recording](https://github.com/aleksarriola-max/night-desk/actions/runs/48995767447/artifacts/16625489718)
-- [Current 41-case research branch](https://github.com/aleksarriola-max/night-desk/tree/codex/nvidia-earnings-replay)
+- [Current 43-case research branch](https://github.com/aleksarriola-max/night-desk/tree/codex/nvidia-earnings-replay)
 
 The upload description is in `out/hackathon-youtube-21-cases.md` and the
 entry copy is in `out/hackathon-x-21-cases.txt`. Both point to the exact
@@ -52,7 +52,7 @@ contents byte for byte.
 
 In the [current research branch](https://github.com/aleksarriola-max/night-desk/tree/codex/nvidia-earnings-replay),
 run `python scripts/build_replays.py out/judge-current --local --with-pinned-seals` after
-installing the requirements. Open `out/judge-current/review.html` for 41 cases and
+installing the requirements. Open `out/judge-current/review.html` for 43 cases and
 both pinned Micron seal receipts. This source build verifies the receipts against
 the registry. The Actions workflow also compares the public copies with the
 receipts recovered from Archil.

@@ -284,7 +284,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     examples = Path(__file__).resolve().parents[1] / "examples"
     study = validate([replay(path) for path in sorted(examples.glob("*-fy??q?.json"))])
     html = study_score_section(study)
-    assert "40 eligible events" in html
+    assert "42 eligible events" in html
     amd = next(fold for fold in study["folds"] if fold["ticker"] == "AMD" and fold["quarter"] == "Q3 FY2024")
     assert amd["realized_scenario"] == "meet_or_miss"
     micron = next(fold for fold in study["folds"] if fold["ticker"] == "MU" and fold["quarter"] == "Q1 FY2023")
@@ -318,7 +318,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert 'MU</th><td>16</td><td>6</td><td>6</td>' in issuers
     assert 'NVDA</th><td>12</td><td>1</td><td>1</td>' in issuers
     assert 'AMD</th><td>10</td><td>0</td><td>0</td>' in issuers
-    assert 'AVGO</th><td>2</td><td>0</td><td>0</td>' in issuers
+    assert 'AVGO</th><td>4</td><td>0</td><td>0</td>' in issuers
 
     cases = [{"input_sha256": row["input_sha256"], "replay": f'case-{i}/replay.json'}
              for i, row in enumerate(study["folds"])]
@@ -334,13 +334,13 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert "/market.html" in events
     assert "Observed returns and the comparable-issuer range" in events
     assert events.count("Inside peer range") == 2
-    assert events.count("Peer events used (9)") == 1
-    peer_details = events.split("Peer events used (9)", 1)[1].split("</details>", 1)[0]
-    assert "AMD (7), AVGO (2)" in peer_details
+    assert events.count("Peer events used (11)") == 1
+    peer_details = events.split("Peer events used (11)", 1)[1].split("</details>", 1)[0]
+    assert "AMD (7), AVGO (4)" in peer_details
     assert "AMD Q2 FY2024" in peer_details
     assert "NVDA" not in peer_details
     assert "Re-fit after removing one peer issuer" in events
-    assert "AMD</th><td>1 · AVGO</td><td>2 stock, 2 relative</td><td>Unavailable</td>" in events
+    assert "AMD</th><td>1 · AVGO</td><td>4 stock, 4 relative</td><td>Unavailable</td>" in events
     assert "AVGO</th><td>1 · AMD</td><td>7 stock, 7 relative</td><td>Unavailable</td>" in events
     from nightdesk.return_study import threshold_sensitivity
 

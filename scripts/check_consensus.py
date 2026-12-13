@@ -162,6 +162,8 @@ def verify(path, captures, retained=None, *, primary=False):
         "nvda-fy25q1": (2, "NVDA NVIDIA Corp"),
         "nvda-fy25q3": (1, "NVDA NVIDIA Corp"),
         "nvda-fy26q3": (2, "NVDA NVDA NVIDIA NVIDIA Corp Corp"),
+        "avgo-fy25q1": (3, "AVGO AVGO Broadcom Broadcom Inc Inc"),
+        "avgo-fy25q2": (2, "AVGO AVGO Broadcom Broadcom Inc Inc"),
         "avgo-fy25q4": (2, "AVGO AVGO Broadcom Broadcom Inc Inc"),
         "avgo-fy25q3": (2, "AVGO AVGO Broadcom Broadcom Inc Inc"),
         "amd-fy24q3": (2, "AMD Advanced Micro Devices Inc"),
@@ -201,7 +203,7 @@ def verify(path, captures, retained=None, *, primary=False):
                 publisher_stamp = linked_calendar_publication(index_raw, url)
                 provenance = {"publisher_index": index_url, "publisher_index_sha256": digest(index_raw)}
             dated_calendar = publisher_stamp is not None or path.stem in {
-                "nvda-fy24q3", "nvda-fy24q4", "nvda-fy25q4",
+                "nvda-fy24q3", "nvda-fy24q4", "nvda-fy25q4", "avgo-fy25q1", "avgo-fy25q2",
                 "amd-fy24q2", "amd-fy24q4", "amd-fy25q1", "amd-fy25q2", "amd-fy25q4",
             }
             issue_date = available.date() if dated_calendar else None
