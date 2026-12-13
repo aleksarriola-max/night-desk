@@ -429,6 +429,28 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
         build_review(release_review, None, stage="market", registry=registry)
     with pytest.raises(ValueError, match="different EDGAR accession"):
         build_review(release_review, None, stage="release", registry=registry, accession="0000723125-99-000001")
+    from scripts.replay_bundle import PUBLIC_EXHIBIT, create_manifest
+
+    def public_fetch(url):
+        assert url == exhibit["url"]
+        return b"<pre>" + exhibit_bytes + b"</pre>"
+
+    with pytest.raises(ValueError, match="lacks the public SEC exhibit"):
+        build_review(release_review, None, stage="release", registry=registry, edgar_fetch=public_fetch)
+    corroborated = tmp_path / "corroborated-review"
+    with pytest.raises(ValueError, match="Public SEC exhibit text differs"):
+        build_review(corroborated, disk, stage="release", registry=registry, edgar_fetch=lambda url: b"<p>Wrong text</p>")
+    assert not corroborated.exists()
+    result = build_review(corroborated, disk, stage="release", registry=registry, edgar_fetch=public_fetch)
+    assert result["public_exhibit_checked"] is True
+    evidence = corroborated / "sealed-release-evidence.html"
+    assert "Download the original SEC response" in evidence.read_text(encoding="utf-8")
+    assert build_review(corroborated, None, stage="release", registry=registry, edgar_fetch=public_fetch)["reused"]
+    (corroborated / PUBLIC_EXHIBIT).write_bytes(b"<p>Changed raw public exhibit</p>")
+    create_manifest(corroborated)
+    with pytest.raises(ValueError, match="Public SEC exhibit text differs"):
+        build_review(corroborated, None, stage="release", registry=registry)
+
     initial_release_page = (release_review / "review.html").read_bytes()
 
     def incomplete_market(url):
@@ -440,8 +462,8 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
         build_review(market_review, disk, stage="market", registry=registry, fetch=incomplete_market)
     assert not market_review.exists()
     assert (release_review / "review.html").read_bytes() == initial_release_page
-    result = build_review(market_review, disk, stage="market", registry=registry, fetch=fetch)
-    assert result["seals_checked"] == 2
+    result = build_review(market_review, disk, stage="market", registry=registry, fetch=fetch, edgar_fetch=public_fetch)
+    assert result["seals_checked"] == 2 and result["public_exhibit_checked"] is True
     assert build_review(market_review, None, stage="market", registry=registry) == {**result, "reused": True}
     with pytest.raises(ValueError, match="different stage"):
         build_review(market_review, None, stage="release", registry=registry)

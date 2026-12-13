@@ -374,8 +374,8 @@ segunda al publicarse los cierres de la ventana.
 ```sh
 python scripts/advance_micron_review.py status --public --check-market
 python scripts/advance_micron_review.py status --check-edgar
-python scripts/advance_micron_review.py release out/micron-release-review
-python scripts/advance_micron_review.py market out/micron-market-review
+python scripts/advance_micron_review.py release out/micron-release-review --check-edgar
+python scripts/advance_micron_review.py market out/micron-market-review --check-edgar
 ```
 
 El modo `status --public` devuelve el corte y el enlace del emisor sin
@@ -387,7 +387,11 @@ si todavía faltan los precios o si ambos cierres ya están disponibles. Cuando
 faltan cotizaciones, `missing_closes` identifica cada dato y la fecha
 exacta de la ventana. Si el Nasdaq ya tiene una fila posterior, esa fila no
 sustituye el cierre pendiente. La consulta no publica un informe ni registra
-un resultado en Archil.
+un resultado en Archil. Al construir los paquetes de resultados o de mercado,
+`--check-edgar` conserva el HTML público de la SEC como
+`sealed-public-exhibit.html.bin`. La verificación offline repite la
+comparación con el texto archivado. Esta opción requiere `SEC_CONTACT` al
+construir el paquete por primera vez.
 
 El modo `status --check-edgar` consulta los dos sellos en Archil y devuelve JSON. Tras el corte
 programado, `--check-edgar` distingue entre un comunicado que aún no aparece

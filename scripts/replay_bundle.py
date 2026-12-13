@@ -17,6 +17,7 @@ from urllib.parse import unquote, urlsplit
 
 MANIFEST = "bundle-manifest.json"
 EPS_MARKET_CSV = "eps-market-events.csv"
+PUBLIC_EXHIBIT = "sealed-public-exhibit.html.bin"
 RELEASE_EVIDENCE = "sealed-release-evidence.html"
 
 
@@ -38,6 +39,9 @@ def render_release_evidence(root, result):
                         f'<blockquote>{excerpt}</blockquote></section>')
     source = escape(release["url"])
     heading = escape(f'{result["ticker"]} · {result["quarter"]}')
+    public_capture = (f'<p>The retained SEC response matches the archived exhibit text. '
+                      f'<a href="{PUBLIC_EXHIBIT}" download>Download the original SEC response</a>.</p>'
+                      if (root / PUBLIC_EXHIBIT).is_file() else "")
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>{heading} SEC evidence</title>
 <style>body{{background:#161310;color:#f8eee1;font:1rem/1.6 system-ui;margin:0}}
@@ -45,7 +49,7 @@ main{{width:min(50rem,calc(100% - 2rem));margin:2rem auto;overflow-wrap:anywhere
 a{{color:#ffd68c}} section:target,a:focus-visible{{outline:3px solid #ffd68c;outline-offset:4px}}
 section{{padding:.25rem .8rem;margin:1rem 0}} blockquote{{margin:.7rem 0}}</style></head><body><main>
 <h1>{heading} SEC evidence</h1><p><a href="{source}">Official SEC exhibit</a> ·
-<a href="{escape(exhibit.as_posix())}">Complete archived text</a></p>{"".join(sections)}</main></body></html>'''
+<a href="{escape(exhibit.as_posix())}">Complete archived text</a></p>{public_capture}{"".join(sections)}</main></body></html>'''
 
 
 def inventory(root):
@@ -1517,6 +1521,19 @@ def verify_bundle_seals(root, registry=None):
     verify_bundle_markets(root, candidates)
 
 
+def verify_public_exhibit(raw, release):
+    remote = str(Path(__file__).resolve().parents[1] / "remote")
+    if remote not in sys.path:
+        sys.path.insert(0, remote)
+    from nd_filings import html_to_text
+
+    if release.get("timing_basis") != "sec_filing_acceptance":
+        raise ValueError("Public SEC evidence requires an archived SEC release")
+    digest = hashlib.sha256(html_to_text(raw).encode("utf-8")).hexdigest()
+    if digest != release["archive_sha256"]:
+        raise ValueError("Public SEC exhibit text differs from the archived release")
+
+
 def verify_bundle_releases(root, seals):
     from types import SimpleNamespace
     from nightdesk.scenario_capture import OPTIONAL_RELEASE_FACTS, encode, micron_release_from_archive, reconcile
@@ -1524,6 +1541,8 @@ def verify_bundle_releases(root, seals):
     matched = set()
     exhibits = set()
     evidence_pages = set()
+    public_path = root / PUBLIC_EXHIBIT
+    public_raw = public_path.read_bytes() if public_path.is_file() else None
     for seal in seals:
         source, receipt = (seal.with_name(seal.name.replace("-seal.json", f"-release-{kind}.json"))
                            for kind in ("input", "receipt"))
@@ -1538,6 +1557,8 @@ def verify_bundle_releases(root, seals):
         sealed = json.loads(seal.read_bytes())
         result = reconcile(sealed, raw, release_only=True)
         recorded = json.loads(receipt.read_bytes())
+        if public_raw is not None:
+            verify_public_exhibit(public_raw, case["sources"]["release"])
         if result["actual_release"].get("timing_basis") == "sec_filing_acceptance":
             seal_objects = {
                 sealed["archive_path"]: encode({key: value for key, value in sealed.items() if key != "archive_path"}),
@@ -1565,6 +1586,8 @@ def verify_bundle_releases(root, seals):
         if {**result, "checked_on_archil": True} != recorded:
             raise ValueError(f"{receipt.name}: release receipt differs from the bundled input")
         matched.update((source.name, receipt.name))
+    if public_raw is not None and not matched:
+        raise ValueError("Public SEC exhibit has no matching release stage")
     unexpected = {path.name for path in root.glob("*-pre-release-release-*.json")} - matched
     if unexpected:
         raise ValueError("Release-stage file has no matching seal: " + ", ".join(sorted(unexpected)))

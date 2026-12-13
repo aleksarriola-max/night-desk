@@ -19,7 +19,7 @@ from nightdesk.market_capture import CALENDAR, MarketClosesPending, capture, exp
 from nightdesk.replay import timestamp
 from nightdesk.scenario_capture import MicronReleasePending, micron_release_from_archive, micron_release_period, read_seal
 from scripts.build_replays import build_collection
-from scripts.replay_bundle import create_manifest, verify_manifest, write_review_page
+from scripts.replay_bundle import PUBLIC_EXHIBIT, create_manifest, verify_manifest, verify_public_exhibit, write_review_page
 from scripts.restore_review_seals import reconcile_market, reconcile_release, restore_pinned_seals
 
 SEAL_REGISTRY = ROOT / "examples/upcoming/verified-seals.json"
@@ -192,7 +192,7 @@ def review_status(disk, *, registry=SEAL_REGISTRY, now=None, edgar_fetch=None, m
     return result
 
 
-def verify_existing_review(destination, *, stage, registry, accession=None, calendar_document=None):
+def verify_existing_review(destination, *, stage, registry, accession=None, calendar_document=None, require_public_exhibit=False):
     """Reuse a completed directory only when it verifies for the requested stage and inputs."""
     manifest = verify_manifest(destination, seal_registry=registry)
     seal_names = json.loads(registry.read_bytes())
@@ -203,6 +203,9 @@ def verify_existing_review(destination, *, stage, registry, accession=None, cale
     files = manifest["files"]
     if "review.html" not in files or not all(name in files for name in release_names):
         raise ValueError("Existing review has no verified release stage")
+    has_public_exhibit = PUBLIC_EXHIBIT in files
+    if require_public_exhibit and not has_public_exhibit:
+        raise ValueError("Existing review lacks the public SEC exhibit")
     has_market = all(name in files for name in market_names)
     if has_market != (stage == "market"):
         raise ValueError("Existing review is for a different stage")
@@ -218,16 +221,16 @@ def verify_existing_review(destination, *, stage, registry, accession=None, cale
             raise ValueError("Existing review uses a different Nasdaq calendar document")
     return {"status": "verified", "stage": stage, "ticker": ticker, "quarter": quarter,
             "accession": release["accession"], "seals_checked": len(seals),
-            "files_verified": len(files), "review": str(destination / "review.html"), "reused": True}
+            "files_verified": len(files), "public_exhibit_checked": has_public_exhibit, "review": str(destination / "review.html"), "reused": True}
 
 
 def build_review(destination, disk, *, stage, registry=SEAL_REGISTRY, accession=None,
-                 calendar_document=None, fetch=fetch_market_document):
+                 calendar_document=None, fetch=fetch_market_document, edgar_fetch=None):
     """Promote only a complete verified directory. Keep an earlier stage intact."""
     destination = destination.resolve()
     if destination.exists():
         return verify_existing_review(destination, stage=stage, registry=registry, accession=accession,
-                                      calendar_document=calendar_document)
+                                      calendar_document=calendar_document, require_public_exhibit=edgar_fetch is not None)
     destination.parent.mkdir(parents=True, exist_ok=True)
     inventory = json.loads(registry.read_bytes())
     if not inventory:
@@ -239,7 +242,12 @@ def build_review(destination, disk, *, stage, registry=SEAL_REGISTRY, accession=
         anchor = next(iter(receipts.values()))
         ticker, quarter, _ = review_identity(receipts)
         raw = micron_release_from_archive(anchor, accession, disk)
-        verified_accession = json.loads(raw)["sources"]["release"]["accession"]
+        source = json.loads(raw)["sources"]["release"]
+        verified_accession = source["accession"]
+        if edgar_fetch is not None:
+            public_raw = edgar_fetch(source["url"])
+            verify_public_exhibit(public_raw, source)
+            (bundle / PUBLIC_EXHIBIT).write_bytes(public_raw)
         if stage == "market":
             documents = Path(scratch) / "documents"
             documents.mkdir()
@@ -265,10 +273,11 @@ def build_review(destination, disk, *, stage, registry=SEAL_REGISTRY, accession=
             if not destination.exists():
                 raise
             return verify_existing_review(destination, stage=stage, registry=registry, accession=verified_accession,
-                                          calendar_document=calendar_document)
+                                          calendar_document=calendar_document, require_public_exhibit=edgar_fetch is not None)
     return {"status": "verified", "stage": stage, "ticker": ticker, "quarter": quarter,
             "accession": verified_accession,
             "seals_checked": len(receipts), "files_verified": len(manifest["files"]),
+            "public_exhibit_checked": edgar_fetch is not None,
             "review": str(destination / "review.html")}
 
 
@@ -279,14 +288,12 @@ def main():
     parser.add_argument("--disk", help="Archil disk holding the pinned seals and SEC exhibit")
     parser.add_argument("--accession", help="select the EDGAR accession when multiple exhibits match")
     parser.add_argument("--calendar-document", type=Path, help="saved official Nasdaq market schedule")
-    parser.add_argument("--check-edgar", action="store_true", help="identify and cross-check the public EDGAR release")
+    parser.add_argument("--check-edgar", action="store_true", help="cross-check the public EDGAR release and retain its HTML when building a review")
     parser.add_argument("--check-market", action="store_true", help="check the expected closing window and availability of market inputs")
     parser.add_argument("--public", action="store_true", help="check the public announcement and EDGAR without Archil")
     args = parser.parse_args()
     if args.public and (args.stage != "status" or args.disk or args.check_edgar):
         parser.error("--public applies to status and already includes the EDGAR check after the cutoff")
-    if args.stage != "status" and args.check_edgar:
-        parser.error("--check-edgar applies to status")
     if args.stage != "status" and args.check_market:
         parser.error("--check-market applies to status")
     if args.stage != "market" and not args.check_market and args.calendar_document:
@@ -311,6 +318,7 @@ def main():
             result = verify_existing_review(
                 args.destination.resolve(), stage=args.stage, registry=SEAL_REGISTRY,
                 accession=args.accession, calendar_document=args.calendar_document,
+                require_public_exhibit=args.check_edgar,
             )
             print(json.dumps(result, indent=2))
             return
@@ -322,7 +330,7 @@ def main():
                                    market_fetch=market_fetch)
         else:
             result = build_review(args.destination, disk, stage=args.stage, accession=args.accession,
-                                  calendar_document=args.calendar_document)
+                                  calendar_document=args.calendar_document, edgar_fetch=fetch_edgar if args.check_edgar else None)
     except (MicronReleasePending, MarketClosesPending) as exc:
         status = "awaiting_sec_archive" if isinstance(exc, MicronReleasePending) else "awaiting_market_closes"
         result = {"status": status, "stage": args.stage, "detail": str(exc)}
