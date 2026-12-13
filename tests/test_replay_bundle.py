@@ -276,6 +276,16 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert "6 of 7 matched stock intervals differ" in html
     assert "6 of 7 matched benchmark-relative intervals differ" in html
     assert "Interval scores after removing events or an issuer" in html
+    assert "Interval scores by issuer and with equal issuer weight" in html
+    assert "Stock · Equal issuer weight" in html
+    from decimal import Decimal
+
+    weighted = study["issuer_weighted_comparison"]["stock"]
+    assert {ticker: row["events"] for ticker, row in weighted["issuers"].items()} == {"MU": 6, "NVDA": 1}
+    assert Decimal(weighted["conditional"]) == sum(
+        Decimal(row["conditional"]) for row in weighted["issuers"].values()
+    ) / 2
+    assert weighted["conditional"] != study["stock_return_comparison"]["scores"]["conditional"]["mean_interval_score_pp"]
     assert "Scored benchmark-relative events by issuer are MU (6), NVDA (1)" in html
     assert "Stock return (%)" in html and "4 of 7" in html
     assert 'Stock · one event</th><td>7</td><td>0</td><td>0</td><td>+1.05 to +2.19' in html

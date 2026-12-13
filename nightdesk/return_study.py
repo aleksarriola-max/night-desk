@@ -237,6 +237,10 @@ def validate(results, *, threshold_pct=None):
                 "pooled_paired_folds": len(stock_pooled),
                 "pooled_scores": score_folds(stock_pooled, ("baseline", "conditional", "pooled_baseline"), stock=True),
             },
+            "issuer_weighted_comparison": {
+                "stock": issuer_weighted_scores(stock_paired, stock=True),
+                "benchmark_relative": issuer_weighted_scores(paired),
+            },
             "folds": folds}
 
 
@@ -292,6 +296,22 @@ def score_folds(paired, models, *, stock=False):
             "mean_absolute_error_pp": str(sum(errors) / len(paired)) if paired else None,
         }
     return scores
+
+
+def issuer_weighted_scores(paired, *, stock=False):
+    """Give equal weight to issuer means on the matched walk-forward events."""
+    groups = {}
+    for fold in paired:
+        groups.setdefault(fold["ticker"], []).append(fold)
+    models = ("baseline", "conditional")
+    field = "mean_interval_score_pp"
+    issuers = {}
+    for ticker, folds in sorted(groups.items()):
+        scored = score_folds(folds, models, stock=stock)
+        issuers[ticker] = {"events": len(folds), **{model: scored[model][field] for model in models}}
+    means = {model: str(sum(Decimal(row[model]) for row in issuers.values()) / len(issuers))
+             if issuers else None for model in models}
+    return {"issuers": issuers, **means}
 
 
 def paired_score_sensitivity(folds, *, stock=False, omit_issuer=False):

@@ -477,6 +477,7 @@ def study_score_section(study):
 
     stats = []
     omission_rows = []
+    weighted_rows = []
     for stock_flag, label in ((True, "stock"), (False, "benchmark-relative")):
         paired = [(fold["ticker"], pair) for fold in study["folds"]
                   if (pair := matched_intervals(fold, stock=stock_flag)) is not None]
@@ -497,6 +498,17 @@ def study_score_section(study):
             high = 100 * (total - min(hits)) / (count - 1)
             stats.append(f"Removing one scored event at a time gives {low:.1f}% to {high:.1f}% "
                          f"observed coverage for the conditional {label} range")
+        metric = "stock" if stock_flag else "benchmark_relative"
+        weighted = study.get("issuer_weighted_comparison", {}).get(metric, {})
+        if weighted.get("issuers"):
+            for name, scores in [*weighted["issuers"].items(), ("Equal issuer weight", weighted)]:
+                baseline = Decimal(scores["baseline"])
+                conditional = Decimal(scores["conditional"])
+                weighted_rows.append(
+                    f'<tr><th scope="row">{label.capitalize()} · {escape(name)}</th>'
+                    f'<td>{baseline:.2f}</td><td>{conditional:.2f}</td>'
+                    f'<td>{conditional - baseline:+.2f}</td></tr>'
+                )
         for omit_issuer, unit in ((False, "one event"), (True, "one issuer")):
             sensitivity = paired_score_sensitivity(study["folds"], stock=stock_flag, omit_issuer=omit_issuer)
             if sensitivity:
@@ -516,6 +528,14 @@ def study_score_section(study):
 <th scope="col">Conditional lower</th><th scope="col">Tied</th><th scope="col">Conditional minus issuer</th></tr>
 </thead><tbody>{"".join(omission_rows)}</tbody></table>
 <p>Counts show how often each method had a lower mean score. The last column gives the range of score differences.</p>"""
+    weighted_table = ""
+    if weighted_rows:
+        weighted_table = f"""<table><caption>Interval scores by issuer and with equal issuer weight</caption><thead>
+<tr><th scope="col">Return and issuer</th><th scope="col">Issuer history</th>
+<th scope="col">Conditional</th><th scope="col">Conditional minus issuer history</th></tr>
+</thead><tbody>{"".join(weighted_rows)}</tbody></table>
+<p>Each issuer contributes its mean score on matched events. The equal-weight row gives each scored issuer
+the same weight. These scores describe the evaluated issuers and quarters.</p>"""
     eligible = int(study["eligible_cases"])
     nominal = int(study["nominal_interval_pct"])
     peer_note = "" if pooled.get("paired_folds", 0) or stock.get("pooled_paired_folds", 0) else (
@@ -528,7 +548,7 @@ The conditional method uses the realized EPS category and intervals computed usi
 <th scope="col">Mean interval score</th></tr></thead><tbody>{"".join(rows)}</tbody></table>
 <p>The interval score penalizes wide intervals and misses. Lower is better within the same comparison.
 With few scored events, the hit count gives limited evidence about future coverage.
-The omission checks keep the original fitted ranges and measure dependence on individual events and issuers.</p>{distinction}{omissions}{peer_note}"""
+The omission checks keep the original fitted ranges and measure dependence on individual events and issuers.</p>{distinction}{weighted_table}{omissions}{peer_note}"""
 
 
 def study_event_section(root, study):
