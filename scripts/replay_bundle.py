@@ -668,7 +668,7 @@ The omission checks keep the original fitted ranges and measure dependence on in
 
 
 def study_event_section(root, study):
-    from nightdesk.return_study import matched_intervals
+    from nightdesk.return_study import matched_intervals, peer_issuer_sensitivity
 
     if not study.get("paired_folds") and not study.get("stock_return_comparison", {}).get("paired_folds"):
         return ""
@@ -732,7 +732,33 @@ def study_event_section(root, study):
                                      f'<p>{issuers}. Cutoff <time datetime="{cutoff}">{cutoff}</time>.</p>'
                                      f'<ul>{"".join(peer_items)}</ul></details>')
         if peer_training:
-            peer_rows.append(f'<tr><td colspan="3">{peer_training}</td></tr>')
+            sensitivity_rows = []
+            for outcome in peer_issuer_sensitivity(fold, historical_folds):
+                range_cells = []
+                for key in ("stock_range_pct", "range_pp"):
+                    bounds = outcome[key]
+                    limits = "Unavailable"
+                    if bounds:
+                        low, high = map(Decimal, bounds)
+                        limits = f"{low:+.2f} to {high:+.2f}"
+                    range_cells.append(f"<td>{limits}</td>")
+                issuer = escape(outcome["excluded_issuer"])
+                count = len(outcome["issuers"])
+                remaining = ", ".join(map(escape, outcome["issuers"])) or "None"
+                sensitivity_rows.append(
+                    f'<tr><th scope="row">{issuer}</th><td>{count} · {remaining}</td>'
+                    f'<td>{int(outcome["stock_n"])} stock, {int(outcome["n"])} relative</td>'
+                    + "".join(range_cells) + "</tr>"
+                )
+            minimum_issuers = int(study["pooled_comparison"]["minimum_peer_issuers"])
+            minimum_history = int(study["minimum_comparables"])
+            sensitivity_table = f"""<details><summary>Re-fit after removing one peer issuer</summary>
+<p>Each re-fit requires {minimum_history} prior events and {minimum_issuers} issuers per return measure.</p>
+<table><caption>Peer ranges after removing one issuer</caption>
+<thead><tr><th scope="col">Removed</th><th scope="col">Remaining issuers</th><th scope="col">Remaining events</th>
+<th scope="col">Stock (%)</th><th scope="col">Relative (pp)</th></tr></thead>
+<tbody>{"".join(sensitivity_rows)}</tbody></table></details>"""
+            peer_rows.append(f'<tr><td colspan="3">{peer_training}{sensitivity_table}</td></tr>')
     peer_table = ""
     if peer_rows:
         peer_table = f"""<table><caption>Observed returns and the comparable-issuer range</caption>

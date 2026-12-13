@@ -98,6 +98,27 @@ def summarize_returns(records, minimum_issuers=1):
             "stock_median_pct": equity["median_pp"], "stock_directions": direction_counts(stock_returns)}
 
 
+def peer_issuer_sensitivity(fold, historical_folds):
+    """Re-fit a peer range after removing each issuer from the original training set."""
+    records = []
+    for digest in fold["pooled_training_inputs"]:
+        source = historical_folds[digest]
+        stock = source["observed_stock_return_pct"]
+        records.append({
+            "ticker": source["ticker"], "return": Decimal(source["observed_return_pp"]),
+            "stock_return": Decimal(stock) if stock is not None else None,
+        })
+    scenarios = []
+    for issuer in sorted({record["ticker"] for record in records}):
+        remaining = [record for record in records if record["ticker"] != issuer]
+        scenarios.append({
+            "excluded_issuer": issuer, "issuers": sorted({record["ticker"] for record in remaining}),
+            "stock_issuers": sorted({record["ticker"] for record in remaining if record["stock_return"] is not None}),
+            **summarize_returns(remaining, minimum_issuers=MIN_POOLED_ISSUERS),
+        })
+    return scenarios
+
+
 def eligible_events(results, *, threshold=None):
     events, excluded, ids = [], [], set()
     for result in results:

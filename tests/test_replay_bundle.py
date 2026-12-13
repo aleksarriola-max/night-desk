@@ -332,6 +332,9 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert "AMD (7), AVGO (2)" in peer_details
     assert "AMD Q2 FY2024" in peer_details
     assert "NVDA" not in peer_details
+    assert "Re-fit after removing one peer issuer" in events
+    assert "AMD</th><td>1 · AVGO</td><td>2 stock, 2 relative</td><td>Unavailable</td>" in events
+    assert "AVGO</th><td>1 · AMD</td><td>7 stock, 7 relative</td><td>Unavailable</td>" in events
     from nightdesk.return_study import threshold_sensitivity
 
     sensitivity = threshold_sensitivity([replay(path) for path in sorted(examples.glob("*-fy??q?.json"))])

@@ -282,3 +282,20 @@ def test_score_sensitivity_removes_every_event_of_an_issuer_together():
     result = paired_score_sensitivity([*micron, fold("AMD", "2")], omit_issuer=True)
     assert result == {"conditional_lower": 1, "baseline_lower": 1, "tied": 0,
                       "minimum_delta": Decimal("-1"), "maximum_delta": Decimal("1.5")}
+
+def test_peer_re_fit_requires_two_issuers_for_each_return_measure():
+    from nightdesk.return_study import peer_issuer_sensitivity
+
+    rows = {}
+    for issuer, count in (("AMD", 5), ("AVGO", 4), ("NVDA", 2)):
+        for number in range(count):
+            rows[f"{issuer}-{number}"] = {
+                "ticker": issuer, "observed_return_pp": str(number),
+                "observed_stock_return_pct": str(number) if issuer != "AVGO" else None,
+            }
+    fits = peer_issuer_sensitivity({"pooled_training_inputs": list(rows)}, rows)
+    nvda_omitted = next(row for row in fits if row["excluded_issuer"] == "NVDA")
+    assert nvda_omitted["n"] == 9 and nvda_omitted["range_pp"] == ["1", "3"]
+    assert nvda_omitted["stock_issuers"] == ["AMD"]
+    assert nvda_omitted["stock_range_pct"] is None
+    assert all(row["range_pp"] is None for row in fits if row["excluded_issuer"] != "NVDA")
