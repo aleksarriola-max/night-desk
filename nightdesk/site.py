@@ -2,6 +2,7 @@
 import html, json, pathlib, sys
 
 from . import archil_io as A
+from .brief_archive import read_archive
 from .run_report import incomplete_source_rows, run_stage_rows
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "remote"))
@@ -311,39 +312,22 @@ def build_html(res, last_brief=None, last_brief_href=None, run_report=None):
         chips="" if not n else '<div class="chips" role="group" aria-label="Filter"><button class="chip on" aria-pressed="true" data-f="all">All</button><button class="chip" aria-pressed="false" data-f="filings">Filings</button><button class="chip" aria-pressed="false" data-f="earnings">Earnings</button><button class="chip" aria-pressed="false" data-f="insiders">Insiders</button></div>')
 
 
-def brief_ledger(disk):
-    raw = A.read(disk, "briefs/claims.jsonl") or ""
-    return [json.loads(line) for line in raw.splitlines() if line.strip()]
-
-
-def latest_brief(ledger, keys):
-    return next((claim["brief"] for claim in reversed(ledger) if claim.get("brief") in keys), None)
-
-
 def build(d, outdir, res=None, brief_file=None, run_report=None, *, include_last_change=True):
-    """brief_file: render an ARCHIVED brief ('latest' or e.g. 2026-12-11.md) from the append-only claims ledger."""
+    """Build the live preview or render a committed archived brief."""
     outdir = pathlib.Path(outdir); outdir.mkdir(parents=True, exist_ok=True)
-    keys = [o.key for o in d.list_objects("briefs/").objects if o.key.endswith(".md")]
+
+    def read(key):
+        return A.read_optional_object(d, key)
+
     last_brief = last_brief_href = None
     if brief_file:
-        ledger = brief_ledger(d)
-        if brief_file == "latest":
-            want = latest_brief(ledger, keys)
-            if want is None:
-                raise SystemExit("no archived briefs")
-        else:
-            want = "briefs/" + brief_file.split("/")[-1]
-        sel = [c for c in ledger if c["brief"] == want]
-        brief = A.read(d, want)
-        if not sel or not brief:
-            raise SystemExit(f"no archived brief with verified claims for {want}")
+        want = None if brief_file == "latest" else "briefs/" + brief_file.split("/")[-1]
+        archive = read_archive(read, want)
+        if archive is None:
+            raise SystemExit(f"no archived brief with verified claims for {brief_file}")
+        want, sel, run = archive["path"], archive["claims"], archive["run"]
+        brief = archive["brief"].decode("utf-8")
         run_ts = sel[0].get("run")
-        runs = [json.loads(line) for line in (A.read(d, "runs.jsonl") or "").splitlines() if line.strip()]
-        run = next((r for r in reversed(runs) if r.get("brief") == want), None)
-        if run is None:
-            legacy = [r for r in runs if "brief" not in r and r.get("ts") == run_ts
-                      and r.get("wrote", True)]
-            run = legacy[0] if len(legacy) == 1 else {}
         res = {"claims": sel, "notes": {"failed": run.get("failed"), "skipped_sources": run.get("skipped_sources"),
                                            "by_source": run.get("by_source"),
                                            "fact_conflicts": run.get("fact_conflicts"),
@@ -353,11 +337,11 @@ def build(d, outdir, res=None, brief_file=None, run_report=None, *, include_last
     elif res is None:
         A.deploy(d)
         res = A.run_remote(d, "night --no-write")
-    if (include_last_change and not brief_file and keys
+    if (include_last_change and not brief_file
             and (res.get("publication_withheld")
                  or not any(not claim["kind"].startswith("setup") for claim in res["claims"]))):
-        if previous := latest_brief(brief_ledger(d), keys):
-            last_brief = previous.rsplit("/", 1)[-1]
+        if previous := read_archive(read):
+            last_brief = previous['path'].rsplit("/", 1)[-1]
             try:
                 build(d, outdir / "last-change", brief_file=last_brief)
             except SystemExit:

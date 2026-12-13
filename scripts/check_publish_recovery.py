@@ -29,7 +29,32 @@ from helpers import filing, watch
 root = Path(os.environ['ND_ROOT'])
 mode, coverage_id = sys.argv[1:]
 signal = root / 'writer-ready'
-if mode == 'hold':
+def seed():
+    root.mkdir(exist_ok=True)
+    watch('AAA')
+    filing('AAA', '0001-26-000001', '8-K', '2026-12-10', '2.02,9.01')
+    assert engine.night(attempt_id='0' * 32, coverage_id=coverage_id)['wrote']
+
+
+if mode == 'seed':
+    seed()
+elif mode == 'observe':
+    from brief_archive import read_archive
+    from hashlib import sha256
+
+    def read(path):
+        try:
+            return (root / path).read_bytes()
+        except FileNotFoundError:
+            return None
+
+    snapshot = read_archive(read)
+    print(json.dumps(None if snapshot is None else {
+        'path': snapshot['path'], 'attempt': snapshot['run'].get('attempt_id'),
+        'sha256': sha256(snapshot['brief']).hexdigest(), 'bytes': len(snapshot['brief']),
+        'committed_paths': snapshot['committed_paths'],
+    }))
+elif mode == 'hold':
     original = engine.calculate_night
 
     def hold_publication(*args, **kwargs):
@@ -54,11 +79,9 @@ elif mode == 'compete':
         print(json.dumps(engine.night(attempt_id='4' * 32, coverage_id=coverage_id)))
     finally:
         signal.unlink(missing_ok=True)
-elif mode == 'interrupt':
-    root.mkdir(exist_ok=True)
-    watch('AAA')
-    filing('AAA', '0001-26-000001', '8-K', '2026-12-10', '2.02,9.01')
-    assert engine.night()['wrote']
+elif mode in ('interrupt', 'interrupt-only'):
+    if mode == 'interrupt':
+        seed()
     filing('AAA', '0001-26-000002', '8-K', '2026-12-11', '5.02')
     original = engine.jl_append
 
@@ -70,6 +93,10 @@ elif mode == 'interrupt':
     engine.jl_append = interrupt_after_log
     engine.night(attempt_id='1' * 32, coverage_id=coverage_id)
     raise RuntimeError('Fault injection did not hit the publication')
+elif mode == 'repeat':
+    repeated = engine.night(attempt_id='5' * 32, coverage_id=coverage_id)
+    assert repeated['ok'] and not repeated['wrote']
+    print(json.dumps({'wrote': repeated['wrote']}))
 elif mode == 'recover':
     journal = root / '.night-publish.json'
     assert journal.exists()
@@ -91,13 +118,13 @@ else:
 """
 
 
-def main():
-    disk = archil_io.connect(create=False)
+def stage_publication_fixture(disk):
     payload = io.BytesIO()
     with zipfile.ZipFile(payload, "w") as archive:
         for path in (ROOT / "remote").glob("*.py"):
             archive.write(path, path.name)
         archive.write(ROOT / "tests" / "helpers.py", "helpers.py")
+        archive.write(ROOT / "nightdesk" / "brief_archive.py", "brief_archive.py")
         archive.writestr("__main__.py", PROGRAM)
     run_id = uuid.uuid4().hex
     key = f"replays/smoke/{run_id}.zip"
@@ -106,6 +133,12 @@ def main():
     disk.put_object(f"{prefix}coverage/{COVERAGE_ID}.json", COVERAGE, "application/json")
     env = {"ND_ROOT": f"/mnt/archil/{prefix}", "ND_TODAY": "2026-12-11"}
     command = f"python3 /mnt/archil/{key}"
+    return prefix, env, command
+
+
+def main():
+    disk = archil_io.connect(create=False)
+    prefix, env, command = stage_publication_fixture(disk)
     started = perf_counter()
     interrupted = disk.exec(f"{command} interrupt {COVERAGE_ID}", env=env, stream=True, timeout_seconds=60).wait()
     interrupt_seconds = perf_counter() - started

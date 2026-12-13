@@ -4,8 +4,42 @@ from html import escape
 from statistics import median
 
 
-def experiment(recovery, benchmark, checkpoint):
-    sections = []
+def reader_visibility(receipt):
+    rows = []
+    for key, label in (("mounted", "Mounted disk · fresh microVM"), ("api", "Archil S3 API")):
+        reader = receipt["readers"][key]
+        old = reader["during_failure"]["brief"]
+        new = reader["after_retry"]["brief"]
+        rows.append(
+            f'<tr><th scope="row">{label}</th><td>Previous brief <code>{escape(old["sha256"][:10])}</code></td>'
+            f'<td>{reader["first_new_ms"] / 1000:.3f} s <code>{escape(new["sha256"][:10])}</code></td>'
+            f'<td>{(receipt["fault_hold_ms"] + reader["first_new_ms"]) / 1000:.3f} s</td>'
+            f'<td>{len(reader["polls"])} recovery probes</td></tr>'
+        )
+    previews = "".join(
+        f'<details><summary>{label}</summary><pre>{escape(receipt["briefs"][key])}</pre></details>'
+        for key, label in (("previous", "Open the brief readers saw during the fault"),
+                           ("recovered", "Open the recovered brief"))
+    )
+    return (
+        '<section class="nd-card nd-proof"><div class="nd-label">Publication visibility · controlled experiment</div>'
+        '<h2>What did the reader see?</h2>'
+        '<p>Both readers showed the previous committed brief while the interrupted version was staged. '
+        'They each saw one new complete brief after recovery, and it stayed unchanged after a repeat.</p>'
+        '<div class="nd-table"><table><thead><tr><th scope="col">Reader</th><th scope="col">During the fault</th>'
+        '<th scope="col">First new result after recovery dispatch</th><th scope="col">Since fault observed</th>'
+        '<th scope="col">Samples</th></tr></thead>'
+        f'<tbody>{"".join(rows)}</tbody></table></div>{previews}'
+        '<p>Times use the same client clock. They include the probe and transport latency, and the mounted reader '
+        'also includes fresh microVM startup. They are observations at sampled times, not the exact instant the '
+        'server committed or a browser refreshed. The test uses a synthetic filing.</p>'
+        '<p><a class="nd-stamp" href="brief-reader-visibility.json" download>Download reader timeline and full hashes</a></p>'
+        '</section>'
+    )
+
+
+def experiment(recovery, benchmark, checkpoint, visibility=None):
+    sections = [reader_visibility(visibility)] if visibility and visibility.get("status") == "passed" else []
     if recovery.get("confirmed_from_archil"):
         steps = [
             ("Interrupt", "The test exits while the publication journal is still pending.",
