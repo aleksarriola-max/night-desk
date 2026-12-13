@@ -43,6 +43,8 @@ def run_stage_rows(report):
             attempts = (report.get(stage) or {}).get("http_attempts", 1)
             if attempts > 1:
                 status += f" · {attempts} HTTP attempts"
+            if (report.get(stage) or {}).get("archive_error"):
+                status += " · Archil archive unavailable"
         elif stage == "transcripts":
             status = f'{details["confirmed"]} of {details["attempted"]} locators verified'
         elif details["skipped"]:

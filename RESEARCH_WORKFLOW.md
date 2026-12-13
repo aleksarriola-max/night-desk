@@ -450,6 +450,14 @@ Chromium se usa cuando el HTML inicial de NVIDIA aún no contiene los enlaces.
 El campo `index_representation` indica si la huella corresponde a la respuesta
 HTTP o al HTML renderizado.
 
+El turno nocturno conserva la observación del índice en Archil. Usa el hash
+del nombre de archivo de `archive_path` en el informe para recuperar la misma
+observación desde otro proceso.
+
+```bash
+python -m nightdesk.cli --disk NOMBRE transcript-discover --ticker NVDA --archived SHA256
+```
+
 Confirma la hora prevista de publicación en el anuncio de NVIDIA. Usa un
 corte anterior a la publicación y registra la fuente de esa hora en
 `scheduled_release.url`. La [página de resultados de NVIDIA](https://investor.nvidia.com/financial-info/financial-reports/)

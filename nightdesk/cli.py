@@ -237,6 +237,11 @@ def cmd_run(a):
                     report = {**discover(), "status": "completed"}
                 except (OSError, ValueError) as exc:
                     report = {"ticker": ticker, "status": "failed", "error": str(exc)}
+                if report["status"] == "completed":
+                    try:
+                        report["archive_path"] = A.store_transcript_index(d, report)
+                    except Exception as exc:
+                        report["archive_error"] = type(exc).__name__
             timings[stage] = {"seconds": round(time.monotonic() - start, 3), "status": report["status"]}
             return report
 
@@ -753,8 +758,11 @@ def cmd_transcript_discover(a):
     from .transcript import discover_amd_transcripts, discover_nvidia_transcripts
 
     try:
-        discover = {"AMD": discover_amd_transcripts, "NVDA": discover_nvidia_transcripts}[a.ticker]
-        result = discover()
+        if a.archived:
+            result = A.read_transcript_index(A.connect(a.disk, create=False), a.ticker, a.archived)
+        else:
+            discover = {"AMD": discover_amd_transcripts, "NVDA": discover_nvidia_transcripts}[a.ticker]
+            result = discover()
     except (OSError, ValueError) as exc:
         raise SystemExit(f"{a.ticker} transcript discovery failed: {exc}") from exc
     if a.quarter:
@@ -929,6 +937,7 @@ def main():
     s.set_defaults(f=cmd_transcript_inspect)
     s = sp.add_parser("transcript-discover", help="find PDF transcripts listed by an issuer's investor relations site")
     s.add_argument("--ticker", choices=("AMD", "NVDA"), default="AMD", help="issuer to look up")
+    s.add_argument("--archived", metavar="SHA256", help="read a verified index observation from Archil")
     s.add_argument("--fiscal-quarter", dest="quarter", help="fiscal quarter such as 2026Q3")
     s.set_defaults(f=cmd_transcript_discover)
     s = sp.add_parser("transcript-refresh", help="verify a planned set of authorized publisher PDF locators")

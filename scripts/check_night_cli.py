@@ -554,6 +554,9 @@ def main():
     assert live["transcript_discovery"]["ticker"] == "AMD"
     nvidia_discovery = live["nvidia_transcript_discovery"]
     assert nvidia_discovery["status"] == "completed", nvidia_discovery
+    for discovery in (live["transcript_discovery"], nvidia_discovery):
+        digest = Path(discovery["archive_path"]).stem
+        assert archil_io.read_transcript_index(disk, discovery["ticker"], digest) == discovery
     nvidia_q3, = [row for row in nvidia_discovery["documents"] if row["fiscal_quarter"] == "2027Q3"]
     assert nvidia_q3["source"] == expected_receipts[("NVDA", "2027Q3", 8)]["source"]
     transcript_roundtrip = verify_transcript_shift(disk, live, expected_receipts)

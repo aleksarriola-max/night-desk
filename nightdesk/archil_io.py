@@ -139,3 +139,33 @@ def store_transcript_receipt(disk, ticker, quarter, receipt):
     path = f"corpus/{ticker}/transcript-receipts/{digest}.json"
     disk.put_object(path, raw, "application/json")
     return path
+
+
+def store_transcript_index(disk, discovery):
+    """Persist public index observations before any excerpts are verified."""
+    from hashlib import sha256
+
+    ticker = discovery["ticker"]
+    if ticker not in ("AMD", "NVDA") or discovery["status"] != "completed":
+        raise ValueError("Expected a completed publisher index observation")
+    raw = json.dumps(discovery, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    digest = sha256(raw).hexdigest()
+    path = f"corpus/{ticker}/transcript-index/{digest}.json"
+    disk.put_object(path, raw, "application/json")
+    return path
+
+
+def read_transcript_index(disk, ticker, digest):
+    import re
+    from hashlib import sha256
+
+    if ticker not in ("AMD", "NVDA") or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError("Expected a supported issuer and a lowercase SHA-256 hash")
+    path = f"corpus/{ticker}/transcript-index/{digest}.json"
+    raw = disk.get_object(path)
+    if sha256(raw).hexdigest() != digest:
+        raise ValueError("Archived transcript index failed its integrity check")
+    discovery = json.loads(raw)
+    if discovery.get("ticker") != ticker or discovery.get("status") != "completed":
+        raise ValueError("Archived transcript index has an unexpected issuer or status")
+    return {**discovery, "archive_path": path}

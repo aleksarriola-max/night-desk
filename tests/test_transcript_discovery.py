@@ -3,6 +3,26 @@ from io import BytesIO
 from nightdesk import transcript
 
 
+def test_transcript_index_archive_rejects_changed_content():
+    from pathlib import PurePosixPath
+    from types import SimpleNamespace
+
+    import pytest
+    from nightdesk.archil_io import read_transcript_index, store_transcript_index
+
+    objects = {}
+    disk = SimpleNamespace(put_object=lambda path, raw, _: objects.__setitem__(path, raw),
+                           get_object=objects.__getitem__)
+    observation = {"ticker": "NVDA", "status": "completed", "documents": []}
+    path = store_transcript_index(disk, observation)
+    digest = PurePosixPath(path).stem
+    assert store_transcript_index(disk, observation) == path and len(objects) == 1
+    assert read_transcript_index(disk, "NVDA", digest) == {**observation, "archive_path": path}
+    objects[path] += b" "
+    with pytest.raises(ValueError, match="integrity check"):
+        read_transcript_index(disk, "NVDA", digest)
+
+
 def test_nvidia_discovery_uses_labeled_links_and_does_not_infer_missing_quarters(monkeypatch, capsys):
     import json
     import sys
