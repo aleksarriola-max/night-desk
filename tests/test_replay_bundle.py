@@ -398,6 +398,9 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert "NVDA<br>At or below EPS reference" not in regimes
     assert "Review events · Above EPS reference (47)" in regimes
     assert "Review events · At or below EPS reference (5)" in regimes
+    assert "Matched EPS reference · Stock (%)</th><td>2</td><td>0</td><td>0</td><td>2</td>" in regimes
+    assert "Below EPS reference · Stock (%)</th><td>3</td><td>2</td><td>0</td><td>1</td>" in regimes
+    assert "Surprise +0.00 USD/share (+0.00%) · Matched EPS reference" in regimes
     nvda = next(fold for fold in study["folds"] if fold["ticker"] == "NVDA" and fold["quarter"] == "Q4 FY2025")
     target = market_pages[nvda["input_sha256"]]
     assert f'href="{target}#obs-study_eps_reference" aria-label="Reference EPS 0.83 US dollars per share">0.83</a>' in regimes

@@ -982,6 +982,7 @@ def study_regime_section(study, market_pages, replay_observations):
             rows.append(f'<tr>{heading}<td>{len(paired)} of {len(events)}</td>{cells}</tr>')
         if events and market_pages:
             event_rows = []
+            nonbeat_outcomes = {"Matched EPS reference": [], "Below EPS reference": []}
             for fold in events:
                 target = escape(market_pages[fold["input_sha256"]])
                 event_title = escape(f'{fold["ticker"]} {fold["quarter"]}')
@@ -995,8 +996,13 @@ def study_regime_section(study, market_pages, replay_observations):
                 reported = escape(observations["adjusted_eps"]["value"])
                 difference = reported_value - reference_value
                 surprise = f'{difference:+f} USD/share'
+                if regime == "meet_or_miss":
+                    outcome = "Matched EPS reference" if difference == 0 else "Below EPS reference"
+                    nonbeat_outcomes[outcome].append(fold)
                 if reference_value > 0:
                     surprise += f' ({difference * 100 / reference_value:+.2f}%)'
+                if regime == "meet_or_miss":
+                    surprise += f' · {outcome}'
                 eps = (f'{method_label}<br><a href="{target}#obs-{reference_key}" '
                        f'aria-label="Reference EPS {reference} US dollars per share">{reference}</a> to '
                        f'<a href="{target}#obs-adjusted_eps" '
@@ -1008,9 +1014,22 @@ def study_regime_section(study, market_pages, replay_observations):
                     f'<tr><th scope="row"><a href="{target}">{event_title}</a></th>'
                     f'<td>{eps}<br>Surprise {surprise}</td><td>{stock}</td><td>{relative:+.2f} pp</td></tr>'
                 )
+            outcome_table = ""
+            if regime == "meet_or_miss":
+                outcome_rows = []
+                for outcome, subset in nonbeat_outcomes.items():
+                    for unit, key in (("Stock (%)", "observed_stock_return_pct"), ("Relative (pp)", "observed_return_pp")):
+                        outcome_rows.append(direction_row(f'<th scope="row">{outcome} · {unit}</th>', subset, key))
+                outcome_table = f'''<p>The interval study uses one group for both outcomes.
+This breakdown shows each separately.</p>
+<table><caption>Observed moves after matching or missing the EPS reference</caption><thead>
+<tr><th scope="col">EPS outcome and return</th><th scope="col">Events with a return</th>
+<th scope="col">Up</th><th scope="col">Flat</th><th scope="col">Down</th></tr>
+</thead><tbody>{"".join(outcome_rows)}</tbody></table>'''
             event_details.append(
                 f'<details><summary>Review events · {label} ({len(events)})</summary>'
                 f'<p>The EPS surprise is reported EPS minus the reference. Percentage surprises use positive references.</p>'
+                f'{outcome_table}'
                 f'<table><caption>Market closes for events · {label}</caption><thead>'
                 '<tr><th scope="col">Event</th><th scope="col">Reference to reported EPS (USD/share)</th>'
                 '<th scope="col">Stock</th><th scope="col">Relative</th></tr></thead>'
