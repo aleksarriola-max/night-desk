@@ -393,6 +393,10 @@ Ambas operaciones usan el registro de los dos sellos y generan su propia
 página `review.html`. El directorio de salida aparece cuando el paquete
 completo pasa la verificación. Si falta el comunicado o alguno de los
 cierres, el comando conserva la etapa anterior y permite repetir el intento.
+Si el directorio de esa etapa ya existe, el comando revisa el manifiesto,
+los sellos y los recibos sin volver a consultar fuentes. Devuelve
+`reused: true` cuando el paquete coincide. Si el directorio pertenece a
+otra etapa, indica el conflicto y conserva los archivos existentes.
 Puedes agregar `--disk NOMBRE` y, para el mercado, `--calendar-document RUTA`
 si ya conservas una copia oficial del calendario de Nasdaq.
 

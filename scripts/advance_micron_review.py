@@ -175,12 +175,42 @@ def review_status(disk, *, registry=SEAL_REGISTRY, now=None, edgar_fetch=None, m
     return result
 
 
+def verify_existing_review(destination, *, stage, registry, accession=None, calendar_document=None):
+    """Reuse a completed directory only when it verifies for the requested stage and inputs."""
+    manifest = verify_manifest(destination, seal_registry=registry)
+    seal_names = json.loads(registry.read_bytes())
+    seals = {name: json.loads((destination / name).read_bytes()) for name in seal_names}
+    ticker, quarter, _ = review_identity(seals)
+    release_names = [name.replace("-seal.json", "-release-receipt.json") for name in seals]
+    market_names = [name.replace("-seal.json", "-market-receipt.json") for name in seals]
+    files = manifest["files"]
+    if "review.html" not in files or not all(name in files for name in release_names):
+        raise ValueError("Existing review has no verified release stage")
+    has_market = all(name in files for name in market_names)
+    if has_market != (stage == "market"):
+        raise ValueError("Existing review is for a different stage")
+    releases = [json.loads((destination / name).read_bytes())["actual_release"] for name in release_names]
+    release = releases[0]
+    if any(row != release for row in releases[1:]):
+        raise ValueError("Existing reviews must use the same release for every seal")
+    if accession is not None and release["accession"] != accession:
+        raise ValueError("Existing review is for a different EDGAR accession")
+    if calendar_document is not None:
+        market = json.loads((destination / "sealed-market/market.json").read_bytes())
+        if market["sources"]["calendar"]["sha256"] != hashlib.sha256(calendar_document.read_bytes()).hexdigest():
+            raise ValueError("Existing review uses a different Nasdaq calendar document")
+    return {"status": "verified", "stage": stage, "ticker": ticker, "quarter": quarter,
+            "accession": release["accession"], "seals_checked": len(seals),
+            "files_verified": len(files), "review": str(destination / "review.html"), "reused": True}
+
+
 def build_review(destination, disk, *, stage, registry=SEAL_REGISTRY, accession=None,
                  calendar_document=None, fetch=fetch_market_document):
     """Promote only a complete verified directory. Keep an earlier stage intact."""
     destination = destination.resolve()
     if destination.exists():
-        raise ValueError(f"Review directory already exists: {destination}")
+        return verify_existing_review(destination, stage=stage, registry=registry, accession=accession,
+                                      calendar_document=calendar_document)
     destination.parent.mkdir(parents=True, exist_ok=True)
     inventory = json.loads(registry.read_bytes())
     if not inventory:
@@ -192,6 +222,7 @@ def build_review(destination, disk, *, stage, registry=SEAL_REGISTRY, accession=
         anchor = next(iter(receipts.values()))
         ticker, quarter, _ = review_identity(receipts)
         raw = micron_release_from_archive(anchor, accession, disk)
+        verified_accession = json.loads(raw)["sources"]["release"]["accession"]
         if stage == "market":
             documents = Path(scratch) / "documents"
             documents.mkdir()
@@ -211,9 +242,15 @@ def build_review(destination, disk, *, stage, registry=SEAL_REGISTRY, accession=
         write_review_page(bundle)
         create_manifest(bundle)
         manifest = verify_manifest(bundle, seal_registry=registry)
-        bundle.rename(destination)
+        try:
+            bundle.rename(destination)
+        except OSError:
+            if not destination.exists():
+                raise
+            return verify_existing_review(destination, stage=stage, registry=registry, accession=verified_accession,
+                                          calendar_document=calendar_document)
     return {"status": "verified", "stage": stage, "ticker": ticker, "quarter": quarter,
-            "accession": json.loads(raw)["sources"]["release"]["accession"],
+            "accession": verified_accession,
             "seals_checked": len(receipts), "files_verified": len(manifest["files"]),
             "review": str(destination / "review.html")}
 
@@ -252,6 +289,13 @@ def main():
         market_fetch = fetch_status_document if args.check_market else None
         if args.public:
             print(json.dumps(public_status(market_fetch=market_fetch), indent=2))
+            return
+        if args.destination is not None and args.destination.exists():
+            result = verify_existing_review(
+                args.destination.resolve(), stage=args.stage, registry=SEAL_REGISTRY,
+                accession=args.accession, calendar_document=args.calendar_document,
+            )
+            print(json.dumps(result, indent=2))
             return
         if not os.environ.get("ARCHIL_API_KEY"):
             raise ValueError("Set ARCHIL_API_KEY to verify the archive, or use status --public to check the public release")

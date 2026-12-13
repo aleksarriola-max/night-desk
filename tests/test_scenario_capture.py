@@ -403,8 +403,11 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
     market_review = tmp_path / "market-review"
     result = build_review(release_review, disk, stage="release", registry=registry)
     assert result["seals_checked"] == 2
-    with pytest.raises(ValueError, match="already exists"):
-        build_review(release_review, disk, stage="release", registry=registry)
+    assert build_review(release_review, None, stage="release", registry=registry) == {**result, "reused": True}
+    with pytest.raises(ValueError, match="different stage"):
+        build_review(release_review, None, stage="market", registry=registry)
+    with pytest.raises(ValueError, match="different EDGAR accession"):
+        build_review(release_review, None, stage="release", registry=registry, accession="0000723125-99-000001")
     initial_release_page = (release_review / "review.html").read_bytes()
 
     def incomplete_market(url):
@@ -418,10 +421,24 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
     assert (release_review / "review.html").read_bytes() == initial_release_page
     result = build_review(market_review, disk, stage="market", registry=registry, fetch=fetch)
     assert result["seals_checked"] == 2
+    assert build_review(market_review, None, stage="market", registry=registry) == {**result, "reused": True}
+    with pytest.raises(ValueError, match="different stage"):
+        build_review(market_review, None, stage="release", registry=registry)
+    bad_calendar = tmp_path / "wrong-calendar.html"
+    bad_calendar.write_text("different calendar", encoding="utf-8")
+    with pytest.raises(ValueError, match="different Nasdaq calendar"):
+        build_review(market_review, None, stage="market", registry=registry, calendar_document=bad_calendar)
     market_input = json.loads((market_review / "sealed-market/market.json").read_bytes())
     assert market_input["sources"]["calendar"]["sha256"] == hashlib.sha256(fetch(CALENDAR)).hexdigest()
     assert (release_review / "review.html").read_text(encoding="utf-8").count("Return scoring is pending") == 2
     assert (market_review / "review.html").read_text(encoding="utf-8").count("stock +7.19%") == 2
+    market_page = market_review / "review.html"
+    original_page = market_page.read_bytes()
+    market_page.write_bytes(original_page + b" ")
+    with pytest.raises(ValueError, match="Replay bundle files changed: review.html"):
+        build_review(market_review, None, stage="market", registry=registry)
+    assert market_page.read_bytes() == original_page + b" "
+    market_page.write_bytes(original_page)
 
     assert html.count("GAAP diluted EPS -2.12 USD/share") == 2
     assert html.count("Reported revenue 3.69 USD billions") == 2
