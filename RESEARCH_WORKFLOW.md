@@ -405,7 +405,9 @@ pendiente.
 En el informe, abre **Historical inputs in this seal** debajo de los rangos.
 Cada fila enlaza un replay cuya huella coincide con la versión registrada
 en el sello. El desglose permite revisar los retornos del grupo incluso
-cuando hay pocos casos para publicar un rango.
+cuando hay pocos casos para publicar un rango. Si el paquete contiene
+todas las versiones fijadas en el sello, el verificador recalcula los
+rangos y conteos del historial del emisor y del conjunto de pares.
 
 El flujo integrado genera y verifica un paquete por etapa. Ejecuta la
 primera operación cuando el comunicado esté archivado en Archil y la

@@ -55,6 +55,27 @@ def prepare(raw, history, now):
                                          threshold_pct=target.get("surprise_threshold_pct"))}
 
 
+def verify_training_history(scenario, replays):
+    """Recompute a seal's fitted ranges when all input versions are available."""
+    fitted_fields = ("training_inputs", "pooled_training_inputs", "baseline", "pooled_baseline", "scenarios",
+                     "minimum_comparables", "minimum_peer_issuers", "nominal_interval_pct")
+    if not all(field in scenario for field in fitted_fields):
+        return
+    inputs = [*scenario["training_inputs"], *scenario["pooled_training_inputs"]]
+    if not all(digest in replays for digest in inputs):
+        return
+    setup = {
+        "ticker": scenario["ticker"], "quarter": scenario["quarter"], "benchmark": scenario["benchmark"],
+        "cutoff": scenario["cutoff"], "as_of": scenario["cutoff"], "study_cohort": scenario["study_cohort"],
+        "observations": {"adjusted_eps_reference": scenario["eps_reference"]},
+        "input_sha256": scenario["target_input_sha256"],
+    }
+    rebuilt = scenario_preview(setup, [replays[digest] for digest in inputs],
+                               threshold_pct=scenario.get("surprise_threshold_pct"))
+    if any(rebuilt[field] != scenario[field] for field in fitted_fields):
+        raise ValueError("Sealed ranges differ from the recorded training replays")
+
+
 def seal(disk, target, history):
     packet = prepare(Path(target).read_bytes(), history, datetime.now(timezone.utc))
     raw = encode(packet)

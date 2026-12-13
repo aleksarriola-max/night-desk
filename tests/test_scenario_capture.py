@@ -792,3 +792,20 @@ def test_public_micron_status_never_claims_archil_verification(monkeypatch):
     for result in (early, missing, found):
         assert result["archive_status"] == "unchecked"
         assert result["seals_checked"] == 0
+
+def test_pinned_seals_rederive_ranges_from_their_exact_training_versions():
+    import json
+
+    from nightdesk.replay import replay
+    from nightdesk.scenario_capture import verify_training_history
+
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    replays = {result["input_sha256"]: result
+               for result in (replay(path) for path in examples.glob("mu-fy*.json"))}
+    for name in ("micron-pre-release-seal.json", "micron-any-beat-pre-release-seal.json"):
+        scenario = json.loads((examples / "upcoming" / name).read_bytes())["packet"]["scenario"]
+        assert set(scenario["training_inputs"]) <= replays.keys()
+        verify_training_history(scenario, replays)
+        scenario["baseline"]["stock_n"] += 1
+        with pytest.raises(ValueError, match="Sealed ranges differ"):
+            verify_training_history(scenario, replays)

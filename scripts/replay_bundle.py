@@ -1591,13 +1591,19 @@ def verify_bundle_replays(root, files):
         for row in rows:
             verify_market_receipt(row, completed[row["case"]])
 
+    from nightdesk.scenario_capture import verify_training_history
+
+    replays = {result["input_sha256"]: result for result in completed.values()}
+    for seal in root.glob("*-pre-release-seal.json"):
+        scenario = json.loads(seal.read_bytes())["packet"]["scenario"]
+        verify_training_history(scenario, replays)
+
     study = json.loads((root / "return-study.json").read_bytes())
     if study != validate(list(completed.values())):
         raise ValueError("The return study differs from the bundled replays")
     if EPS_MARKET_CSV in files:
         market_pages = {case["input_sha256"]: Path(case["replay"]).with_name("market.html").as_posix()
                         for case in cases}
-        replays = {result["input_sha256"]: result for result in completed.values()}
         csv_raw = (root / EPS_MARKET_CSV).read_bytes()
         header = csv_raw.split(b"\n", 1)[0].split(b",")
         version = 1
