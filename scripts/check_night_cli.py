@@ -119,11 +119,13 @@ def run_recovered_shift(disk, destination, options):
     assert len(retry_calls) == 1
     assert report["stages"]["earnings"]["retried_tickers"] == 1
     assert report["stages"]["earnings"]["recovered_tickers"] == 1
+    assert report["stages"]["earnings"]["retry_tickers"] == [missing]
+    assert report["stages"]["earnings"]["retry_recovered_tickers"] == [missing]
     assert report["source_failures"]["earnings"] == {}
     assert not report["publication_withheld"]
     assert report["source_coverage"]["earnings"]["confirmed"] == len(WATCHLIST)
     html = (destination / "site/index.html").read_text(encoding="utf-8")
-    assert "1 of 1 recovered on retry" in html
+    assert f"1 of 1 recovered on retry ({missing})" in html
     assert "Partial data refresh" not in html
     assert "Incomplete refreshes by source" not in html
     return report
@@ -166,6 +168,8 @@ def run_partial_shift(disk, destination, options, *, missing=1):
     assert report["publication_withheld"] is held
     assert report["stages"]["earnings"]["retried_tickers"] == missing
     assert report["stages"]["earnings"]["recovered_tickers"] == 0
+    assert report["stages"]["earnings"]["retry_tickers"] == sorted(unavailable)
+    assert report["stages"]["earnings"]["retry_recovered_tickers"] == []
     assert report["source_failures"]["earnings"] == {ticker: "simulated source timeout" for ticker in unavailable}
     assert report["source_coverage"]["earnings"] == {
         "attempted": len(WATCHLIST), "confirmed": len(WATCHLIST) - missing, "skipped": False,
