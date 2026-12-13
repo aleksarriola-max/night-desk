@@ -47,6 +47,14 @@
     "2022-09": {
       "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2022-09",
       "body_sha256": "43f83283a138a17984a3a76dcedafab02af314826f4217ae39f0a167c2c646d3"
+    },
+    "2022-06": {
+      "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2022-06",
+      "body_sha256": "1e8973dc68779d8826f6af08c6fdd23b2df7827f615bb0718c2c0d49d94b36af"
+    },
+    "2022-07": {
+      "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2022-07",
+      "body_sha256": "96bd945d3a34a81aa1bba994eb9e9e7c082fbebf6ec9d05f5478364126584cc2"
     }
   },
   "equity_source": "https://chartexchange.com/symbol/nasdaq-nvda/historical/",
@@ -1019,6 +1027,26 @@
         "benchmark_return_pct": "-1.51",
         "return_vs_benchmark_pp": "1.69"
       }
+    },
+    "mu-fy22q3": {
+      "case": "mu-fy22q3",
+      "input_sha256": "75a23c78a0ed4810e70080310e9dc2c0a280a758e7ca8eb68d53f67ff89598da",
+      "dates": [
+        "2022-06-30",
+        "2022-07-01"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "55.28",
+        "after_close": "53.65",
+        "benchmark_before_close": "11028.740",
+        "benchmark_after_close": "11127.850"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "-2.95",
+        "benchmark_return_pct": "0.90",
+        "return_vs_benchmark_pp": "-3.85"
+      }
     }
   },
   "early_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-06-26&coed=2024-06-27",
@@ -1154,5 +1182,7 @@
     }
   },
   "sep_2022_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2022-09-29&coed=2022-09-30",
-  "sep_2022_index_body_sha256": "e2bddf5a24c27b0b819deef070171e21803cc7ef5f957e2dfb7203d5447503b1"
+  "sep_2022_index_body_sha256": "e2bddf5a24c27b0b819deef070171e21803cc7ef5f957e2dfb7203d5447503b1",
+  "june_2022_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2022-06-30&coed=2022-07-01",
+  "june_2022_index_body_sha256": "13611109baf3565f1ab3aca1bf6e358384bc9ce7d64f2f6818c205f485c060aa"
 }

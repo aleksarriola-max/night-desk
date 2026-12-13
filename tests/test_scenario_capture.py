@@ -185,7 +185,7 @@ def test_micron_has_opposite_moves_after_large_guidance_beats():
     high = scenarios["at_least_threshold"]
     assert high["stock_directions"] == {"up": 2, "flat": 0, "down": 4}
     assert high["stock_range_pct"] is None
-    assert scenarios["below_threshold"]["stock_n"] == 6
+    assert scenarios["below_threshold"]["stock_n"] == 7
     pinned = json.loads((examples / "upcoming/micron-pre-release-seal.json").read_bytes())
     assert pinned["packet"]["scenario"]["scenarios"]["below_threshold"]["stock_n"] == 4
 
@@ -194,9 +194,9 @@ def test_micron_has_opposite_moves_after_large_guidance_beats():
 
     study = validate([replay(case_path) for case_path in history])
     latest = study["folds"][-1]
-    assert study["paired_folds"] == study["stock_return_comparison"]["paired_folds"] == 6
+    assert study["paired_folds"] == study["stock_return_comparison"]["paired_folds"] == 7
     assert latest["quarter"] == "Q4 FY2026"
-    assert latest["scenarios"]["beat"]["stock_n"] == 13
+    assert latest["scenarios"]["beat"]["stock_n"] == 14
     assert latest["scenarios"]["beat"]["stock_range_pct"] is not None
 
 
