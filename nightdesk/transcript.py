@@ -3,10 +3,12 @@ import hashlib
 import io
 import json
 import re
+import time
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from importlib.metadata import version
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -307,8 +309,25 @@ class AMDTranscriptIndex(HTMLParser):
 def discover_amd_transcripts():
     request = Request(AMD_RESULTS_INDEX, headers={"User-Agent": "NightDesk verification/1.0",
                                                   "Accept": "text/html"})
-    with build_opener(NoRedirect()).open(request, timeout=30) as response:
-        raw = response.read(3_000_001)
+    opener = build_opener(NoRedirect())
+    for attempts in range(1, 4):
+        delay = 2 ** (attempts - 1)
+        try:
+            with opener.open(request, timeout=15) as response:
+                raw = response.read(3_000_001)
+            break
+        except HTTPError as exc:
+            if attempts == 3 or exc.code not in (408, 429, 500, 502, 503, 504):
+                raise
+            retry_after = exc.headers.get("Retry-After") if exc.headers else None
+            if retry_after:
+                if not retry_after.isdecimal() or int(retry_after) > 5:
+                    raise
+                delay = max(delay, int(retry_after))
+        except (TimeoutError, ConnectionError, URLError):
+            if attempts == 3:
+                raise
+        time.sleep(delay)
     if len(raw) > 3_000_000:
         raise ValueError("AMD publisher index exceeded the size limit")
     parser = AMDTranscriptIndex()
@@ -318,6 +337,7 @@ def discover_amd_transcripts():
         raise ValueError("AMD returned no recognized transcript links")
     observed = datetime.now(timezone.utc).isoformat()
     return {"ticker": "AMD", "publisher_index": AMD_RESULTS_INDEX, "observed_at": observed,
+            "http_attempts": attempts,
             "index_sha256": hashlib.sha256(raw).hexdigest(),
             "documents": [{"fiscal_quarter": quarter, "source": next(iter(urls)) if len(urls) == 1 else None,
                            "status": "listed" if len(urls) == 1 else "ambiguous",

@@ -529,7 +529,7 @@ def main():
     live = run_shift(disk, destination / "live", [
         *live_options, "--discover-transcripts", "--transcript-plan", str(plan),
     ])
-    assert live["stages"]["transcript_discovery"]["status"] == "completed"
+    assert live["stages"]["transcript_discovery"]["status"] == "completed", live["transcript_discovery"]
     assert live["transcript_discovery"]["ticker"] == "AMD"
     transcript_roundtrip = verify_transcript_shift(disk, live, expected_receipts)
     assert not live["skipped_sources"] and live["tickers_confirmed_for_attempted_sources"] == len(WATCHLIST)

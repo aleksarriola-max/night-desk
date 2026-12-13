@@ -26,6 +26,37 @@ def test_amd_discovery_keeps_fiscal_identity_and_marks_ambiguous_links(monkeypat
 
 
 
+def test_amd_discovery_retries_temporary_errors_and_preserves_permanent_denials(monkeypatch):
+    from urllib.error import HTTPError
+
+    import pytest
+
+    source = "https://d1io3yog0oux5.cloudfront.net/_abc/amd/db/841/9247/webcast_transcript/q3.pdf"
+    html = f'<a aria-label="Earnings Webcast Transcript PDF Q3 2026" href="{source}">Transcript</a>'.encode()
+    sleeps = []
+    monkeypatch.setattr(transcript.time, "sleep", sleeps.append)
+    responses = iter([HTTPError(transcript.AMD_RESULTS_INDEX, 429, "Busy", {"Retry-After": "3"}, None),
+                      TimeoutError("temporary"), html])
+
+    class Opener:
+        def open(self, request, timeout):
+            result = next(responses)
+            if isinstance(result, Exception):
+                raise result
+            return BytesIO(result)
+
+    monkeypatch.setattr(transcript, "build_opener", lambda _: Opener())
+    result = transcript.discover_amd_transcripts()
+    assert result["http_attempts"] == 3
+    assert result["documents"][0]["source"] == source
+    assert sleeps == [3, 2]
+
+    responses = iter([HTTPError(transcript.AMD_RESULTS_INDEX, 403, "Forbidden", {}, None)])
+    with pytest.raises(HTTPError, match="Forbidden"):
+        transcript.discover_amd_transcripts()
+    assert sleeps == [3, 2]
+
+
 def test_amd_cover_quarter_reads_only_title():
     covers = [
         ("AMD Q3 2026 Earnings Call", "2026Q3"),

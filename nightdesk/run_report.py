@@ -27,6 +27,9 @@ def run_stage_rows(report):
         elif stage == "transcript_discovery":
             status = {"completed": "AMD index checked", "skipped": "AMD outside watchlist",
                       "failed": "Index unavailable"}.get(details.get("status"), "Unconfirmed")
+            attempts = (report.get("transcript_discovery") or {}).get("http_attempts", 1)
+            if attempts > 1:
+                status += f" · {attempts} HTTP attempts"
         elif stage == "transcripts":
             status = f'{details["confirmed"]} of {details["attempted"]} locators verified'
         elif details["skipped"]:
