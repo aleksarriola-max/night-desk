@@ -166,18 +166,26 @@ def night_section(night):
 
 # ---------------------------------------------------------------- evidence drawer (shared)
 DRAWER = """
-<div class="nd-drawer-scrim" data-drawer-close hidden></div>
-<aside class="nd-drawer" role="dialog" aria-modal="true" aria-labelledby="nd-drawer-title" hidden>
+<dialog class="nd-drawer" aria-labelledby="nd-drawer-title">
 <header><span class="nd-label" id="nd-drawer-title">Evidence</span><button type="button" data-drawer-close aria-label="Close">×</button></header>
-<div class="nd-drawer-body"></div></aside>
+<div class="nd-drawer-body"></div></dialog>
 <script>
 (function(){
-const drawer=document.querySelector('.nd-drawer'),scrim=document.querySelector('.nd-drawer-scrim');
-if(!drawer)return;let back=null;
-function close(){drawer.hidden=true;scrim.hidden=true;if(back)back.focus();}
-function open(html,title,from){drawer.querySelector('.nd-drawer-body').innerHTML=html;
- drawer.querySelector('#nd-drawer-title').textContent=title;drawer.hidden=false;scrim.hidden=false;back=from;
- drawer.querySelector('button').focus();}
+const drawer=document.querySelector('.nd-drawer');
+if(!drawer)return;
+let opener=null;
+drawer.addEventListener('close',()=>{if(opener?.isConnected)opener.focus();});
+drawer.addEventListener('click',event=>{
+ if(event.target!==drawer)return;
+ const bounds=drawer.getBoundingClientRect();
+ if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)drawer.close();
+});
+function open(html,title,from){
+ drawer.querySelector('.nd-drawer-body').innerHTML=html;
+ drawer.querySelector('#nd-drawer-title').textContent=title;
+ opener=from;
+ drawer.showModal();
+}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-evidence-open]');
@@ -186,10 +194,9 @@ document.addEventListener('click',e=>{
   +'<dl><dt>line</dt><dd>'+esc(d.line)+'</dd><dt>line sha256</dt><dd>'+esc(d.sha.slice(0,12))+'…</dd></dl>'
   +'<p class="nd-ok">✓ The verifier re-hashes this line before the claim can appear.</p>','Evidence · on the Archil disk',b);return;}
  const m=e.target.closest('[data-drawer-template]');
- if(m){const t=document.getElementById(m.dataset.drawerTemplate);open(t.innerHTML,m.dataset.drawerTitle||'Detail',m);return;}
- if(e.target.closest('[data-drawer-close]'))close();
+ if(m){const t=document.getElementById(m.dataset.drawerTemplate);if(t)open(t.innerHTML,m.dataset.drawerTitle||'Detail',m);return;}
+ if(e.target.closest('[data-drawer-close]'))drawer.close();
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!drawer.hidden)close();});
 })();
 </script>
 """

@@ -254,6 +254,32 @@ def verify_static_review(page, base_url):
     expect(page.get_by_role("table", name="Available observations and sources")).to_be_visible()
 
 
+def verify_keyboard_drawer(page, base_url):
+    page.goto(base_url + "earnings.html#close")
+    skip = page.get_by_role("link", name="Skip to content")
+    skip.focus()
+    skip.press("Enter")
+    expect(page.locator("#nd-main")).to_be_focused()
+    trigger = page.get_by_role("button", name="Show the math")
+    trigger.focus()
+    trigger.press("Enter")
+    drawer = page.get_by_role("dialog", name="Show the math")
+    close = drawer.get_by_role("button", name="Close")
+    expect(drawer).to_be_visible()
+    expect(close).to_be_focused()
+    for _ in range(5):
+        page.keyboard.press("Tab")
+        assert page.evaluate("document.activeElement === document.body || !!document.activeElement.closest('dialog')")
+    assert page.locator("html").evaluate("root => root.scrollWidth === root.clientWidth")
+    page.keyboard.press("Escape")
+    expect(drawer).to_be_hidden()
+    expect(trigger).to_be_focused()
+    trigger.press("Enter")
+    close.press("Enter")
+    expect(drawer).to_be_hidden()
+    expect(trigger).to_be_focused()
+
+
 REVIEW_PREFIX = "/night-desk/review/"
 
 
@@ -304,6 +330,9 @@ def check_review_journey(root, *, chromium=None):
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch(executable_path=chromium)
                 base_url = f"http://127.0.0.1:{server.server_port}{REVIEW_PREFIX}"
+                compact = browser.new_page(viewport={"width": 320, "height": 740}, reduced_motion="reduce")
+                verify_keyboard_drawer(compact, base_url)
+                compact.context.close()
                 nested = browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
                 verify_nested_links(nested, base_url)
                 nested.context.close()

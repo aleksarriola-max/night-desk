@@ -21,11 +21,11 @@ POLISH_STYLE = """
 .nd-quiet{display:flex;gap:1rem;align-items:center;padding:1rem;border-radius:.8rem;background:#171210;border:1px solid var(--line);margin-top:.8rem}.nd-quiet p{margin:0}
 @media(max-width:760px){.nd-rev{grid-template-columns:3.5rem minmax(0,1fr) auto}.nd-rev-track,.nd-rev .nd-stamp{display:none}}
 .nd-review button.nd-stamp{background:transparent;cursor:pointer}
-.nd-drawer-scrim{position:fixed;inset:0;background:#0008;z-index:20}
-.nd-drawer{position:fixed;top:0;right:0;bottom:0;width:min(30rem,100%);z-index:21;background:#1a1513;border-left:1px solid #3a2f2a;box-shadow:-30px 0 60px #0008;overflow:auto;box-sizing:border-box}
-@media(prefers-reduced-motion:no-preference){.nd-drawer:not([hidden]){animation:nd-slide .35s cubic-bezier(.2,.7,.2,1)}@keyframes nd-slide{from{transform:translateX(100%)}}}
+.nd-drawer::backdrop{background:#0008}
+.nd-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(30rem,100%);height:100%;max-width:none;max-height:none;padding:0;color:var(--paper);background:#1a1513;border:0;border-left:1px solid #3a2f2a;box-shadow:-30px 0 60px #0008;overflow:auto;box-sizing:border-box}
+@media(prefers-reduced-motion:no-preference){.nd-drawer[open]{animation:nd-slide .35s cubic-bezier(.2,.7,.2,1)}@keyframes nd-slide{from{transform:translateX(100%)}}}
 .nd-drawer header{display:flex;justify-content:space-between;align-items:center;padding:1rem 1.3rem;border-bottom:1px solid var(--line)}
-.nd-drawer header button{width:2.4rem;height:2.4rem;border-radius:50%;border:1px solid var(--line);cursor:pointer;font-size:1.1rem}
+.nd-drawer header button{min-width:44px;min-height:44px;border-radius:50%;border:1px solid var(--line);cursor:pointer;font-size:1.1rem}
 .nd-drawer-body{padding:1.3rem}.nd-path{font:600 .8rem ui-monospace,monospace;color:var(--paper);word-break:break-all}
 .nd-lines{font:500 .82rem/1.6 ui-monospace,monospace;background:#14110f;border:1px solid var(--line);border-radius:.7rem;padding:.6rem .6rem .6rem 3.2rem;color:#5c5350}
 .nd-lines .nd-ghost i{display:block;height:.45rem;margin:.55rem 0;border-radius:1rem;background:#2a2220}.nd-lines .nd-hit{background:#ca555124;border-left:3px solid #ca5551;padding:.3rem .5rem;color:var(--paper)}
