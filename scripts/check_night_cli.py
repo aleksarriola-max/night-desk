@@ -1,4 +1,5 @@
 """Exercise the public night-shift CLI against live sources in an Archil prefix."""
+import base64
 import hashlib
 import io
 import json
@@ -204,7 +205,7 @@ def verify_historical_micron_release(disk, destination):
     """Use a synthetic seal and a real SEC exhibit within the isolated test disk."""
     from nightdesk.scenario_capture import complete_market_replay, encode, micron_release_from_archive, prepare, reconcile
     from nightdesk.market_capture import CALENDAR, MICRON_MONTHLY_SOURCE, capture
-    from scripts.advance_micron_review import build_review
+    from scripts.advance_micron_review import build_review, review_status
     from scripts.replay_bundle import sealed_scenarios_section
 
     accession = "0000723125-23-000018"
@@ -214,10 +215,19 @@ def verify_historical_micron_release(disk, destination):
         f"archive_earnings_exhibits('MU', {{'acc': {accession!r}, 'filed': '2023-03-28', 'url': {filing!r}}})"
     )
     command = f"PYTHONPATH={archil_io.PYLIB}:{archil_io.APP} python3 -c {shlex.quote(program)}"
-    result = disk.exec(command, stream=True, timeout_seconds=90,
-                       env={"SEC_UA": "NightDesk verification " + os.environ["SEC_CONTACT"]}).wait()
+    sec_env = {"SEC_UA": "NightDesk verification " + os.environ["SEC_CONTACT"]}
+    result = disk.exec(command, stream=True, timeout_seconds=90, env=sec_env).wait()
     if result.exit_code:
         raise RuntimeError(f"Could not archive historical Micron exhibit: {result.stderr}")
+
+    def fetch_public_edgar(url):
+        program = ("from base64 import b64encode; from nd_common import get; "
+                   f"print(b64encode(get({url!r})).decode('ascii'))")
+        command = f"PYTHONPATH={archil_io.PYLIB}:{archil_io.APP} python3 -c {shlex.quote(program)}"
+        fetched = disk.exec(command, stream=True, timeout_seconds=90, env=sec_env).wait()
+        if fetched.exit_code:
+            raise RuntimeError(f"Could not read public EDGAR document {url}: {fetched.stderr}")
+        return base64.b64decode(fetched.stdout.strip(), validate=True)
 
     case = json.loads((ROOT / "examples/mu-fy23q2.json").read_bytes())
     reference = case["observations"]["adjusted_eps_reference"]
@@ -253,8 +263,15 @@ def verify_historical_micron_release(disk, destination):
     destination.mkdir(parents=True, exist_ok=True)
     registry = destination / "synthetic-seal-registry.json"
     registry.write_bytes(encode({name: Path(path).stem}))
+    acceptance = datetime.fromisoformat(outcome["actual_release"]["available"])
+    status = review_status(disk, registry=registry, now=acceptance, edgar_fetch=fetch_public_edgar)
+    assert status["edgar_corroboration"] == "confirmed"
+    assert status["edgar"]["edgar_exhibit"] == outcome["actual_release"]["url"]
+    assert status["edgar"]["fiscal_period_end"] == case["quarter_end"]
+    (destination / "edgar-corroboration.json").write_bytes(encode(status))
     release_review = build_review(release_stage, disk, stage="release", registry=registry)
     assert release_review["accession"] == accession and release_review["seals_checked"] == 1
+    assert build_review(release_stage, None, stage="release", registry=registry)["reused"]
     assert "Return scoring is pending" in sealed_scenarios_section(release_stage)
     print("Archived Micron exhibit: reconciled adjusted EPS of -1.91, release only (synthetic seal).")
     benchmark_url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-03-28&coed=2023-04-04"
@@ -311,6 +328,7 @@ def verify_historical_micron_release(disk, destination):
     market_review = build_review(market_stage, disk, stage="market", registry=registry,
                                  fetch=sources.__getitem__)
     assert market_review["files_verified"] > release_review["files_verified"]
+    assert build_review(market_stage, None, stage="market", registry=registry)["reused"]
     assert "stock +7.19%" in sealed_scenarios_section(market_stage)
     (destination / "reconciled.json").write_bytes(encode(scored))
     print("Completed Micron replay verified against the SEC exhibit and captured prices: stock +7.19%, Nasdaq-relative +5.39 pp.")
