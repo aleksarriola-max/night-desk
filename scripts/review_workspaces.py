@@ -212,6 +212,11 @@ const undo = panel.querySelector('[data-watch-undo]');
 let lastRemoved;
 const briefFilters = workspace.querySelector('[data-brief-filters]');
 const typeChoice = briefFilters?.querySelector('[data-observation-type]');
+const researchPrefKey = 'night-desk.brief-research-type.v1';
+function preferredResearchType() {
+  try { return localStorage.getItem(researchPrefKey); }
+  catch { return null; }
+}
 const unreadOnly = briefFilters?.querySelector('[data-unread-only]');
 const undoRead = briefFilters?.querySelector('[data-undo-read]');
 let lastReadChange;
@@ -225,7 +230,7 @@ function setObservationRead(key, read) {
 function readFilters() {
   const query = new URL(location.href).searchParams;
   if (typeChoice) {
-    const type = query.get('research');
+    const type = query.get('research') ?? preferredResearchType();
     typeChoice.value = ['filing', 'eps'].includes(type) ? type : '';
     unreadOnly.checked = query.get('unread') === '1';
   }
@@ -235,7 +240,7 @@ let watchOnly = readFilters();
 function saveFilters() {
   const url = new URL(location.href);
   if (watchOnly) url.searchParams.set('watch', '1'); else url.searchParams.delete('watch');
-  if (typeChoice?.value) url.searchParams.set('research', typeChoice.value); else url.searchParams.delete('research');
+  if (typeChoice) url.searchParams.set('research', typeChoice.value || 'all');
   if (unreadOnly?.checked) url.searchParams.set('unread', '1'); else url.searchParams.delete('unread');
   if (releaseWindow?.value) url.searchParams.set('release', releaseWindow.value);
   else url.searchParams.delete('release');
@@ -585,6 +590,10 @@ workspace.querySelector('[data-clear-filter]')?.addEventListener('click', () => 
   (typeChoice || releaseWindow || filter)?.focus();
 });
 window.addEventListener('storage', event => {
+  if (typeChoice && event.key === researchPrefKey && !new URL(location.href).searchParams.has('research')) {
+    watchOnly = readFilters();
+    render();
+  }
   if (event.key === readKey || event.key === null) {
     lastReadChange = undefined;
     loadReadObservations();
@@ -596,9 +605,16 @@ window.addEventListener('storage', event => {
     render();
   }
 });
-briefFilters?.addEventListener('change', () => {
+briefFilters?.addEventListener('change', event => {
+  let message = '';
+  if (event.target === typeChoice) {
+    try {
+      localStorage.setItem(researchPrefKey, typeChoice.value || 'all');
+      message = 'Research type saved on this device';
+    } catch { message = 'Research type applied to this view only'; }
+  }
   saveFilters();
-  render();
+  render(message);
 });
 window.addEventListener('popstate', () => { watchOnly = readFilters(); render(); });
 if (briefFilters) briefFilters.hidden = false;
