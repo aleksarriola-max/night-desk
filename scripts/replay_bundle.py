@@ -1804,7 +1804,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
     from scripts.review_design import write_dashboard
 
     replay_path = root / "replay.json"
-    if replay_path.is_file() and len(json.loads(replay_path.read_bytes())) == 4 and len(case_pages) > 1:
+    if len(case_pages) > 1 and (root / "replay-cases.json").is_file() and replay_path.is_file():
         (root / "review.html").replace(root / "research.html")
         write_dashboard(root, study, sealed, proof, training={**archived_training, **market_replays},
                         festive=os.environ.get("NIGHTDESK_FESTIVE") == "1")

@@ -274,14 +274,14 @@ def abstention_card(article):
 
 
 # ---------------------------------------------------------------- replays index
-def replay_strips(root, cases, study):
+def replay_strips(root, cases, study, *, featured_replay=True):
     folds = {(f["ticker"], f["quarter"]): f for f in study.get("folds", [])}
     by_issuer = OrderedDict((t, []) for t in ISSUERS)
     for case in cases:
         replay = json.loads((root / case["replay"]).read_bytes())[-1]
         ticker, quarter = replay["ticker"], replay["quarter"]
         path = Path(case["replay"])
-        link = "earnings.html#before" if path.parent == Path(".") else path.with_name("index.html").as_posix()
+        link = "earnings.html#before" if path.parent == Path(".") and featured_replay else path.with_name("index.html").as_posix()
         fold = folds.get((ticker, quarter))
         ret = fold.get("observed_stock_return_pct") if fold else replay.get("metrics", {}).get("close_to_close_return_pct")
         outcome = fold.get("realized_scenario") if fold else None

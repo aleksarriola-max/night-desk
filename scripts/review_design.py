@@ -83,11 +83,8 @@ def sealed_strip(scenario, training, low, high, median):
 def write_dashboard(root, study, sealed, proof, *, training, festive=False):
     cases = read(root, "replay-cases.json", [])
     replay = read(root, "replay.json", [])
-    if not cases or len(replay) != 4 or replay[0].get("ticker") != "NVDA":
-        return
-    current = replay[-1]
-    close = next(stage for stage in replay if "close_to_close_return_pct" in stage["metrics"])
-    observations = current["observations"]
+    nvidia_featured = bool(len(replay) == 4 and replay[0].get("ticker") == "NVDA"
+                           and replay[0].get("quarter") == "Q3 FY2027")
     seal_paths = sorted(root.glob("*-pre-release-seal.json"))
     seal = next((read(root, path.name, {}) for path in seal_paths if path.name == "micron-any-beat-pre-release-seal.json"), {})
     night = read(root, "sec-night-shift-receipt.json", {})
@@ -140,22 +137,29 @@ const oldSections={'#pre-release-captures':'sealed.html#pre-release-captures','#
 if(oldSections[location.hash])location.replace(oldSections[location.hash]);
 </script>"""
     envelope = '<div class="nd-envelope" aria-hidden="true"><i>ND</i></div>'
-    metrics = close["metrics"]
-    revenue = Decimal(observations["revenue"]["value"])
-    midpoint = Decimal(observations["revenue_guidance"]["value"])
-    band = Decimal(observations["guidance_band_pct"]["value"]) / 100
-    stock = Decimal(metrics["close_to_close_return_pct"])
-    direction = "fell" if stock < 0 else "rose" if stock > 0 else "was flat"
-    stock_narration = f"{direction} {abs(stock):.1f}%." if stock else "was flat."
-    news = f"Beat the top of its guidance by ${revenue - midpoint * (1 + band):.1f}B. The stock {stock_narration}"
-    mini = '<ol class="nd-mini-time">' + "".join(
-        f'<li><a href="earnings.html#{key}"><strong>{label}</strong><small>{value}</small></a></li>'
-        for key, label, value in (
-            ("before", "cutoff", "consensus " + observations["study_eps_reference"]["value"]),
-            ("release", "release", f"${revenue:.1f}B"),
-            ("close", "next close", f"{stock:+.2f}%"),
-            ("call", "call", "review"),
-        )) + '</ol>'
+    featured = card("Earnings archive", "Choose a replay", '<a href="replays.html">Browse verified replays</a>')
+    if nvidia_featured:
+        close = next(stage for stage in replay if "close_to_close_return_pct" in stage["metrics"])
+        observations = replay[-1]["observations"]
+        metrics = close["metrics"]
+        revenue = Decimal(observations["revenue"]["value"])
+        midpoint = Decimal(observations["revenue_guidance"]["value"])
+        band = Decimal(observations["guidance_band_pct"]["value"]) / 100
+        stock = Decimal(metrics["close_to_close_return_pct"])
+        direction = "fell" if stock < 0 else "rose" if stock > 0 else "was flat"
+        stock_narration = f"{direction} {abs(stock):.1f}%." if stock else "was flat."
+        news = f"Beat the top of its guidance by ${revenue - midpoint * (1 + band):.1f}B. The stock {stock_narration}"
+        mini = '<ol class="nd-mini-time">' + "".join(
+            f'<li><a href="earnings.html#{key}"><strong>{label}</strong><small>{value}</small></a></li>'
+            for key, label, value in (
+                ("before", "cutoff", "consensus " + observations["study_eps_reference"]["value"]),
+                ("release", "release", f"${revenue:.1f}B"),
+                ("close", "next close", f"{stock:+.2f}%"),
+                ("call", "call", "review"),
+            )) + '</ol>'
+        featured = card("Featured replay · NVDA Q3 FY2027", news, mini
+                        + '<a class="nd-outline" href="earnings.html#call">Replay it</a> '
+                        f'<a href="compare.html">Compare all {study["eligible_cases"]} events</a>')
     report = night.get("report", {})
     latest = P.load_night(root)
     nightly_state = read(root, "nightly-state.json", {})
@@ -197,9 +201,7 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
                  + card("Sealed before release", "Micron’s range is already <em>sealed.</em>", envelope + seal_summary
                         + '<div class="nd-seal-action">' + days
                         + '<a class="nd-button" href="sealed.html">Open the seal</a></div>')
-                 + card("Featured replay · NVDA Q3 FY2027", news, mini
-                        + '<a class="nd-outline" href="earnings.html#call">Replay it</a> '
-                          f'<a href="compare.html">Compare all {study["eligible_cases"]} events</a>')
+                 + featured
                  + '</div>'
                  + (P.night_section(latest).replace('</h2>', '</h2><a href="morning-brief.html">Open Morning brief</a>', 1)
                     if latest and not nightly else '<section id="morning-brief" class="nd-card nd-brief"><header>'
@@ -211,7 +213,7 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
     illustration = Path(__file__).resolve().parents[1] / "docs/img/hero.png"
     if illustration.is_file():
         copyfile(illustration, root / "night-desk-hero.png")
-        page = document("Night Desk", cover_markup(report, latest, nightly_run=nightly_state.get("latest_run")), "", festive=festive, script=COVER_SCRIPT)
+        page = document("Night Desk", cover_markup(report, latest, nightly_run=nightly_state.get("latest_run"), featured_replay=nvidia_featured), "", festive=festive, script=COVER_SCRIPT)
         (root / "hero.html").write_text(page.replace("</style>", COVER_STYLE + "</style>", 1), encoding="utf-8")
         dashboard += '<p><a href="hero.html">About Night Desk</a></p>'
     tonight = document("Tonight", dashboard, "review.html", festive=festive, script=countdown + old_review + WATCH_SCRIPT + P.DRAWER + FRESHNESS_SCRIPT)
@@ -274,6 +276,10 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
             raise ValueError("Proof requires an Archil workload sweep")
         sweep = incremental_sweep(sweep_receipt)
         copyfile(sweep_path, root / sweep_path.name)
+    checkpoints_link = (
+        '<p><a href="research.html#research-checkpoints">Research checkpoints</a></p>'
+        if 'id="research-checkpoints"' in (root / "research.html").read_text(encoding="utf-8") else ""
+    )
     proof_body = (proof_intro + micron_forks + experiment(recovery, benchmark, checkpoint, visibility, incremental) + sweep + diagram + P.without_with() + '<div class="nd-grid nd-two">'
                   + card("Durable workspace", P.treat("cookies", 56) + " What the disk keeps",
                          '<ul><li>Earlier filings for paragraph-level diffs</li><li>Dated research snapshots</li>'
@@ -281,22 +287,29 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
                   + card("The tamper test", "Change one character and the claim is dropped.",
                          '<p>The verifier checks the archived bytes before accepting the claim.</p>'
                          '<a class="nd-stamp" href="bundle-manifest.json">Bundle hashes</a>')
-                  + '</div>' + proof + '<p><a href="research.html#research-checkpoints">Research checkpoints</a></p>')
+                  + '</div>' + proof + checkpoints_link)
     (root / "proof.html").write_text(document("Proof on Archil", proof_body, "proof.html", festive=festive), encoding="utf-8")
     listing = []
     for case in reversed(cases):
         path = Path(case["replay"])
         data = read(root, case["replay"], [])[-1]
-        link = "earnings.html#before" if path.parent == Path(".") else path.with_name("index.html").as_posix()
+        link = "earnings.html#before" if path.parent == Path(".") and nvidia_featured else path.with_name("index.html").as_posix()
         listing.append(f'<li><a href="{escape(link)}">{escape(data["ticker"])} · {escape(data["quarter"])}</a></li>')
     catalog = (hero("Research · " + f"{len(cases)} replays", "Earnings <em>replays</em>",
                     "<p>Every quarter replayed as of its cutoff: what was known, what was published, how the stock closed.</p>")
-               + P.replay_strips(root, cases, study)
+               + P.replay_strips(root, cases, study, featured_replay=nvidia_featured)
                + f'<details class="nd-card"><summary>All replays as a list</summary><ul>{"".join(listing)}</ul></details>')
     (root / "replays.html").write_text(document("Earnings replays", catalog, "replays.html", festive=festive), encoding="utf-8")
     write_ask_page(root, events=events, nightly_state=nightly_state,
-                   micron_receipt=micron_receipt, festive=festive)
-    write_timeline(root, replay, festive=festive)
+                   micron_receipt=micron_receipt, festive=festive, featured_replay=nvidia_featured)
+    if nvidia_featured:
+        write_timeline(root, replay, festive=festive)
+    else:
+        content = ('<section class="nd-card" id="before"><h1>Earnings replay</h1>'
+                   '<p>The curated NVIDIA case is unavailable in this bundle.</p>'
+                   '<a href="replays.html">Browse the available replays</a></section>')
+        (root / "earnings.html").write_text(document("Earnings replay", content, "replays.html", festive=festive),
+                                            encoding="utf-8")
     restyle_comparison(root, study, festive=festive)
     (root / "agent.html").write_text(document("Ask your agent", P.agent_page(latest), "agent.html", festive=festive), encoding="utf-8")
 

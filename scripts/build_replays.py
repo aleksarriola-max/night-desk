@@ -30,13 +30,12 @@ def build_collection(source, destination, disk=None):
     cases.sort()
     if not cases:
         raise ValueError("No replay cases were found")
-    if not any(path.stem == SHOWCASE for _, path, _ in cases):
-        raise ValueError(f"The showcase case {SHOWCASE} is missing")
+    primary = next((path for _, path, _ in cases if path.stem == SHOWCASE), cases[-1][1])
 
     bundles, completed, history, cases_index = [], [], [], []
     for cutoff, path, raw in cases:
         is_showcase = path.stem == SHOWCASE
-        case_dir = destination if is_showcase else destination / path.stem
+        case_dir = destination if path == primary else destination / path.stem
         if disk is None:
             result = phases(raw)
         else:

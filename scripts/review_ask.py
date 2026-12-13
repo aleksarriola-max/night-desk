@@ -56,7 +56,7 @@ def question(topic, prompt, answer):
     return f'<details class="nd-card" id="ask-{topic}" data-ask-topic="{topic}"><summary>{escape(prompt)}</summary>{answer}</details>'
 
 
-def write_ask_page(root, *, events, nightly_state, micron_receipt, festive):
+def write_ask_page(root, *, events, nightly_state, micron_receipt, festive, featured_replay=True):
     shift = nightly_status(nightly_state) or (
         '<p>This review has no promoted nightly summary. '
         '<a href="morning-brief.html">Open the archived Morning Brief</a>.</p>'
@@ -94,7 +94,9 @@ def write_ask_page(root, *, events, nightly_state, micron_receipt, festive):
         + question("before", "What was known before NVIDIA reported?",
                    '<p>The pre-release stage contains the expectations and sources available at that cutoff. '
                    '<a href="earnings.html#before">Open the pre-release evidence</a> or '
-                   '<a href="earnings.html?practice=1#before">practice the replay</a>.</p>')
+                   '<a href="earnings.html?practice=1#before">practice the replay</a>.</p>'
+                   if featured_replay else
+                   '<p>The curated NVIDIA case is unavailable. <a href="replays.html">Browse the available archive</a>.</p>')
         + '<details class="nd-card"><summary>Use the Archil archive with an MCP client</summary>'
         '<p>Run this command from the Night Desk repository with your configured Archil environment.</p>'
         '<pre><code>claude mcp add night-desk -- python -m nightdesk.cli mcp</code></pre>'
