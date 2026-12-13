@@ -144,6 +144,10 @@ def expected_market_closes(release, raw_calendar):
 class MarketClosesPending(ValueError):
     """The release or one of the regular closing observations is still pending."""
 
+    def __init__(self, message, *, missing_closes=None):
+        super().__init__(message)
+        self.missing_closes = missing_closes or {}
+
 
 def capture(case, *, now, fetch=fetch_market_document, release_close=None, next_close=None, use_calendar=False):
     if (case["ticker"], case["benchmark"]) != ("MU", "Nasdaq Composite"):
@@ -153,20 +157,27 @@ def capture(case, *, now, fetch=fetch_market_document, release_close=None, next_
     if release > now:
         raise MarketClosesPending("The release time is still in the future")
 
-    index, benchmark_url, benchmark_raw = benchmark_closes(day, fetch)
     before = day.isoformat()
-    if index.get(before, "") in ("", "."):
-        raise MarketClosesPending(f"Awaiting the Nasdaq Composite close for {before}")
-    after = next((key for key in sorted(index) if key > before and index[key] not in ("", ".")), None)
-    if after is None:
-        raise MarketClosesPending("Awaiting the next published Nasdaq Composite close")
+    raw_calendar = fetch(CALENDAR) if use_calendar else None
+    if use_calendar:
+        expected_first, expected_last = expected_market_closes(release, raw_calendar)
+        if expected_last > now:
+            raise MarketClosesPending("The next closing window is still in the future")
+        after = expected_last.date().isoformat()
+    index, benchmark_url, benchmark_raw = benchmark_closes(day, fetch)
+    if not use_calendar:
+        if index.get(before, "") in ("", "."):
+            raise MarketClosesPending(f"Awaiting the Nasdaq Composite close for {before}")
+        after = next((key for key in sorted(index) if key > before and index[key] not in ("", ".")), None)
+        if after is None:
+            raise MarketClosesPending("Awaiting the next published Nasdaq Composite close")
     after_day = date.fromisoformat(after)
     calendar_document = {}
     exceptions = {}
     intervening = [day + timedelta(days=offset) for offset in range(1, (after_day - day).days)]
     weekdays = {candidate.isoformat() for candidate in intervening if candidate.weekday() < 5}
     if weekdays or use_calendar:
-        raw = fetch(CALENDAR)
+        raw = raw_calendar if use_calendar else fetch(CALENDAR)
         exceptions = nasdaq_calendar_exceptions(raw)
         unconfirmed = sorted(weekdays - {key for key, close in exceptions.items() if close is None})
         if unconfirmed:
@@ -179,7 +190,7 @@ def capture(case, *, now, fetch=fetch_market_document, release_close=None, next_
     closed = closed_weekdays_between(before, after, index)
     first = datetime.combine(day, session_close(before, release_close, exceptions), EASTERN)
     last = datetime.combine(after_day, session_close(after, next_close, exceptions), EASTERN)
-    if use_calendar and (first, last) != expected_market_closes(release, raw):
+    if use_calendar and (first, last) != (expected_first, expected_last):
         raise ValueError("Published price window disagrees with the scheduled Nasdaq window")
     if release <= first:
         raise ValueError("This capture requires an after-close release")
@@ -192,8 +203,20 @@ def capture(case, *, now, fetch=fetch_market_document, release_close=None, next_
         raw = fetch(url)
         equity.update(monthly_equity_closes(raw, month))
         monthly.append({"month": month, "url": url, "sha256": hashlib.sha256(raw).hexdigest()})
-    if before not in equity or after not in equity:
-        raise MarketClosesPending("Awaiting Micron stock closes for both market sessions")
+    missing_closes = {
+        key: closing_day for key, table, closing_day in (
+            ("before_close", equity, before), ("after_close", equity, after),
+            ("benchmark_before_close", index, before), ("benchmark_after_close", index, after),
+        ) if table.get(closing_day, "") in ("", ".")
+    }
+    if missing_closes:
+        if "benchmark_before_close" in missing_closes:
+            message = f"Awaiting the Nasdaq Composite close for {before}"
+        elif "benchmark_after_close" in missing_closes:
+            message = "Awaiting the next published Nasdaq Composite close"
+        else:
+            message = "Awaiting Micron stock closes for both market sessions"
+        raise MarketClosesPending(message, missing_closes=missing_closes)
 
     return {
         "ticker": "MU", "benchmark": "Nasdaq Composite", "captured_at": now.isoformat(),

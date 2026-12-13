@@ -597,7 +597,16 @@ def test_micron_capture_waits_for_the_next_session_and_both_stock_closes(tmp_pat
     with pytest.raises(ValueError, match="Requested close differs from the Nasdaq calendar on 2024-06-20"):
         capture(release, now=now, fetch=fetch, next_close=datetime.strptime("16:00", "%H:%M").time())
     equity = equity.replace(b"<tr><th>Jun 20</th><td>105.00</td></tr>", b"")
-    assert market_status(release_at, now, fetch=fetch)["status"] == "awaiting_market_closes"
+    delayed_equity = market_status(release_at, now, fetch=fetch)
+    assert delayed_equity["status"] == "awaiting_market_closes"
+    assert delayed_equity["missing_closes"] == {"after_close": "2024-06-20"}
+    # A later benchmark row must not replace the scheduled session just because its price is missing.
+    full_index = fred
+    fred = b"observation_date,NASDAQCOM\n2024-06-18,17000\n2024-06-21,17200\n"
+    delayed_both = market_status(release_at, now, fetch=fetch)
+    assert delayed_both["missing_closes"] == {"after_close": "2024-06-20",
+                                              "benchmark_after_close": "2024-06-20"}
+    fred = full_index
     with pytest.raises(ValueError, match="Awaiting Micron stock closes"):
         capture(release, now=now, fetch=fetch)
     fred = fred.split(b"2024-06-20")[0]

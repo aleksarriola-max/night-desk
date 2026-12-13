@@ -375,8 +375,11 @@ credenciales de Archil. Tras el corte consulta EDGAR con `SEC_CONTACT`
 y marca el estado del archivo como `unchecked`. Con `--check-market`, el
 resultado incorpora la ventana esperada según el calendario de Nasdaq a
 partir de la hora de aceptación del comunicado. Después del cierre distingue
-si todavía faltan los precios o si ambos cierres ya están disponibles. Esa
-consulta no publica un informe ni registra un resultado en Archil.
+si todavía faltan los precios o si ambos cierres ya están disponibles. Cuando
+faltan cotizaciones, `missing_closes` identifica cada dato y la fecha
+exacta de la ventana. Si el Nasdaq ya tiene una fila posterior, esa fila no
+sustituye el cierre pendiente. La consulta no publica un informe ni registra
+un resultado en Archil.
 
 El modo `status --check-edgar` consulta los dos sellos en Archil y devuelve JSON. Tras el corte
 programado, `--check-edgar` distingue entre un comunicado que aún no aparece

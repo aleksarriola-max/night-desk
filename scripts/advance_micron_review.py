@@ -115,7 +115,8 @@ def market_status(release_at, observed, *, fetch):
     try:
         result = capture(case, now=observed, fetch=retained_fetch, use_calendar=True)
     except MarketClosesPending as exc:
-        return {**window, "status": "awaiting_market_closes", "detail": str(exc)}
+        return {**window, "status": "awaiting_market_closes", "detail": str(exc),
+                "missing_closes": exc.missing_closes}
     if any(result["window"][key] != window[key] for key in ("before_close", "after_close")):
         raise ValueError("Published price window disagrees with the scheduled Nasdaq window")
     return {**window, "status": "market_inputs_available", "source_rows": result["source_rows"]}
@@ -321,6 +322,8 @@ def main():
     except (MicronReleasePending, MarketClosesPending) as exc:
         status = "awaiting_sec_archive" if isinstance(exc, MicronReleasePending) else "awaiting_market_closes"
         result = {"status": status, "stage": args.stage, "detail": str(exc)}
+        if isinstance(exc, MarketClosesPending) and exc.missing_closes:
+            result["missing_closes"] = exc.missing_closes
     except (OSError, ValueError) as exc:
         parser.exit(1, f"{exc}\n")
     print(json.dumps(result, indent=2))
