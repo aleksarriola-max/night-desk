@@ -98,12 +98,14 @@ skip.addEventListener('click', () => {
 function syncPrimaryAction() {
   let saved;
   try {
+    const temporary = JSON.parse(sessionStorage.getItem('night-desk.watchlist.v2') || 'null');
+    if (temporary?.version === 2 && Array.isArray(temporary.tickers)) saved = temporary.tickers;
+  } catch {}
+  try {
     const current = JSON.parse(localStorage.getItem('night-desk.watchlist.v2') || 'null');
-    saved = current?.version === 2 && Array.isArray(current.tickers)
+    saved ??= current?.version === 2 && Array.isArray(current.tickers)
       ? current.tickers : JSON.parse(localStorage.getItem('night-desk.watchlist.v1') || '[]');
-  } catch {
-    saved = [];
-  }
+  } catch {}
   const following = Array.isArray(saved) && saved.some(ticker =>
     typeof ticker === 'string' && /^[A-Z][A-Z0-9.-]{0,11}$/.test(ticker));
   primary.textContent = following ? 'Open my brief' : 'Set up my desk';

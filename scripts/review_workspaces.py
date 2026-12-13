@@ -95,7 +95,18 @@ function loadReadObservations() {
 loadReadObservations();
 let saved = new Set();
 let canSave = true;
+let savedForTab = false;
 function loadPreferences() {
+  try {
+    const temporary = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
+    if (temporary?.version === 2 && Array.isArray(temporary.tickers)) {
+      saved = new Set(temporary.tickers.filter(value => typeof value === 'string' && pattern.test(value)));
+      canSave = false;
+      savedForTab = true;
+      return;
+    }
+  } catch {}
+  savedForTab = false;
   try {
     const raw = localStorage.getItem(storageKey);
     const legacy = localStorage.getItem(legacyKey);
@@ -342,14 +353,23 @@ function render(message = '') {
       link.hidden = link.dataset.week === 'archive' && !archiveWeek;
     }
   }
-  status.textContent = [message, saved.size + ' followed', ...(canSave ? [] : ['Saved for this page only'])].filter(Boolean).join(' · ');
+  status.textContent = [message, saved.size + ' followed', ...(canSave ? [] : [savedForTab ? 'Saved for this tab only' : 'Saved for this page only'])].filter(Boolean).join(' · ');
 }
 
 function persist(message) {
+  const serialized = JSON.stringify({version: 2, tickers: [...saved]});
   try {
-    localStorage.setItem(storageKey, JSON.stringify({version: 2, tickers: [...saved]}));
+    localStorage.setItem(storageKey, serialized);
     canSave = true;
-  } catch { canSave = false; }
+    savedForTab = false;
+    try { sessionStorage.removeItem(storageKey); } catch {}
+  } catch {
+    canSave = false;
+    try {
+      sessionStorage.setItem(storageKey, serialized);
+      savedForTab = true;
+    } catch { savedForTab = false; }
+  }
   render(message);
 }
 function change(ticker, following) {

@@ -152,6 +152,27 @@ def verify_journey(page, base_url):
             expect(page.locator("[data-ask-topic][open]")).to_have_count(0)
 
 
+def verify_temporary_watchlist(page, base_url):
+    page.clock.set_fixed_time(datetime(2026, 12, 13, 15, tzinfo=UTC))
+    page.add_init_script("""{
+      const write = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key, value) {
+        if (this === localStorage) throw new DOMException('Storage blocked', 'SecurityError');
+        return write.call(this, key, value);
+      };
+    }""")
+    page.goto(base_url + "earnings-week.html")
+    page.get_by_role("button", name="Follow MU", exact=True).click()
+    status = page.locator("[data-watch-panel] [role=status]")
+    expect(status).to_contain_text("Saved for this tab only")
+    page.get_by_role("link", name="Morning brief").first.click()
+    expect(page.locator("[data-personal-desk] li")).to_contain_text("MU")
+    expect(status).to_contain_text("Saved for this tab only")
+    assert page.evaluate("localStorage.getItem('night-desk.watchlist.v2')") is None
+    page.goto(base_url + "hero.html")
+    expect(page.get_by_role("link", name="Open my brief")).to_have_attribute("href", "morning-brief.html")
+
+
 def check_review_journey(root, *, chromium=None):
     handler = partial(SimpleHTTPRequestHandler, directory=root)
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
@@ -164,6 +185,9 @@ def check_review_journey(root, *, chromium=None):
                 tablet.goto(f"http://127.0.0.1:{server.server_port}/morning-brief.html")
                 assert tablet.locator("html").evaluate("root => root.scrollWidth === root.clientWidth")
                 tablet.context.close()
+                temporary = browser.new_page(viewport={"width": 1440, "height": 900})
+                verify_temporary_watchlist(temporary, f"http://127.0.0.1:{server.server_port}/")
+                temporary.context.close()
                 for width in (390, 1440):
                     page = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce")
                     verify_journey(page, f"http://127.0.0.1:{server.server_port}/")
