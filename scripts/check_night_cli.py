@@ -533,9 +533,11 @@ def main():
     assert "Coverage by source" in live_html
     assert "Publisher transcript discovery</th><td>AMD index checked</td>" in live_html
     assert live_html.count(">Prepared remarks</a>") == 2
-    assert "Publisher transcript locators</th><td>4 of 4 locators verified</td>" in live_html
+    reviewed = len(expected_receipts)
+    verified_locators = f"{reviewed} of {reviewed} locators verified"
+    assert f"Publisher transcript locators</th><td>{verified_locators}</td>" in live_html
     live_summary = render_summary(live, None, "success")
-    assert "| Publisher transcript locators | 4 of 4 locators verified |" in live_summary
+    assert f"| Publisher transcript locators | {verified_locators} |" in live_summary
     (destination / "live" / "actions-summary.md").write_text(live_summary, encoding="utf-8")
     assert 'href="../run-report.json"' in live_html and "Run stages and timing" in live_html
     assert "Verification and publication</th><td>Completed</td>" in live_html
