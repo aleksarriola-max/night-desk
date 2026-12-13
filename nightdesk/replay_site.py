@@ -870,6 +870,12 @@ function describeObservedReturns(returns, relative) {
     return `${label} observed in ${length} ${length === 1 ? "event" : "events"}. `
         + `Low ${shown(returns[0])} · Median ${shown(median)} · High ${shown(returns[length - 1])}.`;
 }
+function describeIssuerReturns(issuers, relative) {
+    const direction = relative ? "underperformed" : "fell";
+    const groups = [...issuers].sort(([left], [right]) => left.localeCompare(right));
+    return ` By issuer (${direction}/observed): `
+        + groups.map(([issuer, counts]) => `${issuer} ${counts.negative}/${counts.observed}`).join(" · ") + ".";
+}
 function showMatches() {
     const {issuer, year, quarter} = caseFilters.elements;
     const eps = epsFilters?.elements.eps.value ?? "";
@@ -883,6 +889,7 @@ function showMatches() {
     let epsEvents = 0;
     const directionCounts = new Map();
     const returns = [];
+    const issuerReturns = new Map();
     for (const row of rows) {
         const isEps = "eps" in row.dataset;
         row.hidden = !match(issuer.value, row.dataset.issuer) || !match(year.value, row.dataset.year)
@@ -896,7 +903,15 @@ function showMatches() {
             if (threshold > 0) {
                 const record = JSON.parse(row.dataset.export);
                 const value = countsRelative ? record.benchmark_relative_pp : record.stock_return_pct;
-                if (value !== null && Number.isFinite(Number(value))) returns.push(Number(value));
+                if (value !== null && Number.isFinite(Number(value))) {
+                    const observed = Number(value);
+                    returns.push(observed);
+                    const issuer = row.dataset.issuer;
+                    const counts = issuerReturns.get(issuer) ?? {observed: 0, negative: 0};
+                    counts.observed += 1;
+                    counts.negative += Number(observed < 0);
+                    issuerReturns.set(issuer, counts);
+                }
             }
             const direction = countsRelative ? relativeDirections[row.dataset.relativeMove] : row.dataset.move;
             const key = `${row.dataset.eps}:${direction}`;
@@ -908,7 +923,10 @@ function showMatches() {
         epsEvents ? `${epsEvents} matching EPS events` : "No matching EPS events.";
     if (observedReturns) {
         observedReturns.hidden = threshold === 0 || !returns.length;
-        if (!observedReturns.hidden) observedReturns.textContent = describeObservedReturns(returns, countsRelative);
+        if (!observedReturns.hidden) {
+            observedReturns.textContent = describeObservedReturns(returns, countsRelative)
+                + describeIssuerReturns(issuerReturns, countsRelative);
+        }
     }
     if (exportButton) exportButton.disabled = epsEvents === 0;
     for (const chart of charts) {
