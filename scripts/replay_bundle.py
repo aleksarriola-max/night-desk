@@ -342,22 +342,27 @@ def outcome_interval(label, interval, covered, unit):
 
 
 def sealed_ranges_table(scenario, buckets):
-    def interval(sample, range_key, count_key, unit):
+    def interval(sample, range_key, median_key, count_key, unit):
         count = int(sample[count_key])
         bounds = sample[range_key]
         if bounds is None:
             return f"Range unavailable ({count} comparable events)"
         low, high = map(Decimal, bounds)
-        return f"{low:+.2f} to {high:+.2f} {unit} ({count} comparable events)"
+        median = Decimal(sample[median_key])
+        return (f"{low:+.2f} to {high:+.2f} {unit}<br>"
+                f"Median {median:+.2f} {unit} · {count} comparable events")
 
     rows = []
     for key, label in buckets:
         sample = scenario["scenarios"][key]
-        stock = interval(sample, "stock_range_pct", "stock_n", "%")
+        stock = interval(sample, "stock_range_pct", "stock_median_pct", "stock_n", "%")
         if sample["stock_n"] and (directions := sample.get("stock_directions")):
             stock += (f'<br>{int(directions["up"])} up, {int(directions["flat"])} flat, '
                       f'{int(directions["down"])} down')
-        relative = interval(sample, "range_pp", "n", "pp")
+        relative = interval(sample, "range_pp", "median_pp", "n", "pp")
+        if sample["n"] and (directions := sample.get("relative_directions")):
+            relative += (f'<br>{int(directions["up"])} outperformed, {int(directions["flat"])} matched, '
+                         f'{int(directions["down"])} underperformed')
         rows.append(f'<tr><th scope="row">{escape(label)}</th><td>{stock}</td><td>{relative}</td></tr>')
     benchmark = escape(scenario["benchmark"])
     minimum = int(scenario["minimum_comparables"])
@@ -365,7 +370,10 @@ def sealed_ranges_table(scenario, buckets):
             f'({minimum} prior events required per range)</caption>'
             '<thead><tr><th scope="col">EPS outcome</th><th scope="col">Stock return</th>'
             f'<th scope="col">Return versus {benchmark}</th></tr></thead>'
-            f'<tbody>{"".join(rows)}</tbody></table>')
+            f'<tbody>{"".join(rows)}</tbody></table>'
+            '<p>The endpoints are the 25th and 75th percentiles of the eligible prior events. '
+            'Returns can fall outside this historical range. Direction counts describe the sample. '
+            'Matching the benchmark means the relative return was exactly zero.</p>')
 
 
 def archived_training_replays(root):
