@@ -61,7 +61,7 @@ def test_archil_transcript_registration_is_idempotent_and_visible_in_packet():
     import nd_engine
     import nd_common
     from helpers import watch
-    from nightdesk.archil_io import store_transcript_receipt
+    from nightdesk.archil_io import store_transcript_index, store_transcript_receipt
 
     class MountedDisk:
         def put_object(self, key, content, media_type):
@@ -81,3 +81,15 @@ def test_archil_transcript_registration_is_idempotent_and_visible_in_packet():
     path = Path(nd_common.p(key))
     path.write_bytes(path.read_bytes() + b" ")
     assert nd_engine.packet("NVDA")["transcript_receipts"] == []
+
+    older = {"ticker": "NVDA", "status": "completed", "observed_at": "2026-11-20T15:00:00+00:00", "documents": []}
+    newer = {**older, "observed_at": "2026-11-21T15:00:00+00:00"}
+    older_key = store_transcript_index(disk, older)
+    newer_key = store_transcript_index(disk, newer)
+    assert nd_engine.packet("NVDA", as_of="2026-11-20T14:59:59+00:00")["transcript_index"] is None
+    assert nd_engine.packet("NVDA", as_of=older["observed_at"])["transcript_index"] == {
+        **older, "archive_path": older_key,
+    }
+    assert nd_engine.packet("NVDA")["transcript_index"]["archive_path"] == newer_key
+    Path(nd_common.p(newer_key)).write_bytes(b"{}")
+    assert nd_engine.packet("NVDA")["transcript_index"]["archive_path"] == older_key

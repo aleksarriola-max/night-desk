@@ -969,6 +969,27 @@ def run_query(sql, limit=500):
     return {"ok": True, "columns": cols, "rows": [list(r) for r in rows[:limit]], "truncated": len(rows) > limit}
 
 
+def latest_transcript_index(ticker, cutoff):
+    latest = None
+    for path in Path(p("corpus", ticker, "transcript-index")).glob("*.json"):
+        try:
+            raw = path.read_bytes()
+            if sha(raw) != path.stem:
+                continue
+            item = json.loads(raw)
+            if item["ticker"] != ticker or item["status"] != "completed" or not isinstance(item["documents"], list):
+                continue
+            observed = acceptance_timestamp(item["observed_at"])
+        except (OSError, KeyError, TypeError, ValueError):
+            continue
+        if observed is None or (cutoff is not None and observed > cutoff):
+            continue
+        rank = (observed, path.name)
+        if latest is None or rank > latest[0]:
+            latest = (rank, {**item, "archive_path": path.relative_to(p()).as_posix()})
+    return latest[1] if latest else None
+
+
 def packet(t, eps_as_of=None, transcripts_as_of=None, filings_as_of=None, *, as_of=None):
     """Research packet: everything the disk knows about one company, with evidence pointers, for an analyst (human or agent)."""
     t = t.upper()
@@ -1097,6 +1118,7 @@ def packet(t, eps_as_of=None, transcripts_as_of=None, filings_as_of=None, *, as_
             "as_of": packet_cutoff.isoformat() if packet_cutoff else None,
             "eps_as_of": cutoff.isoformat() if cutoff else None,
             "transcripts_as_of": transcript_cutoff.isoformat() if transcript_cutoff else None,
+            "transcript_index": latest_transcript_index(t, transcript_cutoff),
             "filings_as_of": filing_cutoff.isoformat() if filing_cutoff else None,
             "consensus_trail": snaps, "consensus_evidence": consensus_evidence, "surprise_history": hist[-8:], "provider_eps_versions": versions[-8:], "recent_filings": idx, "filing_evidence": filing_evidence, "earnings_exhibits": exhibits, "transcript_receipts": [item for _, _, item in receipts[:20]], "insider_filings": ins, "insider_evidence": insider_evidence,
             "archived_claims": [{"id": c["id"], "kind": c["kind"], "text": c["text"], "evidence": [f"{e['path']}:L{e['line']}" for e in c["evidence"]]} for c in claims],

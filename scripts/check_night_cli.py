@@ -557,6 +557,11 @@ def main():
     for discovery in (live["transcript_discovery"], nvidia_discovery):
         digest = Path(discovery["archive_path"]).stem
         assert archil_io.read_transcript_index(disk, discovery["ticker"], digest) == discovery
+        observed = datetime.fromisoformat(discovery["observed_at"])
+        prior = cli.get_packet(disk, discovery["ticker"], transcripts_as_of=(observed - timedelta(seconds=1)).isoformat())
+        current = cli.get_packet(disk, discovery["ticker"], transcripts_as_of=observed.isoformat())
+        assert prior["ok"] and prior["transcript_index"] is None
+        assert current["ok"] and current["transcript_index"] == discovery
     nvidia_q3, = [row for row in nvidia_discovery["documents"] if row["fiscal_quarter"] == "2027Q3"]
     assert nvidia_q3["source"] == expected_receipts[("NVDA", "2027Q3", 8)]["source"]
     transcript_roundtrip = verify_transcript_shift(disk, live, expected_receipts)

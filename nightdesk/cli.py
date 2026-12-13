@@ -614,6 +614,12 @@ def cmd_packet(a):
     exhibits = [f"- {m['filed']} {e['type']} [{e['path']}] {e['url']}"
                 for m in o.get("earnings_exhibits", []) for e in m["exhibits"]]
     L += exhibits or ["No HTML earnings exhibits archived for the recent filings."]
+    if index := o.get("transcript_index"):
+        L += ["", "## Archived publisher transcript index",
+              f"Observed {index['observed_at']} [{index['archive_path']}] {index['publisher_index']}",
+              "Listed PDFs are publisher links. Verified page excerpts appear in the next section."]
+        listed = [item for item in index["documents"] if item.get("status") == "listed" and item.get("source")]
+        L.extend(f"- {item['fiscal_quarter']} · {item['source']}" for item in listed[:8])
     receipts = o.get("transcript_receipts", [])
     L += ["", "## Registered transcript receipts"]
     if cutoff := o.get("transcripts_as_of"):
