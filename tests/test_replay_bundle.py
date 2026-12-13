@@ -20,7 +20,7 @@ def test_bundle_detects_replaced_missing_and_unexpected_files(tmp_path, monkeypa
         verify_manifest(tmp_path)
 
 
-def test_review_page_links_available_evidence_before_sealing(tmp_path):
+def test_review_page_links_available_evidence_before_sealing(tmp_path, monkeypatch):
     from scripts.replay_bundle import write_review_page
 
     (tmp_path / "compare.html").write_text("<html></html>", encoding="utf-8")
@@ -32,8 +32,15 @@ def test_review_page_links_available_evidence_before_sealing(tmp_path):
     (tmp_path / "nvda").mkdir()
     (tmp_path / "nvda/index.html").write_text("<html></html>", encoding="utf-8")
     (tmp_path / "nvda/call.html").write_text('<table><tr id="obs-current_fy28_growth"></tr></table>', encoding="utf-8")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "example/night-desk")
+    monkeypatch.setenv("GITHUB_RUN_ID", "42")
+    monkeypatch.setenv("GITHUB_SHA", "a" * 40)
+    monkeypatch.setenv("NIGHTDESK_PR_HEAD", "b" * 40)
     write_review_page(tmp_path)
     html = (tmp_path / "review.html").read_text(encoding="utf-8")
+    assert 'href="https://github.com/example/night-desk/actions/runs/42"' in html
+    assert f'href="https://github.com/example/night-desk/commit/{"a" * 40}"' in html
+    assert f'href="https://github.com/example/night-desk/commit/{"b" * 40}"' in html
     assert 'href="compare.html">Compare 6 earnings events' in html
     assert 'href="nvda/index.html">Open NVIDIA Q3 FY2027, the demo replay' in html
     assert 'href="nvda/call.html#obs-current_fy28_growth"' in html

@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import posixpath
+import re
 import sys
 from collections import Counter
 from decimal import Decimal
@@ -972,6 +973,33 @@ Percentage thresholds exclude zero and negative EPS references.</p>
 <p><a href="return-threshold-study.json">Open threshold coverage data</a></p>"""
 
 
+def workflow_provenance():
+    run_id = os.environ.get("GITHUB_RUN_ID")
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    return {
+        "repository": repo,
+        "tested_commit": os.environ.get("GITHUB_SHA"),
+        "pull_request_head": os.environ.get("NIGHTDESK_PR_HEAD"),
+        "run": f"https://github.com/{repo}/actions/runs/{run_id}" if repo and run_id else None,
+    }
+
+
+def review_workflow_links(workflow):
+    repo = workflow.get("repository") or ""
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
+        return ""
+    base = f"https://github.com/{repo}"
+    links = []
+    run = workflow.get("run") or ""
+    if re.fullmatch(rf"{re.escape(base)}/actions/runs/[0-9]+", run):
+        links.append(f'<a href="{run}">Open the verification run</a>')
+    for key, label in (("tested_commit", "Tested commit"), ("pull_request_head", "PR source revision")):
+        digest = workflow.get(key) or ""
+        if re.fullmatch(r"[0-9a-f]{40}", digest) and (key != "pull_request_head" or digest != workflow.get("tested_commit")):
+            links.append(f'<a href="{base}/commit/{digest}">{label} <code>{digest[:12]}</code></a>')
+    return f'<p>{" · ".join(links)}</p>' if links else ""
+
+
 def write_review_page(root):
     comparison = root / "compare.html"
     if not comparison.is_file():
@@ -1117,27 +1145,17 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 {transcript_coverage_section(root, count)}
 {micron_analyst_calls(case_pages)}
 <h2>Verification receipts</h2>
+{review_workflow_links(workflow_provenance())}
 {market_note}
 <ul>{links}</ul>
-<p><a href="{MANIFEST}">Bundle manifest with the workflow run, commit and file hashes</a></p>
+<p><a href="{MANIFEST}">Bundle manifest and file hashes</a></p>
 </main></body></html>
 """, encoding="utf-8")
 
 
 def create_manifest(root):
     files = inventory(root)
-    run_id = os.environ.get("GITHUB_RUN_ID")
-    repo = os.environ.get("GITHUB_REPOSITORY")
-    manifest = {
-        "schema": 1,
-        "workflow": {
-            "repository": repo,
-            "tested_commit": os.environ.get("GITHUB_SHA"),
-            "pull_request_head": os.environ.get("NIGHTDESK_PR_HEAD"),
-            "run": f"https://github.com/{repo}/actions/runs/{run_id}" if repo and run_id else None,
-        },
-        "files": files,
-    }
+    manifest = {"schema": 1, "workflow": workflow_provenance(), "files": files}
     (root / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return manifest
 
