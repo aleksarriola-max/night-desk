@@ -34,7 +34,7 @@ def source_time(value):
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
-def download(url):
+def download(url, *, context="Consensus source"):
     request = Request(url, headers={"User-Agent": "NightDesk verification/1.0"})
     for attempt in range(3):
         try:
@@ -45,9 +45,9 @@ def download(url):
             break
         except HTTPError as exc:
             if exc.code not in (502, 503, 504) or attempt == 2:
-                print(f"Consensus source returned HTTP {exc.code}: {url}", file=sys.stderr)
+                print(f"{context} returned HTTP {exc.code}: {url}", file=sys.stderr)
                 raise
-            print(f"Consensus publisher returned HTTP {exc.code}. Retrying {url}.", file=sys.stderr)
+            print(f"{context} returned HTTP {exc.code}. Retrying {url}.", file=sys.stderr)
             time.sleep(2 ** attempt)
     if len(raw) > 4_000_000:
         raise ValueError("Publisher response exceeded the document size limit")
@@ -195,7 +195,10 @@ def verify(path, captures, retained=None, *, primary=False):
         provenance = {"evidence_mode": "retained_extract", "matched_text": evidence}
     else:
         suffix = "pdf" if is_pdf else "html"
-        raw = (captures / f"{path.stem}-consensus.{suffix}").read_bytes() if captures else download(url)
+        reference = "primary EPS reference" if primary else "study EPS reference"
+        context = f"{path.stem} {reference}"
+        raw = ((captures / f"{path.stem}-consensus.{suffix}").read_bytes()
+               if captures else download(url, context=context))
         body_sha256 = digest(raw)
         if is_pdf:
             publisher_stamp = None
@@ -204,7 +207,7 @@ def verify(path, captures, retained=None, *, primary=False):
                 if index.scheme != "https" or index.netloc != publisher or not index.path.startswith("/headlines/"):
                     raise ValueError("Invalid earnings calendar publisher index")
                 index_raw = ((captures / f"{path.stem}-consensus-index.html").read_bytes()
-                             if captures else download(index_url))
+                             if captures else download(index_url, context=f"{context} publisher index"))
                 publisher_stamp = linked_calendar_publication(index_raw, url)
                 provenance = {"publisher_index": index_url, "publisher_index_sha256": digest(index_raw)}
             dated_calendar = publisher_stamp is not None or path.stem in {

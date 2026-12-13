@@ -481,7 +481,7 @@ def test_micron_analyst_call_links_are_limited_to_cases_in_the_bundle():
     assert "Q4 FY2026" not in html
 
 
-def test_consensus_download_retries_transient_gateway_errors(monkeypatch):
+def test_consensus_download_retries_transient_gateway_errors(monkeypatch, capsys):
     from io import BytesIO
     from urllib.error import HTTPError
     from scripts import check_consensus
@@ -493,7 +493,7 @@ def test_consensus_download_retries_transient_gateway_errors(monkeypatch):
         def geturl(self):
             return url
 
-    responses = iter((502, 503, Response(b"%PDF-example"), 404, 502, 502, 502))
+    responses = iter((502, 503, Response(b"%PDF-example"), 403, 502, 502, 502))
 
     def open_source(request, timeout):
         assert request.full_url == url and timeout == 20
@@ -507,8 +507,9 @@ def test_consensus_download_retries_transient_gateway_errors(monkeypatch):
     assert check_consensus.download(url) == b"%PDF-example"
     assert waits == [1, 2]
     with pytest.raises(HTTPError) as permanent:
-        check_consensus.download(url)
-    assert permanent.value.code == 404 and waits == [1, 2]
+        check_consensus.download(url, context="nvda-fy25q4 primary EPS reference")
+    assert "nvda-fy25q4 primary EPS reference returned HTTP 403" in capsys.readouterr().err
+    assert permanent.value.code == 403 and waits == [1, 2]
     with pytest.raises(HTTPError) as exhausted:
         check_consensus.download(url)
     assert exhausted.value.code == 502 and waits == [1, 2, 1, 2]
