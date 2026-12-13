@@ -188,6 +188,18 @@
       "value": "74.8",
       "unit": "%"
     },
+    "revenue_guidance_q4": {
+      "source": "release",
+      "locator": "Q4 FY27 outlook, revenue midpoint",
+      "value": "130.0",
+      "unit": "USD billions"
+    },
+    "revenue_guidance_q4_band": {
+      "source": "release",
+      "locator": "Q4 FY27 outlook, revenue guidance band",
+      "value": "3",
+      "unit": "%"
+    },
     "gross_margin_q4_low": {
       "source": "release",
       "locator": "Q4 FY27 outlook, gross margin lower bound",

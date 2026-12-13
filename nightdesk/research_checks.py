@@ -14,11 +14,18 @@ def evaluate_checks(specifications, replays):
         value = Decimal(reference["value"])
         available = timestamp(reference["available"])
         inputs = [reference]
+        rule = spec.get("rule", "above_threshold")
+        if rule not in ("above_threshold", "below_threshold"):
+            raise ValueError(f"Unknown research rule {rule}")
         if key := spec.get("band_pct_observation"):
             band = source["observations"][key]
             if band["unit"] != "%":
                 raise ValueError("A guidance band requires percentage units")
-            value *= 1 + Decimal(band["value"]) / 100
+            width = Decimal(band["value"])
+            if not width.is_finite() or width < 0:
+                raise ValueError("A guidance band requires a finite nonnegative width")
+            factor = -1 if rule == "below_threshold" else 1
+            value *= 1 + factor * width / 100
             available = max(available, timestamp(band["available"]))
             inputs.append(band)
         if key := spec.get("lower_band_bp_observation"):
@@ -31,9 +38,6 @@ def evaluate_checks(specifications, replays):
             value -= width / 100
             available = max(available, timestamp(band["available"]))
             inputs.append(band)
-        rule = spec.get("rule", "above_threshold")
-        if rule not in ("above_threshold", "below_threshold"):
-            raise ValueError(f"Unknown research rule {rule}")
         result = {"label": spec["label"], "rule": rule, "threshold": format(value.normalize(), "f"),
                   "unit": reference["unit"], "reference_case": spec["reference_case"],
                   "reference_hash": source["input_sha256"], "reference_available": available.isoformat(),

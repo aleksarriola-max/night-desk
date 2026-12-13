@@ -282,6 +282,8 @@ def test_research_checkpoints_keep_prior_thresholds_and_pending_outcomes():
 
     examples = Path(__file__).resolve().parents[1] / "examples"
     spec = json.loads((examples / "research-checks.json").read_text(encoding="utf-8"))
+    revenue_band = [item for item in spec if item["reference_observation"] == "revenue_guidance_q4"]
+    spec = [item for item in spec if item not in revenue_band]
     band_spec, = [item for item in spec if item.get("lower_band_bp_observation")]
     spec.remove(band_spec)
     micron_spec, = [item for item in spec if item["reference_case"] == "mu-fy26q4"]
@@ -346,6 +348,15 @@ def test_research_checkpoints_keep_prior_thresholds_and_pending_outcomes():
               "value": "74", "unit": "%", "available": "2027-02-25T17:30:00-05:00",
           }}}
     nvidia_cases = {"nvda-fy27q3": q3, "nvda-fy27q4": q4}
+    q4["observations"]["revenue"] = {
+        "value": "126.09", "unit": "USD billions", "available": "2027-02-25T16:20:00-05:00",
+    }
+    floor, ceiling = evaluate_checks(revenue_band, nvidia_cases)
+    assert (floor["threshold"], ceiling["threshold"]) == ("126.1", "133.9")
+    assert floor["triggered"] and not ceiling["triggered"]
+    q4["observations"]["revenue"]["value"] = "133.91"
+    floor, ceiling = evaluate_checks(revenue_band, nvidia_cases)
+    assert not floor["triggered"] and ceiling["triggered"]
     result, = evaluate_checks([spec[3]], nvidia_cases)
     assert result["triggered"] and result["status"] == "below"
     q4["observations"]["current_fy28_growth"]["value"] = "75"

@@ -45,6 +45,25 @@
     "if_triggered": "Revisit the growth interpretation."
   },
   {
+    "label": "NVIDIA Q4 revenue below the Q3 guidance floor",
+    "reference_case": "nvda-fy27q3",
+    "reference_observation": "revenue_guidance_q4",
+    "band_pct_observation": "revenue_guidance_q4_band",
+    "outcome_case": "nvda-fy27q4",
+    "outcome_observation": "revenue",
+    "rule": "below_threshold",
+    "if_triggered": "Review segment revenue and the effect of the additional fiscal week before revising the growth thesis."
+  },
+  {
+    "label": "NVIDIA Q4 revenue above the Q3 guidance ceiling",
+    "reference_case": "nvda-fy27q3",
+    "reference_observation": "revenue_guidance_q4",
+    "band_pct_observation": "revenue_guidance_q4_band",
+    "outcome_case": "nvda-fy27q4",
+    "outcome_observation": "revenue",
+    "if_triggered": "Check which segments drove the upside and how guidance accounts for the next fiscal period."
+  },
+  {
     "label": "NVIDIA Q1 FY2026 adjusted gross margin below prior guidance band",
     "reference_case": "nvda-fy25q4",
     "reference_observation": "nvda_next_adjusted_gross_margin_guide",
