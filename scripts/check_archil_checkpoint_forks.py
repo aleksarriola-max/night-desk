@@ -81,7 +81,7 @@ def run(output):
             shell = ("python worker.py worker trial 1 0" if workers == 1 else
                      "for i in 0 1 2 3; do python worker.py worker trial 4 $i & done; wait")
             start = perf_counter()
-            result = json.loads(exec_checked(child, f"{shell} >/dev/null && python worker.py verify trial {workers}"))
+            result = json.loads(exec_checked(child, f"{{ {shell}; }} >/dev/null && python worker.py verify trial {workers}"))
             if result["result_sha256"] != reference or result["case_count"] != len(inputs):
                 raise RuntimeError("Fork did not match the reference result")
             exec_checked(child, f"printf %s {name} > selection.txt")
