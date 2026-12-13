@@ -5,6 +5,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
+from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -253,30 +254,75 @@ def verify_static_review(page, base_url):
     expect(page.get_by_role("table", name="Available observations and sources")).to_be_visible()
 
 
+REVIEW_PREFIX = "/night-desk/review/"
+
+
+class ReviewHandler(SimpleHTTPRequestHandler):
+    """Serve the review under the same path prefix used by GitHub Pages."""
+
+    def send_head(self):
+        if not urlsplit(self.path).path.startswith(REVIEW_PREFIX):
+            self.send_error(404)
+            return None
+        return super().send_head()
+
+    def translate_path(self, path):
+        return super().translate_path(path.removeprefix(REVIEW_PREFIX))
+
+
+def verify_nested_links(page, base_url):
+    errors = []
+    failures = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("response", lambda response: failures.append(response.url)
+            if response.status >= 400 and response.request.resource_type != "other" else None)
+    for name in ("hero", "review", "morning-brief", "earnings-week", "sealed", "earnings", "compare", "proof", "replays", "ask"):
+        response = page.goto(base_url + name + ".html")
+        assert response.ok, (name, response.status)
+        outside = page.locator("main [href], main [src]").evaluate_all("""nodes => nodes
+            .map(node => node.href || node.src)
+            .filter(url => url?.startsWith(location.origin + '/') && !url.startsWith(location.origin + '/night-desk/review/'))""")
+        assert not outside, (name, outside)
+    page.goto(base_url + "earnings-week.html?week=2026-12-14")
+    event = page.locator("[data-agenda] [data-watch-row=MU]")
+    calendar = event.get_by_role("link", name="Add to calendar").get_attribute("href")
+    response = page.request.get(base_url + calendar)
+    assert response.ok and "DTSTART:20261217T213000Z" in response.text()
+    page.goto(base_url + "sealed.html#micron-lab")
+    page.get_by_role("link", name="Inspect checkpoint evidence").click()
+    expect(page).to_have_url(base_url + "proof.html#micron-checkpoint-forks")
+    assert not errors, errors
+    assert not failures, failures
+
+
 def check_review_journey(root, *, chromium=None):
-    handler = partial(SimpleHTTPRequestHandler, directory=root)
+    handler = partial(ReviewHandler, directory=root)
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch(executable_path=chromium)
+                base_url = f"http://127.0.0.1:{server.server_port}{REVIEW_PREFIX}"
+                nested = browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+                verify_nested_links(nested, base_url)
+                nested.context.close()
                 tablet = browser.new_page(viewport={"width": 768, "height": 900}, reduced_motion="reduce")
-                tablet.goto(f"http://127.0.0.1:{server.server_port}/morning-brief.html")
+                tablet.goto(base_url + "morning-brief.html")
                 assert tablet.locator("html").evaluate("root => root.scrollWidth === root.clientWidth")
                 tablet.context.close()
                 temporary = browser.new_page(viewport={"width": 1440, "height": 900})
-                verify_temporary_watchlist(temporary, f"http://127.0.0.1:{server.server_port}/")
+                verify_temporary_watchlist(temporary, base_url)
                 temporary.context.close()
                 static = browser.new_page(viewport={"width": 390, "height": 900}, java_script_enabled=False)
-                verify_static_review(static, f"http://127.0.0.1:{server.server_port}/")
+                verify_static_review(static, base_url)
                 static.context.close()
                 tokyo = browser.new_page(viewport={"width": 390, "height": 900}, timezone_id="Asia/Tokyo")
-                verify_calendar_timezone(tokyo, f"http://127.0.0.1:{server.server_port}/")
+                verify_calendar_timezone(tokyo, base_url)
                 tokyo.context.close()
                 for width in (390, 1440):
                     page = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce")
-                    verify_journey(page, f"http://127.0.0.1:{server.server_port}/")
+                    verify_journey(page, base_url)
                     page.context.close()
         finally:
             server.shutdown()

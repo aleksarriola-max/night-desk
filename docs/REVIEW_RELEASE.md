@@ -12,7 +12,7 @@ python scripts/check_review_journey.py out/judge-current
 python -m http.server 8000 --directory out/judge-current
 ```
 
-The browser journey checks shared favorites, the archived calendar week, Micron presets and the Proof link, the returning-user cover action, the time cut in Replay Practice, and restoration of a shareable Compare selection. Archived Archil receipts verify without rerunning the experiments.
+The browser journey serves the bundle locally under the Pages path `/night-desk/review/` and checks ten routes for links that escape that prefix, script errors, and failed document or asset requests. It also exercises tab-only favorites, Tokyo calendar grouping, the Micron calendar download and Proof link, local-only scenario controls, Replay Practice and shared Compare selections. A browser context with JavaScript disabled checks the archived agenda and links to the static replay evidence. Archived Archil receipts verify without rerunning the experiments.
 
 ## Nightly staging and publication
 
@@ -26,7 +26,7 @@ The test suite simulates rejection of a truncated artifact, retry, a late artifa
 
 ## Calendar and Archil experiments
 
-The source integration workflow saves a calendar candidate with per-event diagnostics. Compare its revisions with the archived feed before including it with `--earnings-calendar`. A failed check retains the last known time. The current importer refreshes known announcements.
+The source integration workflow saves a calendar candidate with per-event diagnostics. Compare its revisions with the archived feed before including it with `--earnings-calendar`. A failed check retains the last known time. The importer refreshes known announcements and optionally searches bounded issuer indexes for new calls. An index with no usable announcements is recorded as such.
 
 The manual Archil experiment workflow accepts one named experiment at a time. The fan-out and incremental benchmarks require the configured scratch disk. Each attempted experiment has its own artifact, and Proof only incorporates a receipt after verification and deliberate selection.
 
