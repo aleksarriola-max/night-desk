@@ -733,7 +733,8 @@ def broadcom_webcasts(case_pages):
     if not rows:
         return ""
     return ('<details><summary>Broadcom earnings webcasts</summary>'
-            '<p>Broadcom lists audio replays for these calls. Excerpt verification is pending.</p>'
+            '<p>Broadcom lists audio replays for these calls. The player requests registration details '
+            'before playback. Excerpt verification is pending.</p>'
             f'<ul>{"".join(rows)}</ul></details>')
 
 
