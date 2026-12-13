@@ -9,6 +9,10 @@ on:
         description: Reproduce the historical EDGAR shift and verify staging
         type: boolean
         default: false
+      verify_incremental_pilot:
+        description: Run one replay workload sweep on an isolated Archil disk
+        type: boolean
+        default: false
       verify_micron_fork_recovery:
         description: Stop and recreate a Micron scenario fork on Archil
         type: boolean
@@ -283,4 +287,29 @@ jobs:
         with:
           name: night-desk-micron-fork-recovery-${{ github.run_attempt }}
           path: out/micron-fork-recovery.json
+          if-no-files-found: error
+
+  incremental-pilot:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_incremental_pilot && github.repository == 'aleksarriola-max/night-desk' && github.ref == 'refs/heads/codex/night-desk-product'
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Run the one-pass workload sweep
+        env:
+          ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
+          ARCHIL_REGION: aws-us-east-1
+        run: |
+          python scripts/measure_archil_incremental.py out/incremental-pilot.json --temporary-pilot-disk --sweep --repetitions 1
+          python -c 'import json; from pathlib import Path; from scripts.replay_bundle import verify_incremental_sweep; r = json.loads(Path("out/incremental-pilot.json").read_bytes()); verify_incremental_sweep(r); assert r["temporary_disk_deleted"]'
+      - uses: actions/upload-artifact@v5
+        with:
+          name: night-desk-incremental-pilot-${{ github.run_attempt }}
+          path: out/incremental-pilot.json
           if-no-files-found: error

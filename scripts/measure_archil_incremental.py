@@ -1,7 +1,7 @@
 """Compare warm Night Desk replay on unchanged and partially revised corpora."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from decimal import Decimal
 from hashlib import sha256
 import json
@@ -11,7 +11,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-from time import perf_counter
+from time import perf_counter, sleep
 from uuid import uuid4
 
 from measure_archil_replays import ENGINE, ROOT, encoded, file_corpus
@@ -137,7 +137,7 @@ def benchmark(output, disk_name, repetitions, *, sweep=False):
                "engine_sha256": sha256(ENGINE.read_bytes()).hexdigest(), "fixture": "synthetic_close_plus_0.01",
                "inputs": inputs, "changed_cases": changed, "reference_sha256": reference,
                "seed_seconds_not_timed": seed["wall_seconds"], "samples": samples,
-               "default_exec_calls": 1 + sum(2 + s["active_workers"] for s in samples) if disk is not None else 0}
+               "default_exec_calls": 2 + sum(2 + s["active_workers"] for s in samples) if disk is not None else 0}
     if disk is not None:
         receipt["scratch_cleanup_verified"] = True
     if sweep:
@@ -146,11 +146,48 @@ def benchmark(output, disk_name, repetitions, *, sweep=False):
     output.write_bytes(encoded(receipt) + b"\n")
 
 
+@contextmanager
+def temporary_pilot_disk():
+    """Create and delete only the scratch disk provisioned by the current pilot."""
+    import archil
+
+    archil.configure(api_key=os.environ["ARCHIL_API_KEY"], region=os.environ.get("ARCHIL_REGION", "aws-us-east-1"))
+    name = f"nd-incremental-pilot-{uuid4().hex[:12]}"
+    disk = archil.create_disk(name=name).disk
+    if disk.name != name:
+        raise ValueError("Archil did not return the unique pilot disk")
+    try:
+        yield name
+    finally:
+        disk.delete()
+        for _ in range(6):
+            if not any(item.name == name for item in archil.list_disks()):
+                break
+            sleep(1)
+        else:
+            raise RuntimeError("Could not confirm the pilot disk was deleted")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--disk")
+    backend = parser.add_mutually_exclusive_group()
+    backend.add_argument("--disk")
+    backend.add_argument("--temporary-pilot-disk", action="store_true",
+                         help="provision and remove an isolated disk for the one-pass sweep")
     parser.add_argument("--repetitions", type=int, choices=(1, 2, 3), default=3)
     parser.add_argument("--sweep", action="store_true", help="compare warm 0, 1, 8, and all changes plus an empty cache")
     args = parser.parse_args()
-    benchmark(args.output, args.disk, args.repetitions, sweep=args.sweep)
+    if args.temporary_pilot_disk:
+        if not args.sweep or args.repetitions != 1:
+            parser.error("a temporary pilot disk requires --sweep --repetitions 1")
+        with tempfile.TemporaryDirectory(prefix="night-desk-pilot-receipt-") as temporary:
+            pending = Path(temporary) / "receipt.json"
+            with temporary_pilot_disk() as disk_name:
+                benchmark(pending, disk_name, args.repetitions, sweep=True)
+            receipt = json.loads(pending.read_bytes())
+            receipt["temporary_disk_deleted"] = True
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_bytes(encoded(receipt) + b"\n")
+    else:
+        benchmark(args.output, args.disk, args.repetitions, sweep=args.sweep)
