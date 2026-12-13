@@ -1,0 +1,356 @@
+[
+  {
+    "ticker": "AVGO",
+    "cik": "0001730168",
+    "quarter": "Q3 FY2025",
+    "quarter_end": "2025-08-03",
+    "cutoff": "2025-09-04T16:00:00-04:00",
+    "as_of": "2025-09-04T16:00:00-04:00",
+    "input_sha256": "651097983a8d629dcd7df78994ba793b3cd03db2f74d5c89fd3580b97f7ade8f",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2025-09-04T16:00:00-04:00",
+      "after_close": "2025-09-05T16:00:00-04:00",
+      "release_session_open": "2025-09-04T09:30:00-04:00",
+      "release_session_close": "2025-09-04T16:00:00-04:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Q3 FY2025 Business Outlook",
+        "value": "15.8",
+        "unit": "USD billions",
+        "url": "https://investors.broadcom.com/news-releases/news-release-details/broadcom-inc-announces-second-quarter-fiscal-year-2025-financial",
+        "available": "2025-06-06T00:00:00-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Weekly US Earnings Estimates, September 4 Broadcom row",
+        "value": "1.65",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/39198/download#page=2",
+        "available": "2025-09-01T23:59:59+00:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "Sep 04 Close",
+        "value": "306.10",
+        "unit": "USD/share",
+        "available": "2025-09-04T16:00:00-04:00",
+        "url": "https://chartexchange.com/symbol/nasdaq-avgo/historical/"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "Sep 04 Close",
+        "value": "21707.69",
+        "unit": "index points",
+        "available": "2025-09-04T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      }
+    },
+    "metrics": {},
+    "research_notes": []
+  },
+  {
+    "ticker": "AVGO",
+    "cik": "0001730168",
+    "quarter": "Q3 FY2025",
+    "quarter_end": "2025-08-03",
+    "cutoff": "2025-09-04T16:00:00-04:00",
+    "as_of": "2025-09-04T16:19:50-04:00",
+    "input_sha256": "651097983a8d629dcd7df78994ba793b3cd03db2f74d5c89fd3580b97f7ade8f",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2025-09-04T16:00:00-04:00",
+      "after_close": "2025-09-05T16:00:00-04:00",
+      "release_session_open": "2025-09-04T09:30:00-04:00",
+      "release_session_close": "2025-09-04T16:00:00-04:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Q3 FY2025 Business Outlook",
+        "value": "15.8",
+        "unit": "USD billions",
+        "url": "https://investors.broadcom.com/news-releases/news-release-details/broadcom-inc-announces-second-quarter-fiscal-year-2025-financial",
+        "available": "2025-06-06T00:00:00-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Weekly US Earnings Estimates, September 4 Broadcom row",
+        "value": "1.65",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/39198/download#page=2",
+        "available": "2025-09-01T23:59:59+00:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Third quarter financial highlights, revenue",
+        "value": "15.952",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000094/avgo-08032025x8kxex99.htm",
+        "available": "2025-09-04T16:19:50-04:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "0.85",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000094/avgo-08032025x8kxex99.htm",
+        "available": "2025-09-04T16:19:50-04:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "1.69",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000094/avgo-08032025x8kxex99.htm",
+        "available": "2025-09-04T16:19:50-04:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "Sep 04 Close",
+        "value": "306.10",
+        "unit": "USD/share",
+        "available": "2025-09-04T16:00:00-04:00",
+        "url": "https://chartexchange.com/symbol/nasdaq-avgo/historical/"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "Sep 04 Close",
+        "value": "21707.69",
+        "unit": "index points",
+        "available": "2025-09-04T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "avgo_ai_revenue": {
+        "source": "release",
+        "locator": "CEO statement, Q3 AI revenue",
+        "value": "5.2",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000094/avgo-08032025x8kxex99.htm",
+        "available": "2025-09-04T16:19:50-04:00"
+      },
+      "avgo_ai_revenue_growth": {
+        "source": "release",
+        "locator": "CEO statement, Q3 year-over-year AI revenue growth",
+        "value": "63",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000094/avgo-08032025x8kxex99.htm",
+        "available": "2025-09-04T16:19:50-04:00"
+      },
+      "avgo_next_revenue_guidance": {
+        "source": "release",
+        "locator": "Fiscal Q4 FY2025 outlook, revenue",
+        "value": "17.4",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000094/avgo-08032025x8kxex99.htm",
+        "available": "2025-09-04T16:19:50-04:00"
+      }
+    },
+    "metrics": {
+      "revenue_vs_guidance_midpoint_pct": "0.96",
+      "adjusted_eps_vs_estimate_pct": "2.42"
+    },
+    "research_notes": [
+      {
+        "kind": "Growth driver",
+        "text": "Management reported accelerated AI revenue growth and attributed the overall quarter to strength in custom AI accelerators, networking and VMware.",
+        "evidence": [
+          "avgo_ai_revenue",
+          "avgo_ai_revenue_growth"
+        ]
+      },
+      {
+        "kind": "What would change the view",
+        "text": "Revisit the growth interpretation if Q4 total revenue falls below management's Q4 outlook.",
+        "evidence": [
+          "avgo_next_revenue_guidance"
+        ]
+      }
+    ]
+  },
+  {
+    "ticker": "AVGO",
+    "cik": "0001730168",
+    "quarter": "Q3 FY2025",
+    "quarter_end": "2025-08-03",
+    "cutoff": "2025-09-04T16:00:00-04:00",
+    "as_of": "2025-09-05T16:00:00-04:00",
+    "input_sha256": "651097983a8d629dcd7df78994ba793b3cd03db2f74d5c89fd3580b97f7ade8f",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2025-09-04T16:00:00-04:00",
+      "after_close": "2025-09-05T16:00:00-04:00",
+      "release_session_open": "2025-09-04T09:30:00-04:00",
+      "release_session_close": "2025-09-04T16:00:00-04:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Q3 FY2025 Business Outlook",
+        "value": "15.8",
+        "unit": "USD billions",
+        "url": "https://investors.broadcom.com/news-releases/news-release-details/broadcom-inc-announces-second-quarter-fiscal-year-2025-financial",
+        "available": "2025-06-06T00:00:00-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Weekly US Earnings Estimates, September 4 Broadcom row",
+        "value": "1.65",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/39198/download#page=2",
+        "available": "2025-09-01T23:59:59+00:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Third quarter financial highlights, revenue",
+        "value": "15.952",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000094/avgo-08032025x8kxex99.htm",
+        "available": "2025-09-04T16:19:50-04:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "0.85",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000094/avgo-08032025x8kxex99.htm",
+        "available": "2025-09-04T16:19:50-04:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "1.69",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000094/avgo-08032025x8kxex99.htm",
+        "available": "2025-09-04T16:19:50-04:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "Sep 04 Close",
+        "value": "306.10",
+        "unit": "USD/share",
+        "available": "2025-09-04T16:00:00-04:00",
+        "url": "https://chartexchange.com/symbol/nasdaq-avgo/historical/"
+      },
+      "after_close": {
+        "source": "prices",
+        "locator": "Sep 05 Close",
+        "value": "334.89",
+        "unit": "USD/share",
+        "available": "2025-09-05T16:00:00-04:00",
+        "url": "https://chartexchange.com/symbol/nasdaq-avgo/historical/"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "Sep 04 Close",
+        "value": "21707.69",
+        "unit": "index points",
+        "available": "2025-09-04T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "benchmark_after_close": {
+        "source": "benchmark",
+        "locator": "Sep 05 Close",
+        "value": "21700.39",
+        "unit": "index points",
+        "available": "2025-09-05T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "avgo_ai_revenue": {
+        "source": "release",
+        "locator": "CEO statement, Q3 AI revenue",
+        "value": "5.2",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000094/avgo-08032025x8kxex99.htm",
+        "available": "2025-09-04T16:19:50-04:00"
+      },
+      "avgo_ai_revenue_growth": {
+        "source": "release",
+        "locator": "CEO statement, Q3 year-over-year AI revenue growth",
+        "value": "63",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000094/avgo-08032025x8kxex99.htm",
+        "available": "2025-09-04T16:19:50-04:00"
+      },
+      "avgo_next_revenue_guidance": {
+        "source": "release",
+        "locator": "Fiscal Q4 FY2025 outlook, revenue",
+        "value": "17.4",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000094/avgo-08032025x8kxex99.htm",
+        "available": "2025-09-04T16:19:50-04:00"
+      }
+    },
+    "metrics": {
+      "revenue_vs_guidance_midpoint_pct": "0.96",
+      "adjusted_eps_vs_estimate_pct": "2.42",
+      "close_to_close_return_pct": "9.41",
+      "benchmark_return_pct": "-0.03",
+      "return_vs_benchmark_pp": "9.44",
+      "stock_return_unrounded_pct": "9.405423064358052923881084600",
+      "return_vs_benchmark_unrounded_pp": "9.439051700108793790366648010"
+    },
+    "research_notes": [
+      {
+        "kind": "Growth driver",
+        "text": "Management reported accelerated AI revenue growth and attributed the overall quarter to strength in custom AI accelerators, networking and VMware.",
+        "evidence": [
+          "avgo_ai_revenue",
+          "avgo_ai_revenue_growth"
+        ]
+      },
+      {
+        "kind": "What would change the view",
+        "text": "Revisit the growth interpretation if Q4 total revenue falls below management's Q4 outlook.",
+        "evidence": [
+          "avgo_next_revenue_guidance"
+        ]
+      }
+    ]
+  }
+]

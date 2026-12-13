@@ -1,0 +1,419 @@
+[
+  {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "quarter": "Q1 FY2024",
+    "quarter_end": "2024-03-30",
+    "cutoff": "2024-04-30T16:00:00-04:00",
+    "as_of": "2024-04-30T16:00:00-04:00",
+    "input_sha256": "67c5ec03a93fc97be17b2d941fe4e73425a96ff5812ae2084041fc79edede5a9",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2024-04-30T16:00:00-04:00",
+      "after_close": "2024-05-01T16:00:00-04:00",
+      "release_session_open": "2024-04-30T09:30:00-04:00",
+      "release_session_close": "2024-04-30T16:00:00-04:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Weekly US Earnings Estimates, page 4, AMD row",
+        "value": "0.61",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/35418/download#page=4",
+        "available": "2024-04-29T23:59:59+00:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2024-04-30 regular close",
+        "value": "158.38",
+        "unit": "USD/share",
+        "available": "2024-04-30T16:00:00-04:00",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/AMD?period1=1714435200&period2=1714608000&interval=1d"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2024-04-30 regular close",
+        "value": "15657.820",
+        "unit": "index points",
+        "available": "2024-04-30T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      }
+    },
+    "metrics": {},
+    "research_notes": []
+  },
+  {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "quarter": "Q1 FY2024",
+    "quarter_end": "2024-03-30",
+    "cutoff": "2024-04-30T16:00:00-04:00",
+    "as_of": "2024-04-30T16:16:31-04:00",
+    "input_sha256": "67c5ec03a93fc97be17b2d941fe4e73425a96ff5812ae2084041fc79edede5a9",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2024-04-30T16:00:00-04:00",
+      "after_close": "2024-05-01T16:00:00-04:00",
+      "release_session_open": "2024-04-30T09:30:00-04:00",
+      "release_session_close": "2024-04-30T16:00:00-04:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Weekly US Earnings Estimates, page 4, AMD row",
+        "value": "0.61",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/35418/download#page=4",
+        "available": "2024-04-29T23:59:59+00:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Condensed Consolidated Statements of Operations, March 30, 2024, Net revenue",
+        "value": "5.473",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248824000054/q12024991.htm",
+        "available": "2024-04-30T16:16:31-04:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "0.07",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248824000054/q12024991.htm",
+        "available": "2024-04-30T16:16:31-04:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "0.62",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248824000054/q12024991.htm",
+        "available": "2024-04-30T16:16:31-04:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2024-04-30 regular close",
+        "value": "158.38",
+        "unit": "USD/share",
+        "available": "2024-04-30T16:00:00-04:00",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/AMD?period1=1714435200&period2=1714608000&interval=1d"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2024-04-30 regular close",
+        "value": "15657.820",
+        "unit": "index points",
+        "available": "2024-04-30T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      }
+    },
+    "metrics": {
+      "adjusted_eps_vs_estimate_pct": "1.64"
+    },
+    "research_notes": []
+  },
+  {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "quarter": "Q1 FY2024",
+    "quarter_end": "2024-03-30",
+    "cutoff": "2024-04-30T16:00:00-04:00",
+    "as_of": "2024-05-01T16:00:00-04:00",
+    "input_sha256": "67c5ec03a93fc97be17b2d941fe4e73425a96ff5812ae2084041fc79edede5a9",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2024-04-30T16:00:00-04:00",
+      "after_close": "2024-05-01T16:00:00-04:00",
+      "release_session_open": "2024-04-30T09:30:00-04:00",
+      "release_session_close": "2024-04-30T16:00:00-04:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Weekly US Earnings Estimates, page 4, AMD row",
+        "value": "0.61",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/35418/download#page=4",
+        "available": "2024-04-29T23:59:59+00:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Condensed Consolidated Statements of Operations, March 30, 2024, Net revenue",
+        "value": "5.473",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248824000054/q12024991.htm",
+        "available": "2024-04-30T16:16:31-04:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "0.07",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248824000054/q12024991.htm",
+        "available": "2024-04-30T16:16:31-04:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "0.62",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248824000054/q12024991.htm",
+        "available": "2024-04-30T16:16:31-04:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2024-04-30 regular close",
+        "value": "158.38",
+        "unit": "USD/share",
+        "available": "2024-04-30T16:00:00-04:00",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/AMD?period1=1714435200&period2=1714608000&interval=1d"
+      },
+      "after_close": {
+        "source": "prices",
+        "locator": "2024-05-01 regular close",
+        "value": "144.27",
+        "unit": "USD/share",
+        "available": "2024-05-01T16:00:00-04:00",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/AMD?period1=1714435200&period2=1714608000&interval=1d"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2024-04-30 regular close",
+        "value": "15657.820",
+        "unit": "index points",
+        "available": "2024-04-30T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "benchmark_after_close": {
+        "source": "benchmark",
+        "locator": "2024-05-01 regular close",
+        "value": "15605.480",
+        "unit": "index points",
+        "available": "2024-05-01T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      }
+    },
+    "metrics": {
+      "adjusted_eps_vs_estimate_pct": "1.64",
+      "close_to_close_return_pct": "-8.91",
+      "benchmark_return_pct": "-0.33",
+      "return_vs_benchmark_pp": "-8.57",
+      "stock_return_unrounded_pct": "-8.908953150650334638211895440",
+      "return_vs_benchmark_unrounded_pp": "-8.574679286217099360248551880"
+    },
+    "research_notes": []
+  },
+  {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "quarter": "Q1 FY2024",
+    "quarter_end": "2024-03-30",
+    "cutoff": "2024-04-30T16:00:00-04:00",
+    "as_of": "2026-12-13T10:33:51+00:00",
+    "input_sha256": "67c5ec03a93fc97be17b2d941fe4e73425a96ff5812ae2084041fc79edede5a9",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2024-04-30T16:00:00-04:00",
+      "after_close": "2024-05-01T16:00:00-04:00",
+      "release_session_open": "2024-04-30T09:30:00-04:00",
+      "release_session_close": "2024-04-30T16:00:00-04:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Weekly US Earnings Estimates, page 4, AMD row",
+        "value": "0.61",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/35418/download#page=4",
+        "available": "2024-04-29T23:59:59+00:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Condensed Consolidated Statements of Operations, March 30, 2024, Net revenue",
+        "value": "5.473",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248824000054/q12024991.htm",
+        "available": "2024-04-30T16:16:31-04:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "0.07",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248824000054/q12024991.htm",
+        "available": "2024-04-30T16:16:31-04:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "0.62",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248824000054/q12024991.htm",
+        "available": "2024-04-30T16:16:31-04:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2024-04-30 regular close",
+        "value": "158.38",
+        "unit": "USD/share",
+        "available": "2024-04-30T16:00:00-04:00",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/AMD?period1=1714435200&period2=1714608000&interval=1d"
+      },
+      "after_close": {
+        "source": "prices",
+        "locator": "2024-05-01 regular close",
+        "value": "144.27",
+        "unit": "USD/share",
+        "available": "2024-05-01T16:00:00-04:00",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/AMD?period1=1714435200&period2=1714608000&interval=1d"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2024-04-30 regular close",
+        "value": "15657.820",
+        "unit": "index points",
+        "available": "2024-04-30T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "benchmark_after_close": {
+        "source": "benchmark",
+        "locator": "2024-05-01 regular close",
+        "value": "15605.480",
+        "unit": "index points",
+        "available": "2024-05-01T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "amd_fy24_data_center_gpu_outlook_floor": {
+        "source": "current_call",
+        "locator": "Page 3, Lisa Su prepared remarks",
+        "value": "4",
+        "unit": "USD billions",
+        "value_relation": "greater_than",
+        "url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8898/webcast_transcript/AMD+1Q24call.pdf#page=3",
+        "available": "2026-12-13T10:33:51+00:00",
+        "source_receipt": {
+          "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8898/webcast_transcript/AMD+1Q24call.pdf",
+          "available_at": "2026-12-13T10:33:51+00:00",
+          "page": 3,
+          "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8898/webcast_transcript/AMD+1Q24call.pdf#page=3",
+          "pdf_sha256": "dd3e8e4d4382ec0c08b56bc603b2a060ef942261df089517ba258c5853ed00bf",
+          "page_text_sha256": "debb920093355184e39fb44054f63c06b972eff60d2926fc8148e96a0f5e2ac7",
+          "matched_text_sha256": "151eb868ccc6dc1bfd907bdd860abe783528f6bfeb8461b21588a753f968f0bf",
+          "extractor": "pypdf/6.21.4"
+        },
+        "source_timing": {
+          "basis": "first_verified",
+          "call_at": "2024-04-30T17:00:00-04:00",
+          "call_source": "https://ir.amd.com/news-events/press-releases/detail/1191/amd-to-report-fiscal-first-quarter-2024-financial-results"
+        }
+      },
+      "amd_fy24_gpu_supply_visibility": {
+        "source": "call_qa",
+        "locator": "Page 10, Lisa Su answer on accelerator supply",
+        "value": "Management saw supply capacity above the revised annual outlook",
+        "unit": "management commentary",
+        "url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8898/webcast_transcript/AMD+1Q24call.pdf#page=10",
+        "available": "2026-12-13T10:33:51+00:00",
+        "source_receipt": {
+          "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8898/webcast_transcript/AMD+1Q24call.pdf",
+          "available_at": "2026-12-13T10:33:51+00:00",
+          "page": 10,
+          "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8898/webcast_transcript/AMD+1Q24call.pdf#page=10",
+          "pdf_sha256": "dd3e8e4d4382ec0c08b56bc603b2a060ef942261df089517ba258c5853ed00bf",
+          "page_text_sha256": "8f70fa77a1ef4d9d0b5198af0cef77ec4574f8731c9f27311963a35740357e7a",
+          "matched_text_sha256": "44a7b408d2952ce19308876ee3f6c03c0d3a5fb231c355f1a96abeacb94115e5",
+          "extractor": "pypdf/6.21.4"
+        },
+        "source_timing": {
+          "basis": "first_verified",
+          "call_at": "2024-04-30T17:00:00-04:00",
+          "call_source": "https://ir.amd.com/news-events/press-releases/detail/1191/amd-to-report-fiscal-first-quarter-2024-financial-results"
+        }
+      }
+    },
+    "metrics": {
+      "adjusted_eps_vs_estimate_pct": "1.64",
+      "close_to_close_return_pct": "-8.91",
+      "benchmark_return_pct": "-0.33",
+      "return_vs_benchmark_pp": "-8.57",
+      "stock_return_unrounded_pct": "-8.908953150650334638211895440",
+      "return_vs_benchmark_unrounded_pp": "-8.574679286217099360248551880"
+    },
+    "research_notes": [
+      {
+        "kind": "Outlook change",
+        "text": "AMD raised the 2024 Data Center GPU revenue floor from $3.5 billion in January to $4 billion in April.",
+        "evidence": [
+          "amd_fy24_data_center_gpu_outlook_floor"
+        ]
+      },
+      {
+        "kind": "Thesis and invalidation",
+        "text": "Management described supply visibility above the new outlook. The updated revenue outlook would fail if full-year Data Center GPU sales reached $4 billion or less.",
+        "evidence": [
+          "amd_fy24_data_center_gpu_outlook_floor",
+          "amd_fy24_gpu_supply_visibility"
+        ]
+      }
+    ]
+  }
+]

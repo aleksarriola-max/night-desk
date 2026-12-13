@@ -1,0 +1,550 @@
+[
+  {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "quarter": "Q3 FY2026",
+    "quarter_end": "2026-09-26",
+    "cutoff": "2026-11-03T16:00:00-05:00",
+    "as_of": "2026-11-03T16:00:00-05:00",
+    "input_sha256": "54fb915474a042f1e0dfb829ad223148b44a4ca013fd08eeea74cf3ed855af4e",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2026-11-03T16:00:00-05:00",
+      "after_close": "2026-11-04T16:00:00-05:00",
+      "release_session_open": "2026-11-03T09:30:00-05:00",
+      "release_session_close": "2026-11-03T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "zacks-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Q3 2026 Current Outlook",
+        "value": "13.0",
+        "unit": "USD billions",
+        "url": "https://ir.amd.com/financial-information/sec-filings/content/0000002488-26-000121/q22026991.htm",
+        "available": "2026-08-05T00:00:00-04:00"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "Q3 2026 Current Outlook, $300 million divided by midpoint",
+        "value": "2.307692307692307692307692308",
+        "unit": "%",
+        "url": "https://ir.amd.com/financial-information/sec-filings/content/0000002488-26-000121/q22026991.htm",
+        "available": "2026-08-05T00:00:00-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "zacks",
+        "locator": "Nov 2 Zacks preview syndicated by MetaTrader, AMD earnings consensus paragraph",
+        "value": "1.94",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Zacks consensus via MetaTrader",
+        "url": "https://www.metatrader.com/de/news/zacks/4710753-buy-sell-or-hold-amd-stock-key-tips-ahead-of-q3-earnings",
+        "available": "2026-11-02T16:14:00+00:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "Nov 03 Close",
+        "value": "483.90",
+        "unit": "USD/share",
+        "available": "2026-11-03T16:00:00-05:00",
+        "url": "https://quantellect.ai/us/stocks/nasdaq/amd/price-history/2026-11"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "Nov 03 Close",
+        "value": "25372.01",
+        "unit": "index points",
+        "available": "2026-11-03T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "12.70000000000000000000000000",
+        "13.30000000000000000000000000"
+      ]
+    },
+    "research_notes": []
+  },
+  {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "quarter": "Q3 FY2026",
+    "quarter_end": "2026-09-26",
+    "cutoff": "2026-11-03T16:00:00-05:00",
+    "as_of": "2026-11-03T16:16:27-05:00",
+    "input_sha256": "54fb915474a042f1e0dfb829ad223148b44a4ca013fd08eeea74cf3ed855af4e",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2026-11-03T16:00:00-05:00",
+      "after_close": "2026-11-04T16:00:00-05:00",
+      "release_session_open": "2026-11-03T09:30:00-05:00",
+      "release_session_close": "2026-11-03T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "zacks-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Q3 2026 Current Outlook",
+        "value": "13.0",
+        "unit": "USD billions",
+        "url": "https://ir.amd.com/financial-information/sec-filings/content/0000002488-26-000121/q22026991.htm",
+        "available": "2026-08-05T00:00:00-04:00"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "Q3 2026 Current Outlook, $300 million divided by midpoint",
+        "value": "2.307692307692307692307692308",
+        "unit": "%",
+        "url": "https://ir.amd.com/financial-information/sec-filings/content/0000002488-26-000121/q22026991.htm",
+        "available": "2026-08-05T00:00:00-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "zacks",
+        "locator": "Nov 2 Zacks preview syndicated by MetaTrader, AMD earnings consensus paragraph",
+        "value": "1.94",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Zacks consensus via MetaTrader",
+        "url": "https://www.metatrader.com/de/news/zacks/4710753-buy-sell-or-hold-amd-stock-key-tips-ahead-of-q3-earnings",
+        "available": "2026-11-02T16:14:00+00:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Lead paragraph, Q3 revenue",
+        "value": "13.4",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+        "available": "2026-11-03T16:16:27-05:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "1.46",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+        "available": "2026-11-03T16:16:27-05:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "2.09",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+        "available": "2026-11-03T16:16:27-05:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "Nov 03 Close",
+        "value": "483.90",
+        "unit": "USD/share",
+        "available": "2026-11-03T16:00:00-05:00",
+        "url": "https://quantellect.ai/us/stocks/nasdaq/amd/price-history/2026-11"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "Nov 03 Close",
+        "value": "25372.01",
+        "unit": "index points",
+        "available": "2026-11-03T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "amd_next_revenue_guidance": {
+        "source": "release",
+        "locator": "Q4 2026 Current Outlook",
+        "value": "17",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+        "available": "2026-11-03T16:16:27-05:00"
+      },
+      "amd_helios_initial_workload_customers": {
+        "source": "release",
+        "locator": "Recent Highlights, Anthropic, Meta, Microsoft, OpenAI and Oracle Cloud Infrastructure",
+        "value": "5",
+        "unit": "named customers",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+        "available": "2026-11-03T16:16:27-05:00"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "12.70000000000000000000000000",
+        "13.30000000000000000000000000"
+      ],
+      "revenue_vs_guidance_midpoint_pct": "3.08",
+      "adjusted_eps_vs_estimate_pct": "7.73"
+    },
+    "research_notes": []
+  },
+  {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "quarter": "Q3 FY2026",
+    "quarter_end": "2026-09-26",
+    "cutoff": "2026-11-03T16:00:00-05:00",
+    "as_of": "2026-11-04T16:00:00-05:00",
+    "input_sha256": "54fb915474a042f1e0dfb829ad223148b44a4ca013fd08eeea74cf3ed855af4e",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2026-11-03T16:00:00-05:00",
+      "after_close": "2026-11-04T16:00:00-05:00",
+      "release_session_open": "2026-11-03T09:30:00-05:00",
+      "release_session_close": "2026-11-03T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "zacks-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Q3 2026 Current Outlook",
+        "value": "13.0",
+        "unit": "USD billions",
+        "url": "https://ir.amd.com/financial-information/sec-filings/content/0000002488-26-000121/q22026991.htm",
+        "available": "2026-08-05T00:00:00-04:00"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "Q3 2026 Current Outlook, $300 million divided by midpoint",
+        "value": "2.307692307692307692307692308",
+        "unit": "%",
+        "url": "https://ir.amd.com/financial-information/sec-filings/content/0000002488-26-000121/q22026991.htm",
+        "available": "2026-08-05T00:00:00-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "zacks",
+        "locator": "Nov 2 Zacks preview syndicated by MetaTrader, AMD earnings consensus paragraph",
+        "value": "1.94",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Zacks consensus via MetaTrader",
+        "url": "https://www.metatrader.com/de/news/zacks/4710753-buy-sell-or-hold-amd-stock-key-tips-ahead-of-q3-earnings",
+        "available": "2026-11-02T16:14:00+00:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Lead paragraph, Q3 revenue",
+        "value": "13.4",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+        "available": "2026-11-03T16:16:27-05:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "1.46",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+        "available": "2026-11-03T16:16:27-05:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "2.09",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+        "available": "2026-11-03T16:16:27-05:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "Nov 03 Close",
+        "value": "483.90",
+        "unit": "USD/share",
+        "available": "2026-11-03T16:00:00-05:00",
+        "url": "https://quantellect.ai/us/stocks/nasdaq/amd/price-history/2026-11"
+      },
+      "after_close": {
+        "source": "prices",
+        "locator": "Nov 04 Close",
+        "value": "488.78",
+        "unit": "USD/share",
+        "available": "2026-11-04T16:00:00-05:00",
+        "url": "https://quantellect.ai/us/stocks/nasdaq/amd/price-history/2026-11"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "Nov 03 Close",
+        "value": "25372.01",
+        "unit": "index points",
+        "available": "2026-11-03T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "benchmark_after_close": {
+        "source": "benchmark",
+        "locator": "Nov 04 Close",
+        "value": "25736.51",
+        "unit": "index points",
+        "available": "2026-11-04T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "amd_next_revenue_guidance": {
+        "source": "release",
+        "locator": "Q4 2026 Current Outlook",
+        "value": "17",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+        "available": "2026-11-03T16:16:27-05:00"
+      },
+      "amd_helios_initial_workload_customers": {
+        "source": "release",
+        "locator": "Recent Highlights, Anthropic, Meta, Microsoft, OpenAI and Oracle Cloud Infrastructure",
+        "value": "5",
+        "unit": "named customers",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+        "available": "2026-11-03T16:16:27-05:00"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "12.70000000000000000000000000",
+        "13.30000000000000000000000000"
+      ],
+      "revenue_vs_guidance_midpoint_pct": "3.08",
+      "adjusted_eps_vs_estimate_pct": "7.73",
+      "close_to_close_return_pct": "1.01",
+      "benchmark_return_pct": "1.44",
+      "return_vs_benchmark_pp": "-0.43",
+      "stock_return_unrounded_pct": "1.008472824963835503203141100",
+      "return_vs_benchmark_unrounded_pp": "-0.428149657843005578760802600"
+    },
+    "research_notes": []
+  },
+  {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "quarter": "Q3 FY2026",
+    "quarter_end": "2026-09-26",
+    "cutoff": "2026-11-03T16:00:00-05:00",
+    "as_of": "2026-12-12T22:58:37+00:00",
+    "input_sha256": "54fb915474a042f1e0dfb829ad223148b44a4ca013fd08eeea74cf3ed855af4e",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2026-11-03T16:00:00-05:00",
+      "after_close": "2026-11-04T16:00:00-05:00",
+      "release_session_open": "2026-11-03T09:30:00-05:00",
+      "release_session_close": "2026-11-03T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "zacks-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Q3 2026 Current Outlook",
+        "value": "13.0",
+        "unit": "USD billions",
+        "url": "https://ir.amd.com/financial-information/sec-filings/content/0000002488-26-000121/q22026991.htm",
+        "available": "2026-08-05T00:00:00-04:00"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "Q3 2026 Current Outlook, $300 million divided by midpoint",
+        "value": "2.307692307692307692307692308",
+        "unit": "%",
+        "url": "https://ir.amd.com/financial-information/sec-filings/content/0000002488-26-000121/q22026991.htm",
+        "available": "2026-08-05T00:00:00-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "zacks",
+        "locator": "Nov 2 Zacks preview syndicated by MetaTrader, AMD earnings consensus paragraph",
+        "value": "1.94",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Zacks consensus via MetaTrader",
+        "url": "https://www.metatrader.com/de/news/zacks/4710753-buy-sell-or-hold-amd-stock-key-tips-ahead-of-q3-earnings",
+        "available": "2026-11-02T16:14:00+00:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Lead paragraph, Q3 revenue",
+        "value": "13.4",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+        "available": "2026-11-03T16:16:27-05:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "1.46",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+        "available": "2026-11-03T16:16:27-05:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "2.09",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+        "available": "2026-11-03T16:16:27-05:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "Nov 03 Close",
+        "value": "483.90",
+        "unit": "USD/share",
+        "available": "2026-11-03T16:00:00-05:00",
+        "url": "https://quantellect.ai/us/stocks/nasdaq/amd/price-history/2026-11"
+      },
+      "after_close": {
+        "source": "prices",
+        "locator": "Nov 04 Close",
+        "value": "488.78",
+        "unit": "USD/share",
+        "available": "2026-11-04T16:00:00-05:00",
+        "url": "https://quantellect.ai/us/stocks/nasdaq/amd/price-history/2026-11"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "Nov 03 Close",
+        "value": "25372.01",
+        "unit": "index points",
+        "available": "2026-11-03T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "benchmark_after_close": {
+        "source": "benchmark",
+        "locator": "Nov 04 Close",
+        "value": "25736.51",
+        "unit": "index points",
+        "available": "2026-11-04T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "amd_data_center_growth": {
+        "source": "current_call",
+        "locator": "Page 1, Lisa Su opening remarks",
+        "value": "97",
+        "unit": "%",
+        "url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9247/webcast_transcript/AMD_Q3_2026_Earnings_Call.pdf#page=1",
+        "available": "2026-12-12T22:58:37+00:00",
+        "source_receipt": {
+          "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9247/webcast_transcript/AMD_Q3_2026_Earnings_Call.pdf",
+          "available_at": "2026-12-12T22:58:37+00:00",
+          "page": 1,
+          "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9247/webcast_transcript/AMD_Q3_2026_Earnings_Call.pdf#page=1",
+          "pdf_sha256": "ef5b7d1918b88e522de0f87ef2876609ec65d767f72292ef3c5bc3febb0badae",
+          "page_text_sha256": "0b91e5b545d2cf3dc59cb7b59d04b3da91eff1110e132331f7ea6fd4838c003d",
+          "matched_text_sha256": "df0a1d6cebff602c72975f1c7897efd59206438de54c2dd42ea58f0396568b67",
+          "extractor": "pypdf/6.21.4"
+        },
+        "source_timing": {
+          "basis": "first_verified",
+          "call_at": "2026-11-03T17:00:00-05:00",
+          "call_source": "https://ir.amd.com/news-events/press-releases/detail/1303/amd-reports-third-quarter-2026-financial-results"
+        }
+      },
+      "amd_data_center_revenue_share_floor": {
+        "source": "call_qa",
+        "locator": "Page 11, Lisa Su answer on 2027 mix",
+        "value": "80",
+        "unit": "%",
+        "url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9247/webcast_transcript/AMD_Q3_2026_Earnings_Call.pdf#page=11",
+        "available": "2026-12-12T22:58:37+00:00",
+        "source_receipt": {
+          "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9247/webcast_transcript/AMD_Q3_2026_Earnings_Call.pdf",
+          "available_at": "2026-12-12T22:58:37+00:00",
+          "page": 11,
+          "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9247/webcast_transcript/AMD_Q3_2026_Earnings_Call.pdf#page=11",
+          "pdf_sha256": "ef5b7d1918b88e522de0f87ef2876609ec65d767f72292ef3c5bc3febb0badae",
+          "page_text_sha256": "4d732c28495778109d634e41b596fe66b41ef0f55d29790baef0c7079b3e81e4",
+          "matched_text_sha256": "5f6f6237df39d4802a1ebc420bf15c918bdd868da2b1ca715f4e3c9efee31559",
+          "extractor": "pypdf/6.21.4"
+        },
+        "source_timing": {
+          "basis": "first_verified",
+          "call_at": "2026-11-03T17:00:00-05:00",
+          "call_source": "https://ir.amd.com/news-events/press-releases/detail/1303/amd-reports-third-quarter-2026-financial-results"
+        }
+      },
+      "amd_next_revenue_guidance": {
+        "source": "release",
+        "locator": "Q4 2026 Current Outlook",
+        "value": "17",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+        "available": "2026-11-03T16:16:27-05:00"
+      },
+      "amd_helios_initial_workload_customers": {
+        "source": "release",
+        "locator": "Recent Highlights, Anthropic, Meta, Microsoft, OpenAI and Oracle Cloud Infrastructure",
+        "value": "5",
+        "unit": "named customers",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+        "available": "2026-11-03T16:16:27-05:00"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "12.70000000000000000000000000",
+        "13.30000000000000000000000000"
+      ],
+      "revenue_vs_guidance_midpoint_pct": "3.08",
+      "adjusted_eps_vs_estimate_pct": "7.73",
+      "close_to_close_return_pct": "1.01",
+      "benchmark_return_pct": "1.44",
+      "return_vs_benchmark_pp": "-0.43",
+      "stock_return_unrounded_pct": "1.008472824963835503203141100",
+      "return_vs_benchmark_unrounded_pp": "-0.428149657843005578760802600"
+    },
+    "research_notes": [
+      {
+        "kind": "Observed growth",
+        "text": "AMD reported 97% year-over-year Data Center growth in Q3. The Q4 revenue outlook midpoint was $17 billion.",
+        "evidence": [
+          "amd_data_center_growth",
+          "amd_next_revenue_guidance"
+        ]
+      },
+      {
+        "kind": "Thesis and invalidation",
+        "text": "The AI infrastructure thesis implies a larger Data Center mix. Management expected more than 80% of 2027 company revenue to come from Data Center. The reported mix at or below 80% would invalidate this specific expectation.",
+        "evidence": [
+          "amd_data_center_revenue_share_floor"
+        ]
+      }
+    ]
+  }
+]

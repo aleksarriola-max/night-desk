@@ -1,0 +1,758 @@
+{
+  "excluded_input_cases": [
+    {
+      "ticker": "NVDA",
+      "quarter": "Q1 FY2026",
+      "input_sha256": "17f16cdfcb869b540ddabffe0fccc65f57c22f14a0c8b96cd85f2d6735c55042",
+      "reasons": [
+        "missing_pre_release_eps_reference"
+      ]
+    }
+  ],
+  "ticker": "AVGO",
+  "quarter": "Q4 FY2026",
+  "cutoff": "2026-12-09T16:00:00-05:00",
+  "target_input_sha256": "2d0e04d2520cfcd659dbbda81e77bfed2c576593577c265d6826472f6664aa79",
+  "benchmark": "Nasdaq Composite",
+  "study_cohort": {
+    "eps_basis": "issuer-adjusted-diluted",
+    "eps_adjustment_policy": "excludes-stock-based-compensation",
+    "estimate_method": "newsquawk-reported-consensus",
+    "market_window": "regular-close-to-next-regular-close",
+    "price_basis": "regular-close-split-adjusted"
+  },
+  "eps_reference": {
+    "source": "newsquawk",
+    "locator": "Newsquawk pre-release estimates, AVGO row",
+    "value": "3.83",
+    "unit": "USD/share",
+    "basis": "issuer-adjusted-diluted",
+    "label": "Newsquawk consensus",
+    "url": "https://www.newsquawk.com/headlines/newsquawk-weekly-us-earnings-estimates-7-11th-december-2026-snps-adbe-avgo-the-highlights",
+    "available": "2026-12-04T21:50:00+00:00"
+  },
+  "minimum_comparables": 8,
+  "surprise_threshold_pct": null,
+  "minimum_peer_issuers": 2,
+  "nominal_interval_pct": 50,
+  "excluded_candidate_counts": {
+    "target_event": 0,
+    "different_benchmark": 0,
+    "different_eps_adjustment_policy": 3,
+    "different_comparability_metadata": 22,
+    "outcome_unknown_at_cutoff": 0
+  },
+  "training_inputs": [
+    "07c7c2506cd9c61a7028e13a168e6fe42ae5536989b2a5b0faec5085ebfcc428",
+    "f3fa1987a9ca03b681b051d0b467fec90c5c45320f929ddd8380282019ca21e9",
+    "651097983a8d629dcd7df78994ba793b3cd03db2f74d5c89fd3580b97f7ade8f",
+    "caa1474298f13381e43e2fb8324f0bf7a9114ab2ea597bb98f8adb990030a1d2",
+    "c9a6ae53c0e6b5b9ddc147117edd6b4ad2e806fd7cb7ec0a33fa5e4f236bedb7",
+    "af7839f75b8cecacfbd05b693e096297d801b83ef5cde9c91bd6af1e1c4d12d8",
+    "bfd47940c90f4d36ebc09702bc220d7ae6e9475f3652e761c9f33c20e9d5d22a"
+  ],
+  "pooled_training_inputs": [
+    "222bf2a4200d1d8d0e7d93773818dab52a769c87243e4e5b1abd911f41ffa088",
+    "cf3806de0d3d40242d693a8a811ee1c827e26d76dc58a288a3f1f81a92f0fbd2",
+    "67c5ec03a93fc97be17b2d941fe4e73425a96ff5812ae2084041fc79edede5a9",
+    "2140d233f93fb98a5932b268932f45da13970b905e01ff809b958374dea3b73e",
+    "5df1197c218f866eda12a3667986e010f63e80182f0e01cf7d09a7c328a1b925",
+    "133fbfdef9e8c602733dd5fc24fbe111ec1d672859a5515eae0eddc2c4db8bc6",
+    "d6e83b563e6f82ab1a5e9d719824e9f93ae72abac2c8a4cec4d9c3501119c1af",
+    "da3d69069bed783546b1d84fe46adc33b17b65fe127ae6c958947611ae4a9ec8",
+    "64255ec0c3586e0360bd6debd65d49258c87c2d1a31e227bb99277552d38ddee",
+    "1ed0ddbdc5cf3ed4bb2c4a1caf74d2a6a8fe31dcadb2b2e0423263b3e6b59b34",
+    "6e2598a02fb9f57500aa690e487ddf96afd82e5b94c26864a2d0e7f4e5443a9e",
+    "97b444d422ec1a1abf0b44c8f93db7bf285c07972ff9a360b2c9af08b4a09391",
+    "cf7b49af515d4132027472200ccc72b606bfd1d198d18ab01c7bffc0e7e40155",
+    "0f5de6bf266219d8fe6e4b3c1891abbbe349731faebd6eae1cfeed0e46b57b42",
+    "4e7ce7567e8c364ef35074004ef13582f69b84c136a8db6922abb4367ad6e4ee",
+    "572fee3d66b2a46b214815c2fd2e801a96411cb8f58087d40db607c9eda16e61",
+    "dbe39c7babb50ac594347a5e3d3093e7a01d9182b8f463c8411bacfa1e9712ba",
+    "79af1dbb47976594147f7ce1424eee398689b4e670257b65e6bc1af20440d960",
+    "2553140e7febc2bc5386d0b140ded8ed4dcc7d0ec3d701467c182a4efac66f14"
+  ],
+  "pooled_baseline": {
+    "n": 19,
+    "range_pp": [
+      "-6.336787786148827662607964285",
+      "1.608614503989600735418166700"
+    ],
+    "median_pp": "-2.906875833235914415652752830",
+    "relative_directions": {
+      "up": 7,
+      "flat": 0,
+      "down": 12
+    },
+    "stock_n": 19,
+    "stock_range_pct": [
+      "-6.731916726328470588493511025",
+      "2.137922851446745735014424800"
+    ],
+    "stock_median_pct": "-3.152476946171992279648295090",
+    "stock_directions": {
+      "up": 7,
+      "flat": 0,
+      "down": 12
+    },
+    "issuers": [
+      "AMD",
+      "NVDA"
+    ]
+  },
+  "baseline": {
+    "n": 7,
+    "range_pp": null,
+    "median_pp": null,
+    "relative_directions": {
+      "up": 3,
+      "flat": 0,
+      "down": 4
+    },
+    "stock_n": 7,
+    "stock_range_pct": null,
+    "stock_median_pct": null,
+    "stock_directions": {
+      "up": 3,
+      "flat": 0,
+      "down": 4
+    }
+  },
+  "scenarios": {
+    "beat": {
+      "n": 7,
+      "range_pp": null,
+      "median_pp": null,
+      "relative_directions": {
+        "up": 3,
+        "flat": 0,
+        "down": 4
+      },
+      "stock_n": 7,
+      "stock_range_pct": null,
+      "stock_median_pct": null,
+      "stock_directions": {
+        "up": 3,
+        "flat": 0,
+        "down": 4
+      }
+    },
+    "meet_or_miss": {
+      "n": 0,
+      "range_pp": null,
+      "median_pp": null,
+      "relative_directions": {
+        "up": 0,
+        "flat": 0,
+        "down": 0
+      },
+      "stock_n": 0,
+      "stock_range_pct": null,
+      "stock_median_pct": null,
+      "stock_directions": {
+        "up": 0,
+        "flat": 0,
+        "down": 0
+      }
+    }
+  },
+  "threshold_alternatives": [
+    {
+      "excluded_input_cases": [
+        {
+          "ticker": "MU",
+          "quarter": "Q2 FY2023",
+          "input_sha256": "96fab52d5bf69459bfb7081ee384a03b8bf24d02d409fa39aa32164442e28dfc",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q3 FY2023",
+          "input_sha256": "736f82e4017e1ed548f4db280b472557073914c74ee430f478e523fb39f44fdd",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q4 FY2023",
+          "input_sha256": "eb8549670b29988fe56c06cffceef98f12d131d848660355019995373471c341",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q1 FY2024",
+          "input_sha256": "9559d6b082bc853517bc0fb7b02461eb8edac9026f48a822f1d6a9f008f8ccdf",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q2 FY2024",
+          "input_sha256": "3a62d6116416073f287248705f16546263cd2931bfb9d45b77ca643808759450",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "NVDA",
+          "quarter": "Q1 FY2026",
+          "input_sha256": "17f16cdfcb869b540ddabffe0fccc65f57c22f14a0c8b96cd85f2d6735c55042",
+          "reasons": [
+            "missing_pre_release_eps_reference"
+          ]
+        }
+      ],
+      "ticker": "AVGO",
+      "quarter": "Q4 FY2026",
+      "cutoff": "2026-12-09T16:00:00-05:00",
+      "target_input_sha256": "2d0e04d2520cfcd659dbbda81e77bfed2c576593577c265d6826472f6664aa79",
+      "benchmark": "Nasdaq Composite",
+      "study_cohort": {
+        "eps_basis": "issuer-adjusted-diluted",
+        "eps_adjustment_policy": "excludes-stock-based-compensation",
+        "estimate_method": "newsquawk-reported-consensus",
+        "market_window": "regular-close-to-next-regular-close",
+        "price_basis": "regular-close-split-adjusted"
+      },
+      "eps_reference": {
+        "source": "newsquawk",
+        "locator": "Newsquawk pre-release estimates, AVGO row",
+        "value": "3.83",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/headlines/newsquawk-weekly-us-earnings-estimates-7-11th-december-2026-snps-adbe-avgo-the-highlights",
+        "available": "2026-12-04T21:50:00+00:00"
+      },
+      "minimum_comparables": 8,
+      "surprise_threshold_pct": "5",
+      "minimum_peer_issuers": 2,
+      "nominal_interval_pct": 50,
+      "excluded_candidate_counts": {
+        "target_event": 0,
+        "different_benchmark": 0,
+        "different_eps_adjustment_policy": 3,
+        "different_comparability_metadata": 17,
+        "outcome_unknown_at_cutoff": 0
+      },
+      "training_inputs": [
+        "07c7c2506cd9c61a7028e13a168e6fe42ae5536989b2a5b0faec5085ebfcc428",
+        "f3fa1987a9ca03b681b051d0b467fec90c5c45320f929ddd8380282019ca21e9",
+        "651097983a8d629dcd7df78994ba793b3cd03db2f74d5c89fd3580b97f7ade8f",
+        "caa1474298f13381e43e2fb8324f0bf7a9114ab2ea597bb98f8adb990030a1d2",
+        "c9a6ae53c0e6b5b9ddc147117edd6b4ad2e806fd7cb7ec0a33fa5e4f236bedb7",
+        "af7839f75b8cecacfbd05b693e096297d801b83ef5cde9c91bd6af1e1c4d12d8",
+        "bfd47940c90f4d36ebc09702bc220d7ae6e9475f3652e761c9f33c20e9d5d22a"
+      ],
+      "pooled_training_inputs": [
+        "222bf2a4200d1d8d0e7d93773818dab52a769c87243e4e5b1abd911f41ffa088",
+        "cf3806de0d3d40242d693a8a811ee1c827e26d76dc58a288a3f1f81a92f0fbd2",
+        "67c5ec03a93fc97be17b2d941fe4e73425a96ff5812ae2084041fc79edede5a9",
+        "2140d233f93fb98a5932b268932f45da13970b905e01ff809b958374dea3b73e",
+        "5df1197c218f866eda12a3667986e010f63e80182f0e01cf7d09a7c328a1b925",
+        "133fbfdef9e8c602733dd5fc24fbe111ec1d672859a5515eae0eddc2c4db8bc6",
+        "d6e83b563e6f82ab1a5e9d719824e9f93ae72abac2c8a4cec4d9c3501119c1af",
+        "da3d69069bed783546b1d84fe46adc33b17b65fe127ae6c958947611ae4a9ec8",
+        "64255ec0c3586e0360bd6debd65d49258c87c2d1a31e227bb99277552d38ddee",
+        "1ed0ddbdc5cf3ed4bb2c4a1caf74d2a6a8fe31dcadb2b2e0423263b3e6b59b34",
+        "6e2598a02fb9f57500aa690e487ddf96afd82e5b94c26864a2d0e7f4e5443a9e",
+        "97b444d422ec1a1abf0b44c8f93db7bf285c07972ff9a360b2c9af08b4a09391",
+        "cf7b49af515d4132027472200ccc72b606bfd1d198d18ab01c7bffc0e7e40155",
+        "0f5de6bf266219d8fe6e4b3c1891abbbe349731faebd6eae1cfeed0e46b57b42",
+        "4e7ce7567e8c364ef35074004ef13582f69b84c136a8db6922abb4367ad6e4ee",
+        "572fee3d66b2a46b214815c2fd2e801a96411cb8f58087d40db607c9eda16e61",
+        "dbe39c7babb50ac594347a5e3d3093e7a01d9182b8f463c8411bacfa1e9712ba",
+        "79af1dbb47976594147f7ce1424eee398689b4e670257b65e6bc1af20440d960",
+        "2553140e7febc2bc5386d0b140ded8ed4dcc7d0ec3d701467c182a4efac66f14"
+      ],
+      "pooled_baseline": {
+        "n": 19,
+        "range_pp": [
+          "-6.336787786148827662607964285",
+          "1.608614503989600735418166700"
+        ],
+        "median_pp": "-2.906875833235914415652752830",
+        "relative_directions": {
+          "up": 7,
+          "flat": 0,
+          "down": 12
+        },
+        "stock_n": 19,
+        "stock_range_pct": [
+          "-6.731916726328470588493511025",
+          "2.137922851446745735014424800"
+        ],
+        "stock_median_pct": "-3.152476946171992279648295090",
+        "stock_directions": {
+          "up": 7,
+          "flat": 0,
+          "down": 12
+        },
+        "issuers": [
+          "AMD",
+          "NVDA"
+        ]
+      },
+      "baseline": {
+        "n": 7,
+        "range_pp": null,
+        "median_pp": null,
+        "relative_directions": {
+          "up": 3,
+          "flat": 0,
+          "down": 4
+        },
+        "stock_n": 7,
+        "stock_range_pct": null,
+        "stock_median_pct": null,
+        "stock_directions": {
+          "up": 3,
+          "flat": 0,
+          "down": 4
+        }
+      },
+      "scenarios": {
+        "at_least_threshold": {
+          "n": 1,
+          "range_pp": null,
+          "median_pp": null,
+          "relative_directions": {
+            "up": 1,
+            "flat": 0,
+            "down": 0
+          },
+          "stock_n": 1,
+          "stock_range_pct": null,
+          "stock_median_pct": null,
+          "stock_directions": {
+            "up": 1,
+            "flat": 0,
+            "down": 0
+          }
+        },
+        "below_threshold": {
+          "n": 6,
+          "range_pp": null,
+          "median_pp": null,
+          "relative_directions": {
+            "up": 2,
+            "flat": 0,
+            "down": 4
+          },
+          "stock_n": 6,
+          "stock_range_pct": null,
+          "stock_median_pct": null,
+          "stock_directions": {
+            "up": 2,
+            "flat": 0,
+            "down": 4
+          }
+        }
+      }
+    },
+    {
+      "excluded_input_cases": [
+        {
+          "ticker": "MU",
+          "quarter": "Q2 FY2023",
+          "input_sha256": "96fab52d5bf69459bfb7081ee384a03b8bf24d02d409fa39aa32164442e28dfc",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q3 FY2023",
+          "input_sha256": "736f82e4017e1ed548f4db280b472557073914c74ee430f478e523fb39f44fdd",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q4 FY2023",
+          "input_sha256": "eb8549670b29988fe56c06cffceef98f12d131d848660355019995373471c341",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q1 FY2024",
+          "input_sha256": "9559d6b082bc853517bc0fb7b02461eb8edac9026f48a822f1d6a9f008f8ccdf",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q2 FY2024",
+          "input_sha256": "3a62d6116416073f287248705f16546263cd2931bfb9d45b77ca643808759450",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "NVDA",
+          "quarter": "Q1 FY2026",
+          "input_sha256": "17f16cdfcb869b540ddabffe0fccc65f57c22f14a0c8b96cd85f2d6735c55042",
+          "reasons": [
+            "missing_pre_release_eps_reference"
+          ]
+        }
+      ],
+      "ticker": "AVGO",
+      "quarter": "Q4 FY2026",
+      "cutoff": "2026-12-09T16:00:00-05:00",
+      "target_input_sha256": "2d0e04d2520cfcd659dbbda81e77bfed2c576593577c265d6826472f6664aa79",
+      "benchmark": "Nasdaq Composite",
+      "study_cohort": {
+        "eps_basis": "issuer-adjusted-diluted",
+        "eps_adjustment_policy": "excludes-stock-based-compensation",
+        "estimate_method": "newsquawk-reported-consensus",
+        "market_window": "regular-close-to-next-regular-close",
+        "price_basis": "regular-close-split-adjusted"
+      },
+      "eps_reference": {
+        "source": "newsquawk",
+        "locator": "Newsquawk pre-release estimates, AVGO row",
+        "value": "3.83",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/headlines/newsquawk-weekly-us-earnings-estimates-7-11th-december-2026-snps-adbe-avgo-the-highlights",
+        "available": "2026-12-04T21:50:00+00:00"
+      },
+      "minimum_comparables": 8,
+      "surprise_threshold_pct": "10",
+      "minimum_peer_issuers": 2,
+      "nominal_interval_pct": 50,
+      "excluded_candidate_counts": {
+        "target_event": 0,
+        "different_benchmark": 0,
+        "different_eps_adjustment_policy": 3,
+        "different_comparability_metadata": 17,
+        "outcome_unknown_at_cutoff": 0
+      },
+      "training_inputs": [
+        "07c7c2506cd9c61a7028e13a168e6fe42ae5536989b2a5b0faec5085ebfcc428",
+        "f3fa1987a9ca03b681b051d0b467fec90c5c45320f929ddd8380282019ca21e9",
+        "651097983a8d629dcd7df78994ba793b3cd03db2f74d5c89fd3580b97f7ade8f",
+        "caa1474298f13381e43e2fb8324f0bf7a9114ab2ea597bb98f8adb990030a1d2",
+        "c9a6ae53c0e6b5b9ddc147117edd6b4ad2e806fd7cb7ec0a33fa5e4f236bedb7",
+        "af7839f75b8cecacfbd05b693e096297d801b83ef5cde9c91bd6af1e1c4d12d8",
+        "bfd47940c90f4d36ebc09702bc220d7ae6e9475f3652e761c9f33c20e9d5d22a"
+      ],
+      "pooled_training_inputs": [
+        "222bf2a4200d1d8d0e7d93773818dab52a769c87243e4e5b1abd911f41ffa088",
+        "cf3806de0d3d40242d693a8a811ee1c827e26d76dc58a288a3f1f81a92f0fbd2",
+        "67c5ec03a93fc97be17b2d941fe4e73425a96ff5812ae2084041fc79edede5a9",
+        "2140d233f93fb98a5932b268932f45da13970b905e01ff809b958374dea3b73e",
+        "5df1197c218f866eda12a3667986e010f63e80182f0e01cf7d09a7c328a1b925",
+        "133fbfdef9e8c602733dd5fc24fbe111ec1d672859a5515eae0eddc2c4db8bc6",
+        "d6e83b563e6f82ab1a5e9d719824e9f93ae72abac2c8a4cec4d9c3501119c1af",
+        "da3d69069bed783546b1d84fe46adc33b17b65fe127ae6c958947611ae4a9ec8",
+        "64255ec0c3586e0360bd6debd65d49258c87c2d1a31e227bb99277552d38ddee",
+        "1ed0ddbdc5cf3ed4bb2c4a1caf74d2a6a8fe31dcadb2b2e0423263b3e6b59b34",
+        "6e2598a02fb9f57500aa690e487ddf96afd82e5b94c26864a2d0e7f4e5443a9e",
+        "97b444d422ec1a1abf0b44c8f93db7bf285c07972ff9a360b2c9af08b4a09391",
+        "cf7b49af515d4132027472200ccc72b606bfd1d198d18ab01c7bffc0e7e40155",
+        "0f5de6bf266219d8fe6e4b3c1891abbbe349731faebd6eae1cfeed0e46b57b42",
+        "4e7ce7567e8c364ef35074004ef13582f69b84c136a8db6922abb4367ad6e4ee",
+        "572fee3d66b2a46b214815c2fd2e801a96411cb8f58087d40db607c9eda16e61",
+        "dbe39c7babb50ac594347a5e3d3093e7a01d9182b8f463c8411bacfa1e9712ba",
+        "79af1dbb47976594147f7ce1424eee398689b4e670257b65e6bc1af20440d960",
+        "2553140e7febc2bc5386d0b140ded8ed4dcc7d0ec3d701467c182a4efac66f14"
+      ],
+      "pooled_baseline": {
+        "n": 19,
+        "range_pp": [
+          "-6.336787786148827662607964285",
+          "1.608614503989600735418166700"
+        ],
+        "median_pp": "-2.906875833235914415652752830",
+        "relative_directions": {
+          "up": 7,
+          "flat": 0,
+          "down": 12
+        },
+        "stock_n": 19,
+        "stock_range_pct": [
+          "-6.731916726328470588493511025",
+          "2.137922851446745735014424800"
+        ],
+        "stock_median_pct": "-3.152476946171992279648295090",
+        "stock_directions": {
+          "up": 7,
+          "flat": 0,
+          "down": 12
+        },
+        "issuers": [
+          "AMD",
+          "NVDA"
+        ]
+      },
+      "baseline": {
+        "n": 7,
+        "range_pp": null,
+        "median_pp": null,
+        "relative_directions": {
+          "up": 3,
+          "flat": 0,
+          "down": 4
+        },
+        "stock_n": 7,
+        "stock_range_pct": null,
+        "stock_median_pct": null,
+        "stock_directions": {
+          "up": 3,
+          "flat": 0,
+          "down": 4
+        }
+      },
+      "scenarios": {
+        "at_least_threshold": {
+          "n": 0,
+          "range_pp": null,
+          "median_pp": null,
+          "relative_directions": {
+            "up": 0,
+            "flat": 0,
+            "down": 0
+          },
+          "stock_n": 0,
+          "stock_range_pct": null,
+          "stock_median_pct": null,
+          "stock_directions": {
+            "up": 0,
+            "flat": 0,
+            "down": 0
+          }
+        },
+        "below_threshold": {
+          "n": 7,
+          "range_pp": null,
+          "median_pp": null,
+          "relative_directions": {
+            "up": 3,
+            "flat": 0,
+            "down": 4
+          },
+          "stock_n": 7,
+          "stock_range_pct": null,
+          "stock_median_pct": null,
+          "stock_directions": {
+            "up": 3,
+            "flat": 0,
+            "down": 4
+          }
+        }
+      }
+    },
+    {
+      "excluded_input_cases": [
+        {
+          "ticker": "MU",
+          "quarter": "Q2 FY2023",
+          "input_sha256": "96fab52d5bf69459bfb7081ee384a03b8bf24d02d409fa39aa32164442e28dfc",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q3 FY2023",
+          "input_sha256": "736f82e4017e1ed548f4db280b472557073914c74ee430f478e523fb39f44fdd",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q4 FY2023",
+          "input_sha256": "eb8549670b29988fe56c06cffceef98f12d131d848660355019995373471c341",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q1 FY2024",
+          "input_sha256": "9559d6b082bc853517bc0fb7b02461eb8edac9026f48a822f1d6a9f008f8ccdf",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q2 FY2024",
+          "input_sha256": "3a62d6116416073f287248705f16546263cd2931bfb9d45b77ca643808759450",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "NVDA",
+          "quarter": "Q1 FY2026",
+          "input_sha256": "17f16cdfcb869b540ddabffe0fccc65f57c22f14a0c8b96cd85f2d6735c55042",
+          "reasons": [
+            "missing_pre_release_eps_reference"
+          ]
+        }
+      ],
+      "ticker": "AVGO",
+      "quarter": "Q4 FY2026",
+      "cutoff": "2026-12-09T16:00:00-05:00",
+      "target_input_sha256": "2d0e04d2520cfcd659dbbda81e77bfed2c576593577c265d6826472f6664aa79",
+      "benchmark": "Nasdaq Composite",
+      "study_cohort": {
+        "eps_basis": "issuer-adjusted-diluted",
+        "eps_adjustment_policy": "excludes-stock-based-compensation",
+        "estimate_method": "newsquawk-reported-consensus",
+        "market_window": "regular-close-to-next-regular-close",
+        "price_basis": "regular-close-split-adjusted"
+      },
+      "eps_reference": {
+        "source": "newsquawk",
+        "locator": "Newsquawk pre-release estimates, AVGO row",
+        "value": "3.83",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/headlines/newsquawk-weekly-us-earnings-estimates-7-11th-december-2026-snps-adbe-avgo-the-highlights",
+        "available": "2026-12-04T21:50:00+00:00"
+      },
+      "minimum_comparables": 8,
+      "surprise_threshold_pct": "20",
+      "minimum_peer_issuers": 2,
+      "nominal_interval_pct": 50,
+      "excluded_candidate_counts": {
+        "target_event": 0,
+        "different_benchmark": 0,
+        "different_eps_adjustment_policy": 3,
+        "different_comparability_metadata": 17,
+        "outcome_unknown_at_cutoff": 0
+      },
+      "training_inputs": [
+        "07c7c2506cd9c61a7028e13a168e6fe42ae5536989b2a5b0faec5085ebfcc428",
+        "f3fa1987a9ca03b681b051d0b467fec90c5c45320f929ddd8380282019ca21e9",
+        "651097983a8d629dcd7df78994ba793b3cd03db2f74d5c89fd3580b97f7ade8f",
+        "caa1474298f13381e43e2fb8324f0bf7a9114ab2ea597bb98f8adb990030a1d2",
+        "c9a6ae53c0e6b5b9ddc147117edd6b4ad2e806fd7cb7ec0a33fa5e4f236bedb7",
+        "af7839f75b8cecacfbd05b693e096297d801b83ef5cde9c91bd6af1e1c4d12d8",
+        "bfd47940c90f4d36ebc09702bc220d7ae6e9475f3652e761c9f33c20e9d5d22a"
+      ],
+      "pooled_training_inputs": [
+        "222bf2a4200d1d8d0e7d93773818dab52a769c87243e4e5b1abd911f41ffa088",
+        "cf3806de0d3d40242d693a8a811ee1c827e26d76dc58a288a3f1f81a92f0fbd2",
+        "67c5ec03a93fc97be17b2d941fe4e73425a96ff5812ae2084041fc79edede5a9",
+        "2140d233f93fb98a5932b268932f45da13970b905e01ff809b958374dea3b73e",
+        "5df1197c218f866eda12a3667986e010f63e80182f0e01cf7d09a7c328a1b925",
+        "133fbfdef9e8c602733dd5fc24fbe111ec1d672859a5515eae0eddc2c4db8bc6",
+        "d6e83b563e6f82ab1a5e9d719824e9f93ae72abac2c8a4cec4d9c3501119c1af",
+        "da3d69069bed783546b1d84fe46adc33b17b65fe127ae6c958947611ae4a9ec8",
+        "64255ec0c3586e0360bd6debd65d49258c87c2d1a31e227bb99277552d38ddee",
+        "1ed0ddbdc5cf3ed4bb2c4a1caf74d2a6a8fe31dcadb2b2e0423263b3e6b59b34",
+        "6e2598a02fb9f57500aa690e487ddf96afd82e5b94c26864a2d0e7f4e5443a9e",
+        "97b444d422ec1a1abf0b44c8f93db7bf285c07972ff9a360b2c9af08b4a09391",
+        "cf7b49af515d4132027472200ccc72b606bfd1d198d18ab01c7bffc0e7e40155",
+        "0f5de6bf266219d8fe6e4b3c1891abbbe349731faebd6eae1cfeed0e46b57b42",
+        "4e7ce7567e8c364ef35074004ef13582f69b84c136a8db6922abb4367ad6e4ee",
+        "572fee3d66b2a46b214815c2fd2e801a96411cb8f58087d40db607c9eda16e61",
+        "dbe39c7babb50ac594347a5e3d3093e7a01d9182b8f463c8411bacfa1e9712ba",
+        "79af1dbb47976594147f7ce1424eee398689b4e670257b65e6bc1af20440d960",
+        "2553140e7febc2bc5386d0b140ded8ed4dcc7d0ec3d701467c182a4efac66f14"
+      ],
+      "pooled_baseline": {
+        "n": 19,
+        "range_pp": [
+          "-6.336787786148827662607964285",
+          "1.608614503989600735418166700"
+        ],
+        "median_pp": "-2.906875833235914415652752830",
+        "relative_directions": {
+          "up": 7,
+          "flat": 0,
+          "down": 12
+        },
+        "stock_n": 19,
+        "stock_range_pct": [
+          "-6.731916726328470588493511025",
+          "2.137922851446745735014424800"
+        ],
+        "stock_median_pct": "-3.152476946171992279648295090",
+        "stock_directions": {
+          "up": 7,
+          "flat": 0,
+          "down": 12
+        },
+        "issuers": [
+          "AMD",
+          "NVDA"
+        ]
+      },
+      "baseline": {
+        "n": 7,
+        "range_pp": null,
+        "median_pp": null,
+        "relative_directions": {
+          "up": 3,
+          "flat": 0,
+          "down": 4
+        },
+        "stock_n": 7,
+        "stock_range_pct": null,
+        "stock_median_pct": null,
+        "stock_directions": {
+          "up": 3,
+          "flat": 0,
+          "down": 4
+        }
+      },
+      "scenarios": {
+        "at_least_threshold": {
+          "n": 0,
+          "range_pp": null,
+          "median_pp": null,
+          "relative_directions": {
+            "up": 0,
+            "flat": 0,
+            "down": 0
+          },
+          "stock_n": 0,
+          "stock_range_pct": null,
+          "stock_median_pct": null,
+          "stock_directions": {
+            "up": 0,
+            "flat": 0,
+            "down": 0
+          }
+        },
+        "below_threshold": {
+          "n": 7,
+          "range_pp": null,
+          "median_pp": null,
+          "relative_directions": {
+            "up": 3,
+            "flat": 0,
+            "down": 4
+          },
+          "stock_n": 7,
+          "stock_range_pct": null,
+          "stock_median_pct": null,
+          "stock_directions": {
+            "up": 3,
+            "flat": 0,
+            "down": 4
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,311 @@
+[
+  {
+    "ticker": "MU",
+    "cik": "0000723125",
+    "quarter": "Q1 FY2024",
+    "quarter_end": "2023-11-30",
+    "cutoff": "2023-12-20T16:00:00-05:00",
+    "as_of": "2023-12-20T16:00:00-05:00",
+    "input_sha256": "9559d6b082bc853517bc0fb7b02461eb8edac9026f48a822f1d6a9f008f8ccdf",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2023-12-20T16:00:00-05:00",
+      "after_close": "2023-12-21T16:00:00-05:00",
+      "release_session_open": "2023-12-20T09:30:00-05:00",
+      "release_session_close": "2023-12-20T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "issuer-non-gaap-guidance-midpoint",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Business Outlook FQ1-24 revenue midpoint",
+        "value": "4.40",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000051/a2023q4ex991-pressrelease.htm",
+        "available": "2023-09-27T16:00:28-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "prior",
+        "locator": "Business Outlook FQ1-24, non-GAAP diluted EPS",
+        "value": "-1.07",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Issuer non-GAAP guidance midpoint",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000051/a2023q4ex991-pressrelease.htm",
+        "available": "2023-09-27T16:00:28-04:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2023-12-20 Close",
+        "value": "78.69",
+        "unit": "USD/share",
+        "available": "2023-12-20T16:00:00-05:00",
+        "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2023-12"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2023-12-20 Close",
+        "value": "14777.940",
+        "unit": "index points",
+        "available": "2023-12-20T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "FQ1-24 revenue band: USD 200M divided by the USD 4.40B midpoint",
+        "value": "4.545454545454545454545454545",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000051/a2023q4ex991-pressrelease.htm",
+        "available": "2023-09-27T16:00:28-04:00"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "4.200000000000000000000000000",
+        "4.599999999999999999999999998"
+      ]
+    },
+    "research_notes": []
+  },
+  {
+    "ticker": "MU",
+    "cik": "0000723125",
+    "quarter": "Q1 FY2024",
+    "quarter_end": "2023-11-30",
+    "cutoff": "2023-12-20T16:00:00-05:00",
+    "as_of": "2023-12-20T16:00:33-05:00",
+    "input_sha256": "9559d6b082bc853517bc0fb7b02461eb8edac9026f48a822f1d6a9f008f8ccdf",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2023-12-20T16:00:00-05:00",
+      "after_close": "2023-12-21T16:00:00-05:00",
+      "release_session_open": "2023-12-20T09:30:00-05:00",
+      "release_session_close": "2023-12-20T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "issuer-non-gaap-guidance-midpoint",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Business Outlook FQ1-24 revenue midpoint",
+        "value": "4.40",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000051/a2023q4ex991-pressrelease.htm",
+        "available": "2023-09-27T16:00:28-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "prior",
+        "locator": "Business Outlook FQ1-24, non-GAAP diluted EPS",
+        "value": "-1.07",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Issuer non-GAAP guidance midpoint",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000051/a2023q4ex991-pressrelease.htm",
+        "available": "2023-09-27T16:00:28-04:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Fiscal Q1 highlights, revenue",
+        "value": "4.73",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000071/a2024q1ex991-pressrelease.htm",
+        "available": "2023-12-20T16:00:33-05:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "-1.12",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000071/a2024q1ex991-pressrelease.htm",
+        "available": "2023-12-20T16:00:33-05:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "-0.95",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000071/a2024q1ex991-pressrelease.htm",
+        "available": "2023-12-20T16:00:33-05:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2023-12-20 Close",
+        "value": "78.69",
+        "unit": "USD/share",
+        "available": "2023-12-20T16:00:00-05:00",
+        "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2023-12"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2023-12-20 Close",
+        "value": "14777.940",
+        "unit": "index points",
+        "available": "2023-12-20T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "FQ1-24 revenue band: USD 200M divided by the USD 4.40B midpoint",
+        "value": "4.545454545454545454545454545",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000051/a2023q4ex991-pressrelease.htm",
+        "available": "2023-09-27T16:00:28-04:00"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "4.200000000000000000000000000",
+        "4.599999999999999999999999998"
+      ],
+      "revenue_vs_guidance_midpoint_pct": "7.50"
+    },
+    "research_notes": []
+  },
+  {
+    "ticker": "MU",
+    "cik": "0000723125",
+    "quarter": "Q1 FY2024",
+    "quarter_end": "2023-11-30",
+    "cutoff": "2023-12-20T16:00:00-05:00",
+    "as_of": "2023-12-21T16:00:00-05:00",
+    "input_sha256": "9559d6b082bc853517bc0fb7b02461eb8edac9026f48a822f1d6a9f008f8ccdf",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2023-12-20T16:00:00-05:00",
+      "after_close": "2023-12-21T16:00:00-05:00",
+      "release_session_open": "2023-12-20T09:30:00-05:00",
+      "release_session_close": "2023-12-20T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "issuer-non-gaap-guidance-midpoint",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Business Outlook FQ1-24 revenue midpoint",
+        "value": "4.40",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000051/a2023q4ex991-pressrelease.htm",
+        "available": "2023-09-27T16:00:28-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "prior",
+        "locator": "Business Outlook FQ1-24, non-GAAP diluted EPS",
+        "value": "-1.07",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Issuer non-GAAP guidance midpoint",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000051/a2023q4ex991-pressrelease.htm",
+        "available": "2023-09-27T16:00:28-04:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Fiscal Q1 highlights, revenue",
+        "value": "4.73",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000071/a2024q1ex991-pressrelease.htm",
+        "available": "2023-12-20T16:00:33-05:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "-1.12",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000071/a2024q1ex991-pressrelease.htm",
+        "available": "2023-12-20T16:00:33-05:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "-0.95",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000071/a2024q1ex991-pressrelease.htm",
+        "available": "2023-12-20T16:00:33-05:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2023-12-20 Close",
+        "value": "78.69",
+        "unit": "USD/share",
+        "available": "2023-12-20T16:00:00-05:00",
+        "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2023-12"
+      },
+      "after_close": {
+        "source": "prices",
+        "locator": "2023-12-21 Close",
+        "value": "85.48",
+        "unit": "USD/share",
+        "available": "2023-12-21T16:00:00-05:00",
+        "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2023-12"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2023-12-20 Close",
+        "value": "14777.940",
+        "unit": "index points",
+        "available": "2023-12-20T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "benchmark_after_close": {
+        "source": "benchmark",
+        "locator": "2023-12-21 Close",
+        "value": "14963.870",
+        "unit": "index points",
+        "available": "2023-12-21T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "FQ1-24 revenue band: USD 200M divided by the USD 4.40B midpoint",
+        "value": "4.545454545454545454545454545",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000051/a2023q4ex991-pressrelease.htm",
+        "available": "2023-09-27T16:00:28-04:00"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "4.200000000000000000000000000",
+        "4.599999999999999999999999998"
+      ],
+      "revenue_vs_guidance_midpoint_pct": "7.50",
+      "close_to_close_return_pct": "8.63",
+      "benchmark_return_pct": "1.26",
+      "return_vs_benchmark_pp": "7.37",
+      "stock_return_unrounded_pct": "8.628796543398144618121743600",
+      "return_vs_benchmark_unrounded_pp": "7.370637422438119066522535600"
+    },
+    "research_notes": []
+  }
+]

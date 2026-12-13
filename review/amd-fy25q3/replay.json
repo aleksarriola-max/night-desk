@@ -1,0 +1,501 @@
+[
+  {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "quarter": "Q3 FY2025",
+    "quarter_end": "2025-09-27",
+    "cutoff": "2025-11-04T16:00:00-05:00",
+    "as_of": "2025-11-04T16:00:00-05:00",
+    "input_sha256": "0f5de6bf266219d8fe6e4b3c1891abbbe349731faebd6eae1cfeed0e46b57b42",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2025-11-04T16:00:00-05:00",
+      "after_close": "2025-11-05T16:00:00-05:00",
+      "release_session_open": "2025-11-04T09:30:00-05:00",
+      "release_session_close": "2025-11-04T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Q3 2025 Current Outlook",
+        "value": "8.7",
+        "unit": "USD billions",
+        "url": "https://ir.amd.com/financial-information/sec-filings/content/0000002488-25-000106/q22025991.htm",
+        "available": "2025-08-06T00:00:00-04:00"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "Q3 Current Outlook, $300 million divided by the midpoint",
+        "value": "3.448275862068965517241379310",
+        "unit": "%",
+        "url": "https://ir.amd.com/financial-information/sec-filings/content/0000002488-25-000106/q22025991.htm",
+        "available": "2025-08-06T00:00:00-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Weekly US Earnings Estimates, November 4 AMD row",
+        "value": "1.16",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/39714/download#page=4",
+        "available": "2025-11-03T23:59:59+00:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "Nov 04 Close",
+        "value": "250.05",
+        "unit": "USD/share",
+        "available": "2025-11-04T16:00:00-05:00",
+        "url": "https://quantellect.ai/us/stocks/nasdaq/amd/price-history/2025-11"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "Nov 04 Close",
+        "value": "23348.64",
+        "unit": "index points",
+        "available": "2025-11-04T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "8.400000000000000000000000000",
+        "8.999999999999999999999999999"
+      ]
+    },
+    "research_notes": []
+  },
+  {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "quarter": "Q3 FY2025",
+    "quarter_end": "2025-09-27",
+    "cutoff": "2025-11-04T16:00:00-05:00",
+    "as_of": "2025-11-04T16:16:10-05:00",
+    "input_sha256": "0f5de6bf266219d8fe6e4b3c1891abbbe349731faebd6eae1cfeed0e46b57b42",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2025-11-04T16:00:00-05:00",
+      "after_close": "2025-11-05T16:00:00-05:00",
+      "release_session_open": "2025-11-04T09:30:00-05:00",
+      "release_session_close": "2025-11-04T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Q3 2025 Current Outlook",
+        "value": "8.7",
+        "unit": "USD billions",
+        "url": "https://ir.amd.com/financial-information/sec-filings/content/0000002488-25-000106/q22025991.htm",
+        "available": "2025-08-06T00:00:00-04:00"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "Q3 Current Outlook, $300 million divided by the midpoint",
+        "value": "3.448275862068965517241379310",
+        "unit": "%",
+        "url": "https://ir.amd.com/financial-information/sec-filings/content/0000002488-25-000106/q22025991.htm",
+        "available": "2025-08-06T00:00:00-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Weekly US Earnings Estimates, November 4 AMD row",
+        "value": "1.16",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/39714/download#page=4",
+        "available": "2025-11-03T23:59:59+00:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Lead paragraph, Q3 revenue",
+        "value": "9.2",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248825000163/q32025991.htm",
+        "available": "2025-11-04T16:16:10-05:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "0.75",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248825000163/q32025991.htm",
+        "available": "2025-11-04T16:16:10-05:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "1.20",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248825000163/q32025991.htm",
+        "available": "2025-11-04T16:16:10-05:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "Nov 04 Close",
+        "value": "250.05",
+        "unit": "USD/share",
+        "available": "2025-11-04T16:00:00-05:00",
+        "url": "https://quantellect.ai/us/stocks/nasdaq/amd/price-history/2025-11"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "Nov 04 Close",
+        "value": "23348.64",
+        "unit": "index points",
+        "available": "2025-11-04T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "8.400000000000000000000000000",
+        "8.999999999999999999999999999"
+      ],
+      "revenue_vs_guidance_midpoint_pct": "5.75",
+      "adjusted_eps_vs_estimate_pct": "3.45"
+    },
+    "research_notes": []
+  },
+  {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "quarter": "Q3 FY2025",
+    "quarter_end": "2025-09-27",
+    "cutoff": "2025-11-04T16:00:00-05:00",
+    "as_of": "2025-11-05T16:00:00-05:00",
+    "input_sha256": "0f5de6bf266219d8fe6e4b3c1891abbbe349731faebd6eae1cfeed0e46b57b42",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2025-11-04T16:00:00-05:00",
+      "after_close": "2025-11-05T16:00:00-05:00",
+      "release_session_open": "2025-11-04T09:30:00-05:00",
+      "release_session_close": "2025-11-04T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Q3 2025 Current Outlook",
+        "value": "8.7",
+        "unit": "USD billions",
+        "url": "https://ir.amd.com/financial-information/sec-filings/content/0000002488-25-000106/q22025991.htm",
+        "available": "2025-08-06T00:00:00-04:00"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "Q3 Current Outlook, $300 million divided by the midpoint",
+        "value": "3.448275862068965517241379310",
+        "unit": "%",
+        "url": "https://ir.amd.com/financial-information/sec-filings/content/0000002488-25-000106/q22025991.htm",
+        "available": "2025-08-06T00:00:00-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Weekly US Earnings Estimates, November 4 AMD row",
+        "value": "1.16",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/39714/download#page=4",
+        "available": "2025-11-03T23:59:59+00:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Lead paragraph, Q3 revenue",
+        "value": "9.2",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248825000163/q32025991.htm",
+        "available": "2025-11-04T16:16:10-05:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "0.75",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248825000163/q32025991.htm",
+        "available": "2025-11-04T16:16:10-05:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "1.20",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248825000163/q32025991.htm",
+        "available": "2025-11-04T16:16:10-05:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "Nov 04 Close",
+        "value": "250.05",
+        "unit": "USD/share",
+        "available": "2025-11-04T16:00:00-05:00",
+        "url": "https://quantellect.ai/us/stocks/nasdaq/amd/price-history/2025-11"
+      },
+      "after_close": {
+        "source": "prices",
+        "locator": "Nov 05 Close",
+        "value": "256.33",
+        "unit": "USD/share",
+        "available": "2025-11-05T16:00:00-05:00",
+        "url": "https://quantellect.ai/us/stocks/nasdaq/amd/price-history/2025-11"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "Nov 04 Close",
+        "value": "23348.64",
+        "unit": "index points",
+        "available": "2025-11-04T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "benchmark_after_close": {
+        "source": "benchmark",
+        "locator": "Nov 05 Close",
+        "value": "23499.80",
+        "unit": "index points",
+        "available": "2025-11-05T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "8.400000000000000000000000000",
+        "8.999999999999999999999999999"
+      ],
+      "revenue_vs_guidance_midpoint_pct": "5.75",
+      "adjusted_eps_vs_estimate_pct": "3.45",
+      "close_to_close_return_pct": "2.51",
+      "benchmark_return_pct": "0.65",
+      "return_vs_benchmark_pp": "1.86",
+      "stock_return_unrounded_pct": "2.511497700459908018396320700",
+      "return_vs_benchmark_unrounded_pp": "1.864093825973000001483986600"
+    },
+    "research_notes": []
+  },
+  {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "quarter": "Q3 FY2025",
+    "quarter_end": "2025-09-27",
+    "cutoff": "2025-11-04T16:00:00-05:00",
+    "as_of": "2026-12-12T15:35:50+00:00",
+    "input_sha256": "0f5de6bf266219d8fe6e4b3c1891abbbe349731faebd6eae1cfeed0e46b57b42",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2025-11-04T16:00:00-05:00",
+      "after_close": "2025-11-05T16:00:00-05:00",
+      "release_session_open": "2025-11-04T09:30:00-05:00",
+      "release_session_close": "2025-11-04T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Q3 2025 Current Outlook",
+        "value": "8.7",
+        "unit": "USD billions",
+        "url": "https://ir.amd.com/financial-information/sec-filings/content/0000002488-25-000106/q22025991.htm",
+        "available": "2025-08-06T00:00:00-04:00"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "Q3 Current Outlook, $300 million divided by the midpoint",
+        "value": "3.448275862068965517241379310",
+        "unit": "%",
+        "url": "https://ir.amd.com/financial-information/sec-filings/content/0000002488-25-000106/q22025991.htm",
+        "available": "2025-08-06T00:00:00-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Weekly US Earnings Estimates, November 4 AMD row",
+        "value": "1.16",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/39714/download#page=4",
+        "available": "2025-11-03T23:59:59+00:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Lead paragraph, Q3 revenue",
+        "value": "9.2",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248825000163/q32025991.htm",
+        "available": "2025-11-04T16:16:10-05:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "0.75",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248825000163/q32025991.htm",
+        "available": "2025-11-04T16:16:10-05:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "1.20",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248825000163/q32025991.htm",
+        "available": "2025-11-04T16:16:10-05:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "Nov 04 Close",
+        "value": "250.05",
+        "unit": "USD/share",
+        "available": "2025-11-04T16:00:00-05:00",
+        "url": "https://quantellect.ai/us/stocks/nasdaq/amd/price-history/2025-11"
+      },
+      "after_close": {
+        "source": "prices",
+        "locator": "Nov 05 Close",
+        "value": "256.33",
+        "unit": "USD/share",
+        "available": "2025-11-05T16:00:00-05:00",
+        "url": "https://quantellect.ai/us/stocks/nasdaq/amd/price-history/2025-11"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "Nov 04 Close",
+        "value": "23348.64",
+        "unit": "index points",
+        "available": "2025-11-04T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "benchmark_after_close": {
+        "source": "benchmark",
+        "locator": "Nov 05 Close",
+        "value": "23499.80",
+        "unit": "index points",
+        "available": "2025-11-05T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "amd_data_center_growth": {
+        "source": "current_call",
+        "locator": "Page 1, Lisa Su prepared remarks",
+        "value": "22",
+        "unit": "%",
+        "url": "https://d1io3yog0oux5.cloudfront.net/_260b459d4dc4564c03c1cd7f8653b1d6/amd/db/841/9182/webcast_transcript/amd3q2025call.pdf#page=1",
+        "available": "2026-12-12T15:35:50+00:00",
+        "source_receipt": {
+          "source": "https://d1io3yog0oux5.cloudfront.net/_260b459d4dc4564c03c1cd7f8653b1d6/amd/db/841/9182/webcast_transcript/amd3q2025call.pdf",
+          "available_at": "2026-12-12T15:35:50+00:00",
+          "page": 1,
+          "page_url": "https://d1io3yog0oux5.cloudfront.net/_260b459d4dc4564c03c1cd7f8653b1d6/amd/db/841/9182/webcast_transcript/amd3q2025call.pdf#page=1",
+          "pdf_sha256": "e9c64a553002133882fe16c5e5b24b9e9fd60ac4d691af1135e5418827e01fb9",
+          "page_text_sha256": "f5eefb2006e815c0b328d393cf57bf07d8b51396101833042d4d764afbd8b2c6",
+          "matched_text_sha256": "bb404621d58059a7acf597f9fdeeec81ed798a9d5c05c10ac9c11d9f442f06f5",
+          "extractor": "pypdf/6.21.4"
+        },
+        "source_timing": {
+          "basis": "first_verified",
+          "call_at": "2025-11-04T17:00:00-05:00",
+          "call_source": "https://ir.amd.com/news-events/press-releases/detail/1265/amd-reports-third-quarter-2025-financial-results"
+        }
+      },
+      "amd_mi308_revenue_in_guidance": {
+        "source": "call_qa",
+        "locator": "Page 14, Lisa Su answer on MI308",
+        "value": "0",
+        "unit": "USD billions",
+        "url": "https://d1io3yog0oux5.cloudfront.net/_260b459d4dc4564c03c1cd7f8653b1d6/amd/db/841/9182/webcast_transcript/amd3q2025call.pdf#page=14",
+        "available": "2026-12-12T15:35:50+00:00",
+        "source_receipt": {
+          "source": "https://d1io3yog0oux5.cloudfront.net/_260b459d4dc4564c03c1cd7f8653b1d6/amd/db/841/9182/webcast_transcript/amd3q2025call.pdf",
+          "available_at": "2026-12-12T15:35:50+00:00",
+          "page": 14,
+          "page_url": "https://d1io3yog0oux5.cloudfront.net/_260b459d4dc4564c03c1cd7f8653b1d6/amd/db/841/9182/webcast_transcript/amd3q2025call.pdf#page=14",
+          "pdf_sha256": "e9c64a553002133882fe16c5e5b24b9e9fd60ac4d691af1135e5418827e01fb9",
+          "page_text_sha256": "184108c3edcee2992dd208050638ab2227111f43805bb675841407991ca8f46a",
+          "matched_text_sha256": "1675e0d7cf8051b91e85e68e3f852e2a55cef6a7d6105165a88acc6c8ef97c0f",
+          "extractor": "pypdf/6.21.4"
+        },
+        "source_timing": {
+          "basis": "first_verified",
+          "call_at": "2025-11-04T17:00:00-05:00",
+          "call_source": "https://ir.amd.com/news-events/press-releases/detail/1265/amd-reports-third-quarter-2025-financial-results"
+        }
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "8.400000000000000000000000000",
+        "8.999999999999999999999999999"
+      ],
+      "revenue_vs_guidance_midpoint_pct": "5.75",
+      "adjusted_eps_vs_estimate_pct": "3.45",
+      "close_to_close_return_pct": "2.51",
+      "benchmark_return_pct": "0.65",
+      "return_vs_benchmark_pp": "1.86",
+      "stock_return_unrounded_pct": "2.511497700459908018396320700",
+      "return_vs_benchmark_unrounded_pp": "1.864093825973000001483986600"
+    },
+    "research_notes": [
+      {
+        "kind": "Growth driver",
+        "text": "AMD attributed Data Center growth to the MI350 series ramp and server share gains.",
+        "evidence": [
+          "amd_data_center_growth"
+        ]
+      },
+      {
+        "kind": "Guidance assumption",
+        "text": "Management excluded MI308 revenue from its Q4 guidance while it continued to assess demand with customers. The exclusion describes the guidance assumption.",
+        "evidence": [
+          "amd_mi308_revenue_in_guidance"
+        ]
+      }
+    ]
+  }
+]

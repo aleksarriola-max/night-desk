@@ -1,0 +1,276 @@
+{
+  "input_cases": 53,
+  "comparisons": [
+    {
+      "threshold_pct": 5,
+      "eligible_cases": 47,
+      "excluded_nonpositive_references": 5,
+      "regimes": {
+        "at_least_threshold": {
+          "events": 26,
+          "paired_relative": 3,
+          "paired_stock": 3
+        },
+        "below_threshold": {
+          "events": 21,
+          "paired_relative": 0,
+          "paired_stock": 0
+        }
+      },
+      "matched_scores": {
+        "stock": {
+          "events": [
+            {
+              "ticker": "MU",
+              "quarter": "Q2 FY2026",
+              "input_sha256": "1e0e8b511db72a9572b4ec16c4551fc9bca0c0df9de4d1ef03e15b2287de582c"
+            },
+            {
+              "ticker": "MU",
+              "quarter": "Q3 FY2026",
+              "input_sha256": "f76a835d73f3d4906ce55eadc2f67cce4400a62c895c8d3b1208a77c9b5d996d"
+            },
+            {
+              "ticker": "MU",
+              "quarter": "Q4 FY2026",
+              "input_sha256": "cff4ca671b22bac993f92b2b61a5c72d90123788f983d291e959105e178e7b7b"
+            }
+          ],
+          "scores": {
+            "baseline": {
+              "interval_hits": 2,
+              "interval_coverage_pct": 66.67,
+              "mean_interval_score_pp": "28.24541838071737934948169555",
+              "mean_width_pp": "7.496856530965842975656614083",
+              "mean_absolute_error_pp": "8.500704723304216912176094473"
+            },
+            "conditional": {
+              "interval_hits": 2,
+              "interval_coverage_pct": 66.67,
+              "mean_interval_score_pp": "29.02027323292964809416105044",
+              "mean_width_pp": "6.722001678753574230977259197",
+              "mean_absolute_error_pp": "8.500704723304216912176094473"
+            }
+          }
+        },
+        "benchmark_relative": {
+          "events": [
+            {
+              "ticker": "MU",
+              "quarter": "Q2 FY2026",
+              "input_sha256": "1e0e8b511db72a9572b4ec16c4551fc9bca0c0df9de4d1ef03e15b2287de582c"
+            },
+            {
+              "ticker": "MU",
+              "quarter": "Q3 FY2026",
+              "input_sha256": "f76a835d73f3d4906ce55eadc2f67cce4400a62c895c8d3b1208a77c9b5d996d"
+            },
+            {
+              "ticker": "MU",
+              "quarter": "Q4 FY2026",
+              "input_sha256": "cff4ca671b22bac993f92b2b61a5c72d90123788f983d291e959105e178e7b7b"
+            }
+          ],
+          "scores": {
+            "baseline": {
+              "interval_hits": 2,
+              "interval_coverage_pct": 66.67,
+              "mean_interval_score_pp": "27.31078324834141174344510135",
+              "mean_width_pp": "7.954726501741591447621845483",
+              "mean_absolute_error_pp": "8.335975900579316930882125143"
+            },
+            "conditional": {
+              "interval_hits": 2,
+              "interval_coverage_pct": 66.67,
+              "mean_interval_score_pp": "29.97004952269039525244396672",
+              "mean_width_pp": "5.756560219787805368289584517",
+              "mean_absolute_error_pp": "8.39610497165985943105957017"
+            }
+          }
+        }
+      }
+    },
+    {
+      "threshold_pct": 10,
+      "eligible_cases": 47,
+      "excluded_nonpositive_references": 5,
+      "regimes": {
+        "at_least_threshold": {
+          "events": 9,
+          "paired_relative": 0,
+          "paired_stock": 0
+        },
+        "below_threshold": {
+          "events": 38,
+          "paired_relative": 2,
+          "paired_stock": 2
+        }
+      },
+      "matched_scores": {
+        "stock": {
+          "events": [
+            {
+              "ticker": "AMD",
+              "quarter": "Q2 FY2026",
+              "input_sha256": "2553140e7febc2bc5386d0b140ded8ed4dcc7d0ec3d701467c182a4efac66f14"
+            },
+            {
+              "ticker": "MU",
+              "quarter": "Q4 FY2026",
+              "input_sha256": "cff4ca671b22bac993f92b2b61a5c72d90123788f983d291e959105e178e7b7b"
+            }
+          ],
+          "scores": {
+            "baseline": {
+              "interval_hits": 2,
+              "interval_coverage_pct": 100.0,
+              "mean_interval_score_pp": "11.42052073086658079763193230",
+              "mean_width_pp": "11.42052073086658079763193230",
+              "mean_absolute_error_pp": "3.346806992227133683197230465"
+            },
+            "conditional": {
+              "interval_hits": 0,
+              "interval_coverage_pct": 0.0,
+              "mean_interval_score_pp": "9.24297787408114048954752187",
+              "mean_width_pp": "8.719439515361411511709735425",
+              "mean_absolute_error_pp": "5.50829510444191893657788601"
+            }
+          }
+        },
+        "benchmark_relative": {
+          "events": [
+            {
+              "ticker": "AMD",
+              "quarter": "Q2 FY2026",
+              "input_sha256": "2553140e7febc2bc5386d0b140ded8ed4dcc7d0ec3d701467c182a4efac66f14"
+            },
+            {
+              "ticker": "MU",
+              "quarter": "Q4 FY2026",
+              "input_sha256": "cff4ca671b22bac993f92b2b61a5c72d90123788f983d291e959105e178e7b7b"
+            }
+          ],
+          "scores": {
+            "baseline": {
+              "interval_hits": 2,
+              "interval_coverage_pct": 100.0,
+              "mean_interval_score_pp": "10.29522524102966438762140114",
+              "mean_width_pp": "10.29522524102966438762140114",
+              "mean_absolute_error_pp": "2.687737746957399632499989210"
+            },
+            "conditional": {
+              "interval_hits": 2,
+              "interval_coverage_pct": 100.0,
+              "mean_interval_score_pp": "8.976562431299324917781923315",
+              "mean_width_pp": "8.976562431299324917781923315",
+              "mean_absolute_error_pp": "4.250316553959916454145389325"
+            }
+          }
+        }
+      }
+    },
+    {
+      "threshold_pct": 20,
+      "eligible_cases": 47,
+      "excluded_nonpositive_references": 5,
+      "regimes": {
+        "at_least_threshold": {
+          "events": 6,
+          "paired_relative": 0,
+          "paired_stock": 0
+        },
+        "below_threshold": {
+          "events": 41,
+          "paired_relative": 4,
+          "paired_stock": 4
+        }
+      },
+      "matched_scores": {
+        "stock": {
+          "events": [
+            {
+              "ticker": "NVDA",
+              "quarter": "Q4 FY2026",
+              "input_sha256": "dbe39c7babb50ac594347a5e3d3093e7a01d9182b8f463c8411bacfa1e9712ba"
+            },
+            {
+              "ticker": "AMD",
+              "quarter": "Q1 FY2026",
+              "input_sha256": "79af1dbb47976594147f7ce1424eee398689b4e670257b65e6bc1af20440d960"
+            },
+            {
+              "ticker": "AMD",
+              "quarter": "Q2 FY2026",
+              "input_sha256": "2553140e7febc2bc5386d0b140ded8ed4dcc7d0ec3d701467c182a4efac66f14"
+            },
+            {
+              "ticker": "MU",
+              "quarter": "Q4 FY2026",
+              "input_sha256": "cff4ca671b22bac993f92b2b61a5c72d90123788f983d291e959105e178e7b7b"
+            }
+          ],
+          "scores": {
+            "baseline": {
+              "interval_hits": 2,
+              "interval_coverage_pct": 50.0,
+              "mean_interval_score_pp": "28.36389722896732548538319702",
+              "mean_width_pp": "10.20493902828410783397169734",
+              "mean_absolute_error_pp": "8.873194359159091848241686408"
+            },
+            "conditional": {
+              "interval_hits": 1,
+              "interval_coverage_pct": 25.0,
+              "mean_interval_score_pp": "27.6238673848015240254155986",
+              "mean_width_pp": "9.205439948595091869962315088",
+              "mean_absolute_error_pp": "8.949922111615006208749914595"
+            }
+          }
+        },
+        "benchmark_relative": {
+          "events": [
+            {
+              "ticker": "NVDA",
+              "quarter": "Q4 FY2026",
+              "input_sha256": "dbe39c7babb50ac594347a5e3d3093e7a01d9182b8f463c8411bacfa1e9712ba"
+            },
+            {
+              "ticker": "AMD",
+              "quarter": "Q1 FY2026",
+              "input_sha256": "79af1dbb47976594147f7ce1424eee398689b4e670257b65e6bc1af20440d960"
+            },
+            {
+              "ticker": "AMD",
+              "quarter": "Q2 FY2026",
+              "input_sha256": "2553140e7febc2bc5386d0b140ded8ed4dcc7d0ec3d701467c182a4efac66f14"
+            },
+            {
+              "ticker": "MU",
+              "quarter": "Q4 FY2026",
+              "input_sha256": "cff4ca671b22bac993f92b2b61a5c72d90123788f983d291e959105e178e7b7b"
+            }
+          ],
+          "scores": {
+            "baseline": {
+              "interval_hits": 2,
+              "interval_coverage_pct": 50.0,
+              "mean_interval_score_pp": "25.08348045586787537615608982",
+              "mean_width_pp": "9.37317759404370712747670569",
+              "mean_absolute_error_pp": "8.031436190458872148777499498"
+            },
+            "conditional": {
+              "interval_hits": 2,
+              "interval_coverage_pct": 50.0,
+              "mean_interval_score_pp": "24.59298428532396644003610259",
+              "mean_width_pp": "8.882681423499798191356718442",
+              "mean_absolute_error_pp": "7.944532074615920814459261178"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "common_scored_events": {
+    "stock": 1,
+    "benchmark_relative": 1
+  }
+}

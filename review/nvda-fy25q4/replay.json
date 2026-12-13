@@ -1,0 +1,418 @@
+[
+  {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "quarter": "Q4 FY2025",
+    "quarter_end": "2025-01-26",
+    "cutoff": "2025-02-26T16:00:00-05:00",
+    "as_of": "2025-02-26T16:00:00-05:00",
+    "input_sha256": "1ed0ddbdc5cf3ed4bb2c4a1caf74d2a6a8fe31dcadb2b2e0423263b3e6b59b34",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2025-02-26T16:00:00-05:00",
+      "after_close": "2025-02-27T16:00:00-05:00",
+      "release_session_open": "2025-02-26T09:30:00-05:00",
+      "release_session_close": "2025-02-26T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "before_close": {
+        "source": "prices",
+        "locator": "2025-02-26 regular close",
+        "value": "131.28",
+        "unit": "USD/share",
+        "available": "2025-02-26T16:00:00-05:00",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?period1=1740528000&period2=1740700800&interval=1d"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2025-02-26 regular close",
+        "value": "19075.260",
+        "unit": "index points",
+        "available": "2025-02-26T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "adjusted_eps_reference": {
+        "source": "consensus",
+        "locator": "Interactive Brokers Campus, fiscal Q4 2025 consensus paragraph",
+        "value": "0.85",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Early consensus reported by Interactive Brokers",
+        "url": "https://www.interactivebrokers.com/campus/?p=217064",
+        "available": "2025-01-08T08:49:50+00:00"
+      },
+      "study_eps_reference": {
+        "source": "study_consensus",
+        "locator": "Weekly US Earnings Estimates for February 24\u201328, page 3, NVDA row",
+        "value": "0.83",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/37661/download#page=3",
+        "available": "2025-02-24T23:59:59+00:00"
+      }
+    },
+    "metrics": {},
+    "research_notes": []
+  },
+  {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "quarter": "Q4 FY2025",
+    "quarter_end": "2025-01-26",
+    "cutoff": "2025-02-26T16:00:00-05:00",
+    "as_of": "2025-02-26T16:21:32-05:00",
+    "input_sha256": "1ed0ddbdc5cf3ed4bb2c4a1caf74d2a6a8fe31dcadb2b2e0423263b3e6b59b34",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2025-02-26T16:00:00-05:00",
+      "after_close": "2025-02-27T16:00:00-05:00",
+      "release_session_open": "2025-02-26T09:30:00-05:00",
+      "release_session_close": "2025-02-26T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue": {
+        "source": "release",
+        "locator": "Lead paragraph, Q4 revenue",
+        "value": "39.3",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25pr.htm",
+        "available": "2025-02-26T16:21:32-05:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "0.89",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25pr.htm",
+        "available": "2025-02-26T16:21:32-05:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "0.89",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25pr.htm",
+        "available": "2025-02-26T16:21:32-05:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2025-02-26 regular close",
+        "value": "131.28",
+        "unit": "USD/share",
+        "available": "2025-02-26T16:00:00-05:00",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?period1=1740528000&period2=1740700800&interval=1d"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2025-02-26 regular close",
+        "value": "19075.260",
+        "unit": "index points",
+        "available": "2025-02-26T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "adjusted_eps_reference": {
+        "source": "consensus",
+        "locator": "Interactive Brokers Campus, fiscal Q4 2025 consensus paragraph",
+        "value": "0.85",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Early consensus reported by Interactive Brokers",
+        "url": "https://www.interactivebrokers.com/campus/?p=217064",
+        "available": "2025-01-08T08:49:50+00:00"
+      },
+      "nvda_blackwell_revenue": {
+        "source": "cfo_commentary",
+        "value": "11.0",
+        "unit": "USD billions",
+        "locator": "Revenue section, Blackwell architecture revenue",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25cfocommentary.htm",
+        "available": "2025-02-26T16:21:32-05:00"
+      },
+      "nvda_adjusted_gross_margin": {
+        "source": "cfo_commentary",
+        "value": "73.5",
+        "unit": "%",
+        "basis": "issuer-adjusted-gross-margin",
+        "locator": "Q4 FY25 Summary, non-GAAP gross margin, Q4 column",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25cfocommentary.htm",
+        "available": "2025-02-26T16:21:32-05:00"
+      },
+      "nvda_prior_adjusted_gross_margin_recap": {
+        "source": "cfo_commentary",
+        "value": "75.0",
+        "unit": "%",
+        "basis": "issuer-adjusted-gross-margin",
+        "locator": "Q4 FY25 Summary, non-GAAP gross margin, Q3 column",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25cfocommentary.htm",
+        "available": "2025-02-26T16:21:32-05:00"
+      },
+      "nvda_next_adjusted_gross_margin_guide": {
+        "source": "release",
+        "value": "71.0",
+        "unit": "%",
+        "basis": "issuer-adjusted-gross-margin",
+        "locator": "First-quarter fiscal 2026 outlook, non-GAAP gross margin",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25pr.htm",
+        "available": "2025-02-26T16:21:32-05:00"
+      },
+      "nvda_next_gross_margin_guide_band": {
+        "source": "release",
+        "value": "50",
+        "unit": "basis points",
+        "locator": "First-quarter fiscal 2026 outlook, gross margin guidance band",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25pr.htm",
+        "available": "2025-02-26T16:21:32-05:00"
+      },
+      "study_eps_reference": {
+        "source": "study_consensus",
+        "locator": "Weekly US Earnings Estimates for February 24\u201328, page 3, NVDA row",
+        "value": "0.83",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/37661/download#page=3",
+        "available": "2025-02-24T23:59:59+00:00"
+      }
+    },
+    "metrics": {
+      "adjusted_eps_vs_estimate_pct": "4.71",
+      "adjusted_eps_vs_study_reference_pct": "7.23"
+    },
+    "research_notes": [
+      {
+        "kind": "Operating result",
+        "text": "NVIDIA disclosed $11.0 billion of quarterly Blackwell architecture revenue in its written CFO commentary.",
+        "evidence": [
+          "nvda_blackwell_revenue"
+        ]
+      },
+      {
+        "kind": "Counterpoint",
+        "text": "Adjusted gross margin fell from 75.0% to 73.5% while Blackwell scaled. Management guided to a 71.0% midpoint for the next quarter.",
+        "evidence": [
+          "nvda_adjusted_gross_margin",
+          "nvda_prior_adjusted_gross_margin_recap",
+          "nvda_next_adjusted_gross_margin_guide"
+        ]
+      },
+      {
+        "kind": "What would change the view",
+        "text": "Revisit the margin thesis if next-quarter adjusted gross margin falls below the 70.5% lower bound of the guidance band.",
+        "evidence": [
+          "nvda_next_adjusted_gross_margin_guide",
+          "nvda_next_gross_margin_guide_band"
+        ]
+      }
+    ]
+  },
+  {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "quarter": "Q4 FY2025",
+    "quarter_end": "2025-01-26",
+    "cutoff": "2025-02-26T16:00:00-05:00",
+    "as_of": "2025-02-27T16:00:00-05:00",
+    "input_sha256": "1ed0ddbdc5cf3ed4bb2c4a1caf74d2a6a8fe31dcadb2b2e0423263b3e6b59b34",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2025-02-26T16:00:00-05:00",
+      "after_close": "2025-02-27T16:00:00-05:00",
+      "release_session_open": "2025-02-26T09:30:00-05:00",
+      "release_session_close": "2025-02-26T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue": {
+        "source": "release",
+        "locator": "Lead paragraph, Q4 revenue",
+        "value": "39.3",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25pr.htm",
+        "available": "2025-02-26T16:21:32-05:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "0.89",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25pr.htm",
+        "available": "2025-02-26T16:21:32-05:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "0.89",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25pr.htm",
+        "available": "2025-02-26T16:21:32-05:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2025-02-26 regular close",
+        "value": "131.28",
+        "unit": "USD/share",
+        "available": "2025-02-26T16:00:00-05:00",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?period1=1740528000&period2=1740700800&interval=1d"
+      },
+      "after_close": {
+        "source": "prices",
+        "locator": "2025-02-27 regular close",
+        "value": "120.15",
+        "unit": "USD/share",
+        "available": "2025-02-27T16:00:00-05:00",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?period1=1740528000&period2=1740700800&interval=1d"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2025-02-26 regular close",
+        "value": "19075.260",
+        "unit": "index points",
+        "available": "2025-02-26T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "benchmark_after_close": {
+        "source": "benchmark",
+        "locator": "2025-02-27 regular close",
+        "value": "18544.420",
+        "unit": "index points",
+        "available": "2025-02-27T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "adjusted_eps_reference": {
+        "source": "consensus",
+        "locator": "Interactive Brokers Campus, fiscal Q4 2025 consensus paragraph",
+        "value": "0.85",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Early consensus reported by Interactive Brokers",
+        "url": "https://www.interactivebrokers.com/campus/?p=217064",
+        "available": "2025-01-08T08:49:50+00:00"
+      },
+      "nvda_blackwell_revenue": {
+        "source": "cfo_commentary",
+        "value": "11.0",
+        "unit": "USD billions",
+        "locator": "Revenue section, Blackwell architecture revenue",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25cfocommentary.htm",
+        "available": "2025-02-26T16:21:32-05:00"
+      },
+      "nvda_adjusted_gross_margin": {
+        "source": "cfo_commentary",
+        "value": "73.5",
+        "unit": "%",
+        "basis": "issuer-adjusted-gross-margin",
+        "locator": "Q4 FY25 Summary, non-GAAP gross margin, Q4 column",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25cfocommentary.htm",
+        "available": "2025-02-26T16:21:32-05:00"
+      },
+      "nvda_prior_adjusted_gross_margin_recap": {
+        "source": "cfo_commentary",
+        "value": "75.0",
+        "unit": "%",
+        "basis": "issuer-adjusted-gross-margin",
+        "locator": "Q4 FY25 Summary, non-GAAP gross margin, Q3 column",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25cfocommentary.htm",
+        "available": "2025-02-26T16:21:32-05:00"
+      },
+      "nvda_next_adjusted_gross_margin_guide": {
+        "source": "release",
+        "value": "71.0",
+        "unit": "%",
+        "basis": "issuer-adjusted-gross-margin",
+        "locator": "First-quarter fiscal 2026 outlook, non-GAAP gross margin",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25pr.htm",
+        "available": "2025-02-26T16:21:32-05:00"
+      },
+      "nvda_next_gross_margin_guide_band": {
+        "source": "release",
+        "value": "50",
+        "unit": "basis points",
+        "locator": "First-quarter fiscal 2026 outlook, gross margin guidance band",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25pr.htm",
+        "available": "2025-02-26T16:21:32-05:00"
+      },
+      "study_eps_reference": {
+        "source": "study_consensus",
+        "locator": "Weekly US Earnings Estimates for February 24\u201328, page 3, NVDA row",
+        "value": "0.83",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/37661/download#page=3",
+        "available": "2025-02-24T23:59:59+00:00"
+      }
+    },
+    "metrics": {
+      "adjusted_eps_vs_estimate_pct": "4.71",
+      "adjusted_eps_vs_study_reference_pct": "7.23",
+      "close_to_close_return_pct": "-8.48",
+      "benchmark_return_pct": "-2.78",
+      "return_vs_benchmark_pp": "-5.70",
+      "stock_return_unrounded_pct": "-8.478062157221206581352833640",
+      "return_vs_benchmark_unrounded_pp": "-5.695190521395535004661349490"
+    },
+    "research_notes": [
+      {
+        "kind": "Operating result",
+        "text": "NVIDIA disclosed $11.0 billion of quarterly Blackwell architecture revenue in its written CFO commentary.",
+        "evidence": [
+          "nvda_blackwell_revenue"
+        ]
+      },
+      {
+        "kind": "Counterpoint",
+        "text": "Adjusted gross margin fell from 75.0% to 73.5% while Blackwell scaled. Management guided to a 71.0% midpoint for the next quarter.",
+        "evidence": [
+          "nvda_adjusted_gross_margin",
+          "nvda_prior_adjusted_gross_margin_recap",
+          "nvda_next_adjusted_gross_margin_guide"
+        ]
+      },
+      {
+        "kind": "What would change the view",
+        "text": "Revisit the margin thesis if next-quarter adjusted gross margin falls below the 70.5% lower bound of the guidance band.",
+        "evidence": [
+          "nvda_next_adjusted_gross_margin_guide",
+          "nvda_next_gross_margin_guide_band"
+        ]
+      }
+    ]
+  }
+]

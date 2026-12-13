@@ -1,0 +1,148 @@
+[
+  {
+    "label": "NVIDIA Q3 revenue versus the prior guidance ceiling",
+    "reference_case": "nvda-fy27q3",
+    "reference_observation": "revenue_guidance",
+    "band_pct_observation": "guidance_band_pct",
+    "outcome_case": "nvda-fy27q3",
+    "outcome_observation": "revenue"
+  },
+  {
+    "label": "NVIDIA Q4 GAAP gross margin above the Q3 guidance ceiling",
+    "reference_case": "nvda-fy27q3",
+    "reference_observation": "gross_margin_q4_high",
+    "outcome_case": "nvda-fy27q4",
+    "outcome_observation": "gross_margin",
+    "outcome_basis": "gaap-gross-margin",
+    "if_triggered": "Reassess the near-term margin concern."
+  },
+  {
+    "label": "NVIDIA Q4 GAAP gross margin below the Q3 guidance floor",
+    "reference_case": "nvda-fy27q3",
+    "reference_observation": "gross_margin_q4_low",
+    "outcome_case": "nvda-fy27q4",
+    "outcome_observation": "gross_margin",
+    "outcome_basis": "gaap-gross-margin",
+    "rule": "below_threshold",
+    "if_triggered": "Review the GAAP margin bridge and management's explanation before revising the profitability thesis."
+  },
+  {
+    "label": "NVIDIA lowers its FY2028 revenue growth outlook",
+    "reference_case": "nvda-fy27q3",
+    "reference_observation": "current_fy28_growth",
+    "outcome_case": "nvda-fy27q4",
+    "outcome_observation": "current_fy28_growth",
+    "rule": "below_threshold",
+    "if_triggered": "Revisit the stronger revenue outlook."
+  },
+  {
+    "label": "Broadcom Q4 total revenue below its Q3 outlook",
+    "reference_case": "avgo-fy25q3",
+    "reference_observation": "avgo_next_revenue_guidance",
+    "outcome_case": "avgo-fy25q4",
+    "outcome_observation": "revenue",
+    "rule": "below_threshold",
+    "if_triggered": "Revisit the growth interpretation."
+  },
+  {
+    "label": "NVIDIA Q4 revenue below the Q3 guidance floor",
+    "reference_case": "nvda-fy27q3",
+    "reference_observation": "revenue_guidance_q4",
+    "band_pct_observation": "revenue_guidance_q4_band",
+    "outcome_case": "nvda-fy27q4",
+    "outcome_observation": "revenue",
+    "rule": "below_threshold",
+    "if_triggered": "Review segment revenue and the effect of the additional fiscal week before revising the growth thesis."
+  },
+  {
+    "label": "NVIDIA Q4 revenue above the Q3 guidance ceiling",
+    "reference_case": "nvda-fy27q3",
+    "reference_observation": "revenue_guidance_q4",
+    "band_pct_observation": "revenue_guidance_q4_band",
+    "outcome_case": "nvda-fy27q4",
+    "outcome_observation": "revenue",
+    "if_triggered": "Check which segments drove the upside and how guidance accounts for the next fiscal period."
+  },
+  {
+    "label": "NVIDIA Q1 FY2026 adjusted gross margin below prior guidance band",
+    "reference_case": "nvda-fy25q4",
+    "reference_observation": "nvda_next_adjusted_gross_margin_guide",
+    "lower_band_bp_observation": "nvda_next_gross_margin_guide_band",
+    "outcome_case": "nvda-fy26q1",
+    "outcome_observation": "nvda_adjusted_gross_margin",
+    "outcome_basis": "issuer-adjusted-gross-margin",
+    "rule": "below_threshold",
+    "if_triggered": "Reassess the reported margin and review the H20 charge before attributing the change to operating performance."
+  },
+  {
+    "label": "Micron Q4 FY2026 revenue above the prior guidance ceiling",
+    "reference_case": "mu-fy26q4",
+    "reference_observation": "revenue_guidance",
+    "band_pct_observation": "guidance_band_pct",
+    "outcome_case": "mu-fy26q4",
+    "outcome_observation": "revenue",
+    "if_triggered": "Review the business-unit revenue breakdown and management commentary for the sources of upside."
+  },
+  {
+    "label": "AMD Q1 FY2026 revenue above the previous outlook ceiling",
+    "reference_case": "amd-fy26q1",
+    "reference_observation": "revenue_guidance",
+    "band_pct_observation": "guidance_band_pct",
+    "outcome_case": "amd-fy26q1",
+    "outcome_observation": "revenue",
+    "if_triggered": "Review the segment breakdown before attributing the company-wide upside to any single product or region."
+  },
+  {
+    "label": "AMD Q2 FY2026 revenue above the previous outlook ceiling",
+    "reference_case": "amd-fy26q2",
+    "reference_observation": "revenue_guidance",
+    "band_pct_observation": "guidance_band_pct",
+    "outcome_case": "amd-fy26q2",
+    "outcome_observation": "revenue",
+    "if_triggered": "Preserve the reported precision when judging whether revenue exceeded the guidance band."
+  },
+  {
+    "label": "Broadcom Q2 FY2026 consolidated revenue above its Q1 outlook",
+    "reference_case": "avgo-fy26q2",
+    "reference_observation": "revenue_guidance",
+    "outcome_case": "avgo-fy26q2",
+    "outcome_observation": "revenue",
+    "if_triggered": "Compare the revenue surprise with the selloff and review the new outlook before attributing the price move."
+  },
+  {
+    "label": "Broadcom Q4 FY2026 revenue above its preceding outlook",
+    "reference_case": "avgo-fy26q4",
+    "reference_observation": "revenue_guidance",
+    "outcome_case": "avgo-fy26q4",
+    "outcome_observation": "revenue",
+    "if_triggered": "Review segment revenue and the new outlook to test the sources and durability of the upside."
+  },
+  {
+    "label": "Broadcom Q1 FY2027 AI semiconductor revenue below outlook",
+    "reference_case": "avgo-fy26q4",
+    "reference_observation": "avgo_next_ai_revenue",
+    "outcome_case": "avgo-fy27q1",
+    "outcome_observation": "avgo_ai_revenue",
+    "rule": "below_threshold",
+    "if_triggered": "Reassess the expected acceleration in AI semiconductor revenue."
+  },
+  {
+    "label": "Broadcom Q1 FY2027 consolidated revenue below outlook",
+    "reference_case": "avgo-fy26q4",
+    "reference_observation": "avgo_next_revenue_guidance",
+    "outcome_case": "avgo-fy27q1",
+    "outcome_observation": "revenue",
+    "rule": "below_threshold",
+    "if_triggered": "Reassess the expected company-wide revenue increase and review the segment contributions."
+  },
+  {
+    "label": "Broadcom Q1 FY2027 adjusted operating margin below outlook",
+    "reference_case": "avgo-fy26q4",
+    "reference_observation": "avgo_next_operating_margin",
+    "outcome_case": "avgo-fy27q1",
+    "outcome_observation": "avgo_adjusted_operating_margin",
+    "rule": "below_threshold",
+    "if_triggered": "Review operating leverage and changes in segment mix or costs.",
+    "outcome_basis": "issuer-adjusted-operating-margin"
+  }
+]

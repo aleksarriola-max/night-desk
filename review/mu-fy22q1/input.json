@@ -1,0 +1,110 @@
+{
+  "schema": 2,
+  "ticker": "MU",
+  "cik": "0000723125",
+  "quarter": "Q1 FY2022",
+  "quarter_end": "2021-12-02",
+  "cutoff": "2021-12-20T16:00:00-05:00",
+  "benchmark": "Nasdaq Composite",
+  "study_cohort": {
+    "eps_basis": "issuer-adjusted-diluted",
+    "eps_adjustment_policy": "excludes-stock-based-compensation",
+    "estimate_method": "issuer-non-gaap-guidance-midpoint",
+    "market_window": "regular-close-to-next-regular-close",
+    "price_basis": "regular-close-split-adjusted"
+  },
+  "sources": {
+    "prior": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312521000060/a2021q4ex991-pressrelease.htm",
+      "available": "2021-09-28T16:01:35-04:00"
+    },
+    "release": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312521000086/a2022q1ex991-pressrelease.htm",
+      "available": "2021-12-20T16:00:41-05:00"
+    },
+    "prices": {
+      "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2021-12"
+    },
+    "benchmark": {
+      "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+    }
+  },
+  "observations": {
+    "adjusted_eps_reference": {
+      "source": "prior",
+      "locator": "September 28 Business Outlook FQ1-22, non-GAAP diluted EPS midpoint",
+      "value": "2.10",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted",
+      "label": "Issuer non-GAAP guidance midpoint"
+    },
+    "revenue": {
+      "source": "release",
+      "locator": "Fiscal Q1 highlights, revenue",
+      "value": "7.69",
+      "unit": "USD billions"
+    },
+    "gaap_eps": {
+      "source": "release",
+      "locator": "Fiscal Q1 highlights, GAAP diluted EPS",
+      "value": "2.04",
+      "unit": "USD/share",
+      "basis": "gaap-diluted"
+    },
+    "adjusted_eps": {
+      "source": "release",
+      "locator": "Fiscal Q1 highlights, non-GAAP diluted EPS",
+      "value": "2.16",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted"
+    },
+    "before_close": {
+      "source": "prices",
+      "locator": "2021-12-20 regular close",
+      "value": "82.03",
+      "unit": "USD/share",
+      "available": "2021-12-20T16:00:00-05:00"
+    },
+    "after_close": {
+      "source": "prices",
+      "locator": "2021-12-21 regular close",
+      "value": "90.68",
+      "unit": "USD/share",
+      "available": "2021-12-21T16:00:00-05:00"
+    },
+    "benchmark_before_close": {
+      "source": "benchmark",
+      "locator": "2021-12-20 regular close",
+      "value": "14980.940",
+      "unit": "index points",
+      "available": "2021-12-20T16:00:00-05:00"
+    },
+    "benchmark_after_close": {
+      "source": "benchmark",
+      "locator": "2021-12-21 regular close",
+      "value": "15341.090",
+      "unit": "index points",
+      "available": "2021-12-21T16:00:00-05:00"
+    }
+  },
+  "market_window": {
+    "timing": "after_close",
+    "before_close": "2021-12-20T16:00:00-05:00",
+    "after_close": "2021-12-21T16:00:00-05:00",
+    "release_session_open": "2021-12-20T09:30:00-05:00",
+    "release_session_close": "2021-12-20T16:00:00-05:00",
+    "quote_basis": "split-adjusted-close",
+    "split_factor": "1",
+    "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+  },
+  "research_notes": [
+    {
+      "kind": "Interpretation",
+      "text": "Adjusted EPS landed eight cents below the original guidance midpoint and stayed within the published ten-cent band. The small positive midpoint makes the percentage surprise unusually large.",
+      "evidence": [
+        "adjusted_eps_reference",
+        "adjusted_eps"
+      ]
+    }
+  ]
+}

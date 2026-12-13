@@ -1,0 +1,545 @@
+[
+  {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "quarter": "Q2 FY2027",
+    "quarter_end": "2026-07-26",
+    "cutoff": "2026-08-26T16:00:00-04:00",
+    "as_of": "2026-08-26T16:00:00-04:00",
+    "input_sha256": "5ebd076a661fac7d81d554562b496a1073f04659d336791ac282228c334d3aa5",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2026-08-26T16:00:00-04:00",
+      "after_close": "2026-08-27T16:00:00-04:00",
+      "release_session_open": "2026-08-26T09:30:00-04:00",
+      "release_session_close": "2026-08-26T16:00:00-04:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "includes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Outlook for Q2 FY27",
+        "value": "91.0",
+        "unit": "USD billions",
+        "url": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-First-Quarter-Fiscal-2027/",
+        "available": "2026-05-21T00:00:00-04:00"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "Outlook for Q2 FY27",
+        "value": "2",
+        "unit": "%",
+        "url": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-First-Quarter-Fiscal-2027/",
+        "available": "2026-05-21T00:00:00-04:00"
+      },
+      "prior_gaap_eps": {
+        "source": "prior",
+        "locator": "Q1 GAAP summary, diluted EPS",
+        "value": "2.39",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-First-Quarter-Fiscal-2027/",
+        "available": "2026-05-21T00:00:00-04:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "August 26 regular-session Close",
+        "value": "209.66",
+        "unit": "USD/share",
+        "available": "2026-08-26T16:00:00-04:00",
+        "url": "https://www.financecharts.com/stocks/NVDA/stock/price"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "August 26 Close",
+        "value": "26130.20",
+        "unit": "index points",
+        "available": "2026-08-26T16:00:00-04:00",
+        "url": "https://www.statmuse.com/money/ask/nasdaq-composite-close-each-day-august-2026"
+      },
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Pre-release Expectations, adjusted EPS",
+        "value": "2.09",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/headlines/earnings-primer-nvidia-nvda-earnings-due-26th-august-at-2120bst1620edt",
+        "available": "2026-08-26T15:50:00+00:00"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "89.180",
+        "92.820"
+      ]
+    },
+    "research_notes": []
+  },
+  {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "quarter": "Q2 FY2027",
+    "quarter_end": "2026-07-26",
+    "cutoff": "2026-08-26T16:00:00-04:00",
+    "as_of": "2026-08-26T16:21:19-04:00",
+    "input_sha256": "5ebd076a661fac7d81d554562b496a1073f04659d336791ac282228c334d3aa5",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2026-08-26T16:00:00-04:00",
+      "after_close": "2026-08-27T16:00:00-04:00",
+      "release_session_open": "2026-08-26T09:30:00-04:00",
+      "release_session_close": "2026-08-26T16:00:00-04:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "includes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Outlook for Q2 FY27",
+        "value": "91.0",
+        "unit": "USD billions",
+        "url": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-First-Quarter-Fiscal-2027/",
+        "available": "2026-05-21T00:00:00-04:00"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "Outlook for Q2 FY27",
+        "value": "2",
+        "unit": "%",
+        "url": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-First-Quarter-Fiscal-2027/",
+        "available": "2026-05-21T00:00:00-04:00"
+      },
+      "prior_gaap_eps": {
+        "source": "prior",
+        "locator": "Q1 GAAP summary, diluted EPS",
+        "value": "2.39",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-First-Quarter-Fiscal-2027/",
+        "available": "2026-05-21T00:00:00-04:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Lead paragraph, Q2 revenue",
+        "value": "96.2",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "2.46",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "2.22",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "August 26 regular-session Close",
+        "value": "209.66",
+        "unit": "USD/share",
+        "available": "2026-08-26T16:00:00-04:00",
+        "url": "https://www.financecharts.com/stocks/NVDA/stock/price"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "August 26 Close",
+        "value": "26130.20",
+        "unit": "index points",
+        "available": "2026-08-26T16:00:00-04:00",
+        "url": "https://www.statmuse.com/money/ask/nasdaq-composite-close-each-day-august-2026"
+      },
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Pre-release Expectations, adjusted EPS",
+        "value": "2.09",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/headlines/earnings-primer-nvidia-nvda-earnings-due-26th-august-at-2120bst1620edt",
+        "available": "2026-08-26T15:50:00+00:00"
+      },
+      "hyperscale_revenue_reported": {
+        "source": "cfo_commentary",
+        "locator": "Revenue by Market Platform, Hyperscale, Q2 FY2027",
+        "value": "48.710",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27cfocommentary.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "hyperscale_prior_recast": {
+        "source": "cfo_commentary",
+        "locator": "Hyperscale, Q1 FY2027 recast and reclassification note",
+        "value": "43.050",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27cfocommentary.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "89.180",
+        "92.820"
+      ],
+      "revenue_vs_guidance_midpoint_pct": "5.71",
+      "adjusted_eps_vs_estimate_pct": "6.22",
+      "gaap_eps_qoq_pct": "2.93"
+    },
+    "research_notes": []
+  },
+  {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "quarter": "Q2 FY2027",
+    "quarter_end": "2026-07-26",
+    "cutoff": "2026-08-26T16:00:00-04:00",
+    "as_of": "2026-08-27T16:00:00-04:00",
+    "input_sha256": "5ebd076a661fac7d81d554562b496a1073f04659d336791ac282228c334d3aa5",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2026-08-26T16:00:00-04:00",
+      "after_close": "2026-08-27T16:00:00-04:00",
+      "release_session_open": "2026-08-26T09:30:00-04:00",
+      "release_session_close": "2026-08-26T16:00:00-04:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "includes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Outlook for Q2 FY27",
+        "value": "91.0",
+        "unit": "USD billions",
+        "url": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-First-Quarter-Fiscal-2027/",
+        "available": "2026-05-21T00:00:00-04:00"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "Outlook for Q2 FY27",
+        "value": "2",
+        "unit": "%",
+        "url": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-First-Quarter-Fiscal-2027/",
+        "available": "2026-05-21T00:00:00-04:00"
+      },
+      "prior_gaap_eps": {
+        "source": "prior",
+        "locator": "Q1 GAAP summary, diluted EPS",
+        "value": "2.39",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-First-Quarter-Fiscal-2027/",
+        "available": "2026-05-21T00:00:00-04:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Lead paragraph, Q2 revenue",
+        "value": "96.2",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "2.46",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "2.22",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "August 26 regular-session Close",
+        "value": "209.66",
+        "unit": "USD/share",
+        "available": "2026-08-26T16:00:00-04:00",
+        "url": "https://www.financecharts.com/stocks/NVDA/stock/price"
+      },
+      "after_close": {
+        "source": "prices",
+        "locator": "August 27 regular-session Close",
+        "value": "227.98",
+        "unit": "USD/share",
+        "available": "2026-08-27T16:00:00-04:00",
+        "url": "https://www.financecharts.com/stocks/NVDA/stock/price"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "August 26 Close",
+        "value": "26130.20",
+        "unit": "index points",
+        "available": "2026-08-26T16:00:00-04:00",
+        "url": "https://www.statmuse.com/money/ask/nasdaq-composite-close-each-day-august-2026"
+      },
+      "benchmark_after_close": {
+        "source": "benchmark",
+        "locator": "August 27 Close",
+        "value": "26541.35",
+        "unit": "index points",
+        "available": "2026-08-27T16:00:00-04:00",
+        "url": "https://www.statmuse.com/money/ask/nasdaq-composite-close-each-day-august-2026"
+      },
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Pre-release Expectations, adjusted EPS",
+        "value": "2.09",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/headlines/earnings-primer-nvidia-nvda-earnings-due-26th-august-at-2120bst1620edt",
+        "available": "2026-08-26T15:50:00+00:00"
+      },
+      "hyperscale_revenue_reported": {
+        "source": "cfo_commentary",
+        "locator": "Revenue by Market Platform, Hyperscale, Q2 FY2027",
+        "value": "48.710",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27cfocommentary.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "hyperscale_prior_recast": {
+        "source": "cfo_commentary",
+        "locator": "Hyperscale, Q1 FY2027 recast and reclassification note",
+        "value": "43.050",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27cfocommentary.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "89.180",
+        "92.820"
+      ],
+      "revenue_vs_guidance_midpoint_pct": "5.71",
+      "adjusted_eps_vs_estimate_pct": "6.22",
+      "gaap_eps_qoq_pct": "2.93",
+      "close_to_close_return_pct": "8.74",
+      "benchmark_return_pct": "1.57",
+      "return_vs_benchmark_pp": "7.16",
+      "stock_return_unrounded_pct": "8.737956691786702279881713300",
+      "return_vs_benchmark_unrounded_pp": "7.164489975114039996393642000"
+    },
+    "research_notes": []
+  },
+  {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "quarter": "Q2 FY2027",
+    "quarter_end": "2026-07-26",
+    "cutoff": "2026-08-26T16:00:00-04:00",
+    "as_of": "2026-09-01T00:00:00-04:00",
+    "input_sha256": "5ebd076a661fac7d81d554562b496a1073f04659d336791ac282228c334d3aa5",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2026-08-26T16:00:00-04:00",
+      "after_close": "2026-08-27T16:00:00-04:00",
+      "release_session_open": "2026-08-26T09:30:00-04:00",
+      "release_session_close": "2026-08-26T16:00:00-04:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "includes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Outlook for Q2 FY27",
+        "value": "91.0",
+        "unit": "USD billions",
+        "url": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-First-Quarter-Fiscal-2027/",
+        "available": "2026-05-21T00:00:00-04:00"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "Outlook for Q2 FY27",
+        "value": "2",
+        "unit": "%",
+        "url": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-First-Quarter-Fiscal-2027/",
+        "available": "2026-05-21T00:00:00-04:00"
+      },
+      "prior_gaap_eps": {
+        "source": "prior",
+        "locator": "Q1 GAAP summary, diluted EPS",
+        "value": "2.39",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-First-Quarter-Fiscal-2027/",
+        "available": "2026-05-21T00:00:00-04:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Lead paragraph, Q2 revenue",
+        "value": "96.2",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "2.46",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "2.22",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "August 26 regular-session Close",
+        "value": "209.66",
+        "unit": "USD/share",
+        "available": "2026-08-26T16:00:00-04:00",
+        "url": "https://www.financecharts.com/stocks/NVDA/stock/price"
+      },
+      "after_close": {
+        "source": "prices",
+        "locator": "August 27 regular-session Close",
+        "value": "227.98",
+        "unit": "USD/share",
+        "available": "2026-08-27T16:00:00-04:00",
+        "url": "https://www.financecharts.com/stocks/NVDA/stock/price"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "August 26 Close",
+        "value": "26130.20",
+        "unit": "index points",
+        "available": "2026-08-26T16:00:00-04:00",
+        "url": "https://www.statmuse.com/money/ask/nasdaq-composite-close-each-day-august-2026"
+      },
+      "benchmark_after_close": {
+        "source": "benchmark",
+        "locator": "August 27 Close",
+        "value": "26541.35",
+        "unit": "index points",
+        "available": "2026-08-27T16:00:00-04:00",
+        "url": "https://www.statmuse.com/money/ask/nasdaq-composite-close-each-day-august-2026"
+      },
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Pre-release Expectations, adjusted EPS",
+        "value": "2.09",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/headlines/earnings-primer-nvidia-nvda-earnings-due-26th-august-at-2120bst1620edt",
+        "available": "2026-08-26T15:50:00+00:00"
+      },
+      "hyperscale_revenue_reported": {
+        "source": "cfo_commentary",
+        "locator": "Revenue by Market Platform, Hyperscale, Q2 FY2027",
+        "value": "48.710",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27cfocommentary.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "hyperscale_prior_recast": {
+        "source": "cfo_commentary",
+        "locator": "Hyperscale, Q1 FY2027 recast and reclassification note",
+        "value": "43.050",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27cfocommentary.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "preliminary_fy28_growth": {
+        "source": "current_call",
+        "locator": "Page 3 \u00b7 Colette Kress, prepared remarks",
+        "value": "70",
+        "unit": "%",
+        "url": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf#page=3",
+        "available": "2026-09-01T00:00:00-04:00",
+        "source_receipt": {
+          "source": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf",
+          "available_at": "2026-09-01T00:00:00-04:00",
+          "page": 3,
+          "page_url": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf#page=3",
+          "pdf_sha256": "a8be2bac4fd08ca18fc4bccbb165cd48237166ac5b4e211e779fc9f89ee35e16",
+          "page_text_sha256": "5f29ecc7cd5ed76bc84d12fe46f6799e7ac6101907dcdd42f6319f4d567e9bb6",
+          "matched_text_sha256": "b9e8c09d6841f44a45fa2f2dd2a986b7bd48d17f208444dccd3e4ef3191c7e1b",
+          "extractor": "pypdf/6.21.4"
+        }
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "89.180",
+        "92.820"
+      ],
+      "revenue_vs_guidance_midpoint_pct": "5.71",
+      "adjusted_eps_vs_estimate_pct": "6.22",
+      "gaap_eps_qoq_pct": "2.93",
+      "close_to_close_return_pct": "8.74",
+      "benchmark_return_pct": "1.57",
+      "return_vs_benchmark_pp": "7.16",
+      "stock_return_unrounded_pct": "8.737956691786702279881713300",
+      "return_vs_benchmark_unrounded_pp": "7.164489975114039996393642000"
+    },
+    "research_notes": []
+  }
+]

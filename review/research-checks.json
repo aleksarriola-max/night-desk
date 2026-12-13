@@ -1,0 +1,502 @@
+[
+  {
+    "label": "NVIDIA Q3 revenue versus the prior guidance ceiling",
+    "rule": "above_threshold",
+    "threshold": "110.16",
+    "unit": "USD billions",
+    "reference_case": "nvda-fy27q3",
+    "reference_hash": "4df678dad7264b3023d8394ea560bf8460da372ae62cbf1d1c2f36273f0328ce",
+    "reference_available": "2026-08-26T16:21:19-04:00",
+    "reference_evidence": [
+      {
+        "source": "prior",
+        "locator": "Outlook for Q3 FY27",
+        "value": "108.0",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      {
+        "source": "prior",
+        "locator": "Outlook for Q3 FY27",
+        "value": "2",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      }
+    ],
+    "outcome_case": "nvda-fy27q3",
+    "status": "above",
+    "triggered": true,
+    "outcome_evidence": {
+      "source": "release",
+      "locator": "Q3 FY27 GAAP summary, revenue",
+      "value": "115.8",
+      "unit": "USD billions",
+      "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+      "available": "2026-11-17T16:20:51-05:00"
+    },
+    "outcome_hash": "4df678dad7264b3023d8394ea560bf8460da372ae62cbf1d1c2f36273f0328ce"
+  },
+  {
+    "label": "NVIDIA Q4 GAAP gross margin above the Q3 guidance ceiling",
+    "rule": "above_threshold",
+    "threshold": "72",
+    "unit": "%",
+    "reference_case": "nvda-fy27q3",
+    "reference_hash": "4df678dad7264b3023d8394ea560bf8460da372ae62cbf1d1c2f36273f0328ce",
+    "reference_available": "2026-11-17T16:20:51-05:00",
+    "reference_evidence": [
+      {
+        "source": "release",
+        "locator": "Q4 FY27 outlook, gross margin upper bound",
+        "value": "72.0",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      }
+    ],
+    "outcome_case": "nvda-fy27q4",
+    "status": "pending",
+    "if_triggered": "Reassess the near-term margin concern."
+  },
+  {
+    "label": "NVIDIA Q4 GAAP gross margin below the Q3 guidance floor",
+    "rule": "below_threshold",
+    "threshold": "71",
+    "unit": "%",
+    "reference_case": "nvda-fy27q3",
+    "reference_hash": "4df678dad7264b3023d8394ea560bf8460da372ae62cbf1d1c2f36273f0328ce",
+    "reference_available": "2026-11-17T16:20:51-05:00",
+    "reference_evidence": [
+      {
+        "source": "release",
+        "locator": "Q4 FY27 outlook, gross margin lower bound",
+        "value": "71.0",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      }
+    ],
+    "outcome_case": "nvda-fy27q4",
+    "status": "pending",
+    "if_triggered": "Review the GAAP margin bridge and management's explanation before revising the profitability thesis."
+  },
+  {
+    "label": "NVIDIA lowers its FY2028 revenue growth outlook",
+    "rule": "below_threshold",
+    "threshold": "75",
+    "unit": "%",
+    "reference_case": "nvda-fy27q3",
+    "reference_hash": "4df678dad7264b3023d8394ea560bf8460da372ae62cbf1d1c2f36273f0328ce",
+    "reference_available": "2026-11-19T00:00:00-05:00",
+    "reference_evidence": [
+      {
+        "source": "current_call",
+        "locator": "Page 8 \u00b7 Colette Kress, answer on demand and supply",
+        "value": "75",
+        "unit": "%",
+        "url": "https://s201.q4cdn.com/141608511/files/content_files/NVDA-3Q27-Earnings-Transcript.pdf#page=8",
+        "available": "2026-11-19T00:00:00-05:00",
+        "source_receipt": {
+          "source": "https://s201.q4cdn.com/141608511/files/content_files/NVDA-3Q27-Earnings-Transcript.pdf",
+          "available_at": "2026-11-19T00:00:00-05:00",
+          "page": 8,
+          "page_url": "https://s201.q4cdn.com/141608511/files/content_files/NVDA-3Q27-Earnings-Transcript.pdf#page=8",
+          "pdf_sha256": "d17775053bbe08d5d03acbc56ffb9d4212d60fd9080d821c1f9e75a28c2413e3",
+          "page_text_sha256": "e3db23172e6a79bc0f4ac948559fc229ec8634fb2058277bd78b211a92d2df7a",
+          "matched_text_sha256": "71f36eb8a84c0742e7e2f5fefd48ca4b59d35f36539f0436b21999c5be00a88e",
+          "extractor": "pypdf/6.21.4"
+        }
+      }
+    ],
+    "outcome_case": "nvda-fy27q4",
+    "status": "pending",
+    "if_triggered": "Revisit the stronger revenue outlook."
+  },
+  {
+    "label": "Broadcom Q4 total revenue below its Q3 outlook",
+    "rule": "below_threshold",
+    "threshold": "17.4",
+    "unit": "USD billions",
+    "reference_case": "avgo-fy25q3",
+    "reference_hash": "651097983a8d629dcd7df78994ba793b3cd03db2f74d5c89fd3580b97f7ade8f",
+    "reference_available": "2025-09-04T16:19:50-04:00",
+    "reference_evidence": [
+      {
+        "source": "release",
+        "locator": "Fiscal Q4 FY2025 outlook, revenue",
+        "value": "17.4",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000094/avgo-08032025x8kxex99.htm",
+        "available": "2025-09-04T16:19:50-04:00"
+      }
+    ],
+    "outcome_case": "avgo-fy25q4",
+    "status": "at_or_above",
+    "if_triggered": "Revisit the growth interpretation.",
+    "triggered": false,
+    "outcome_evidence": {
+      "source": "release",
+      "locator": "Fourth quarter financial highlights, revenue",
+      "value": "18.015",
+      "unit": "USD billions",
+      "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000116/avgo-11022025x8kxex99.htm",
+      "available": "2025-12-11T16:17:37-05:00"
+    },
+    "outcome_hash": "caa1474298f13381e43e2fb8324f0bf7a9114ab2ea597bb98f8adb990030a1d2"
+  },
+  {
+    "label": "NVIDIA Q4 revenue below the Q3 guidance floor",
+    "rule": "below_threshold",
+    "threshold": "126.1",
+    "unit": "USD billions",
+    "reference_case": "nvda-fy27q3",
+    "reference_hash": "4df678dad7264b3023d8394ea560bf8460da372ae62cbf1d1c2f36273f0328ce",
+    "reference_available": "2026-11-17T16:20:51-05:00",
+    "reference_evidence": [
+      {
+        "source": "release",
+        "locator": "Q4 FY27 outlook, revenue midpoint",
+        "value": "130.0",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      {
+        "source": "release",
+        "locator": "Q4 FY27 outlook, revenue guidance band",
+        "value": "3",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      }
+    ],
+    "outcome_case": "nvda-fy27q4",
+    "status": "pending",
+    "if_triggered": "Review segment revenue and the effect of the additional fiscal week before revising the growth thesis."
+  },
+  {
+    "label": "NVIDIA Q4 revenue above the Q3 guidance ceiling",
+    "rule": "above_threshold",
+    "threshold": "133.9",
+    "unit": "USD billions",
+    "reference_case": "nvda-fy27q3",
+    "reference_hash": "4df678dad7264b3023d8394ea560bf8460da372ae62cbf1d1c2f36273f0328ce",
+    "reference_available": "2026-11-17T16:20:51-05:00",
+    "reference_evidence": [
+      {
+        "source": "release",
+        "locator": "Q4 FY27 outlook, revenue midpoint",
+        "value": "130.0",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      {
+        "source": "release",
+        "locator": "Q4 FY27 outlook, revenue guidance band",
+        "value": "3",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      }
+    ],
+    "outcome_case": "nvda-fy27q4",
+    "status": "pending",
+    "if_triggered": "Check which segments drove the upside and how guidance accounts for the next fiscal period."
+  },
+  {
+    "label": "NVIDIA Q1 FY2026 adjusted gross margin below prior guidance band",
+    "rule": "below_threshold",
+    "threshold": "70.5",
+    "unit": "%",
+    "reference_case": "nvda-fy25q4",
+    "reference_hash": "1ed0ddbdc5cf3ed4bb2c4a1caf74d2a6a8fe31dcadb2b2e0423263b3e6b59b34",
+    "reference_available": "2025-02-26T16:21:32-05:00",
+    "reference_evidence": [
+      {
+        "source": "release",
+        "value": "71.0",
+        "unit": "%",
+        "basis": "issuer-adjusted-gross-margin",
+        "locator": "First-quarter fiscal 2026 outlook, non-GAAP gross margin",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25pr.htm",
+        "available": "2025-02-26T16:21:32-05:00"
+      },
+      {
+        "source": "release",
+        "value": "50",
+        "unit": "basis points",
+        "locator": "First-quarter fiscal 2026 outlook, gross margin guidance band",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25pr.htm",
+        "available": "2025-02-26T16:21:32-05:00"
+      }
+    ],
+    "outcome_case": "nvda-fy26q1",
+    "status": "below",
+    "if_triggered": "Reassess the reported margin and review the H20 charge before attributing the change to operating performance.",
+    "triggered": true,
+    "outcome_evidence": {
+      "source": "release",
+      "value": "61.0",
+      "unit": "%",
+      "basis": "issuer-adjusted-gross-margin",
+      "locator": "Release paragraph, reported non-GAAP gross margin",
+      "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000115/q1fy26pr.htm",
+      "available": "2025-05-28T16:21:30-04:00"
+    },
+    "outcome_hash": "17f16cdfcb869b540ddabffe0fccc65f57c22f14a0c8b96cd85f2d6735c55042"
+  },
+  {
+    "label": "Micron Q4 FY2026 revenue above the prior guidance ceiling",
+    "rule": "above_threshold",
+    "threshold": "51",
+    "unit": "USD billions",
+    "reference_case": "mu-fy26q4",
+    "reference_hash": "cff4ca671b22bac993f92b2b61a5c72d90123788f983d291e959105e178e7b7b",
+    "reference_available": "2026-06-24T16:02:01-04:00",
+    "reference_evidence": [
+      {
+        "source": "prior",
+        "locator": "Business Outlook FQ4-26 revenue midpoint",
+        "value": "50.0",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000013/a2026q3ex991-pressrelease.htm",
+        "available": "2026-06-24T16:02:01-04:00"
+      },
+      {
+        "source": "prior",
+        "locator": "FQ4-26 revenue band: $1.0B divided by the $50.0B midpoint",
+        "value": "2",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000013/a2026q3ex991-pressrelease.htm",
+        "available": "2026-06-24T16:02:01-04:00"
+      }
+    ],
+    "outcome_case": "mu-fy26q4",
+    "status": "above",
+    "if_triggered": "Review the business-unit revenue breakdown and management commentary for the sources of upside.",
+    "triggered": true,
+    "outcome_evidence": {
+      "source": "release",
+      "locator": "Fiscal Q4 highlights, revenue",
+      "value": "54.23",
+      "unit": "USD billions",
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000018/a2026q4ex991-pressrelease.htm",
+      "available": "2026-09-30T16:02:22-04:00"
+    },
+    "outcome_hash": "cff4ca671b22bac993f92b2b61a5c72d90123788f983d291e959105e178e7b7b"
+  },
+  {
+    "label": "AMD Q1 FY2026 revenue above the previous outlook ceiling",
+    "rule": "above_threshold",
+    "threshold": "10.1",
+    "unit": "USD billions",
+    "reference_case": "amd-fy26q1",
+    "reference_hash": "79af1dbb47976594147f7ce1424eee398689b4e670257b65e6bc1af20440d960",
+    "reference_available": "2026-02-03T16:16:18-05:00",
+    "reference_evidence": [
+      {
+        "source": "prior",
+        "locator": "Q1 2026 Current Outlook",
+        "value": "9.8",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000014/q42025991.htm",
+        "available": "2026-02-03T16:16:18-05:00"
+      },
+      {
+        "source": "prior",
+        "locator": "Q1 2026 Current Outlook, $300 million divided by the midpoint",
+        "value": "3.061224489795918367346938776",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000014/q42025991.htm",
+        "available": "2026-02-03T16:16:18-05:00"
+      }
+    ],
+    "outcome_case": "amd-fy26q1",
+    "status": "above",
+    "if_triggered": "Review the segment breakdown before attributing the company-wide upside to any single product or region.",
+    "triggered": true,
+    "outcome_evidence": {
+      "source": "release",
+      "locator": "Consolidated Statements of Operations, net revenue in USD millions converted to billions",
+      "value": "10.253",
+      "unit": "USD billions",
+      "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000072/q12026991.htm",
+      "available": "2026-05-05T16:16:06-04:00"
+    },
+    "outcome_hash": "79af1dbb47976594147f7ce1424eee398689b4e670257b65e6bc1af20440d960"
+  },
+  {
+    "label": "AMD Q2 FY2026 revenue above the previous outlook ceiling",
+    "rule": "above_threshold",
+    "threshold": "11.5",
+    "unit": "USD billions",
+    "reference_case": "amd-fy26q2",
+    "reference_hash": "2553140e7febc2bc5386d0b140ded8ed4dcc7d0ec3d701467c182a4efac66f14",
+    "reference_available": "2026-05-05T16:16:06-04:00",
+    "reference_evidence": [
+      {
+        "source": "prior",
+        "locator": "Q2 2026 Current Outlook",
+        "value": "11.2",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000072/q12026991.htm",
+        "available": "2026-05-05T16:16:06-04:00"
+      },
+      {
+        "source": "prior",
+        "locator": "Q2 2026 Current Outlook, $300 million divided by the midpoint",
+        "value": "2.678571428571428571428571429",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000072/q12026991.htm",
+        "available": "2026-05-05T16:16:06-04:00"
+      }
+    ],
+    "outcome_case": "amd-fy26q2",
+    "status": "above",
+    "if_triggered": "Preserve the reported precision when judging whether revenue exceeded the guidance band.",
+    "triggered": true,
+    "outcome_evidence": {
+      "source": "release",
+      "locator": "Consolidated Statements of Operations, net revenue in USD millions converted to billions",
+      "value": "11.536",
+      "unit": "USD billions",
+      "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000121/q22026991.htm",
+      "available": "2026-08-04T16:16:24-04:00"
+    },
+    "outcome_hash": "2553140e7febc2bc5386d0b140ded8ed4dcc7d0ec3d701467c182a4efac66f14"
+  },
+  {
+    "label": "Broadcom Q2 FY2026 consolidated revenue above its Q1 outlook",
+    "rule": "above_threshold",
+    "threshold": "22",
+    "unit": "USD billions",
+    "reference_case": "avgo-fy26q2",
+    "reference_hash": "af7839f75b8cecacfbd05b693e096297d801b83ef5cde9c91bd6af1e1c4d12d8",
+    "reference_available": "2026-03-04T16:16:10-05:00",
+    "reference_evidence": [
+      {
+        "source": "prior",
+        "locator": "Second quarter fiscal year 2026 revenue guidance",
+        "value": "22.0",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000011/avgo-02012026x8kxex99.htm",
+        "available": "2026-03-04T16:16:10-05:00"
+      }
+    ],
+    "outcome_case": "avgo-fy26q2",
+    "status": "above",
+    "if_triggered": "Compare the revenue surprise with the selloff and review the new outlook before attributing the price move.",
+    "triggered": true,
+    "outcome_evidence": {
+      "source": "release",
+      "locator": "Q2 financial highlights",
+      "value": "22.187",
+      "unit": "USD billions",
+      "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000051/avgo-05032026x8kxex99.htm",
+      "available": "2026-06-03T16:21:35-04:00"
+    },
+    "outcome_hash": "af7839f75b8cecacfbd05b693e096297d801b83ef5cde9c91bd6af1e1c4d12d8"
+  },
+  {
+    "label": "Broadcom Q4 FY2026 revenue above its preceding outlook",
+    "rule": "above_threshold",
+    "threshold": "34.8",
+    "unit": "USD billions",
+    "reference_case": "avgo-fy26q4",
+    "reference_hash": "2d0e04d2520cfcd659dbbda81e77bfed2c576593577c265d6826472f6664aa79",
+    "reference_available": "2026-09-02T16:26:04-04:00",
+    "reference_evidence": [
+      {
+        "source": "prior",
+        "locator": "Q4 FY2026 Business Outlook",
+        "value": "34.8",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000076/avgo-08022026x8kxex99.htm",
+        "available": "2026-09-02T16:26:04-04:00"
+      }
+    ],
+    "outcome_case": "avgo-fy26q4",
+    "status": "above",
+    "if_triggered": "Review segment revenue and the new outlook to test the sources and durability of the upside.",
+    "triggered": true,
+    "outcome_evidence": {
+      "source": "release",
+      "locator": "Consolidated Statements of Operations, quarterly revenue in USD millions converted to billions",
+      "value": "35.442",
+      "unit": "USD billions",
+      "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+      "available": "2026-12-09T16:17:56-05:00"
+    },
+    "outcome_hash": "2d0e04d2520cfcd659dbbda81e77bfed2c576593577c265d6826472f6664aa79"
+  },
+  {
+    "label": "Broadcom Q1 FY2027 AI semiconductor revenue below outlook",
+    "rule": "below_threshold",
+    "threshold": "26",
+    "unit": "USD billions",
+    "reference_case": "avgo-fy26q4",
+    "reference_hash": "2d0e04d2520cfcd659dbbda81e77bfed2c576593577c265d6826472f6664aa79",
+    "reference_available": "2026-12-09T16:17:56-05:00",
+    "reference_evidence": [
+      {
+        "source": "release",
+        "locator": "Hock Tan statement, Q1 FY2027 AI semiconductor outlook",
+        "value": "26.0",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+        "available": "2026-12-09T16:17:56-05:00"
+      }
+    ],
+    "outcome_case": "avgo-fy27q1",
+    "status": "pending",
+    "if_triggered": "Reassess the expected acceleration in AI semiconductor revenue."
+  },
+  {
+    "label": "Broadcom Q1 FY2027 consolidated revenue below outlook",
+    "rule": "below_threshold",
+    "threshold": "38.7",
+    "unit": "USD billions",
+    "reference_case": "avgo-fy26q4",
+    "reference_hash": "2d0e04d2520cfcd659dbbda81e77bfed2c576593577c265d6826472f6664aa79",
+    "reference_available": "2026-12-09T16:17:56-05:00",
+    "reference_evidence": [
+      {
+        "source": "release",
+        "locator": "Q1 FY2027 consolidated revenue outlook",
+        "value": "38.7",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+        "available": "2026-12-09T16:17:56-05:00"
+      }
+    ],
+    "outcome_case": "avgo-fy27q1",
+    "status": "pending",
+    "if_triggered": "Reassess the expected company-wide revenue increase and review the segment contributions."
+  },
+  {
+    "label": "Broadcom Q1 FY2027 adjusted operating margin below outlook",
+    "rule": "below_threshold",
+    "threshold": "66",
+    "unit": "%",
+    "reference_case": "avgo-fy26q4",
+    "reference_hash": "2d0e04d2520cfcd659dbbda81e77bfed2c576593577c265d6826472f6664aa79",
+    "reference_available": "2026-12-09T16:17:56-05:00",
+    "reference_evidence": [
+      {
+        "source": "release",
+        "locator": "Amie Thuener statement, Q1 FY2027 operating margin outlook",
+        "value": "66",
+        "unit": "%",
+        "basis": "issuer-adjusted-operating-margin",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+        "available": "2026-12-09T16:17:56-05:00"
+      }
+    ],
+    "outcome_case": "avgo-fy27q1",
+    "status": "pending",
+    "if_triggered": "Review operating leverage and changes in segment mix or costs."
+  }
+]

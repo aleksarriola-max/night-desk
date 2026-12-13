@@ -1,0 +1,723 @@
+{
+  "excluded_input_cases": [
+    {
+      "ticker": "NVDA",
+      "quarter": "Q1 FY2026",
+      "input_sha256": "17f16cdfcb869b540ddabffe0fccc65f57c22f14a0c8b96cd85f2d6735c55042",
+      "reasons": [
+        "missing_pre_release_eps_reference"
+      ]
+    }
+  ],
+  "ticker": "MU",
+  "quarter": "Q4 FY2026",
+  "cutoff": "2026-09-30T16:00:00-04:00",
+  "target_input_sha256": "cff4ca671b22bac993f92b2b61a5c72d90123788f983d291e959105e178e7b7b",
+  "benchmark": "Nasdaq Composite",
+  "study_cohort": {
+    "eps_basis": "issuer-adjusted-diluted",
+    "eps_adjustment_policy": "excludes-stock-based-compensation",
+    "estimate_method": "issuer-non-gaap-guidance-midpoint",
+    "market_window": "regular-close-to-next-regular-close",
+    "price_basis": "regular-close-split-adjusted"
+  },
+  "eps_reference": {
+    "source": "prior",
+    "locator": "Business Outlook FQ4-26, non-GAAP diluted EPS",
+    "value": "31.00",
+    "unit": "USD/share",
+    "basis": "issuer-adjusted-diluted",
+    "label": "Issuer non-GAAP guidance midpoint",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000013/a2026q3ex991-pressrelease.htm",
+    "available": "2026-06-24T16:02:01-04:00"
+  },
+  "minimum_comparables": 8,
+  "surprise_threshold_pct": null,
+  "minimum_peer_issuers": 2,
+  "nominal_interval_pct": 50,
+  "excluded_candidate_counts": {
+    "target_event": 0,
+    "different_benchmark": 0,
+    "different_eps_adjustment_policy": 2,
+    "different_comparability_metadata": 27,
+    "outcome_unknown_at_cutoff": 0
+  },
+  "training_inputs": [
+    "df4800bcbbb28843127f547a09136d8dd0438717ba7e7a385110df72277c6395",
+    "3adde23cd77c4017e722c289567e62db72622aa4b43a056427fe6d04b42fe2a0",
+    "75a23c78a0ed4810e70080310e9dc2c0a280a758e7ca8eb68d53f67ff89598da",
+    "2567b8ecedbe705ce99cb35f1ba6682243551dfcc66caa26a7557661a119d219",
+    "888689f738d2681665be4b478fbbd2c7fd61d125a98d6322ae720a77c7d13dfe",
+    "96fab52d5bf69459bfb7081ee384a03b8bf24d02d409fa39aa32164442e28dfc",
+    "736f82e4017e1ed548f4db280b472557073914c74ee430f478e523fb39f44fdd",
+    "eb8549670b29988fe56c06cffceef98f12d131d848660355019995373471c341",
+    "9559d6b082bc853517bc0fb7b02461eb8edac9026f48a822f1d6a9f008f8ccdf",
+    "3a62d6116416073f287248705f16546263cd2931bfb9d45b77ca643808759450",
+    "73e394d137982e47759ba09d1641a2fe21ec740218746d9ca5dccc1781baeb57",
+    "e2290da3f2bd9017508d3165c3e1e85482fdbc5a6a864029e84424f66a47bd06",
+    "8209703d362c55e3a3f385f952f67680635f8e80db9622082c5fb68f6e188686",
+    "e89a3a22a01064f6945466e039703fc68f2ee4b9f67f4c909ae9a56a466f4110",
+    "ba7e7adc64376ea063d42ebaeca5962961eb2c1c9e54619f03ab7506efccddf9",
+    "1d0fce942d6da6e638ea9e1100fdb0a4311aa88acfb6bc722add42ec30a6987b",
+    "4c037e3f64ca0602cdd9a550eaf4b17711e02b6c17310671b16cbc0e9645aee7",
+    "1e0e8b511db72a9572b4ec16c4551fc9bca0c0df9de4d1ef03e15b2287de582c",
+    "f76a835d73f3d4906ce55eadc2f67cce4400a62c895c8d3b1208a77c9b5d996d"
+  ],
+  "pooled_training_inputs": [],
+  "pooled_baseline": {
+    "n": 0,
+    "range_pp": null,
+    "median_pp": null,
+    "relative_directions": {
+      "up": 0,
+      "flat": 0,
+      "down": 0
+    },
+    "stock_n": 0,
+    "stock_range_pct": null,
+    "stock_median_pct": null,
+    "stock_directions": {
+      "up": 0,
+      "flat": 0,
+      "down": 0
+    },
+    "issuers": []
+  },
+  "baseline": {
+    "n": 19,
+    "range_pp": [
+      "-3.964735584965999884744739975",
+      "7.75575262974810340188692220"
+    ],
+    "median_pp": "-1.955405178554925726208077230",
+    "relative_directions": {
+      "up": 8,
+      "flat": 0,
+      "down": 11
+    },
+    "stock_n": 19,
+    "stock_range_pct": [
+      "-3.933357368932835172493917485",
+      "9.42037556861287152864228365"
+    ],
+    "stock_median_pct": "-2.824349498227269995793522020",
+    "stock_directions": {
+      "up": 8,
+      "flat": 0,
+      "down": 11
+    }
+  },
+  "scenarios": {
+    "beat": {
+      "n": 16,
+      "range_pp": [
+        "-4.371896598199740630465708015",
+        "8.31378033420628677337628545"
+      ],
+      "median_pp": "-2.399205172908799217166185370",
+      "relative_directions": {
+        "up": 6,
+        "flat": 0,
+        "down": 10
+      },
+      "stock_n": 16,
+      "stock_range_pct": [
+        "-4.167173696628434184880636495",
+        "10.29519659269484853070089992"
+      ],
+      "stock_median_pct": "-2.886487339562260178794011370",
+      "stock_directions": {
+        "up": 6,
+        "flat": 0,
+        "down": 10
+      }
+    },
+    "meet_or_miss": {
+      "n": 3,
+      "range_pp": null,
+      "median_pp": null,
+      "relative_directions": {
+        "up": 2,
+        "flat": 0,
+        "down": 1
+      },
+      "stock_n": 3,
+      "stock_range_pct": null,
+      "stock_median_pct": null,
+      "stock_directions": {
+        "up": 2,
+        "flat": 0,
+        "down": 1
+      }
+    }
+  },
+  "threshold_alternatives": [
+    {
+      "excluded_input_cases": [
+        {
+          "ticker": "MU",
+          "quarter": "Q2 FY2023",
+          "input_sha256": "96fab52d5bf69459bfb7081ee384a03b8bf24d02d409fa39aa32164442e28dfc",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q3 FY2023",
+          "input_sha256": "736f82e4017e1ed548f4db280b472557073914c74ee430f478e523fb39f44fdd",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q4 FY2023",
+          "input_sha256": "eb8549670b29988fe56c06cffceef98f12d131d848660355019995373471c341",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q1 FY2024",
+          "input_sha256": "9559d6b082bc853517bc0fb7b02461eb8edac9026f48a822f1d6a9f008f8ccdf",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q2 FY2024",
+          "input_sha256": "3a62d6116416073f287248705f16546263cd2931bfb9d45b77ca643808759450",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "NVDA",
+          "quarter": "Q1 FY2026",
+          "input_sha256": "17f16cdfcb869b540ddabffe0fccc65f57c22f14a0c8b96cd85f2d6735c55042",
+          "reasons": [
+            "missing_pre_release_eps_reference"
+          ]
+        }
+      ],
+      "ticker": "MU",
+      "quarter": "Q4 FY2026",
+      "cutoff": "2026-09-30T16:00:00-04:00",
+      "target_input_sha256": "cff4ca671b22bac993f92b2b61a5c72d90123788f983d291e959105e178e7b7b",
+      "benchmark": "Nasdaq Composite",
+      "study_cohort": {
+        "eps_basis": "issuer-adjusted-diluted",
+        "eps_adjustment_policy": "excludes-stock-based-compensation",
+        "estimate_method": "issuer-non-gaap-guidance-midpoint",
+        "market_window": "regular-close-to-next-regular-close",
+        "price_basis": "regular-close-split-adjusted"
+      },
+      "eps_reference": {
+        "source": "prior",
+        "locator": "Business Outlook FQ4-26, non-GAAP diluted EPS",
+        "value": "31.00",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Issuer non-GAAP guidance midpoint",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000013/a2026q3ex991-pressrelease.htm",
+        "available": "2026-06-24T16:02:01-04:00"
+      },
+      "minimum_comparables": 8,
+      "surprise_threshold_pct": "5",
+      "minimum_peer_issuers": 2,
+      "nominal_interval_pct": 50,
+      "excluded_candidate_counts": {
+        "target_event": 0,
+        "different_benchmark": 0,
+        "different_eps_adjustment_policy": 2,
+        "different_comparability_metadata": 27,
+        "outcome_unknown_at_cutoff": 0
+      },
+      "training_inputs": [
+        "df4800bcbbb28843127f547a09136d8dd0438717ba7e7a385110df72277c6395",
+        "3adde23cd77c4017e722c289567e62db72622aa4b43a056427fe6d04b42fe2a0",
+        "75a23c78a0ed4810e70080310e9dc2c0a280a758e7ca8eb68d53f67ff89598da",
+        "2567b8ecedbe705ce99cb35f1ba6682243551dfcc66caa26a7557661a119d219",
+        "888689f738d2681665be4b478fbbd2c7fd61d125a98d6322ae720a77c7d13dfe",
+        "73e394d137982e47759ba09d1641a2fe21ec740218746d9ca5dccc1781baeb57",
+        "e2290da3f2bd9017508d3165c3e1e85482fdbc5a6a864029e84424f66a47bd06",
+        "8209703d362c55e3a3f385f952f67680635f8e80db9622082c5fb68f6e188686",
+        "e89a3a22a01064f6945466e039703fc68f2ee4b9f67f4c909ae9a56a466f4110",
+        "ba7e7adc64376ea063d42ebaeca5962961eb2c1c9e54619f03ab7506efccddf9",
+        "1d0fce942d6da6e638ea9e1100fdb0a4311aa88acfb6bc722add42ec30a6987b",
+        "4c037e3f64ca0602cdd9a550eaf4b17711e02b6c17310671b16cbc0e9645aee7",
+        "1e0e8b511db72a9572b4ec16c4551fc9bca0c0df9de4d1ef03e15b2287de582c",
+        "f76a835d73f3d4906ce55eadc2f67cce4400a62c895c8d3b1208a77c9b5d996d"
+      ],
+      "pooled_training_inputs": [],
+      "pooled_baseline": {
+        "n": 0,
+        "range_pp": null,
+        "median_pp": null,
+        "relative_directions": {
+          "up": 0,
+          "flat": 0,
+          "down": 0
+        },
+        "stock_n": 0,
+        "stock_range_pct": null,
+        "stock_median_pct": null,
+        "stock_directions": {
+          "up": 0,
+          "flat": 0,
+          "down": 0
+        },
+        "issuers": []
+      },
+      "baseline": {
+        "n": 14,
+        "range_pp": [
+          "-3.76115053769661614642585691",
+          "6.52756818746160366919854848"
+        ],
+        "median_pp": "-2.132208372421455596554047530",
+        "relative_directions": {
+          "up": 5,
+          "flat": 0,
+          "down": 9
+        },
+        "stock_n": 14,
+        "stock_range_pct": [
+          "-3.71663366345258003729792782",
+          "7.70395694717033890135772065"
+        ],
+        "stock_median_pct": "-2.886487339562260178794011370",
+        "stock_directions": {
+          "up": 5,
+          "flat": 0,
+          "down": 9
+        }
+      },
+      "scenarios": {
+        "at_least_threshold": {
+          "n": 10,
+          "range_pp": [
+            "-3.76115053769661614642585691",
+            "6.135537074599431479761392242"
+          ],
+          "median_pp": "-2.399205172908799217166185370",
+          "relative_directions": {
+            "up": 3,
+            "flat": 0,
+            "down": 7
+          },
+          "stock_n": 10,
+          "stock_range_pct": [
+            "-3.71663366345258003729792782",
+            "7.413386377590738122102962568"
+          ],
+          "stock_median_pct": "-2.886487339562260178794011370",
+          "stock_directions": {
+            "up": 3,
+            "flat": 0,
+            "down": 7
+          }
+        },
+        "below_threshold": {
+          "n": 4,
+          "range_pp": null,
+          "median_pp": null,
+          "relative_directions": {
+            "up": 2,
+            "flat": 0,
+            "down": 2
+          },
+          "stock_n": 4,
+          "stock_range_pct": null,
+          "stock_median_pct": null,
+          "stock_directions": {
+            "up": 2,
+            "flat": 0,
+            "down": 2
+          }
+        }
+      }
+    },
+    {
+      "excluded_input_cases": [
+        {
+          "ticker": "MU",
+          "quarter": "Q2 FY2023",
+          "input_sha256": "96fab52d5bf69459bfb7081ee384a03b8bf24d02d409fa39aa32164442e28dfc",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q3 FY2023",
+          "input_sha256": "736f82e4017e1ed548f4db280b472557073914c74ee430f478e523fb39f44fdd",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q4 FY2023",
+          "input_sha256": "eb8549670b29988fe56c06cffceef98f12d131d848660355019995373471c341",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q1 FY2024",
+          "input_sha256": "9559d6b082bc853517bc0fb7b02461eb8edac9026f48a822f1d6a9f008f8ccdf",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q2 FY2024",
+          "input_sha256": "3a62d6116416073f287248705f16546263cd2931bfb9d45b77ca643808759450",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "NVDA",
+          "quarter": "Q1 FY2026",
+          "input_sha256": "17f16cdfcb869b540ddabffe0fccc65f57c22f14a0c8b96cd85f2d6735c55042",
+          "reasons": [
+            "missing_pre_release_eps_reference"
+          ]
+        }
+      ],
+      "ticker": "MU",
+      "quarter": "Q4 FY2026",
+      "cutoff": "2026-09-30T16:00:00-04:00",
+      "target_input_sha256": "cff4ca671b22bac993f92b2b61a5c72d90123788f983d291e959105e178e7b7b",
+      "benchmark": "Nasdaq Composite",
+      "study_cohort": {
+        "eps_basis": "issuer-adjusted-diluted",
+        "eps_adjustment_policy": "excludes-stock-based-compensation",
+        "estimate_method": "issuer-non-gaap-guidance-midpoint",
+        "market_window": "regular-close-to-next-regular-close",
+        "price_basis": "regular-close-split-adjusted"
+      },
+      "eps_reference": {
+        "source": "prior",
+        "locator": "Business Outlook FQ4-26, non-GAAP diluted EPS",
+        "value": "31.00",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Issuer non-GAAP guidance midpoint",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000013/a2026q3ex991-pressrelease.htm",
+        "available": "2026-06-24T16:02:01-04:00"
+      },
+      "minimum_comparables": 8,
+      "surprise_threshold_pct": "10",
+      "minimum_peer_issuers": 2,
+      "nominal_interval_pct": 50,
+      "excluded_candidate_counts": {
+        "target_event": 0,
+        "different_benchmark": 0,
+        "different_eps_adjustment_policy": 2,
+        "different_comparability_metadata": 27,
+        "outcome_unknown_at_cutoff": 0
+      },
+      "training_inputs": [
+        "df4800bcbbb28843127f547a09136d8dd0438717ba7e7a385110df72277c6395",
+        "3adde23cd77c4017e722c289567e62db72622aa4b43a056427fe6d04b42fe2a0",
+        "75a23c78a0ed4810e70080310e9dc2c0a280a758e7ca8eb68d53f67ff89598da",
+        "2567b8ecedbe705ce99cb35f1ba6682243551dfcc66caa26a7557661a119d219",
+        "888689f738d2681665be4b478fbbd2c7fd61d125a98d6322ae720a77c7d13dfe",
+        "73e394d137982e47759ba09d1641a2fe21ec740218746d9ca5dccc1781baeb57",
+        "e2290da3f2bd9017508d3165c3e1e85482fdbc5a6a864029e84424f66a47bd06",
+        "8209703d362c55e3a3f385f952f67680635f8e80db9622082c5fb68f6e188686",
+        "e89a3a22a01064f6945466e039703fc68f2ee4b9f67f4c909ae9a56a466f4110",
+        "ba7e7adc64376ea063d42ebaeca5962961eb2c1c9e54619f03ab7506efccddf9",
+        "1d0fce942d6da6e638ea9e1100fdb0a4311aa88acfb6bc722add42ec30a6987b",
+        "4c037e3f64ca0602cdd9a550eaf4b17711e02b6c17310671b16cbc0e9645aee7",
+        "1e0e8b511db72a9572b4ec16c4551fc9bca0c0df9de4d1ef03e15b2287de582c",
+        "f76a835d73f3d4906ce55eadc2f67cce4400a62c895c8d3b1208a77c9b5d996d"
+      ],
+      "pooled_training_inputs": [],
+      "pooled_baseline": {
+        "n": 0,
+        "range_pp": null,
+        "median_pp": null,
+        "relative_directions": {
+          "up": 0,
+          "flat": 0,
+          "down": 0
+        },
+        "stock_n": 0,
+        "stock_range_pct": null,
+        "stock_median_pct": null,
+        "stock_directions": {
+          "up": 0,
+          "flat": 0,
+          "down": 0
+        },
+        "issuers": []
+      },
+      "baseline": {
+        "n": 14,
+        "range_pp": [
+          "-3.76115053769661614642585691",
+          "6.52756818746160366919854848"
+        ],
+        "median_pp": "-2.132208372421455596554047530",
+        "relative_directions": {
+          "up": 5,
+          "flat": 0,
+          "down": 9
+        },
+        "stock_n": 14,
+        "stock_range_pct": [
+          "-3.71663366345258003729792782",
+          "7.70395694717033890135772065"
+        ],
+        "stock_median_pct": "-2.886487339562260178794011370",
+        "stock_directions": {
+          "up": 5,
+          "flat": 0,
+          "down": 9
+        }
+      },
+      "scenarios": {
+        "at_least_threshold": {
+          "n": 6,
+          "range_pp": null,
+          "median_pp": null,
+          "relative_directions": {
+            "up": 2,
+            "flat": 0,
+            "down": 4
+          },
+          "stock_n": 6,
+          "stock_range_pct": null,
+          "stock_median_pct": null,
+          "stock_directions": {
+            "up": 2,
+            "flat": 0,
+            "down": 4
+          }
+        },
+        "below_threshold": {
+          "n": 8,
+          "range_pp": [
+            "-5.025765154713948538051428562",
+            "3.30096888826863553309302784"
+          ],
+          "median_pp": "-1.784591909049650259281094250",
+          "relative_directions": {
+            "up": 3,
+            "flat": 0,
+            "down": 5
+          },
+          "stock_n": 8,
+          "stock_range_pct": [
+            "-4.651390639143785165332528708",
+            "2.771203652723069917285590775"
+          ],
+          "stock_median_pct": "-3.193398349385917620826924125",
+          "stock_directions": {
+            "up": 3,
+            "flat": 0,
+            "down": 5
+          }
+        }
+      }
+    },
+    {
+      "excluded_input_cases": [
+        {
+          "ticker": "MU",
+          "quarter": "Q2 FY2023",
+          "input_sha256": "96fab52d5bf69459bfb7081ee384a03b8bf24d02d409fa39aa32164442e28dfc",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q3 FY2023",
+          "input_sha256": "736f82e4017e1ed548f4db280b472557073914c74ee430f478e523fb39f44fdd",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q4 FY2023",
+          "input_sha256": "eb8549670b29988fe56c06cffceef98f12d131d848660355019995373471c341",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q1 FY2024",
+          "input_sha256": "9559d6b082bc853517bc0fb7b02461eb8edac9026f48a822f1d6a9f008f8ccdf",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q2 FY2024",
+          "input_sha256": "3a62d6116416073f287248705f16546263cd2931bfb9d45b77ca643808759450",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "NVDA",
+          "quarter": "Q1 FY2026",
+          "input_sha256": "17f16cdfcb869b540ddabffe0fccc65f57c22f14a0c8b96cd85f2d6735c55042",
+          "reasons": [
+            "missing_pre_release_eps_reference"
+          ]
+        }
+      ],
+      "ticker": "MU",
+      "quarter": "Q4 FY2026",
+      "cutoff": "2026-09-30T16:00:00-04:00",
+      "target_input_sha256": "cff4ca671b22bac993f92b2b61a5c72d90123788f983d291e959105e178e7b7b",
+      "benchmark": "Nasdaq Composite",
+      "study_cohort": {
+        "eps_basis": "issuer-adjusted-diluted",
+        "eps_adjustment_policy": "excludes-stock-based-compensation",
+        "estimate_method": "issuer-non-gaap-guidance-midpoint",
+        "market_window": "regular-close-to-next-regular-close",
+        "price_basis": "regular-close-split-adjusted"
+      },
+      "eps_reference": {
+        "source": "prior",
+        "locator": "Business Outlook FQ4-26, non-GAAP diluted EPS",
+        "value": "31.00",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Issuer non-GAAP guidance midpoint",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000013/a2026q3ex991-pressrelease.htm",
+        "available": "2026-06-24T16:02:01-04:00"
+      },
+      "minimum_comparables": 8,
+      "surprise_threshold_pct": "20",
+      "minimum_peer_issuers": 2,
+      "nominal_interval_pct": 50,
+      "excluded_candidate_counts": {
+        "target_event": 0,
+        "different_benchmark": 0,
+        "different_eps_adjustment_policy": 2,
+        "different_comparability_metadata": 27,
+        "outcome_unknown_at_cutoff": 0
+      },
+      "training_inputs": [
+        "df4800bcbbb28843127f547a09136d8dd0438717ba7e7a385110df72277c6395",
+        "3adde23cd77c4017e722c289567e62db72622aa4b43a056427fe6d04b42fe2a0",
+        "75a23c78a0ed4810e70080310e9dc2c0a280a758e7ca8eb68d53f67ff89598da",
+        "2567b8ecedbe705ce99cb35f1ba6682243551dfcc66caa26a7557661a119d219",
+        "888689f738d2681665be4b478fbbd2c7fd61d125a98d6322ae720a77c7d13dfe",
+        "73e394d137982e47759ba09d1641a2fe21ec740218746d9ca5dccc1781baeb57",
+        "e2290da3f2bd9017508d3165c3e1e85482fdbc5a6a864029e84424f66a47bd06",
+        "8209703d362c55e3a3f385f952f67680635f8e80db9622082c5fb68f6e188686",
+        "e89a3a22a01064f6945466e039703fc68f2ee4b9f67f4c909ae9a56a466f4110",
+        "ba7e7adc64376ea063d42ebaeca5962961eb2c1c9e54619f03ab7506efccddf9",
+        "1d0fce942d6da6e638ea9e1100fdb0a4311aa88acfb6bc722add42ec30a6987b",
+        "4c037e3f64ca0602cdd9a550eaf4b17711e02b6c17310671b16cbc0e9645aee7",
+        "1e0e8b511db72a9572b4ec16c4551fc9bca0c0df9de4d1ef03e15b2287de582c",
+        "f76a835d73f3d4906ce55eadc2f67cce4400a62c895c8d3b1208a77c9b5d996d"
+      ],
+      "pooled_training_inputs": [],
+      "pooled_baseline": {
+        "n": 0,
+        "range_pp": null,
+        "median_pp": null,
+        "relative_directions": {
+          "up": 0,
+          "flat": 0,
+          "down": 0
+        },
+        "stock_n": 0,
+        "stock_range_pct": null,
+        "stock_median_pct": null,
+        "stock_directions": {
+          "up": 0,
+          "flat": 0,
+          "down": 0
+        },
+        "issuers": []
+      },
+      "baseline": {
+        "n": 14,
+        "range_pp": [
+          "-3.76115053769661614642585691",
+          "6.52756818746160366919854848"
+        ],
+        "median_pp": "-2.132208372421455596554047530",
+        "relative_directions": {
+          "up": 5,
+          "flat": 0,
+          "down": 9
+        },
+        "stock_n": 14,
+        "stock_range_pct": [
+          "-3.71663366345258003729792782",
+          "7.70395694717033890135772065"
+        ],
+        "stock_median_pct": "-2.886487339562260178794011370",
+        "stock_directions": {
+          "up": 5,
+          "flat": 0,
+          "down": 9
+        }
+      },
+      "scenarios": {
+        "at_least_threshold": {
+          "n": 6,
+          "range_pp": null,
+          "median_pp": null,
+          "relative_directions": {
+            "up": 2,
+            "flat": 0,
+            "down": 4
+          },
+          "stock_n": 6,
+          "stock_range_pct": null,
+          "stock_median_pct": null,
+          "stock_directions": {
+            "up": 2,
+            "flat": 0,
+            "down": 4
+          }
+        },
+        "below_threshold": {
+          "n": 8,
+          "range_pp": [
+            "-5.025765154713948538051428562",
+            "3.30096888826863553309302784"
+          ],
+          "median_pp": "-1.784591909049650259281094250",
+          "relative_directions": {
+            "up": 3,
+            "flat": 0,
+            "down": 5
+          },
+          "stock_n": 8,
+          "stock_range_pct": [
+            "-4.651390639143785165332528708",
+            "2.771203652723069917285590775"
+          ],
+          "stock_median_pct": "-3.193398349385917620826924125",
+          "stock_directions": {
+            "up": 3,
+            "flat": 0,
+            "down": 5
+          }
+        }
+      }
+    }
+  ]
+}

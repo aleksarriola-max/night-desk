@@ -1,0 +1,276 @@
+[
+  {
+    "ticker": "AVGO",
+    "cik": "0001730168",
+    "quarter": "Q2 FY2025",
+    "quarter_end": "2025-05-04",
+    "cutoff": "2025-06-05T16:00:00-04:00",
+    "as_of": "2025-06-05T16:00:00-04:00",
+    "input_sha256": "f3fa1987a9ca03b681b051d0b467fec90c5c45320f929ddd8380282019ca21e9",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2025-06-05T16:00:00-04:00",
+      "after_close": "2025-06-06T16:00:00-04:00",
+      "release_session_open": "2025-06-05T09:30:00-04:00",
+      "release_session_close": "2025-06-05T16:00:00-04:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Weekly US Earnings Estimates, page 2, Broadcom row",
+        "value": "1.56",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/38449/download#page=2",
+        "available": "2025-06-02T23:59:59+00:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2025-06-05 Close",
+        "value": "259.93",
+        "unit": "USD/share",
+        "available": "2025-06-05T16:00:00-04:00",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/AVGO?period1=1749081600&period2=1749254400&interval=1d"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2025-06-05 Close",
+        "value": "19298.450",
+        "unit": "index points",
+        "available": "2025-06-05T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Q2 FY2025 Business Outlook",
+        "value": "14.9",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000009/avgo-02022025x8kxex99.htm",
+        "available": "2025-03-06T16:19:37-05:00"
+      }
+    },
+    "metrics": {},
+    "research_notes": []
+  },
+  {
+    "ticker": "AVGO",
+    "cik": "0001730168",
+    "quarter": "Q2 FY2025",
+    "quarter_end": "2025-05-04",
+    "cutoff": "2025-06-05T16:00:00-04:00",
+    "as_of": "2025-06-05T16:27:02-04:00",
+    "input_sha256": "f3fa1987a9ca03b681b051d0b467fec90c5c45320f929ddd8380282019ca21e9",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2025-06-05T16:00:00-04:00",
+      "after_close": "2025-06-06T16:00:00-04:00",
+      "release_session_open": "2025-06-05T09:30:00-04:00",
+      "release_session_close": "2025-06-05T16:00:00-04:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Weekly US Earnings Estimates, page 2, Broadcom row",
+        "value": "1.56",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/38449/download#page=2",
+        "available": "2025-06-02T23:59:59+00:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Q2 financial highlights",
+        "value": "15.004",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000061/avgo-05042025x8kxex99.htm",
+        "available": "2025-06-05T16:27:02-04:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Q2 financial highlights",
+        "value": "1.03",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000061/avgo-05042025x8kxex99.htm",
+        "available": "2025-06-05T16:27:02-04:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Q2 financial highlights",
+        "value": "1.58",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000061/avgo-05042025x8kxex99.htm",
+        "available": "2025-06-05T16:27:02-04:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2025-06-05 Close",
+        "value": "259.93",
+        "unit": "USD/share",
+        "available": "2025-06-05T16:00:00-04:00",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/AVGO?period1=1749081600&period2=1749254400&interval=1d"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2025-06-05 Close",
+        "value": "19298.450",
+        "unit": "index points",
+        "available": "2025-06-05T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Q2 FY2025 Business Outlook",
+        "value": "14.9",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000009/avgo-02022025x8kxex99.htm",
+        "available": "2025-03-06T16:19:37-05:00"
+      }
+    },
+    "metrics": {
+      "revenue_vs_guidance_midpoint_pct": "0.70",
+      "adjusted_eps_vs_estimate_pct": "1.28"
+    },
+    "research_notes": []
+  },
+  {
+    "ticker": "AVGO",
+    "cik": "0001730168",
+    "quarter": "Q2 FY2025",
+    "quarter_end": "2025-05-04",
+    "cutoff": "2025-06-05T16:00:00-04:00",
+    "as_of": "2025-06-06T16:00:00-04:00",
+    "input_sha256": "f3fa1987a9ca03b681b051d0b467fec90c5c45320f929ddd8380282019ca21e9",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2025-06-05T16:00:00-04:00",
+      "after_close": "2025-06-06T16:00:00-04:00",
+      "release_session_open": "2025-06-05T09:30:00-04:00",
+      "release_session_close": "2025-06-05T16:00:00-04:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Weekly US Earnings Estimates, page 2, Broadcom row",
+        "value": "1.56",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/38449/download#page=2",
+        "available": "2025-06-02T23:59:59+00:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Q2 financial highlights",
+        "value": "15.004",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000061/avgo-05042025x8kxex99.htm",
+        "available": "2025-06-05T16:27:02-04:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Q2 financial highlights",
+        "value": "1.03",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000061/avgo-05042025x8kxex99.htm",
+        "available": "2025-06-05T16:27:02-04:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Q2 financial highlights",
+        "value": "1.58",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000061/avgo-05042025x8kxex99.htm",
+        "available": "2025-06-05T16:27:02-04:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2025-06-05 Close",
+        "value": "259.93",
+        "unit": "USD/share",
+        "available": "2025-06-05T16:00:00-04:00",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/AVGO?period1=1749081600&period2=1749254400&interval=1d"
+      },
+      "after_close": {
+        "source": "prices",
+        "locator": "2025-06-06 Close",
+        "value": "246.93",
+        "unit": "USD/share",
+        "available": "2025-06-06T16:00:00-04:00",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/AVGO?period1=1749081600&period2=1749254400&interval=1d"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2025-06-05 Close",
+        "value": "19298.450",
+        "unit": "index points",
+        "available": "2025-06-05T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "benchmark_after_close": {
+        "source": "benchmark",
+        "locator": "2025-06-06 Close",
+        "value": "19529.950",
+        "unit": "index points",
+        "available": "2025-06-06T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Q2 FY2025 Business Outlook",
+        "value": "14.9",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000009/avgo-02022025x8kxex99.htm",
+        "available": "2025-03-06T16:19:37-05:00"
+      }
+    },
+    "metrics": {
+      "revenue_vs_guidance_midpoint_pct": "0.70",
+      "adjusted_eps_vs_estimate_pct": "1.28",
+      "close_to_close_return_pct": "-5.00",
+      "benchmark_return_pct": "1.20",
+      "return_vs_benchmark_pp": "-6.20",
+      "stock_return_unrounded_pct": "-5.001346516369791867041126460",
+      "return_vs_benchmark_unrounded_pp": "-6.200924720836990009897158960"
+    },
+    "research_notes": []
+  }
+]

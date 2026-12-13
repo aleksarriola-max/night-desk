@@ -1,0 +1,121 @@
+{
+  "excluded_input_cases": [],
+  "ticker": "MU",
+  "quarter": "Q3 FY2023",
+  "cutoff": "2023-06-28T16:00:00-04:00",
+  "target_input_sha256": "736f82e4017e1ed548f4db280b472557073914c74ee430f478e523fb39f44fdd",
+  "benchmark": "Nasdaq Composite",
+  "study_cohort": {
+    "eps_basis": "issuer-adjusted-diluted",
+    "eps_adjustment_policy": "excludes-stock-based-compensation",
+    "estimate_method": "issuer-non-gaap-guidance-midpoint",
+    "market_window": "regular-close-to-next-regular-close",
+    "price_basis": "regular-close-split-adjusted"
+  },
+  "eps_reference": {
+    "source": "prior",
+    "locator": "Business Outlook FQ3-23, non-GAAP diluted EPS midpoint",
+    "value": "-1.58",
+    "unit": "USD/share",
+    "basis": "issuer-adjusted-diluted",
+    "label": "Issuer non-GAAP guidance midpoint",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000018/a2023q2ex991-pressrelease.htm",
+    "available": "2023-03-28T16:01:45-04:00"
+  },
+  "minimum_comparables": 8,
+  "surprise_threshold_pct": null,
+  "minimum_peer_issuers": 2,
+  "nominal_interval_pct": 50,
+  "excluded_candidate_counts": {
+    "target_event": 0,
+    "different_benchmark": 0,
+    "different_eps_adjustment_policy": 0,
+    "different_comparability_metadata": 0,
+    "outcome_unknown_at_cutoff": 0
+  },
+  "training_inputs": [
+    "df4800bcbbb28843127f547a09136d8dd0438717ba7e7a385110df72277c6395",
+    "3adde23cd77c4017e722c289567e62db72622aa4b43a056427fe6d04b42fe2a0",
+    "75a23c78a0ed4810e70080310e9dc2c0a280a758e7ca8eb68d53f67ff89598da",
+    "2567b8ecedbe705ce99cb35f1ba6682243551dfcc66caa26a7557661a119d219",
+    "888689f738d2681665be4b478fbbd2c7fd61d125a98d6322ae720a77c7d13dfe",
+    "96fab52d5bf69459bfb7081ee384a03b8bf24d02d409fa39aa32164442e28dfc"
+  ],
+  "pooled_training_inputs": [],
+  "pooled_baseline": {
+    "n": 0,
+    "range_pp": null,
+    "median_pp": null,
+    "relative_directions": {
+      "up": 0,
+      "flat": 0,
+      "down": 0
+    },
+    "stock_n": 0,
+    "stock_range_pct": null,
+    "stock_median_pct": null,
+    "stock_directions": {
+      "up": 0,
+      "flat": 0,
+      "down": 0
+    },
+    "issuers": []
+  },
+  "baseline": {
+    "n": 6,
+    "range_pp": null,
+    "median_pp": null,
+    "relative_directions": {
+      "up": 3,
+      "flat": 0,
+      "down": 3
+    },
+    "stock_n": 6,
+    "stock_range_pct": null,
+    "stock_median_pct": null,
+    "stock_directions": {
+      "up": 3,
+      "flat": 0,
+      "down": 3
+    }
+  },
+  "scenarios": {
+    "beat": {
+      "n": 3,
+      "range_pp": null,
+      "median_pp": null,
+      "relative_directions": {
+        "up": 1,
+        "flat": 0,
+        "down": 2
+      },
+      "stock_n": 3,
+      "stock_range_pct": null,
+      "stock_median_pct": null,
+      "stock_directions": {
+        "up": 1,
+        "flat": 0,
+        "down": 2
+      }
+    },
+    "meet_or_miss": {
+      "n": 3,
+      "range_pp": null,
+      "median_pp": null,
+      "relative_directions": {
+        "up": 2,
+        "flat": 0,
+        "down": 1
+      },
+      "stock_n": 3,
+      "stock_range_pct": null,
+      "stock_median_pct": null,
+      "stock_directions": {
+        "up": 2,
+        "flat": 0,
+        "down": 1
+      }
+    }
+  },
+  "threshold_alternatives": []
+}

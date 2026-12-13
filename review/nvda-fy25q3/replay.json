@@ -1,0 +1,365 @@
+[
+  {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "quarter": "Q3 FY2025",
+    "quarter_end": "2024-10-27",
+    "cutoff": "2024-11-20T16:00:00-05:00",
+    "as_of": "2024-11-20T16:00:00-05:00",
+    "input_sha256": "da3d69069bed783546b1d84fe46adc33b17b65fe127ae6c958947611ae4a9ec8",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2024-11-20T16:00:00-05:00",
+      "after_close": "2024-11-21T16:00:00-05:00",
+      "release_session_open": "2024-11-20T09:30:00-05:00",
+      "release_session_close": "2024-11-20T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "before_close": {
+        "source": "prices",
+        "locator": "2024-11-20 regular close",
+        "value": "145.89",
+        "unit": "USD/share",
+        "available": "2024-11-20T16:00:00-05:00",
+        "url": "https://quantellect.ai/us/stocks/nasdaq/nvda/price-history/2024-11"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2024-11-20 regular close",
+        "value": "18966.140",
+        "unit": "index points",
+        "available": "2024-11-20T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "adjusted_eps_reference": {
+        "source": "consensus",
+        "locator": "Weekly US Earnings Estimates for November 18\u201322, page 1, NVDA row",
+        "value": "0.75",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/36977/download#page=1",
+        "available": "2024-11-18T23:59:59+00:00"
+      },
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Outlook for Q3 FY2025",
+        "value": "32.5",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000262/q2fy25pr.htm",
+        "available": "2024-08-29T00:00:00-04:00"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "Outlook for Q3 FY2025 revenue range",
+        "value": "2",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000262/q2fy25pr.htm",
+        "available": "2024-08-29T00:00:00-04:00"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "31.850",
+        "33.150"
+      ]
+    },
+    "research_notes": []
+  },
+  {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "quarter": "Q3 FY2025",
+    "quarter_end": "2024-10-27",
+    "cutoff": "2024-11-20T16:00:00-05:00",
+    "as_of": "2024-11-20T16:21:20-05:00",
+    "input_sha256": "da3d69069bed783546b1d84fe46adc33b17b65fe127ae6c958947611ae4a9ec8",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2024-11-20T16:00:00-05:00",
+      "after_close": "2024-11-21T16:00:00-05:00",
+      "release_session_open": "2024-11-20T09:30:00-05:00",
+      "release_session_close": "2024-11-20T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue": {
+        "source": "release",
+        "locator": "Lead paragraph, Q3 revenue rounded to billions",
+        "value": "35.1",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000315/q3fy25pr.htm",
+        "available": "2024-11-20T16:21:20-05:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "0.78",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000315/q3fy25pr.htm",
+        "available": "2024-11-20T16:21:20-05:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "0.81",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000315/q3fy25pr.htm",
+        "available": "2024-11-20T16:21:20-05:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2024-11-20 regular close",
+        "value": "145.89",
+        "unit": "USD/share",
+        "available": "2024-11-20T16:00:00-05:00",
+        "url": "https://quantellect.ai/us/stocks/nasdaq/nvda/price-history/2024-11"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2024-11-20 regular close",
+        "value": "18966.140",
+        "unit": "index points",
+        "available": "2024-11-20T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "adjusted_eps_reference": {
+        "source": "consensus",
+        "locator": "Weekly US Earnings Estimates for November 18\u201322, page 1, NVDA row",
+        "value": "0.75",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/36977/download#page=1",
+        "available": "2024-11-18T23:59:59+00:00"
+      },
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Outlook for Q3 FY2025",
+        "value": "32.5",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000262/q2fy25pr.htm",
+        "available": "2024-08-29T00:00:00-04:00"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "Outlook for Q3 FY2025 revenue range",
+        "value": "2",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000262/q2fy25pr.htm",
+        "available": "2024-08-29T00:00:00-04:00"
+      },
+      "nvda_next_adjusted_gross_margin_guide": {
+        "source": "release",
+        "locator": "Outlook for Q4 FY2025 adjusted gross margin",
+        "value": "73.5",
+        "unit": "%",
+        "basis": "issuer-adjusted-gross-margin",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000315/q3fy25pr.htm",
+        "available": "2024-11-20T16:21:20-05:00"
+      },
+      "nvda_next_gross_margin_guide_band": {
+        "source": "release",
+        "locator": "Outlook for Q4 FY2025, 50 basis points per side",
+        "value": "50",
+        "unit": "basis points",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000315/q3fy25pr.htm",
+        "available": "2024-11-20T16:21:20-05:00"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "31.850",
+        "33.150"
+      ],
+      "revenue_vs_guidance_midpoint_pct": "8.00",
+      "adjusted_eps_vs_estimate_pct": "8.00"
+    },
+    "research_notes": [
+      {
+        "kind": "Margin outlook",
+        "text": "Management guided to a Q4 non-GAAP gross margin of 73.5%, plus or minus 0.5 percentage points. A Q4 result below 73.0% would fall below that guidance band.",
+        "evidence": [
+          "nvda_next_adjusted_gross_margin_guide",
+          "nvda_next_gross_margin_guide_band"
+        ]
+      }
+    ]
+  },
+  {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "quarter": "Q3 FY2025",
+    "quarter_end": "2024-10-27",
+    "cutoff": "2024-11-20T16:00:00-05:00",
+    "as_of": "2024-11-21T16:00:00-05:00",
+    "input_sha256": "da3d69069bed783546b1d84fe46adc33b17b65fe127ae6c958947611ae4a9ec8",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2024-11-20T16:00:00-05:00",
+      "after_close": "2024-11-21T16:00:00-05:00",
+      "release_session_open": "2024-11-20T09:30:00-05:00",
+      "release_session_close": "2024-11-20T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue": {
+        "source": "release",
+        "locator": "Lead paragraph, Q3 revenue rounded to billions",
+        "value": "35.1",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000315/q3fy25pr.htm",
+        "available": "2024-11-20T16:21:20-05:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "0.78",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000315/q3fy25pr.htm",
+        "available": "2024-11-20T16:21:20-05:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "0.81",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000315/q3fy25pr.htm",
+        "available": "2024-11-20T16:21:20-05:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2024-11-20 regular close",
+        "value": "145.89",
+        "unit": "USD/share",
+        "available": "2024-11-20T16:00:00-05:00",
+        "url": "https://quantellect.ai/us/stocks/nasdaq/nvda/price-history/2024-11"
+      },
+      "after_close": {
+        "source": "prices",
+        "locator": "2024-11-21 regular close",
+        "value": "146.67",
+        "unit": "USD/share",
+        "available": "2024-11-21T16:00:00-05:00",
+        "url": "https://quantellect.ai/us/stocks/nasdaq/nvda/price-history/2024-11"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2024-11-20 regular close",
+        "value": "18966.140",
+        "unit": "index points",
+        "available": "2024-11-20T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "benchmark_after_close": {
+        "source": "benchmark",
+        "locator": "2024-11-21 regular close",
+        "value": "18972.420",
+        "unit": "index points",
+        "available": "2024-11-21T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "adjusted_eps_reference": {
+        "source": "consensus",
+        "locator": "Weekly US Earnings Estimates for November 18\u201322, page 1, NVDA row",
+        "value": "0.75",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/36977/download#page=1",
+        "available": "2024-11-18T23:59:59+00:00"
+      },
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Outlook for Q3 FY2025",
+        "value": "32.5",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000262/q2fy25pr.htm",
+        "available": "2024-08-29T00:00:00-04:00"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "Outlook for Q3 FY2025 revenue range",
+        "value": "2",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000262/q2fy25pr.htm",
+        "available": "2024-08-29T00:00:00-04:00"
+      },
+      "nvda_next_adjusted_gross_margin_guide": {
+        "source": "release",
+        "locator": "Outlook for Q4 FY2025 adjusted gross margin",
+        "value": "73.5",
+        "unit": "%",
+        "basis": "issuer-adjusted-gross-margin",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000315/q3fy25pr.htm",
+        "available": "2024-11-20T16:21:20-05:00"
+      },
+      "nvda_next_gross_margin_guide_band": {
+        "source": "release",
+        "locator": "Outlook for Q4 FY2025, 50 basis points per side",
+        "value": "50",
+        "unit": "basis points",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000315/q3fy25pr.htm",
+        "available": "2024-11-20T16:21:20-05:00"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "31.850",
+        "33.150"
+      ],
+      "revenue_vs_guidance_midpoint_pct": "8.00",
+      "adjusted_eps_vs_estimate_pct": "8.00",
+      "close_to_close_return_pct": "0.53",
+      "benchmark_return_pct": "0.03",
+      "return_vs_benchmark_pp": "0.50",
+      "stock_return_unrounded_pct": "0.534649393378572897388443300",
+      "return_vs_benchmark_unrounded_pp": "0.501537753371697486788289600"
+    },
+    "research_notes": [
+      {
+        "kind": "Margin outlook",
+        "text": "Management guided to a Q4 non-GAAP gross margin of 73.5%, plus or minus 0.5 percentage points. A Q4 result below 73.0% would fall below that guidance band.",
+        "evidence": [
+          "nvda_next_adjusted_gross_margin_guide",
+          "nvda_next_gross_margin_guide_band"
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,533 @@
+{
+  "excluded_input_cases": [],
+  "ticker": "NVDA",
+  "quarter": "Q3 FY2024",
+  "cutoff": "2023-11-21T16:00:00-05:00",
+  "target_input_sha256": "222bf2a4200d1d8d0e7d93773818dab52a769c87243e4e5b1abd911f41ffa088",
+  "benchmark": "Nasdaq Composite",
+  "study_cohort": {
+    "eps_basis": "issuer-adjusted-diluted",
+    "eps_adjustment_policy": "excludes-stock-based-compensation",
+    "estimate_method": "newsquawk-reported-consensus",
+    "market_window": "regular-close-to-next-regular-close",
+    "price_basis": "regular-close-split-adjusted"
+  },
+  "eps_reference": {
+    "source": "consensus",
+    "locator": "Weekly US Earnings Estimates, page 2, NVDA row",
+    "value": "3.37",
+    "unit": "USD/share",
+    "basis": "issuer-adjusted-diluted",
+    "label": "Newsquawk consensus",
+    "share_basis": "Pre-split shares",
+    "url": "https://www.newsquawk.com/research_sheets/34341/download#page=2",
+    "available": "2023-11-20T23:59:59+00:00"
+  },
+  "minimum_comparables": 8,
+  "surprise_threshold_pct": null,
+  "minimum_peer_issuers": 2,
+  "nominal_interval_pct": 50,
+  "excluded_candidate_counts": {
+    "target_event": 0,
+    "different_benchmark": 0,
+    "different_eps_adjustment_policy": 0,
+    "different_comparability_metadata": 8,
+    "outcome_unknown_at_cutoff": 0
+  },
+  "training_inputs": [],
+  "pooled_training_inputs": [],
+  "pooled_baseline": {
+    "n": 0,
+    "range_pp": null,
+    "median_pp": null,
+    "relative_directions": {
+      "up": 0,
+      "flat": 0,
+      "down": 0
+    },
+    "stock_n": 0,
+    "stock_range_pct": null,
+    "stock_median_pct": null,
+    "stock_directions": {
+      "up": 0,
+      "flat": 0,
+      "down": 0
+    },
+    "issuers": []
+  },
+  "baseline": {
+    "n": 0,
+    "range_pp": null,
+    "median_pp": null,
+    "relative_directions": {
+      "up": 0,
+      "flat": 0,
+      "down": 0
+    },
+    "stock_n": 0,
+    "stock_range_pct": null,
+    "stock_median_pct": null,
+    "stock_directions": {
+      "up": 0,
+      "flat": 0,
+      "down": 0
+    }
+  },
+  "scenarios": {
+    "beat": {
+      "n": 0,
+      "range_pp": null,
+      "median_pp": null,
+      "relative_directions": {
+        "up": 0,
+        "flat": 0,
+        "down": 0
+      },
+      "stock_n": 0,
+      "stock_range_pct": null,
+      "stock_median_pct": null,
+      "stock_directions": {
+        "up": 0,
+        "flat": 0,
+        "down": 0
+      }
+    },
+    "meet_or_miss": {
+      "n": 0,
+      "range_pp": null,
+      "median_pp": null,
+      "relative_directions": {
+        "up": 0,
+        "flat": 0,
+        "down": 0
+      },
+      "stock_n": 0,
+      "stock_range_pct": null,
+      "stock_median_pct": null,
+      "stock_directions": {
+        "up": 0,
+        "flat": 0,
+        "down": 0
+      }
+    }
+  },
+  "threshold_alternatives": [
+    {
+      "excluded_input_cases": [
+        {
+          "ticker": "MU",
+          "quarter": "Q2 FY2023",
+          "input_sha256": "96fab52d5bf69459bfb7081ee384a03b8bf24d02d409fa39aa32164442e28dfc",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q3 FY2023",
+          "input_sha256": "736f82e4017e1ed548f4db280b472557073914c74ee430f478e523fb39f44fdd",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q4 FY2023",
+          "input_sha256": "eb8549670b29988fe56c06cffceef98f12d131d848660355019995373471c341",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        }
+      ],
+      "ticker": "NVDA",
+      "quarter": "Q3 FY2024",
+      "cutoff": "2023-11-21T16:00:00-05:00",
+      "target_input_sha256": "222bf2a4200d1d8d0e7d93773818dab52a769c87243e4e5b1abd911f41ffa088",
+      "benchmark": "Nasdaq Composite",
+      "study_cohort": {
+        "eps_basis": "issuer-adjusted-diluted",
+        "eps_adjustment_policy": "excludes-stock-based-compensation",
+        "estimate_method": "newsquawk-reported-consensus",
+        "market_window": "regular-close-to-next-regular-close",
+        "price_basis": "regular-close-split-adjusted"
+      },
+      "eps_reference": {
+        "source": "consensus",
+        "locator": "Weekly US Earnings Estimates, page 2, NVDA row",
+        "value": "3.37",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "share_basis": "Pre-split shares",
+        "url": "https://www.newsquawk.com/research_sheets/34341/download#page=2",
+        "available": "2023-11-20T23:59:59+00:00"
+      },
+      "minimum_comparables": 8,
+      "surprise_threshold_pct": "5",
+      "minimum_peer_issuers": 2,
+      "nominal_interval_pct": 50,
+      "excluded_candidate_counts": {
+        "target_event": 0,
+        "different_benchmark": 0,
+        "different_eps_adjustment_policy": 0,
+        "different_comparability_metadata": 5,
+        "outcome_unknown_at_cutoff": 0
+      },
+      "training_inputs": [],
+      "pooled_training_inputs": [],
+      "pooled_baseline": {
+        "n": 0,
+        "range_pp": null,
+        "median_pp": null,
+        "relative_directions": {
+          "up": 0,
+          "flat": 0,
+          "down": 0
+        },
+        "stock_n": 0,
+        "stock_range_pct": null,
+        "stock_median_pct": null,
+        "stock_directions": {
+          "up": 0,
+          "flat": 0,
+          "down": 0
+        },
+        "issuers": []
+      },
+      "baseline": {
+        "n": 0,
+        "range_pp": null,
+        "median_pp": null,
+        "relative_directions": {
+          "up": 0,
+          "flat": 0,
+          "down": 0
+        },
+        "stock_n": 0,
+        "stock_range_pct": null,
+        "stock_median_pct": null,
+        "stock_directions": {
+          "up": 0,
+          "flat": 0,
+          "down": 0
+        }
+      },
+      "scenarios": {
+        "at_least_threshold": {
+          "n": 0,
+          "range_pp": null,
+          "median_pp": null,
+          "relative_directions": {
+            "up": 0,
+            "flat": 0,
+            "down": 0
+          },
+          "stock_n": 0,
+          "stock_range_pct": null,
+          "stock_median_pct": null,
+          "stock_directions": {
+            "up": 0,
+            "flat": 0,
+            "down": 0
+          }
+        },
+        "below_threshold": {
+          "n": 0,
+          "range_pp": null,
+          "median_pp": null,
+          "relative_directions": {
+            "up": 0,
+            "flat": 0,
+            "down": 0
+          },
+          "stock_n": 0,
+          "stock_range_pct": null,
+          "stock_median_pct": null,
+          "stock_directions": {
+            "up": 0,
+            "flat": 0,
+            "down": 0
+          }
+        }
+      }
+    },
+    {
+      "excluded_input_cases": [
+        {
+          "ticker": "MU",
+          "quarter": "Q2 FY2023",
+          "input_sha256": "96fab52d5bf69459bfb7081ee384a03b8bf24d02d409fa39aa32164442e28dfc",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q3 FY2023",
+          "input_sha256": "736f82e4017e1ed548f4db280b472557073914c74ee430f478e523fb39f44fdd",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q4 FY2023",
+          "input_sha256": "eb8549670b29988fe56c06cffceef98f12d131d848660355019995373471c341",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        }
+      ],
+      "ticker": "NVDA",
+      "quarter": "Q3 FY2024",
+      "cutoff": "2023-11-21T16:00:00-05:00",
+      "target_input_sha256": "222bf2a4200d1d8d0e7d93773818dab52a769c87243e4e5b1abd911f41ffa088",
+      "benchmark": "Nasdaq Composite",
+      "study_cohort": {
+        "eps_basis": "issuer-adjusted-diluted",
+        "eps_adjustment_policy": "excludes-stock-based-compensation",
+        "estimate_method": "newsquawk-reported-consensus",
+        "market_window": "regular-close-to-next-regular-close",
+        "price_basis": "regular-close-split-adjusted"
+      },
+      "eps_reference": {
+        "source": "consensus",
+        "locator": "Weekly US Earnings Estimates, page 2, NVDA row",
+        "value": "3.37",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "share_basis": "Pre-split shares",
+        "url": "https://www.newsquawk.com/research_sheets/34341/download#page=2",
+        "available": "2023-11-20T23:59:59+00:00"
+      },
+      "minimum_comparables": 8,
+      "surprise_threshold_pct": "10",
+      "minimum_peer_issuers": 2,
+      "nominal_interval_pct": 50,
+      "excluded_candidate_counts": {
+        "target_event": 0,
+        "different_benchmark": 0,
+        "different_eps_adjustment_policy": 0,
+        "different_comparability_metadata": 5,
+        "outcome_unknown_at_cutoff": 0
+      },
+      "training_inputs": [],
+      "pooled_training_inputs": [],
+      "pooled_baseline": {
+        "n": 0,
+        "range_pp": null,
+        "median_pp": null,
+        "relative_directions": {
+          "up": 0,
+          "flat": 0,
+          "down": 0
+        },
+        "stock_n": 0,
+        "stock_range_pct": null,
+        "stock_median_pct": null,
+        "stock_directions": {
+          "up": 0,
+          "flat": 0,
+          "down": 0
+        },
+        "issuers": []
+      },
+      "baseline": {
+        "n": 0,
+        "range_pp": null,
+        "median_pp": null,
+        "relative_directions": {
+          "up": 0,
+          "flat": 0,
+          "down": 0
+        },
+        "stock_n": 0,
+        "stock_range_pct": null,
+        "stock_median_pct": null,
+        "stock_directions": {
+          "up": 0,
+          "flat": 0,
+          "down": 0
+        }
+      },
+      "scenarios": {
+        "at_least_threshold": {
+          "n": 0,
+          "range_pp": null,
+          "median_pp": null,
+          "relative_directions": {
+            "up": 0,
+            "flat": 0,
+            "down": 0
+          },
+          "stock_n": 0,
+          "stock_range_pct": null,
+          "stock_median_pct": null,
+          "stock_directions": {
+            "up": 0,
+            "flat": 0,
+            "down": 0
+          }
+        },
+        "below_threshold": {
+          "n": 0,
+          "range_pp": null,
+          "median_pp": null,
+          "relative_directions": {
+            "up": 0,
+            "flat": 0,
+            "down": 0
+          },
+          "stock_n": 0,
+          "stock_range_pct": null,
+          "stock_median_pct": null,
+          "stock_directions": {
+            "up": 0,
+            "flat": 0,
+            "down": 0
+          }
+        }
+      }
+    },
+    {
+      "excluded_input_cases": [
+        {
+          "ticker": "MU",
+          "quarter": "Q2 FY2023",
+          "input_sha256": "96fab52d5bf69459bfb7081ee384a03b8bf24d02d409fa39aa32164442e28dfc",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q3 FY2023",
+          "input_sha256": "736f82e4017e1ed548f4db280b472557073914c74ee430f478e523fb39f44fdd",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        },
+        {
+          "ticker": "MU",
+          "quarter": "Q4 FY2023",
+          "input_sha256": "eb8549670b29988fe56c06cffceef98f12d131d848660355019995373471c341",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ]
+        }
+      ],
+      "ticker": "NVDA",
+      "quarter": "Q3 FY2024",
+      "cutoff": "2023-11-21T16:00:00-05:00",
+      "target_input_sha256": "222bf2a4200d1d8d0e7d93773818dab52a769c87243e4e5b1abd911f41ffa088",
+      "benchmark": "Nasdaq Composite",
+      "study_cohort": {
+        "eps_basis": "issuer-adjusted-diluted",
+        "eps_adjustment_policy": "excludes-stock-based-compensation",
+        "estimate_method": "newsquawk-reported-consensus",
+        "market_window": "regular-close-to-next-regular-close",
+        "price_basis": "regular-close-split-adjusted"
+      },
+      "eps_reference": {
+        "source": "consensus",
+        "locator": "Weekly US Earnings Estimates, page 2, NVDA row",
+        "value": "3.37",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "share_basis": "Pre-split shares",
+        "url": "https://www.newsquawk.com/research_sheets/34341/download#page=2",
+        "available": "2023-11-20T23:59:59+00:00"
+      },
+      "minimum_comparables": 8,
+      "surprise_threshold_pct": "20",
+      "minimum_peer_issuers": 2,
+      "nominal_interval_pct": 50,
+      "excluded_candidate_counts": {
+        "target_event": 0,
+        "different_benchmark": 0,
+        "different_eps_adjustment_policy": 0,
+        "different_comparability_metadata": 5,
+        "outcome_unknown_at_cutoff": 0
+      },
+      "training_inputs": [],
+      "pooled_training_inputs": [],
+      "pooled_baseline": {
+        "n": 0,
+        "range_pp": null,
+        "median_pp": null,
+        "relative_directions": {
+          "up": 0,
+          "flat": 0,
+          "down": 0
+        },
+        "stock_n": 0,
+        "stock_range_pct": null,
+        "stock_median_pct": null,
+        "stock_directions": {
+          "up": 0,
+          "flat": 0,
+          "down": 0
+        },
+        "issuers": []
+      },
+      "baseline": {
+        "n": 0,
+        "range_pp": null,
+        "median_pp": null,
+        "relative_directions": {
+          "up": 0,
+          "flat": 0,
+          "down": 0
+        },
+        "stock_n": 0,
+        "stock_range_pct": null,
+        "stock_median_pct": null,
+        "stock_directions": {
+          "up": 0,
+          "flat": 0,
+          "down": 0
+        }
+      },
+      "scenarios": {
+        "at_least_threshold": {
+          "n": 0,
+          "range_pp": null,
+          "median_pp": null,
+          "relative_directions": {
+            "up": 0,
+            "flat": 0,
+            "down": 0
+          },
+          "stock_n": 0,
+          "stock_range_pct": null,
+          "stock_median_pct": null,
+          "stock_directions": {
+            "up": 0,
+            "flat": 0,
+            "down": 0
+          }
+        },
+        "below_threshold": {
+          "n": 0,
+          "range_pp": null,
+          "median_pp": null,
+          "relative_directions": {
+            "up": 0,
+            "flat": 0,
+            "down": 0
+          },
+          "stock_n": 0,
+          "stock_range_pct": null,
+          "stock_median_pct": null,
+          "stock_directions": {
+            "up": 0,
+            "flat": 0,
+            "down": 0
+          }
+        }
+      }
+    }
+  ]
+}

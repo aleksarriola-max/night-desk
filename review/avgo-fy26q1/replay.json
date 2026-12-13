@@ -1,0 +1,250 @@
+[
+  {
+    "ticker": "AVGO",
+    "cik": "0001730168",
+    "quarter": "Q1 FY2026",
+    "quarter_end": "2026-02-01",
+    "cutoff": "2026-03-04T16:00:00-05:00",
+    "as_of": "2026-03-04T16:00:00-05:00",
+    "input_sha256": "c9a6ae53c0e6b5b9ddc147117edd6b4ad2e806fd7cb7ec0a33fa5e4f236bedb7",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2026-03-04T16:00:00-05:00",
+      "after_close": "2026-03-05T16:00:00-05:00",
+      "release_session_open": "2026-03-04T09:30:00-05:00",
+      "release_session_close": "2026-03-04T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Weekly US Earnings Estimates, page 2, Broadcom row",
+        "value": "2.02",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/40614/download#page=2",
+        "available": "2026-03-02T23:59:59+00:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2026-03-04 Close",
+        "value": "317.53",
+        "unit": "USD/share",
+        "available": "2026-03-04T16:00:00-05:00",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/AVGO?period1=1772582400&period2=1772755200&interval=1d"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2026-03-04 Close",
+        "value": "22807.480",
+        "unit": "index points",
+        "available": "2026-03-04T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      }
+    },
+    "metrics": {},
+    "research_notes": []
+  },
+  {
+    "ticker": "AVGO",
+    "cik": "0001730168",
+    "quarter": "Q1 FY2026",
+    "quarter_end": "2026-02-01",
+    "cutoff": "2026-03-04T16:00:00-05:00",
+    "as_of": "2026-03-04T16:16:10-05:00",
+    "input_sha256": "c9a6ae53c0e6b5b9ddc147117edd6b4ad2e806fd7cb7ec0a33fa5e4f236bedb7",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2026-03-04T16:00:00-05:00",
+      "after_close": "2026-03-05T16:00:00-05:00",
+      "release_session_open": "2026-03-04T09:30:00-05:00",
+      "release_session_close": "2026-03-04T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Weekly US Earnings Estimates, page 2, Broadcom row",
+        "value": "2.02",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/40614/download#page=2",
+        "available": "2026-03-02T23:59:59+00:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Q1 financial highlights",
+        "value": "19.311",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000011/avgo-02012026x8kxex99.htm",
+        "available": "2026-03-04T16:16:10-05:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Q1 financial highlights",
+        "value": "1.50",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000011/avgo-02012026x8kxex99.htm",
+        "available": "2026-03-04T16:16:10-05:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Q1 financial highlights",
+        "value": "2.05",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000011/avgo-02012026x8kxex99.htm",
+        "available": "2026-03-04T16:16:10-05:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2026-03-04 Close",
+        "value": "317.53",
+        "unit": "USD/share",
+        "available": "2026-03-04T16:00:00-05:00",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/AVGO?period1=1772582400&period2=1772755200&interval=1d"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2026-03-04 Close",
+        "value": "22807.480",
+        "unit": "index points",
+        "available": "2026-03-04T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      }
+    },
+    "metrics": {
+      "adjusted_eps_vs_estimate_pct": "1.49"
+    },
+    "research_notes": []
+  },
+  {
+    "ticker": "AVGO",
+    "cik": "0001730168",
+    "quarter": "Q1 FY2026",
+    "quarter_end": "2026-02-01",
+    "cutoff": "2026-03-04T16:00:00-05:00",
+    "as_of": "2026-03-05T16:00:00-05:00",
+    "input_sha256": "c9a6ae53c0e6b5b9ddc147117edd6b4ad2e806fd7cb7ec0a33fa5e4f236bedb7",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2026-03-04T16:00:00-05:00",
+      "after_close": "2026-03-05T16:00:00-05:00",
+      "release_session_open": "2026-03-04T09:30:00-05:00",
+      "release_session_close": "2026-03-04T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Weekly US Earnings Estimates, page 2, Broadcom row",
+        "value": "2.02",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/research_sheets/40614/download#page=2",
+        "available": "2026-03-02T23:59:59+00:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Q1 financial highlights",
+        "value": "19.311",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000011/avgo-02012026x8kxex99.htm",
+        "available": "2026-03-04T16:16:10-05:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Q1 financial highlights",
+        "value": "1.50",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000011/avgo-02012026x8kxex99.htm",
+        "available": "2026-03-04T16:16:10-05:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Q1 financial highlights",
+        "value": "2.05",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000011/avgo-02012026x8kxex99.htm",
+        "available": "2026-03-04T16:16:10-05:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2026-03-04 Close",
+        "value": "317.53",
+        "unit": "USD/share",
+        "available": "2026-03-04T16:00:00-05:00",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/AVGO?period1=1772582400&period2=1772755200&interval=1d"
+      },
+      "after_close": {
+        "source": "prices",
+        "locator": "2026-03-05 Close",
+        "value": "332.77",
+        "unit": "USD/share",
+        "available": "2026-03-05T16:00:00-05:00",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/AVGO?period1=1772582400&period2=1772755200&interval=1d"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2026-03-04 Close",
+        "value": "22807.480",
+        "unit": "index points",
+        "available": "2026-03-04T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "benchmark_after_close": {
+        "source": "benchmark",
+        "locator": "2026-03-05 Close",
+        "value": "22748.990",
+        "unit": "index points",
+        "available": "2026-03-05T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      }
+    },
+    "metrics": {
+      "adjusted_eps_vs_estimate_pct": "1.49",
+      "close_to_close_return_pct": "4.80",
+      "benchmark_return_pct": "-0.26",
+      "return_vs_benchmark_pp": "5.06",
+      "stock_return_unrounded_pct": "4.799546499543350234623500100",
+      "return_vs_benchmark_unrounded_pp": "5.055997453353240674075820130"
+    },
+    "research_notes": []
+  }
+]

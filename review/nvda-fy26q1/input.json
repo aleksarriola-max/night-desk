@@ -1,0 +1,126 @@
+{
+  "schema": 2,
+  "ticker": "NVDA",
+  "cik": "0001045810",
+  "quarter": "Q1 FY2026",
+  "quarter_end": "2025-04-27",
+  "cutoff": "2025-05-28T16:00:00-04:00",
+  "benchmark": "Nasdaq Composite",
+  "study_cohort": {
+    "eps_basis": "issuer-adjusted-diluted",
+    "eps_adjustment_policy": "excludes-stock-based-compensation",
+    "estimate_method": "no-verified-comparable-reference",
+    "market_window": "regular-close-to-next-regular-close",
+    "price_basis": "regular-close-split-adjusted"
+  },
+  "sources": {
+    "release": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000115/q1fy26pr.htm",
+      "available": "2025-05-28T16:21:30-04:00"
+    },
+    "prices": {
+      "url": "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?period1=1748390400&period2=1748563200&interval=1d"
+    },
+    "benchmark": {
+      "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+    }
+  },
+  "observations": {
+    "revenue": {
+      "source": "release",
+      "locator": "Lead paragraph, Q1 revenue",
+      "value": "44.1",
+      "unit": "USD billions"
+    },
+    "gaap_eps": {
+      "source": "release",
+      "locator": "Lead paragraph, diluted GAAP EPS",
+      "value": "0.76",
+      "unit": "USD/share",
+      "basis": "gaap-diluted"
+    },
+    "adjusted_eps": {
+      "source": "release",
+      "locator": "Lead paragraph, diluted non-GAAP EPS",
+      "value": "0.81",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted"
+    },
+    "before_close": {
+      "source": "prices",
+      "locator": "2025-05-28 regular close",
+      "value": "134.81",
+      "unit": "USD/share",
+      "available": "2025-05-28T16:00:00-04:00"
+    },
+    "after_close": {
+      "source": "prices",
+      "locator": "2025-05-29 regular close",
+      "value": "139.19",
+      "unit": "USD/share",
+      "available": "2025-05-29T16:00:00-04:00"
+    },
+    "benchmark_before_close": {
+      "source": "benchmark",
+      "locator": "2025-05-28 regular close",
+      "value": "19100.940",
+      "unit": "index points",
+      "available": "2025-05-28T16:00:00-04:00"
+    },
+    "benchmark_after_close": {
+      "source": "benchmark",
+      "locator": "2025-05-29 regular close",
+      "value": "19175.870",
+      "unit": "index points",
+      "available": "2025-05-29T16:00:00-04:00"
+    },
+    "nvda_adjusted_gross_margin": {
+      "source": "release",
+      "value": "61.0",
+      "unit": "%",
+      "basis": "issuer-adjusted-gross-margin",
+      "locator": "Release paragraph, reported non-GAAP gross margin"
+    },
+    "nvda_gross_margin_excluding_h20": {
+      "source": "release",
+      "value": "71.3",
+      "unit": "%",
+      "basis": "issuer-adjusted-gross-margin-excluding-h20-charge",
+      "locator": "Release paragraph, non-GAAP gross margin excluding the H20 charge"
+    },
+    "nvda_h20_charge": {
+      "source": "release",
+      "value": "4.5",
+      "unit": "USD billions",
+      "locator": "Release paragraph, H20 inventory and purchase obligations"
+    }
+  },
+  "market_window": {
+    "timing": "after_close",
+    "before_close": "2025-05-28T16:00:00-04:00",
+    "after_close": "2025-05-29T16:00:00-04:00",
+    "release_session_open": "2025-05-28T09:30:00-04:00",
+    "release_session_close": "2025-05-28T16:00:00-04:00",
+    "quote_basis": "split-adjusted-close",
+    "split_factor": "1",
+    "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+  },
+  "research_notes": [
+    {
+      "kind": "Reported result",
+      "text": "The reported non-GAAP gross margin was 61.0%, below the 70.5% lower bound from the previous guidance.",
+      "evidence": [
+        "nvda_adjusted_gross_margin"
+      ]
+    },
+    {
+      "kind": "Counterpoint",
+      "text": "NVIDIA reported a $4.5 billion H20 charge and disclosed 71.3% non-GAAP gross margin excluding the charge. The exclusion changes the accounting basis used for the comparison.",
+      "evidence": [
+        "nvda_gross_margin_excluding_h20",
+        "nvda_h20_charge",
+        "nvda_adjusted_gross_margin"
+      ]
+    }
+  ]
+}

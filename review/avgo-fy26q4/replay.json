@@ -1,0 +1,378 @@
+[
+  {
+    "ticker": "AVGO",
+    "cik": "0001730168",
+    "quarter": "Q4 FY2026",
+    "quarter_end": "2026-11-01",
+    "cutoff": "2026-12-09T16:00:00-05:00",
+    "as_of": "2026-12-09T16:00:00-05:00",
+    "input_sha256": "2d0e04d2520cfcd659dbbda81e77bfed2c576593577c265d6826472f6664aa79",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2026-12-09T16:00:00-05:00",
+      "after_close": "2026-12-10T16:00:00-05:00",
+      "release_session_open": "2026-12-09T09:30:00-05:00",
+      "release_session_close": "2026-12-09T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Newsquawk pre-release estimates, AVGO row",
+        "value": "3.83",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/headlines/newsquawk-weekly-us-earnings-estimates-7-11th-december-2026-snps-adbe-avgo-the-highlights",
+        "available": "2026-12-04T21:50:00+00:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2026-12-09 Close",
+        "value": "316.37",
+        "unit": "USD/share",
+        "available": "2026-12-09T16:00:00-05:00",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/AVGO?period1=1796774400&period2=1796947200&interval=1d"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2026-12-09 Close",
+        "value": "24063.380",
+        "unit": "index points",
+        "available": "2026-12-09T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Q4 FY2026 Business Outlook",
+        "value": "34.8",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000076/avgo-08022026x8kxex99.htm",
+        "available": "2026-09-02T16:26:04-04:00"
+      }
+    },
+    "metrics": {},
+    "research_notes": []
+  },
+  {
+    "ticker": "AVGO",
+    "cik": "0001730168",
+    "quarter": "Q4 FY2026",
+    "quarter_end": "2026-11-01",
+    "cutoff": "2026-12-09T16:00:00-05:00",
+    "as_of": "2026-12-09T16:17:56-05:00",
+    "input_sha256": "2d0e04d2520cfcd659dbbda81e77bfed2c576593577c265d6826472f6664aa79",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2026-12-09T16:00:00-05:00",
+      "after_close": "2026-12-10T16:00:00-05:00",
+      "release_session_open": "2026-12-09T09:30:00-05:00",
+      "release_session_close": "2026-12-09T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Newsquawk pre-release estimates, AVGO row",
+        "value": "3.83",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/headlines/newsquawk-weekly-us-earnings-estimates-7-11th-december-2026-snps-adbe-avgo-the-highlights",
+        "available": "2026-12-04T21:50:00+00:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Consolidated Statements of Operations, quarterly revenue in USD millions converted to billions",
+        "value": "35.442",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+        "available": "2026-12-09T16:17:56-05:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Q4 financial highlights",
+        "value": "3.22",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+        "available": "2026-12-09T16:17:56-05:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Q4 financial highlights",
+        "value": "3.91",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+        "available": "2026-12-09T16:17:56-05:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2026-12-09 Close",
+        "value": "316.37",
+        "unit": "USD/share",
+        "available": "2026-12-09T16:00:00-05:00",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/AVGO?period1=1796774400&period2=1796947200&interval=1d"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2026-12-09 Close",
+        "value": "24063.380",
+        "unit": "index points",
+        "available": "2026-12-09T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Q4 FY2026 Business Outlook",
+        "value": "34.8",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000076/avgo-08022026x8kxex99.htm",
+        "available": "2026-09-02T16:26:04-04:00"
+      },
+      "avgo_ai_revenue": {
+        "source": "release",
+        "locator": "Hock Tan statement, Q4 AI semiconductor revenue",
+        "value": "22.3",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+        "available": "2026-12-09T16:17:56-05:00"
+      },
+      "avgo_next_ai_revenue": {
+        "source": "release",
+        "locator": "Hock Tan statement, Q1 FY2027 AI semiconductor outlook",
+        "value": "26.0",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+        "available": "2026-12-09T16:17:56-05:00"
+      },
+      "avgo_next_revenue_guidance": {
+        "source": "release",
+        "locator": "Q1 FY2027 consolidated revenue outlook",
+        "value": "38.7",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+        "available": "2026-12-09T16:17:56-05:00"
+      },
+      "avgo_next_operating_margin": {
+        "source": "release",
+        "locator": "Amie Thuener statement, Q1 FY2027 operating margin outlook",
+        "value": "66",
+        "unit": "%",
+        "basis": "issuer-adjusted-operating-margin",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+        "available": "2026-12-09T16:17:56-05:00"
+      }
+    },
+    "metrics": {
+      "revenue_vs_guidance_midpoint_pct": "1.84",
+      "adjusted_eps_vs_estimate_pct": "2.09"
+    },
+    "research_notes": [
+      {
+        "kind": "Reported direction",
+        "text": "Broadcom reported $22.3 billion of AI semiconductor revenue in Q4 and guided to $26.0 billion for Q1. The implied sequential increase is $3.7 billion.",
+        "evidence": [
+          "avgo_ai_revenue",
+          "avgo_next_ai_revenue"
+        ]
+      },
+      {
+        "kind": "Thesis checkpoints",
+        "text": "The outlook calls for higher AI semiconductor revenue and a 66% non-GAAP operating margin. Track the AI revenue, total revenue and margin separately when the next release arrives.",
+        "evidence": [
+          "avgo_next_ai_revenue",
+          "avgo_next_revenue_guidance",
+          "avgo_next_operating_margin"
+        ]
+      }
+    ]
+  },
+  {
+    "ticker": "AVGO",
+    "cik": "0001730168",
+    "quarter": "Q4 FY2026",
+    "quarter_end": "2026-11-01",
+    "cutoff": "2026-12-09T16:00:00-05:00",
+    "as_of": "2026-12-10T16:00:00-05:00",
+    "input_sha256": "2d0e04d2520cfcd659dbbda81e77bfed2c576593577c265d6826472f6664aa79",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2026-12-09T16:00:00-05:00",
+      "after_close": "2026-12-10T16:00:00-05:00",
+      "release_session_open": "2026-12-09T09:30:00-05:00",
+      "release_session_close": "2026-12-09T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "adjusted_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Newsquawk pre-release estimates, AVGO row",
+        "value": "3.83",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/headlines/newsquawk-weekly-us-earnings-estimates-7-11th-december-2026-snps-adbe-avgo-the-highlights",
+        "available": "2026-12-04T21:50:00+00:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Consolidated Statements of Operations, quarterly revenue in USD millions converted to billions",
+        "value": "35.442",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+        "available": "2026-12-09T16:17:56-05:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Q4 financial highlights",
+        "value": "3.22",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+        "available": "2026-12-09T16:17:56-05:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Q4 financial highlights",
+        "value": "3.91",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+        "available": "2026-12-09T16:17:56-05:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2026-12-09 Close",
+        "value": "316.37",
+        "unit": "USD/share",
+        "available": "2026-12-09T16:00:00-05:00",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/AVGO?period1=1796774400&period2=1796947200&interval=1d"
+      },
+      "after_close": {
+        "source": "prices",
+        "locator": "2026-12-10 Close",
+        "value": "322.66",
+        "unit": "USD/share",
+        "available": "2026-12-10T16:00:00-05:00",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/AVGO?period1=1796774400&period2=1796947200&interval=1d"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2026-12-09 Close",
+        "value": "24063.380",
+        "unit": "index points",
+        "available": "2026-12-09T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "benchmark_after_close": {
+        "source": "benchmark",
+        "locator": "2026-12-10 Close",
+        "value": "23334.340",
+        "unit": "index points",
+        "available": "2026-12-10T16:00:00-05:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Q4 FY2026 Business Outlook",
+        "value": "34.8",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000076/avgo-08022026x8kxex99.htm",
+        "available": "2026-09-02T16:26:04-04:00"
+      },
+      "avgo_ai_revenue": {
+        "source": "release",
+        "locator": "Hock Tan statement, Q4 AI semiconductor revenue",
+        "value": "22.3",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+        "available": "2026-12-09T16:17:56-05:00"
+      },
+      "avgo_next_ai_revenue": {
+        "source": "release",
+        "locator": "Hock Tan statement, Q1 FY2027 AI semiconductor outlook",
+        "value": "26.0",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+        "available": "2026-12-09T16:17:56-05:00"
+      },
+      "avgo_next_revenue_guidance": {
+        "source": "release",
+        "locator": "Q1 FY2027 consolidated revenue outlook",
+        "value": "38.7",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+        "available": "2026-12-09T16:17:56-05:00"
+      },
+      "avgo_next_operating_margin": {
+        "source": "release",
+        "locator": "Amie Thuener statement, Q1 FY2027 operating margin outlook",
+        "value": "66",
+        "unit": "%",
+        "basis": "issuer-adjusted-operating-margin",
+        "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+        "available": "2026-12-09T16:17:56-05:00"
+      }
+    },
+    "metrics": {
+      "revenue_vs_guidance_midpoint_pct": "1.84",
+      "adjusted_eps_vs_estimate_pct": "2.09",
+      "close_to_close_return_pct": "1.99",
+      "benchmark_return_pct": "-3.03",
+      "return_vs_benchmark_pp": "5.02",
+      "stock_return_unrounded_pct": "1.988178398710370768404083800",
+      "return_vs_benchmark_unrounded_pp": "5.017844222879710237755438430"
+    },
+    "research_notes": [
+      {
+        "kind": "Reported direction",
+        "text": "Broadcom reported $22.3 billion of AI semiconductor revenue in Q4 and guided to $26.0 billion for Q1. The implied sequential increase is $3.7 billion.",
+        "evidence": [
+          "avgo_ai_revenue",
+          "avgo_next_ai_revenue"
+        ]
+      },
+      {
+        "kind": "Thesis checkpoints",
+        "text": "The outlook calls for higher AI semiconductor revenue and a 66% non-GAAP operating margin. Track the AI revenue, total revenue and margin separately when the next release arrives.",
+        "evidence": [
+          "avgo_next_ai_revenue",
+          "avgo_next_revenue_guidance",
+          "avgo_next_operating_margin"
+        ]
+      }
+    ]
+  }
+]

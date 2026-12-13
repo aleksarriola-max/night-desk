@@ -1,0 +1,841 @@
+[
+  {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "quarter": "Q3 FY2027",
+    "quarter_end": "2026-10-25",
+    "cutoff": "2026-11-17T16:00:00-05:00",
+    "as_of": "2026-11-17T16:00:00-05:00",
+    "input_sha256": "4df678dad7264b3023d8394ea560bf8460da372ae62cbf1d1c2f36273f0328ce",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2026-11-17T16:00:00-05:00",
+      "after_close": "2026-11-18T16:00:00-05:00",
+      "release_session_open": "2026-11-17T09:30:00-05:00",
+      "release_session_close": "2026-11-17T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "includes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Outlook for Q3 FY27",
+        "value": "108.0",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "Outlook for Q3 FY27",
+        "value": "2",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "prior_gaap_eps": {
+        "source": "prior",
+        "locator": "Q2 FY27 GAAP summary, diluted EPS",
+        "value": "2.46",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "argus",
+        "locator": "Page 4 \u00b7 Argus non-GAAP EPS estimate",
+        "value": "2.45",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Argus estimate",
+        "url": "https://public.fidelityresearch.com/NationalFinancialNet/Api/PDF?doctag=MU_100_20261111&feedID=1463&versionTag=48835MU#page=4",
+        "available": "2026-11-12T00:00:00-05:00"
+      },
+      "prior_fy28_growth": {
+        "source": "prior_call",
+        "locator": "Page 7 \u00b7 Colette Kress, prepared outlook",
+        "value": "70",
+        "unit": "%",
+        "url": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf#page=7",
+        "available": "2026-09-01T00:00:00-04:00",
+        "source_receipt": {
+          "source": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf",
+          "available_at": "2026-09-01T00:00:00-04:00",
+          "page": 7,
+          "page_url": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf#page=7",
+          "pdf_sha256": "a8be2bac4fd08ca18fc4bccbb165cd48237166ac5b4e211e779fc9f89ee35e16",
+          "page_text_sha256": "c7790e8b9df4f2d88ef7216b707d06540052f9083f128c61164489c3ead3fd8b",
+          "matched_text_sha256": "b9e8c09d6841f44a45fa2f2dd2a986b7bd48d17f208444dccd3e4ef3191c7e1b",
+          "extractor": "pypdf/6.21.4"
+        }
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "November 17 regular-session Close column",
+        "value": "155.46",
+        "unit": "USD/share",
+        "available": "2026-11-17T16:00:00-05:00",
+        "url": "https://stockanalysis.com/stocks/nvda/history/?period=daily"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "November 17 Close",
+        "value": "24328.38",
+        "unit": "index points",
+        "available": "2026-11-17T16:00:00-05:00",
+        "url": "https://www.investing.com/indices/nasdaq-composite-historical-data"
+      },
+      "study_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Daily US Earnings Estimates, NVDA EPS row",
+        "value": "2.47",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/headlines/newsquawk-daily-us-earnings-estimates---17th-november-hd-dis-nvda",
+        "available": "2026-11-16T16:17:59+00:00"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "105.840",
+        "110.160"
+      ]
+    },
+    "research_notes": []
+  },
+  {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "quarter": "Q3 FY2027",
+    "quarter_end": "2026-10-25",
+    "cutoff": "2026-11-17T16:00:00-05:00",
+    "as_of": "2026-11-17T16:20:51-05:00",
+    "input_sha256": "4df678dad7264b3023d8394ea560bf8460da372ae62cbf1d1c2f36273f0328ce",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2026-11-17T16:00:00-05:00",
+      "after_close": "2026-11-18T16:00:00-05:00",
+      "release_session_open": "2026-11-17T09:30:00-05:00",
+      "release_session_close": "2026-11-17T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "includes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Outlook for Q3 FY27",
+        "value": "108.0",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "Outlook for Q3 FY27",
+        "value": "2",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "prior_gaap_eps": {
+        "source": "prior",
+        "locator": "Q2 FY27 GAAP summary, diluted EPS",
+        "value": "2.46",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "argus",
+        "locator": "Page 4 \u00b7 Argus non-GAAP EPS estimate",
+        "value": "2.45",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Argus estimate",
+        "url": "https://public.fidelityresearch.com/NationalFinancialNet/Api/PDF?doctag=MU_100_20261111&feedID=1463&versionTag=48835MU#page=4",
+        "available": "2026-11-12T00:00:00-05:00"
+      },
+      "prior_fy28_growth": {
+        "source": "prior_call",
+        "locator": "Page 7 \u00b7 Colette Kress, prepared outlook",
+        "value": "70",
+        "unit": "%",
+        "url": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf#page=7",
+        "available": "2026-09-01T00:00:00-04:00",
+        "source_receipt": {
+          "source": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf",
+          "available_at": "2026-09-01T00:00:00-04:00",
+          "page": 7,
+          "page_url": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf#page=7",
+          "pdf_sha256": "a8be2bac4fd08ca18fc4bccbb165cd48237166ac5b4e211e779fc9f89ee35e16",
+          "page_text_sha256": "c7790e8b9df4f2d88ef7216b707d06540052f9083f128c61164489c3ead3fd8b",
+          "matched_text_sha256": "b9e8c09d6841f44a45fa2f2dd2a986b7bd48d17f208444dccd3e4ef3191c7e1b",
+          "extractor": "pypdf/6.21.4"
+        }
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Q3 FY27 GAAP summary, revenue",
+        "value": "115.8",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Q3 FY27 GAAP summary, diluted EPS",
+        "value": "2.70",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Q3 FY27 non-GAAP summary, diluted EPS",
+        "value": "2.68",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "gross_margin_q3": {
+        "source": "release",
+        "locator": "Q3 FY27 GAAP summary, gross margin",
+        "value": "74.8",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "revenue_guidance_q4": {
+        "source": "release",
+        "locator": "Q4 FY27 outlook, revenue midpoint",
+        "value": "130.0",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "revenue_guidance_q4_band": {
+        "source": "release",
+        "locator": "Q4 FY27 outlook, revenue guidance band",
+        "value": "3",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "gross_margin_q4_low": {
+        "source": "release",
+        "locator": "Q4 FY27 outlook, gross margin lower bound",
+        "value": "71.0",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "gross_margin_q4_high": {
+        "source": "release",
+        "locator": "Q4 FY27 outlook, gross margin upper bound",
+        "value": "72.0",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "q4_extra_weeks": {
+        "source": "release",
+        "locator": "Q4 FY27 outlook, fiscal calendar",
+        "value": "1",
+        "unit": "additional week",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "November 17 regular-session Close column",
+        "value": "155.46",
+        "unit": "USD/share",
+        "available": "2026-11-17T16:00:00-05:00",
+        "url": "https://stockanalysis.com/stocks/nvda/history/?period=daily"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "November 17 Close",
+        "value": "24328.38",
+        "unit": "index points",
+        "available": "2026-11-17T16:00:00-05:00",
+        "url": "https://www.investing.com/indices/nasdaq-composite-historical-data"
+      },
+      "study_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Daily US Earnings Estimates, NVDA EPS row",
+        "value": "2.47",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/headlines/newsquawk-daily-us-earnings-estimates---17th-november-hd-dis-nvda",
+        "available": "2026-11-16T16:17:59+00:00"
+      },
+      "hyperscale_revenue_reported": {
+        "source": "cfo_commentary",
+        "locator": "Revenue by Market Platform, Hyperscale, Q3 FY2027",
+        "value": "60.1",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27cfocommentary.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "105.840",
+        "110.160"
+      ],
+      "revenue_vs_guidance_midpoint_pct": "7.22",
+      "adjusted_eps_vs_estimate_pct": "9.39",
+      "adjusted_eps_vs_study_reference_pct": "8.50",
+      "gaap_eps_qoq_pct": "9.76"
+    },
+    "research_notes": [
+      {
+        "kind": "Counterpoint",
+        "text": "Near-term profitability carries a separate risk. The Q4 gross-margin guidance midpoint was below the reported Q3 GAAP margin, and Q4 contains an extra week.",
+        "evidence": [
+          "gross_margin_q3",
+          "gross_margin_q4_low",
+          "gross_margin_q4_high",
+          "q4_extra_weeks"
+        ]
+      }
+    ]
+  },
+  {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "quarter": "Q3 FY2027",
+    "quarter_end": "2026-10-25",
+    "cutoff": "2026-11-17T16:00:00-05:00",
+    "as_of": "2026-11-18T16:00:00-05:00",
+    "input_sha256": "4df678dad7264b3023d8394ea560bf8460da372ae62cbf1d1c2f36273f0328ce",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2026-11-17T16:00:00-05:00",
+      "after_close": "2026-11-18T16:00:00-05:00",
+      "release_session_open": "2026-11-17T09:30:00-05:00",
+      "release_session_close": "2026-11-17T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "includes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Outlook for Q3 FY27",
+        "value": "108.0",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "Outlook for Q3 FY27",
+        "value": "2",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "prior_gaap_eps": {
+        "source": "prior",
+        "locator": "Q2 FY27 GAAP summary, diluted EPS",
+        "value": "2.46",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "argus",
+        "locator": "Page 4 \u00b7 Argus non-GAAP EPS estimate",
+        "value": "2.45",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Argus estimate",
+        "url": "https://public.fidelityresearch.com/NationalFinancialNet/Api/PDF?doctag=MU_100_20261111&feedID=1463&versionTag=48835MU#page=4",
+        "available": "2026-11-12T00:00:00-05:00"
+      },
+      "prior_fy28_growth": {
+        "source": "prior_call",
+        "locator": "Page 7 \u00b7 Colette Kress, prepared outlook",
+        "value": "70",
+        "unit": "%",
+        "url": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf#page=7",
+        "available": "2026-09-01T00:00:00-04:00",
+        "source_receipt": {
+          "source": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf",
+          "available_at": "2026-09-01T00:00:00-04:00",
+          "page": 7,
+          "page_url": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf#page=7",
+          "pdf_sha256": "a8be2bac4fd08ca18fc4bccbb165cd48237166ac5b4e211e779fc9f89ee35e16",
+          "page_text_sha256": "c7790e8b9df4f2d88ef7216b707d06540052f9083f128c61164489c3ead3fd8b",
+          "matched_text_sha256": "b9e8c09d6841f44a45fa2f2dd2a986b7bd48d17f208444dccd3e4ef3191c7e1b",
+          "extractor": "pypdf/6.21.4"
+        }
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Q3 FY27 GAAP summary, revenue",
+        "value": "115.8",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Q3 FY27 GAAP summary, diluted EPS",
+        "value": "2.70",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Q3 FY27 non-GAAP summary, diluted EPS",
+        "value": "2.68",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "gross_margin_q3": {
+        "source": "release",
+        "locator": "Q3 FY27 GAAP summary, gross margin",
+        "value": "74.8",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "revenue_guidance_q4": {
+        "source": "release",
+        "locator": "Q4 FY27 outlook, revenue midpoint",
+        "value": "130.0",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "revenue_guidance_q4_band": {
+        "source": "release",
+        "locator": "Q4 FY27 outlook, revenue guidance band",
+        "value": "3",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "gross_margin_q4_low": {
+        "source": "release",
+        "locator": "Q4 FY27 outlook, gross margin lower bound",
+        "value": "71.0",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "gross_margin_q4_high": {
+        "source": "release",
+        "locator": "Q4 FY27 outlook, gross margin upper bound",
+        "value": "72.0",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "q4_extra_weeks": {
+        "source": "release",
+        "locator": "Q4 FY27 outlook, fiscal calendar",
+        "value": "1",
+        "unit": "additional week",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "November 17 regular-session Close column",
+        "value": "155.46",
+        "unit": "USD/share",
+        "available": "2026-11-17T16:00:00-05:00",
+        "url": "https://stockanalysis.com/stocks/nvda/history/?period=daily"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "November 17 Close",
+        "value": "24328.38",
+        "unit": "index points",
+        "available": "2026-11-17T16:00:00-05:00",
+        "url": "https://www.investing.com/indices/nasdaq-composite-historical-data"
+      },
+      "benchmark_after_close": {
+        "source": "benchmark",
+        "locator": "November 18 Close",
+        "value": "24429.88",
+        "unit": "index points",
+        "available": "2026-11-18T16:00:00-05:00",
+        "url": "https://www.investing.com/indices/nasdaq-composite-historical-data"
+      },
+      "after_close": {
+        "source": "prices",
+        "locator": "November 18 regular-session Close column",
+        "value": "150.96",
+        "unit": "USD/share",
+        "available": "2026-11-18T16:00:00-05:00",
+        "url": "https://stockanalysis.com/stocks/nvda/history/?period=daily"
+      },
+      "study_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Daily US Earnings Estimates, NVDA EPS row",
+        "value": "2.47",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/headlines/newsquawk-daily-us-earnings-estimates---17th-november-hd-dis-nvda",
+        "available": "2026-11-16T16:17:59+00:00"
+      },
+      "hyperscale_revenue_reported": {
+        "source": "cfo_commentary",
+        "locator": "Revenue by Market Platform, Hyperscale, Q3 FY2027",
+        "value": "60.1",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27cfocommentary.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "105.840",
+        "110.160"
+      ],
+      "revenue_vs_guidance_midpoint_pct": "7.22",
+      "adjusted_eps_vs_estimate_pct": "9.39",
+      "adjusted_eps_vs_study_reference_pct": "8.50",
+      "gaap_eps_qoq_pct": "9.76",
+      "close_to_close_return_pct": "-2.89",
+      "benchmark_return_pct": "0.42",
+      "return_vs_benchmark_pp": "-3.31",
+      "stock_return_unrounded_pct": "-2.894635275955229641065225780",
+      "return_vs_benchmark_unrounded_pp": "-3.311843491216582842552542280"
+    },
+    "research_notes": [
+      {
+        "kind": "Counterpoint",
+        "text": "Near-term profitability carries a separate risk. The Q4 gross-margin guidance midpoint was below the reported Q3 GAAP margin, and Q4 contains an extra week.",
+        "evidence": [
+          "gross_margin_q3",
+          "gross_margin_q4_low",
+          "gross_margin_q4_high",
+          "q4_extra_weeks"
+        ]
+      }
+    ]
+  },
+  {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "quarter": "Q3 FY2027",
+    "quarter_end": "2026-10-25",
+    "cutoff": "2026-11-17T16:00:00-05:00",
+    "as_of": "2026-11-19T00:00:00-05:00",
+    "input_sha256": "4df678dad7264b3023d8394ea560bf8460da372ae62cbf1d1c2f36273f0328ce",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2026-11-17T16:00:00-05:00",
+      "after_close": "2026-11-18T16:00:00-05:00",
+      "release_session_open": "2026-11-17T09:30:00-05:00",
+      "release_session_close": "2026-11-17T16:00:00-05:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "includes-stock-based-compensation",
+      "estimate_method": "newsquawk-reported-consensus",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Outlook for Q3 FY27",
+        "value": "108.0",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "Outlook for Q3 FY27",
+        "value": "2",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "prior_gaap_eps": {
+        "source": "prior",
+        "locator": "Q2 FY27 GAAP summary, diluted EPS",
+        "value": "2.46",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+        "available": "2026-08-26T16:21:19-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "argus",
+        "locator": "Page 4 \u00b7 Argus non-GAAP EPS estimate",
+        "value": "2.45",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Argus estimate",
+        "url": "https://public.fidelityresearch.com/NationalFinancialNet/Api/PDF?doctag=MU_100_20261111&feedID=1463&versionTag=48835MU#page=4",
+        "available": "2026-11-12T00:00:00-05:00"
+      },
+      "prior_fy28_growth": {
+        "source": "prior_call",
+        "locator": "Page 7 \u00b7 Colette Kress, prepared outlook",
+        "value": "70",
+        "unit": "%",
+        "url": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf#page=7",
+        "available": "2026-09-01T00:00:00-04:00",
+        "source_receipt": {
+          "source": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf",
+          "available_at": "2026-09-01T00:00:00-04:00",
+          "page": 7,
+          "page_url": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf#page=7",
+          "pdf_sha256": "a8be2bac4fd08ca18fc4bccbb165cd48237166ac5b4e211e779fc9f89ee35e16",
+          "page_text_sha256": "c7790e8b9df4f2d88ef7216b707d06540052f9083f128c61164489c3ead3fd8b",
+          "matched_text_sha256": "b9e8c09d6841f44a45fa2f2dd2a986b7bd48d17f208444dccd3e4ef3191c7e1b",
+          "extractor": "pypdf/6.21.4"
+        }
+      },
+      "current_fy28_growth": {
+        "source": "current_call",
+        "locator": "Page 8 \u00b7 Colette Kress, answer on demand and supply",
+        "value": "75",
+        "unit": "%",
+        "url": "https://s201.q4cdn.com/141608511/files/content_files/NVDA-3Q27-Earnings-Transcript.pdf#page=8",
+        "available": "2026-11-19T00:00:00-05:00",
+        "source_receipt": {
+          "source": "https://s201.q4cdn.com/141608511/files/content_files/NVDA-3Q27-Earnings-Transcript.pdf",
+          "available_at": "2026-11-19T00:00:00-05:00",
+          "page": 8,
+          "page_url": "https://s201.q4cdn.com/141608511/files/content_files/NVDA-3Q27-Earnings-Transcript.pdf#page=8",
+          "pdf_sha256": "d17775053bbe08d5d03acbc56ffb9d4212d60fd9080d821c1f9e75a28c2413e3",
+          "page_text_sha256": "e3db23172e6a79bc0f4ac948559fc229ec8634fb2058277bd78b211a92d2df7a",
+          "matched_text_sha256": "71f36eb8a84c0742e7e2f5fefd48ca4b59d35f36539f0436b21999c5be00a88e",
+          "extractor": "pypdf/6.21.4"
+        }
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Q3 FY27 GAAP summary, revenue",
+        "value": "115.8",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Q3 FY27 GAAP summary, diluted EPS",
+        "value": "2.70",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Q3 FY27 non-GAAP summary, diluted EPS",
+        "value": "2.68",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "gross_margin_q3": {
+        "source": "release",
+        "locator": "Q3 FY27 GAAP summary, gross margin",
+        "value": "74.8",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "revenue_guidance_q4": {
+        "source": "release",
+        "locator": "Q4 FY27 outlook, revenue midpoint",
+        "value": "130.0",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "revenue_guidance_q4_band": {
+        "source": "release",
+        "locator": "Q4 FY27 outlook, revenue guidance band",
+        "value": "3",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "gross_margin_q4_low": {
+        "source": "release",
+        "locator": "Q4 FY27 outlook, gross margin lower bound",
+        "value": "71.0",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "gross_margin_q4_high": {
+        "source": "release",
+        "locator": "Q4 FY27 outlook, gross margin upper bound",
+        "value": "72.0",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "q4_extra_weeks": {
+        "source": "release",
+        "locator": "Q4 FY27 outlook, fiscal calendar",
+        "value": "1",
+        "unit": "additional week",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "November 17 regular-session Close column",
+        "value": "155.46",
+        "unit": "USD/share",
+        "available": "2026-11-17T16:00:00-05:00",
+        "url": "https://stockanalysis.com/stocks/nvda/history/?period=daily"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "November 17 Close",
+        "value": "24328.38",
+        "unit": "index points",
+        "available": "2026-11-17T16:00:00-05:00",
+        "url": "https://www.investing.com/indices/nasdaq-composite-historical-data"
+      },
+      "benchmark_after_close": {
+        "source": "benchmark",
+        "locator": "November 18 Close",
+        "value": "24429.88",
+        "unit": "index points",
+        "available": "2026-11-18T16:00:00-05:00",
+        "url": "https://www.investing.com/indices/nasdaq-composite-historical-data"
+      },
+      "after_close": {
+        "source": "prices",
+        "locator": "November 18 regular-session Close column",
+        "value": "150.96",
+        "unit": "USD/share",
+        "available": "2026-11-18T16:00:00-05:00",
+        "url": "https://stockanalysis.com/stocks/nvda/history/?period=daily"
+      },
+      "study_eps_reference": {
+        "source": "newsquawk",
+        "locator": "Daily US Earnings Estimates, NVDA EPS row",
+        "value": "2.47",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Newsquawk consensus",
+        "url": "https://www.newsquawk.com/headlines/newsquawk-daily-us-earnings-estimates---17th-november-hd-dis-nvda",
+        "available": "2026-11-16T16:17:59+00:00"
+      },
+      "hyperscale_revenue_reported": {
+        "source": "cfo_commentary",
+        "locator": "Revenue by Market Platform, Hyperscale, Q3 FY2027",
+        "value": "60.1",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27cfocommentary.htm",
+        "available": "2026-11-17T16:20:51-05:00"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "105.840",
+        "110.160"
+      ],
+      "revenue_vs_guidance_midpoint_pct": "7.22",
+      "adjusted_eps_vs_estimate_pct": "9.39",
+      "adjusted_eps_vs_study_reference_pct": "8.50",
+      "gaap_eps_qoq_pct": "9.76",
+      "close_to_close_return_pct": "-2.89",
+      "benchmark_return_pct": "0.42",
+      "return_vs_benchmark_pp": "-3.31",
+      "fy28_guidance_delta_pp": "5.00",
+      "stock_return_unrounded_pct": "-2.894635275955229641065225780",
+      "return_vs_benchmark_unrounded_pp": "-3.311843491216582842552542280"
+    },
+    "research_notes": [
+      {
+        "kind": "Interpretation",
+        "text": "The quarter supports a stronger revenue outlook: results exceeded the prior management range, and the next fiscal year's growth outlook increased on the call.",
+        "evidence": [
+          "revenue",
+          "revenue_guidance",
+          "guidance_band_pct",
+          "prior_fy28_growth",
+          "current_fy28_growth"
+        ]
+      },
+      {
+        "kind": "Counterpoint",
+        "text": "Near-term profitability carries a separate risk. The Q4 gross-margin guidance midpoint was below the reported Q3 GAAP margin, and Q4 contains an extra week.",
+        "evidence": [
+          "gross_margin_q3",
+          "gross_margin_q4_low",
+          "gross_margin_q4_high",
+          "q4_extra_weeks"
+        ]
+      },
+      {
+        "kind": "What management cited",
+        "text": "Management attributed the higher FY2028 outlook to demand and additional supply. It was still assessing how export controls could affect that outlook.",
+        "evidence": [
+          "current_fy28_growth"
+        ]
+      },
+      {
+        "kind": "What would change the view",
+        "text": "Revisit the revenue thesis if management cuts its FY2028 growth outlook. Reassess the margin concern if the next reported GAAP gross margin exceeds the current Q4 guidance band.",
+        "evidence": [
+          "current_fy28_growth",
+          "gross_margin_q4_low",
+          "gross_margin_q4_high"
+        ]
+      }
+    ]
+  }
+]

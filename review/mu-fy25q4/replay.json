@@ -1,0 +1,313 @@
+[
+  {
+    "ticker": "MU",
+    "cik": "0000723125",
+    "quarter": "Q4 FY2025",
+    "quarter_end": "2025-08-28",
+    "cutoff": "2025-09-23T16:00:00-04:00",
+    "as_of": "2025-09-23T16:00:00-04:00",
+    "input_sha256": "1d0fce942d6da6e638ea9e1100fdb0a4311aa88acfb6bc722add42ec30a6987b",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2025-09-23T16:00:00-04:00",
+      "after_close": "2025-09-24T16:00:00-04:00",
+      "release_session_open": "2025-09-23T09:30:00-04:00",
+      "release_session_close": "2025-09-23T16:00:00-04:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "issuer-non-gaap-guidance-midpoint",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Business Outlook FQ4-25 revenue midpoint",
+        "value": "10.70",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000019/a2025q3ex991-pressrelease.htm",
+        "available": "2025-06-25T16:03:10-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "prior",
+        "locator": "Business Outlook FQ4-25, non-GAAP diluted EPS",
+        "value": "2.50",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Issuer non-GAAP guidance midpoint",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000019/a2025q3ex991-pressrelease.htm",
+        "available": "2025-06-25T16:03:10-04:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2025-09-23 Close",
+        "value": "166.41",
+        "unit": "USD/share",
+        "available": "2025-09-23T16:00:00-04:00",
+        "url": "https://chartexchange.com/symbol/nasdaq-mu/historical/"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2025-09-23 Close",
+        "value": "22573.47",
+        "unit": "index points",
+        "available": "2025-09-23T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "FQ4-25 revenue band: $300M divided by the $10.70B midpoint",
+        "value": "2.803738317757009345794392523",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000019/a2025q3ex991-pressrelease.htm",
+        "available": "2025-06-25T16:03:10-04:00"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "10.40000000000000000000000000",
+        "11.00000000000000000000000000"
+      ]
+    },
+    "research_notes": []
+  },
+  {
+    "ticker": "MU",
+    "cik": "0000723125",
+    "quarter": "Q4 FY2025",
+    "quarter_end": "2025-08-28",
+    "cutoff": "2025-09-23T16:00:00-04:00",
+    "as_of": "2025-09-23T16:02:28-04:00",
+    "input_sha256": "1d0fce942d6da6e638ea9e1100fdb0a4311aa88acfb6bc722add42ec30a6987b",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2025-09-23T16:00:00-04:00",
+      "after_close": "2025-09-24T16:00:00-04:00",
+      "release_session_open": "2025-09-23T09:30:00-04:00",
+      "release_session_close": "2025-09-23T16:00:00-04:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "issuer-non-gaap-guidance-midpoint",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Business Outlook FQ4-25 revenue midpoint",
+        "value": "10.70",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000019/a2025q3ex991-pressrelease.htm",
+        "available": "2025-06-25T16:03:10-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "prior",
+        "locator": "Business Outlook FQ4-25, non-GAAP diluted EPS",
+        "value": "2.50",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Issuer non-GAAP guidance midpoint",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000019/a2025q3ex991-pressrelease.htm",
+        "available": "2025-06-25T16:03:10-04:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Fiscal Q4 highlights, revenue",
+        "value": "11.32",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000024/a2025q4ex991-pressrelease.htm",
+        "available": "2025-09-23T16:02:28-04:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "2.83",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000024/a2025q4ex991-pressrelease.htm",
+        "available": "2025-09-23T16:02:28-04:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "3.03",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000024/a2025q4ex991-pressrelease.htm",
+        "available": "2025-09-23T16:02:28-04:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2025-09-23 Close",
+        "value": "166.41",
+        "unit": "USD/share",
+        "available": "2025-09-23T16:00:00-04:00",
+        "url": "https://chartexchange.com/symbol/nasdaq-mu/historical/"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2025-09-23 Close",
+        "value": "22573.47",
+        "unit": "index points",
+        "available": "2025-09-23T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "FQ4-25 revenue band: $300M divided by the $10.70B midpoint",
+        "value": "2.803738317757009345794392523",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000019/a2025q3ex991-pressrelease.htm",
+        "available": "2025-06-25T16:03:10-04:00"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "10.40000000000000000000000000",
+        "11.00000000000000000000000000"
+      ],
+      "revenue_vs_guidance_midpoint_pct": "5.79",
+      "adjusted_eps_vs_estimate_pct": "21.20"
+    },
+    "research_notes": []
+  },
+  {
+    "ticker": "MU",
+    "cik": "0000723125",
+    "quarter": "Q4 FY2025",
+    "quarter_end": "2025-08-28",
+    "cutoff": "2025-09-23T16:00:00-04:00",
+    "as_of": "2025-09-24T16:00:00-04:00",
+    "input_sha256": "1d0fce942d6da6e638ea9e1100fdb0a4311aa88acfb6bc722add42ec30a6987b",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2025-09-23T16:00:00-04:00",
+      "after_close": "2025-09-24T16:00:00-04:00",
+      "release_session_open": "2025-09-23T09:30:00-04:00",
+      "release_session_close": "2025-09-23T16:00:00-04:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "issuer-non-gaap-guidance-midpoint",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Business Outlook FQ4-25 revenue midpoint",
+        "value": "10.70",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000019/a2025q3ex991-pressrelease.htm",
+        "available": "2025-06-25T16:03:10-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "prior",
+        "locator": "Business Outlook FQ4-25, non-GAAP diluted EPS",
+        "value": "2.50",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Issuer non-GAAP guidance midpoint",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000019/a2025q3ex991-pressrelease.htm",
+        "available": "2025-06-25T16:03:10-04:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Fiscal Q4 highlights, revenue",
+        "value": "11.32",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000024/a2025q4ex991-pressrelease.htm",
+        "available": "2025-09-23T16:02:28-04:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "2.83",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000024/a2025q4ex991-pressrelease.htm",
+        "available": "2025-09-23T16:02:28-04:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "3.03",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000024/a2025q4ex991-pressrelease.htm",
+        "available": "2025-09-23T16:02:28-04:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2025-09-23 Close",
+        "value": "166.41",
+        "unit": "USD/share",
+        "available": "2025-09-23T16:00:00-04:00",
+        "url": "https://chartexchange.com/symbol/nasdaq-mu/historical/"
+      },
+      "after_close": {
+        "source": "prices",
+        "locator": "2025-09-24 Close",
+        "value": "161.71",
+        "unit": "USD/share",
+        "available": "2025-09-24T16:00:00-04:00",
+        "url": "https://chartexchange.com/symbol/nasdaq-mu/historical/"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2025-09-23 Close",
+        "value": "22573.47",
+        "unit": "index points",
+        "available": "2025-09-23T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "benchmark_after_close": {
+        "source": "benchmark",
+        "locator": "2025-09-24 Close",
+        "value": "22497.86",
+        "unit": "index points",
+        "available": "2025-09-24T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "FQ4-25 revenue band: $300M divided by the $10.70B midpoint",
+        "value": "2.803738317757009345794392523",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000019/a2025q3ex991-pressrelease.htm",
+        "available": "2025-06-25T16:03:10-04:00"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "10.40000000000000000000000000",
+        "11.00000000000000000000000000"
+      ],
+      "revenue_vs_guidance_midpoint_pct": "5.79",
+      "adjusted_eps_vs_estimate_pct": "21.20",
+      "close_to_close_return_pct": "-2.82",
+      "benchmark_return_pct": "-0.33",
+      "return_vs_benchmark_pp": "-2.49",
+      "stock_return_unrounded_pct": "-2.824349498227269995793522020",
+      "return_vs_benchmark_unrounded_pp": "-2.489398779529612967432352910"
+    },
+    "research_notes": []
+  }
+]

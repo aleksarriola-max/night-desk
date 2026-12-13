@@ -1,0 +1,457 @@
+[
+  {
+    "ticker": "MU",
+    "cik": "0000723125",
+    "quarter": "Q3 FY2026",
+    "quarter_end": "2026-05-28",
+    "cutoff": "2026-06-24T16:00:00-04:00",
+    "as_of": "2026-06-24T16:00:00-04:00",
+    "input_sha256": "f76a835d73f3d4906ce55eadc2f67cce4400a62c895c8d3b1208a77c9b5d996d",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2026-06-24T16:00:00-04:00",
+      "after_close": "2026-06-25T16:00:00-04:00",
+      "release_session_open": "2026-06-24T09:30:00-04:00",
+      "release_session_close": "2026-06-24T16:00:00-04:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "issuer-non-gaap-guidance-midpoint",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Business Outlook FQ3-26 revenue midpoint",
+        "value": "33.5",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000004/a2026q2ex991-pressrelease.htm",
+        "available": "2026-03-18T16:02:14-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "prior",
+        "locator": "Business Outlook FQ3-26, non-GAAP diluted EPS",
+        "value": "19.15",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Issuer non-GAAP guidance midpoint",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000004/a2026q2ex991-pressrelease.htm",
+        "available": "2026-03-18T16:02:14-04:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2026-06-24 Close",
+        "value": "1048.51",
+        "unit": "USD/share",
+        "available": "2026-06-24T16:00:00-04:00",
+        "url": "https://chartexchange.com/symbol/nasdaq-mu/historical/"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2026-06-24 Close",
+        "value": "25476.64",
+        "unit": "index points",
+        "available": "2026-06-24T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "FQ3-26 revenue band: $750M divided by the $33.5B midpoint",
+        "value": "2.238805970149253731343283582",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000004/a2026q2ex991-pressrelease.htm",
+        "available": "2026-03-18T16:02:14-04:00"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "32.75000000000000000000000000",
+        "34.25000000000000000000000001"
+      ]
+    },
+    "research_notes": []
+  },
+  {
+    "ticker": "MU",
+    "cik": "0000723125",
+    "quarter": "Q3 FY2026",
+    "quarter_end": "2026-05-28",
+    "cutoff": "2026-06-24T16:00:00-04:00",
+    "as_of": "2026-06-24T16:02:01-04:00",
+    "input_sha256": "f76a835d73f3d4906ce55eadc2f67cce4400a62c895c8d3b1208a77c9b5d996d",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2026-06-24T16:00:00-04:00",
+      "after_close": "2026-06-25T16:00:00-04:00",
+      "release_session_open": "2026-06-24T09:30:00-04:00",
+      "release_session_close": "2026-06-24T16:00:00-04:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "issuer-non-gaap-guidance-midpoint",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Business Outlook FQ3-26 revenue midpoint",
+        "value": "33.5",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000004/a2026q2ex991-pressrelease.htm",
+        "available": "2026-03-18T16:02:14-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "prior",
+        "locator": "Business Outlook FQ3-26, non-GAAP diluted EPS",
+        "value": "19.15",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Issuer non-GAAP guidance midpoint",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000004/a2026q2ex991-pressrelease.htm",
+        "available": "2026-03-18T16:02:14-04:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Fiscal Q3 highlights, revenue",
+        "value": "41.46",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000013/a2026q3ex991-pressrelease.htm",
+        "available": "2026-06-24T16:02:01-04:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "24.67",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000013/a2026q3ex991-pressrelease.htm",
+        "available": "2026-06-24T16:02:01-04:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "25.11",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000013/a2026q3ex991-pressrelease.htm",
+        "available": "2026-06-24T16:02:01-04:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2026-06-24 Close",
+        "value": "1048.51",
+        "unit": "USD/share",
+        "available": "2026-06-24T16:00:00-04:00",
+        "url": "https://chartexchange.com/symbol/nasdaq-mu/historical/"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2026-06-24 Close",
+        "value": "25476.64",
+        "unit": "index points",
+        "available": "2026-06-24T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "FQ3-26 revenue band: $750M divided by the $33.5B midpoint",
+        "value": "2.238805970149253731343283582",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000004/a2026q2ex991-pressrelease.htm",
+        "available": "2026-03-18T16:02:14-04:00"
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "32.75000000000000000000000000",
+        "34.25000000000000000000000001"
+      ],
+      "revenue_vs_guidance_midpoint_pct": "23.76",
+      "adjusted_eps_vs_estimate_pct": "31.12"
+    },
+    "research_notes": []
+  },
+  {
+    "ticker": "MU",
+    "cik": "0000723125",
+    "quarter": "Q3 FY2026",
+    "quarter_end": "2026-05-28",
+    "cutoff": "2026-06-24T16:00:00-04:00",
+    "as_of": "2026-06-24T16:30:00-04:00",
+    "input_sha256": "f76a835d73f3d4906ce55eadc2f67cce4400a62c895c8d3b1208a77c9b5d996d",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2026-06-24T16:00:00-04:00",
+      "after_close": "2026-06-25T16:00:00-04:00",
+      "release_session_open": "2026-06-24T09:30:00-04:00",
+      "release_session_close": "2026-06-24T16:00:00-04:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "issuer-non-gaap-guidance-midpoint",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Business Outlook FQ3-26 revenue midpoint",
+        "value": "33.5",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000004/a2026q2ex991-pressrelease.htm",
+        "available": "2026-03-18T16:02:14-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "prior",
+        "locator": "Business Outlook FQ3-26, non-GAAP diluted EPS",
+        "value": "19.15",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Issuer non-GAAP guidance midpoint",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000004/a2026q2ex991-pressrelease.htm",
+        "available": "2026-03-18T16:02:14-04:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Fiscal Q3 highlights, revenue",
+        "value": "41.46",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000013/a2026q3ex991-pressrelease.htm",
+        "available": "2026-06-24T16:02:01-04:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "24.67",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000013/a2026q3ex991-pressrelease.htm",
+        "available": "2026-06-24T16:02:01-04:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "25.11",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000013/a2026q3ex991-pressrelease.htm",
+        "available": "2026-06-24T16:02:01-04:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2026-06-24 Close",
+        "value": "1048.51",
+        "unit": "USD/share",
+        "available": "2026-06-24T16:00:00-04:00",
+        "url": "https://chartexchange.com/symbol/nasdaq-mu/historical/"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2026-06-24 Close",
+        "value": "25476.64",
+        "unit": "index points",
+        "available": "2026-06-24T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "FQ3-26 revenue band: $750M divided by the $33.5B midpoint",
+        "value": "2.238805970149253731343283582",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000004/a2026q2ex991-pressrelease.htm",
+        "available": "2026-03-18T16:02:14-04:00"
+      },
+      "next_quarter_adjusted_eps_guidance": {
+        "source": "current_call",
+        "locator": "Page 10 \u00b7 Mark Murphy, fiscal Q4 FY2026 outlook",
+        "value": "31.00",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://s25.q4cdn.com/621799436/files/doc_events/2026/06/Q3-FY26-Prepared-Remarks.pdf#page=10",
+        "available": "2026-06-24T16:30:00-04:00",
+        "source_receipt": {
+          "source": "https://s25.q4cdn.com/621799436/files/doc_events/2026/06/Q3-FY26-Prepared-Remarks.pdf",
+          "available_at": "2026-06-24T16:30:00-04:00",
+          "page": 10,
+          "page_url": "https://s25.q4cdn.com/621799436/files/doc_events/2026/06/Q3-FY26-Prepared-Remarks.pdf#page=10",
+          "pdf_sha256": "a3ce62b84a059e35fae80c2bfd5c89f9af334193fd6aceff698fc3008e7d4c27",
+          "page_text_sha256": "6c849135fadef360603a310d7e02441ffcbf8cc96310c4228516ef32754a6b2f",
+          "matched_text_sha256": "ad074a306e1e55adc8b92fe82d125ff76289601c52172a540f9a894a56a70e5c",
+          "extractor": "pypdf/6.21.4"
+        }
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "32.75000000000000000000000000",
+        "34.25000000000000000000000001"
+      ],
+      "revenue_vs_guidance_midpoint_pct": "23.76",
+      "adjusted_eps_vs_estimate_pct": "31.12"
+    },
+    "research_notes": []
+  },
+  {
+    "ticker": "MU",
+    "cik": "0000723125",
+    "quarter": "Q3 FY2026",
+    "quarter_end": "2026-05-28",
+    "cutoff": "2026-06-24T16:00:00-04:00",
+    "as_of": "2026-06-25T16:00:00-04:00",
+    "input_sha256": "f76a835d73f3d4906ce55eadc2f67cce4400a62c895c8d3b1208a77c9b5d996d",
+    "benchmark": "Nasdaq Composite",
+    "market_window": {
+      "timing": "after_close",
+      "before_close": "2026-06-24T16:00:00-04:00",
+      "after_close": "2026-06-25T16:00:00-04:00",
+      "release_session_open": "2026-06-24T09:30:00-04:00",
+      "release_session_close": "2026-06-24T16:00:00-04:00",
+      "quote_basis": "split-adjusted-close",
+      "split_factor": "1",
+      "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+    },
+    "study_cohort": {
+      "eps_basis": "issuer-adjusted-diluted",
+      "eps_adjustment_policy": "excludes-stock-based-compensation",
+      "estimate_method": "issuer-non-gaap-guidance-midpoint",
+      "market_window": "regular-close-to-next-regular-close",
+      "price_basis": "regular-close-split-adjusted"
+    },
+    "observations": {
+      "revenue_guidance": {
+        "source": "prior",
+        "locator": "Business Outlook FQ3-26 revenue midpoint",
+        "value": "33.5",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000004/a2026q2ex991-pressrelease.htm",
+        "available": "2026-03-18T16:02:14-04:00"
+      },
+      "adjusted_eps_reference": {
+        "source": "prior",
+        "locator": "Business Outlook FQ3-26, non-GAAP diluted EPS",
+        "value": "19.15",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "label": "Issuer non-GAAP guidance midpoint",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000004/a2026q2ex991-pressrelease.htm",
+        "available": "2026-03-18T16:02:14-04:00"
+      },
+      "revenue": {
+        "source": "release",
+        "locator": "Fiscal Q3 highlights, revenue",
+        "value": "41.46",
+        "unit": "USD billions",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000013/a2026q3ex991-pressrelease.htm",
+        "available": "2026-06-24T16:02:01-04:00"
+      },
+      "gaap_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted GAAP EPS",
+        "value": "24.67",
+        "unit": "USD/share",
+        "basis": "gaap-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000013/a2026q3ex991-pressrelease.htm",
+        "available": "2026-06-24T16:02:01-04:00"
+      },
+      "adjusted_eps": {
+        "source": "release",
+        "locator": "Lead paragraph, diluted non-GAAP EPS",
+        "value": "25.11",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000013/a2026q3ex991-pressrelease.htm",
+        "available": "2026-06-24T16:02:01-04:00"
+      },
+      "before_close": {
+        "source": "prices",
+        "locator": "2026-06-24 Close",
+        "value": "1048.51",
+        "unit": "USD/share",
+        "available": "2026-06-24T16:00:00-04:00",
+        "url": "https://chartexchange.com/symbol/nasdaq-mu/historical/"
+      },
+      "after_close": {
+        "source": "prices",
+        "locator": "2026-06-25 Close",
+        "value": "1213.56",
+        "unit": "USD/share",
+        "available": "2026-06-25T16:00:00-04:00",
+        "url": "https://chartexchange.com/symbol/nasdaq-mu/historical/"
+      },
+      "benchmark_before_close": {
+        "source": "benchmark",
+        "locator": "2026-06-24 Close",
+        "value": "25476.64",
+        "unit": "index points",
+        "available": "2026-06-24T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "benchmark_after_close": {
+        "source": "benchmark",
+        "locator": "2026-06-25 Close",
+        "value": "25358.60",
+        "unit": "index points",
+        "available": "2026-06-25T16:00:00-04:00",
+        "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+      },
+      "guidance_band_pct": {
+        "source": "prior",
+        "locator": "FQ3-26 revenue band: $750M divided by the $33.5B midpoint",
+        "value": "2.238805970149253731343283582",
+        "unit": "%",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000004/a2026q2ex991-pressrelease.htm",
+        "available": "2026-03-18T16:02:14-04:00"
+      },
+      "next_quarter_adjusted_eps_guidance": {
+        "source": "current_call",
+        "locator": "Page 10 \u00b7 Mark Murphy, fiscal Q4 FY2026 outlook",
+        "value": "31.00",
+        "unit": "USD/share",
+        "basis": "issuer-adjusted-diluted",
+        "url": "https://s25.q4cdn.com/621799436/files/doc_events/2026/06/Q3-FY26-Prepared-Remarks.pdf#page=10",
+        "available": "2026-06-24T16:30:00-04:00",
+        "source_receipt": {
+          "source": "https://s25.q4cdn.com/621799436/files/doc_events/2026/06/Q3-FY26-Prepared-Remarks.pdf",
+          "available_at": "2026-06-24T16:30:00-04:00",
+          "page": 10,
+          "page_url": "https://s25.q4cdn.com/621799436/files/doc_events/2026/06/Q3-FY26-Prepared-Remarks.pdf#page=10",
+          "pdf_sha256": "a3ce62b84a059e35fae80c2bfd5c89f9af334193fd6aceff698fc3008e7d4c27",
+          "page_text_sha256": "6c849135fadef360603a310d7e02441ffcbf8cc96310c4228516ef32754a6b2f",
+          "matched_text_sha256": "ad074a306e1e55adc8b92fe82d125ff76289601c52172a540f9a894a56a70e5c",
+          "extractor": "pypdf/6.21.4"
+        }
+      }
+    },
+    "metrics": {
+      "management_revenue_range_usd_bn": [
+        "32.75000000000000000000000000",
+        "34.25000000000000000000000001"
+      ],
+      "revenue_vs_guidance_midpoint_pct": "23.76",
+      "adjusted_eps_vs_estimate_pct": "31.12",
+      "close_to_close_return_pct": "15.74",
+      "benchmark_return_pct": "-0.46",
+      "return_vs_benchmark_pp": "16.20",
+      "stock_return_unrounded_pct": "15.74138539451221256831122260",
+      "return_vs_benchmark_unrounded_pp": "16.20471179862201668690770942"
+    },
+    "research_notes": []
+  }
+]
