@@ -900,7 +900,7 @@ Its release and closing prices were known before the target cutoff.</p>"""
 <p>Coverage uses full-precision returns and bounds. Values here are rounded for display.</p>"""
 
 
-def eps_market_events_csv(study, market_pages, replays, *, include_closes=True):
+def eps_market_events_csv(study, market_pages, replays, *, version=3):
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
     columns = (
@@ -910,10 +910,15 @@ def eps_market_events_csv(study, market_pages, replays, *, include_closes=True):
         "input_sha256", "market_replay",
     )
     close_keys = ("before_close", "after_close", "benchmark_before_close", "benchmark_after_close")
-    if include_closes:
+    if version >= 2:
         columns += ("stock_before_close_usd", "stock_after_close_usd",
                     "benchmark_before_close_points", "benchmark_after_close_points",
                     "stock_split_factor", "benchmark_return_pct")
+    source_prefixes = ("eps_reference", "reported_eps", "stock_before_close", "stock_after_close",
+                       "benchmark_before_close", "benchmark_after_close")
+    if version >= 3:
+        columns += ("eps_reference_available_at", "reported_eps_available_at")
+        columns += tuple(f"{prefix}_source_{field}" for prefix in source_prefixes for field in ("url", "locator"))
     writer.writerow(columns)
     for fold in study["folds"]:
         digest = fold["input_sha256"]
@@ -932,12 +937,16 @@ def eps_market_events_csv(study, market_pages, replays, *, include_closes=True):
             fold["realized_scenario"], fold["observed_stock_return_pct"], fold["benchmark"],
             fold["observed_return_pp"], digest, market_pages[digest],
         )
-        if include_closes:
+        if version >= 2:
             closes = tuple(observations[key]["value"] for key in close_keys)
             before_index, after_index = map(Decimal, closes[2:])
             benchmark_return = (after_index / before_index - 1) * 100
             split_factor = (replay.get("market_window") or {}).get("split_factor", "1")
             row += (*closes, split_factor, str(benchmark_return))
+        if version >= 3:
+            source_rows = (reference, reported, *(observations[key] for key in close_keys))
+            row += (reference["available"], reported["available"])
+            row += tuple(source[field] for source in source_rows for field in ("url", "locator"))
         writer.writerow(row)
     return out.getvalue().encode("utf-8")
 
@@ -1508,8 +1517,12 @@ def verify_bundle_replays(root, files):
                         for case in cases}
         replays = {result["input_sha256"]: result for result in completed.values()}
         csv_raw = (root / EPS_MARKET_CSV).read_bytes()
-        include_closes = b"stock_before_close_usd" in csv_raw.split(b"\n", 1)[0]
-        if csv_raw != eps_market_events_csv(study, market_pages, replays, include_closes=include_closes):
+        header = csv_raw.split(b"\n", 1)[0].split(b",")
+        version = 1
+        for field, introduced in ((b"stock_before_close_usd", 2), (b"eps_reference_source_url", 3)):
+            if field in header:
+                version = introduced
+        if csv_raw != eps_market_events_csv(study, market_pages, replays, version=version):
             raise ValueError("EPS market CSV differs from the bundled replays")
     if "return-threshold-study.json" in files:
         threshold_study = json.loads((root / "return-threshold-study.json").read_bytes())

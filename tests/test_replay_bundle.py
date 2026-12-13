@@ -99,7 +99,15 @@ def test_collection_discovers_cases_and_uses_only_earlier_cutoffs(tmp_path):
         assert stock == Decimal(row["stock_return_pct"])
         assert index == Decimal(row["benchmark_return_pct"])
         assert stock - index == Decimal(row["benchmark_relative_return_pp"])
-    export.write_bytes(export_bytes.replace(b",2.68,", b",2.69,", 1))
+    showcase = next(row for row in csv.DictReader(export_bytes.decode("utf-8").splitlines())
+                    if row["ticker"] == "NVDA" and row["fiscal_quarter"] == "Q3 FY2027")
+    assert showcase["reported_eps_source_url"].endswith("/q3fy27pr.htm")
+    assert showcase["reported_eps_source_locator"] == "Q3 FY27 non-GAAP summary, diluted EPS"
+    assert showcase["eps_reference_available_at"] < showcase["cutoff"]
+    assert showcase["stock_before_close_source_locator"] == "November 17 regular-session Close column"
+
+    export.write_bytes(export_bytes.replace(b"November 17 regular-session Close column",
+                                             b"November 17 regular-session Open column", 1))
     create_manifest(destination)
     with pytest.raises(ValueError, match="EPS market CSV differs"):
         verify_manifest(destination)

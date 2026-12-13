@@ -171,7 +171,8 @@ event rows (CSV)** para revisar los casos elegibles en una hoja de
 cálculo. Cada fila conserva la base y fuente de referencia de EPS,
 las horas y valores de los dos cierres de cada serie, el factor por
 desdoblamiento aplicado a la acción, los tres retornos con su precisión
-original y la ruta del replay. La columna `eps_surprise_pct` queda
+original y la ruta del replay. También exporta las URLs y localizadores
+de las seis observaciones y las horas de disponibilidad de ambos EPS. La columna `eps_surprise_pct` queda
 vacía cuando la referencia es cero o negativa. El verificador vuelve
 a generar el CSV a partir de los replays incluidos.
 
