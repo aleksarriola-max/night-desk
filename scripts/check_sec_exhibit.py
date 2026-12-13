@@ -221,6 +221,13 @@ with TemporaryDirectory() as root:
             patterns['revenue'] = (r'^(?:Net revenue|Revenue) [$] ([0-9,]+)(?: [$] [0-9,]+){4}$', 1)
             if period.endswith('q3'):
                 patterns['revenue_guidance'] = (r'Fourth quarter fiscal year 2026 revenue guidance of approximately [$]([0-9.]+) billion', 1)
+            else:
+                patterns.update(
+                    avgo_ai_revenue=(r'In Q4, AI semiconductor revenue of [$]([0-9.]+) billion increased', 1),
+                    avgo_next_ai_revenue=(r'we expect AI semiconductor revenue of [$]([0-9.]+) billion', 1),
+                    avgo_next_revenue_guidance=(r'First quarter fiscal year 2027 revenue guidance of approximately [$]([0-9.]+) billion', 1),
+                    avgo_next_operating_margin=(r'we expect to maintain our non-GAAP operating margin at ([0-9.]+)%', 1),
+                )
         if period in ('avgo-fy25q1', 'avgo-fy25q2'):
             label = 'first' if period.endswith('q1') else 'second'
             patterns = {name: (pattern.replace('third quarter', f'{label} quarter'), group)
@@ -342,6 +349,8 @@ with TemporaryDirectory() as root:
         observations[name] = {'value': value, 'line': number, 'line_sha256': line_hash}
         if period in ('amd-fy25q4', 'amd-fy26q1') and name in ('revenue_guidance', 'guidance_band_pct'):
             observations[name]['accepted_at'] = acceptance(manifest)
+    if period == 'avgo-fy26q4':
+        observations['avgo_next_operating_margin']['basis'] = 'issuer-adjusted-operating-margin'
     observations['gaap_eps']['basis'] = 'gaap-diluted'
     observations['adjusted_eps']['basis'] = 'issuer-adjusted-diluted'
     if period == 'fy26q1':

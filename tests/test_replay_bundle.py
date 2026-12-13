@@ -197,12 +197,17 @@ def test_research_checkpoints_keep_prior_thresholds_and_pending_outcomes():
     spec.remove(band_spec)
     micron_spec, = [item for item in spec if item["reference_case"] == "mu-fy26q4"]
     spec.remove(micron_spec)
-    broadcom_spec, = [item for item in spec if item["reference_case"] == "avgo-fy26q4"]
-    spec.remove(broadcom_spec)
+    broadcom_specs = [item for item in spec if item["reference_case"] == "avgo-fy26q4"]
+    broadcom_spec, = [item for item in broadcom_specs if item["outcome_case"] == "avgo-fy26q4"]
+    spec = [item for item in spec if item not in broadcom_specs]
     broadcom = replay(examples / "avgo-fy26q4.json")
     broadcom_check, = evaluate_checks([broadcom_spec], {"avgo-fy26q4": broadcom})
     assert broadcom_check["threshold"] == "34.8" and broadcom_check["triggered"] is True
     assert broadcom_check["outcome_evidence"]["value"] == "35.442"
+    prospective = evaluate_checks([item for item in broadcom_specs if item is not broadcom_spec],
+                                  {"avgo-fy26q4": broadcom})
+    assert [row["threshold"] for row in prospective] == ["26", "38.7", "66"]
+    assert all(row["status"] == "pending" and "triggered" not in row for row in prospective)
 
     amd_specs = [item for item in spec if item["reference_case"] in ("amd-fy26q1", "amd-fy26q2")]
     amd_cases = {item["reference_case"]: replay(examples / f"{item['reference_case']}.json") for item in amd_specs}

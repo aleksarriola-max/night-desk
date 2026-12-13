@@ -95,6 +95,31 @@
       "locator": "Q4 FY2026 Business Outlook",
       "value": "34.8",
       "unit": "USD billions"
+    },
+    "avgo_ai_revenue": {
+      "source": "release",
+      "locator": "Hock Tan statement, Q4 AI semiconductor revenue",
+      "value": "22.3",
+      "unit": "USD billions"
+    },
+    "avgo_next_ai_revenue": {
+      "source": "release",
+      "locator": "Hock Tan statement, Q1 FY2027 AI semiconductor outlook",
+      "value": "26.0",
+      "unit": "USD billions"
+    },
+    "avgo_next_revenue_guidance": {
+      "source": "release",
+      "locator": "Q1 FY2027 consolidated revenue outlook",
+      "value": "38.7",
+      "unit": "USD billions"
+    },
+    "avgo_next_operating_margin": {
+      "source": "release",
+      "locator": "Amie Thuener statement, Q1 FY2027 operating margin outlook",
+      "value": "66",
+      "unit": "%",
+      "basis": "issuer-adjusted-operating-margin"
     }
   },
   "market_window": {
@@ -106,5 +131,24 @@
     "quote_basis": "split-adjusted-close",
     "split_factor": "1",
     "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
-  }
+  },
+  "research_notes": [
+    {
+      "kind": "Reported direction",
+      "text": "Broadcom reported $22.3 billion of AI semiconductor revenue in Q4 and guided to $26.0 billion for Q1. The implied sequential increase is $3.7 billion.",
+      "evidence": [
+        "avgo_ai_revenue",
+        "avgo_next_ai_revenue"
+      ]
+    },
+    {
+      "kind": "Thesis checkpoints",
+      "text": "The outlook calls for higher AI semiconductor revenue and a 66% non-GAAP operating margin. Track the AI revenue, total revenue and margin separately when the next release arrives.",
+      "evidence": [
+        "avgo_next_ai_revenue",
+        "avgo_next_revenue_guidance",
+        "avgo_next_operating_margin"
+      ]
+    }
+  ]
 }

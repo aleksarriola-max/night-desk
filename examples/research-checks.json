@@ -79,5 +79,33 @@
     "outcome_case": "avgo-fy26q4",
     "outcome_observation": "revenue",
     "if_triggered": "Review segment revenue and the new outlook to test the sources and durability of the upside."
+  },
+  {
+    "label": "Broadcom Q1 FY2027 AI semiconductor revenue below outlook",
+    "reference_case": "avgo-fy26q4",
+    "reference_observation": "avgo_next_ai_revenue",
+    "outcome_case": "avgo-fy27q1",
+    "outcome_observation": "avgo_ai_revenue",
+    "rule": "below_threshold",
+    "if_triggered": "Reassess the expected acceleration in AI semiconductor revenue."
+  },
+  {
+    "label": "Broadcom Q1 FY2027 consolidated revenue below outlook",
+    "reference_case": "avgo-fy26q4",
+    "reference_observation": "avgo_next_revenue_guidance",
+    "outcome_case": "avgo-fy27q1",
+    "outcome_observation": "revenue",
+    "rule": "below_threshold",
+    "if_triggered": "Reassess the expected company-wide revenue increase and review the segment contributions."
+  },
+  {
+    "label": "Broadcom Q1 FY2027 adjusted operating margin below outlook",
+    "reference_case": "avgo-fy26q4",
+    "reference_observation": "avgo_next_operating_margin",
+    "outcome_case": "avgo-fy27q1",
+    "outcome_observation": "avgo_adjusted_operating_margin",
+    "rule": "below_threshold",
+    "if_triggered": "Review operating leverage and changes in segment mix or costs.",
+    "outcome_basis": "issuer-adjusted-operating-margin"
   }
 ]

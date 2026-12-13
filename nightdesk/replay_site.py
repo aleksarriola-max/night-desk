@@ -28,6 +28,8 @@ OBSERVATIONS = {
     "avgo_ai_revenue": "Broadcom AI revenue",
     "avgo_ai_revenue_growth": "Broadcom AI revenue growth year over year",
     "avgo_next_revenue_guidance": "Broadcom next-quarter total revenue outlook",
+    "avgo_next_ai_revenue": "Broadcom next-quarter AI semiconductor revenue outlook",
+    "avgo_next_operating_margin": "Broadcom next-quarter operating margin outlook · non-GAAP",
     "amd_data_center_gpu_outlook_floor": "FY2024 data center GPU revenue outlook · above this level",
     "amd_data_center_gpu_prior_outlook": "July GPU revenue outlook · recalled in Q3",
     "amd_gpu_inference_emphasis": "Primary use behind early GPU adoption",

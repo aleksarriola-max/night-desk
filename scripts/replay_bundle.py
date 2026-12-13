@@ -166,7 +166,8 @@ def verify_sec_receipt(row, replay):
     from nightdesk.replay import timestamp
 
     accepted = timestamp(row["accepted_at"])
-    supplemental = ("nvda_blackwell_revenue", "nvda_adjusted_gross_margin", "nvda_prior_adjusted_gross_margin_recap",
+    supplemental = ("avgo_ai_revenue", "avgo_next_ai_revenue", "avgo_next_revenue_guidance",
+                    "avgo_next_operating_margin", "nvda_blackwell_revenue", "nvda_adjusted_gross_margin", "nvda_prior_adjusted_gross_margin_recap",
                     "nvda_next_adjusted_gross_margin_guide", "nvda_next_gross_margin_guide_band",
                     "nvda_gross_margin_excluding_h20", "nvda_h20_charge")
     for key in ("revenue", "gaap_eps", "adjusted_eps", *(key for key in supplemental if key in replay["observations"])):
