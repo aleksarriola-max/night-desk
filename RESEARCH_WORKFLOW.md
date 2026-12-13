@@ -650,16 +650,18 @@ disponible hoy y conserva los relojes de cada fuente.
 
 ```sh
 python scripts/check_nightly_schedule.py --expected-utc 10:30
+python scripts/check_nightly_schedule.py --history 7
 python scripts/check_nightly_schedule.py --expected-utc 10:30 --report out/scheduled/run-report.json
 nightdesk --disk NOMBRE check-run out/scheduled/run-report.json
 ```
 
-La primera consulta lee el historial público de GitHub Actions y obtiene el
-cron del archivo del workflow fijado al commit que GitHub ejecutó. La segunda
+La consulta de estado lee el historial público de GitHub Actions y obtiene el
+cron del archivo del workflow fijado al commit que GitHub ejecutó. La opción
+`--history` incluye varias corridas y verifica el cron de cada revisión. La consulta con `--report`
 consulta el intento exacto del informe descargado y coteja el evento
 `schedule` y el commit. Sigue funcionando cuando aparece otra corrida o
 GitHub vuelve a ejecutar el mismo workflow.
-La tercera consulta Archil para confirmar la evidencia de la misma corrida.
+El comando `nightdesk check-run` consulta Archil para confirmar la evidencia de la misma corrida.
 Si GitHub aún carece de una corrida programada en `main`, el estado es
 `awaiting_first_scheduled_run`.
 

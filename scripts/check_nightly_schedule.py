@@ -107,12 +107,36 @@ def observe_daily_window(status, expected_utc, now):
     }
 
 
+def pinned_schedule_status(run, report, expected, workflows):
+    status = scheduled_status([run], report)
+    source = f"https://raw.githubusercontent.com/{REPO}/{status['commit']}/{WORKFLOW}"
+    if source not in workflows:
+        request = Request(source, headers={"User-Agent": "NightDesk schedule check"})
+        with urlopen(request, timeout=20) as response:
+            workflow = response.read(64_001)
+        if len(workflow) > 64_000:
+            raise ValueError("Pinned Night Desk workflow exceeds the size limit")
+        workflows[source] = workflow_daily_cron(workflow.decode("utf-8"))
+    cron, planned = workflows[source]
+    if expected is not None and expected != planned:
+        raise ValueError("Expected UTC time differs from the cron at the executed commit")
+    if status.get("schedule_cron", cron) != cron:
+        raise ValueError("Run report cron differs from the cron at the executed commit")
+    status = scheduled_status([run], report, expected_utc=planned)
+    status.update(workflow_cron=cron, workflow_cron_source=source)
+    return status, planned
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", type=Path, help="run-report.json extracted from the scheduled GitHub artifact")
     parser.add_argument("--expected-utc", metavar="HH:MM",
                         help="compare creation with this UTC time on the same date")
+    parser.add_argument("--history", type=int, metavar="N",
+                        help="include up to N recent scheduled runs with their pinned cron")
     args = parser.parse_args()
+    if args.history is not None and (args.report or not 1 <= args.history <= 20):
+        parser.error("--history requires 1 through 20 and cannot be used with --report")
     expected = None
     if args.expected_utc:
         if not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", args.expected_utc):
@@ -120,28 +144,27 @@ def main():
         expected = time.fromisoformat(args.expected_utc)
     try:
         report = json.loads(args.report.read_bytes()) if args.report else None
-        url = report_attempt_url(report) if report is not None else RUNS_URL
+        if report is not None:
+            url = report_attempt_url(report)
+        else:
+            url = RUNS_URL.replace("per_page=1", f"per_page={args.history or 1}")
         request = Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "NightDesk schedule check"})
         with urlopen(request, timeout=20) as response:
             data = json.load(response)
         runs = [data] if report is not None else data["workflow_runs"]
-        status = scheduled_status(runs, report, expected_utc=expected)
         if runs:
-            source = f"https://raw.githubusercontent.com/{REPO}/{status['commit']}/{WORKFLOW}"
-            request = Request(source, headers={"User-Agent": "NightDesk schedule check"})
-            with urlopen(request, timeout=20) as response:
-                workflow = response.read(64_001)
-            if len(workflow) > 64_000:
-                raise ValueError("Pinned Night Desk workflow exceeds the size limit")
-            checked_cron, checked_time = workflow_daily_cron(workflow.decode("utf-8"))
-            if expected is not None and expected != checked_time:
-                raise ValueError("Expected UTC time differs from the cron at the executed commit")
-            if status.get("schedule_cron", checked_cron) != checked_cron:
-                raise ValueError("Run report cron differs from the cron at the executed commit")
-            status = scheduled_status(runs, report, expected_utc=checked_time)
-            status.update(workflow_cron=checked_cron, workflow_cron_source=source)
+            workflows = {}
+            status, planned = pinned_schedule_status(runs[0], report, expected, workflows)
             if report is None:
-                status["daily_window"] = observe_daily_window(status, checked_time, datetime.now(timezone.utc))
+                status["daily_window"] = observe_daily_window(status, planned, datetime.now(timezone.utc))
+            if args.history is not None:
+                status["recent_scheduled_runs"] = [
+                    pinned_schedule_status(run, None, None, workflows)[0] for run in runs[:args.history]
+                ]
+        else:
+            status = scheduled_status(runs, report, expected_utc=expected)
+            if args.history is not None:
+                status["recent_scheduled_runs"] = []
         print(json.dumps(status, indent=2))
     except (KeyError, OSError, TypeError, ValueError) as exc:
         parser.exit(1, f"{exc}\n")

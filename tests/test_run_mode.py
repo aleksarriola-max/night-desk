@@ -431,6 +431,22 @@ def test_schedule_check_requires_schedule_identity_and_matches_the_report_attemp
     verified = json.loads(capsys.readouterr().out)
     assert verified["report_verified"] is True
     assert verified["workflow_cron"] == "30 10 * * *"
+    requests.clear()
+    older = {**run, "id": 11, "html_url": url.replace("/12", "/11"), "head_sha": "d" * 40}
+
+    def get_history(request, *, timeout):
+        requests.append(request.full_url)
+        if "per_page=7" in request.full_url:
+            return io.BytesIO(json.dumps({"workflow_runs": [run, older]}).encode())
+        cron = "00 9 * * *" if older["head_sha"] in request.full_url else "30 10 * * *"
+        return io.BytesIO(f'on:\n  schedule:\n    - cron: "{cron}"\njobs:\n'.encode())
+
+    monkeypatch.setattr(check_nightly_schedule, "urlopen", get_history)
+    monkeypatch.setattr(sys, "argv", ["check_nightly_schedule.py", "--history", "7"])
+    check_nightly_schedule.main()
+    history = json.loads(capsys.readouterr().out)["recent_scheduled_runs"]
+    assert [row["workflow_cron"] for row in history] == ["30 10 * * *", "00 9 * * *"]
+    assert len(requests) == 3
     with pytest.raises(ValueError, match="requires a scheduled run URL"):
         check_nightly_schedule.report_attempt_url({"workflow": {**report["workflow"], "run": url + "/artifacts"}})
 
