@@ -2108,6 +2108,34 @@ def verify_reader_visibility(receipt):
             last = row["result_ms"]
 
 
+def verify_incremental_replay(receipt):
+    """Check the published work counts and parity against both pinned snapshots."""
+    inputs = receipt["inputs"]
+    base, revised = inputs["unchanged"], inputs["partial"]
+    expected = sorted(name for name in base if base[name] != revised[name])
+    if receipt["schema"] != 1 or base.keys() != revised.keys() or expected != receipt["changed_cases"]:
+        raise ValueError("Incremental benchmark snapshots do not match the change inventory")
+    if not expected or len(expected) >= len(base):
+        raise ValueError("Benchmark update must change only part of the corpus")
+    coverage = set()
+    for sample in receipt["samples"]:
+        scenario, workers = sample["scenario"], sample["configured_workers"]
+        key = (scenario, workers, sample["repeat"])
+        dirty = len(expected) if scenario == "partial" else 0
+        if (scenario not in inputs or workers not in (1, 4) or sample["repeat"] not in (1, 2, 3)
+                or key in coverage or sample["reprocessed"] != dirty or sample["reused"] != len(base) - dirty
+                or sample["active_workers"] != min(workers, dirty)
+                or len(sample["workers"]) != sample["active_workers"]
+                or sum(row["reprocessed"] for row in sample["workers"]) != dirty
+                or sample["result_sha256"] != receipt["reference_sha256"][scenario]):
+            raise ValueError("Incremental trial does not match its trial configuration")
+        coverage.add(key)
+    complete = {(scenario, workers, repeat) for scenario in inputs
+                for workers in (1, 4) for repeat in (1, 2, 3)}
+    if coverage != complete:
+        raise ValueError("Incremental benchmark trial matrix is incomplete")
+
+
 def verify_manifest(root, *, seal_registry=None, require_training=False):
     manifest = json.loads((root / MANIFEST).read_text(encoding="utf-8"))
     expected, actual = manifest["files"], inventory(root)
@@ -2125,6 +2153,8 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
             raise ValueError("Evidence coverage does not match the bundled source receipts")
     if "brief-reader-visibility.json" in actual:
         verify_reader_visibility(json.loads((root / "brief-reader-visibility.json").read_bytes()))
+    if "archil-incremental-replay.json" in actual:
+        verify_incremental_replay(json.loads((root / "archil-incremental-replay.json").read_bytes()))
     verify_bundle_seals(root, seal_registry)
     verify_bundle_replays(root, actual, require_training=require_training)
     verify_offline_links(root, actual)

@@ -210,7 +210,8 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
         checkpoint = json.loads(checkpoint_path.read_bytes())
         copyfile(checkpoint_path, root / checkpoint_path.name)
     visibility = read(root, "brief-reader-visibility.json", {})
-    proof_body = (proof_intro + experiment(recovery, benchmark, checkpoint, visibility) + diagram + '<div class="nd-grid nd-two">'
+    incremental = read(root, "archil-incremental-replay.json", {})
+    proof_body = (proof_intro + experiment(recovery, benchmark, checkpoint, visibility, incremental) + diagram + '<div class="nd-grid nd-two">'
                   + card("Durable workspace", "What the disk keeps",
                          '<ul><li>Earlier filings for paragraph-level diffs</li><li>Dated research snapshots</li>'
                          '<li>Pre-release seals and their archived inputs</li></ul>')
