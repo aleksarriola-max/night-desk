@@ -49,6 +49,17 @@ def check_review(root, *, chromium=None):
                 expect(page.locator("#nd-stage")).to_contain_text("Revenue exceeded the top of guidance")
                 expect(call).to_have_attribute("aria-current", "step")
                 assert page.locator("html").evaluate("doc => doc.scrollWidth <= doc.clientWidth"), width
+                if width == 390:
+                    page.goto("about:blank")
+                    page.set_content((root / "compare.html").read_text(encoding="utf-8"))
+                    page.get_by_role("button", name="NVDA").click()
+                    expect(page.get_by_role("button", name="NVDA")).to_have_attribute("aria-pressed", "true")
+                    expect(page.locator('.plot [data-issuer="AMD"]:visible')).to_have_count(0)
+                    page.get_by_role("button", name="Vs Nasdaq").click()
+                    expect(page.locator('[data-return-chart="relative"]')).to_be_visible()
+                    page.goto("about:blank")
+                    page.set_content((root / "sealed.html").read_text(encoding="utf-8"))
+                    expect(page.locator(".nd-dot-range b")).to_have_count(11)
         print("Checked keyboard navigation and the +10% comparison at 320, 390, and 1440 CSS pixels.")
 
 

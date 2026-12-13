@@ -218,7 +218,7 @@ def sidebar(active="", *, sections=True):
             current = ' aria-current="page"' if href == active else ""
             links.append(f'<a href="{href}"{current}>{label}</a>')
     return ('<a class="nd-skip" href="#nd-main">Skip to content</a><aside class="nd-sidebar">'
-            '<a class="nd-brand" href="review.html">Night Desk</a>'
+            '<a class="nd-brand" href="hero.html">Night Desk</a>'
             f'<nav aria-label="Night Desk navigation">{"".join(links)}</nav></aside>')
 
 
