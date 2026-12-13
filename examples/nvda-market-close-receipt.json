@@ -43,6 +43,10 @@
     "2023-09": {
       "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2023-09",
       "body_sha256": "b21ac32ed620537fb2153d8940de209f85d68bf18f3c413fb02c521e965543f6"
+    },
+    "2022-09": {
+      "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2022-09",
+      "body_sha256": "43f83283a138a17984a3a76dcedafab02af314826f4217ae39f0a167c2c646d3"
     }
   },
   "equity_source": "https://chartexchange.com/symbol/nasdaq-nvda/historical/",
@@ -995,6 +999,26 @@
         "benchmark_return_pct": "-0.09",
         "return_vs_benchmark_pp": "-12.50"
       }
+    },
+    "mu-fy22q4": {
+      "case": "mu-fy22q4",
+      "input_sha256": "2567b8ecedbe705ce99cb35f1ba6682243551dfcc66caa26a7557661a119d219",
+      "dates": [
+        "2022-09-29",
+        "2022-09-30"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "50.01",
+        "after_close": "50.10",
+        "benchmark_before_close": "10737.510",
+        "benchmark_after_close": "10575.620"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "0.18",
+        "benchmark_return_pct": "-1.51",
+        "return_vs_benchmark_pp": "1.69"
+      }
     }
   },
   "early_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-06-26&coed=2024-06-27",
@@ -1128,5 +1152,7 @@
       "url": "https://query1.finance.yahoo.com/v8/finance/chart/AVGO?period1=1780444800&period2=1780617600&interval=1d",
       "body_sha256": "230fed91a47cae91b2479accccd598b8de9b915a50fc10d879966ee369b55a19"
     }
-  }
+  },
+  "sep_2022_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2022-09-29&coed=2022-09-30",
+  "sep_2022_index_body_sha256": "e2bddf5a24c27b0b819deef070171e21803cc7ef5f957e2dfb7203d5447503b1"
 }

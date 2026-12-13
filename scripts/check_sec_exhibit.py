@@ -34,6 +34,7 @@ accession, filing_date, description = {
     'mu-fy23q2': ('0000723125-23-000018', '2023-03-28', 'second quarter'),
     'mu-fy23q3': ('0000723125-23-000038', '2023-06-28', 'third quarter'),
     'mu-fy23q4': ('0000723125-23-000051', '2023-09-27', 'fourth quarter'),
+    'mu-fy22q4': ('0000723125-22-000044', '2022-09-29', 'fourth quarter'),
     'mu-fy23q1': ('0000723125-22-000070', '2022-12-21', 'first quarter'),
     'mu-fy24q1': ('0000723125-23-000071', '2023-12-20', 'first quarter'),
     'mu-fy24q2': ('0000723125-24-000004', '2024-03-20', 'second quarter'),
@@ -103,6 +104,7 @@ ticker, cik = {
     'mu-fy23q2': ('MU', '723125'),
     'mu-fy23q3': ('MU', '723125'),
     'mu-fy23q4': ('MU', '723125'),
+    'mu-fy22q4': ('MU', '723125'),
     'mu-fy23q1': ('MU', '723125'),
     'mu-fy24q1': ('MU', '723125'),
     'mu-fy24q2': ('MU', '723125'),
@@ -257,6 +259,7 @@ with TemporaryDirectory() as root:
         net_result = 'loss' if period in ('mu-fy23q1', 'mu-fy23q2', 'mu-fy23q3', 'mu-fy23q4', 'mu-fy24q1') else 'income'
         year, quarter = period[-4:-2], period[-1]
         prior_acc, prior_filed, prior_period, gaap_income, adjusted_income = {
+            '22q4': ('0000723125-22-000034', '2022-06-30', '2022q3', '1.49', '1.62'),
             '23q4': ('0000723125-23-000038', '2023-06-28', '2023q3', '1.43', '1.18'),
             '23q3': ('0000723125-23-000018', '2023-03-28', '2023q2', '1.90', '1.57'),
             '23q2': ('0000723125-22-000070', '2022-12-21', '2023q1', '2.31', '2.08'),
@@ -459,7 +462,7 @@ def main():
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     checks = {}
-    for period in ("mu-fy23q1", "mu-fy23q2", "mu-fy23q3", "mu-fy23q4", "mu-fy24q1", "mu-fy24q2", "mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q1", "avgo-fy25q2", "avgo-fy25q3", "avgo-fy25q4", "avgo-fy26q1", "avgo-fy26q2", "avgo-fy26q3", "avgo-fy26q4", "amd-fy24q2", "amd-fy24q3", "amd-fy24q4", "amd-fy25q1", "amd-fy25q2", "amd-fy25q3", "amd-fy25q4", "amd-fy26q1", "amd-fy26q2", "amd-fy26q3", "fy24q3", "fy24q4", "fy25q1", "fy25q2", "fy25q3", "fy25q4", "fy26q1", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
+    for period in ("mu-fy22q4", "mu-fy23q1", "mu-fy23q2", "mu-fy23q3", "mu-fy23q4", "mu-fy24q1", "mu-fy24q2", "mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q1", "avgo-fy25q2", "avgo-fy25q3", "avgo-fy25q4", "avgo-fy26q1", "avgo-fy26q2", "avgo-fy26q3", "avgo-fy26q4", "amd-fy24q2", "amd-fy24q3", "amd-fy24q4", "amd-fy25q1", "amd-fy25q2", "amd-fy25q3", "amd-fy25q4", "amd-fy26q1", "amd-fy26q2", "amd-fy26q3", "fy24q3", "fy24q4", "fy25q1", "fy25q2", "fy25q3", "fy25q4", "fy26q1", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
         result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
                            stream=True, timeout_seconds=150).wait()
         if result.exit_code:

@@ -321,11 +321,14 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     examples = Path(__file__).resolve().parents[1] / "examples"
     study = validate([replay(path) for path in sorted(examples.glob("*-fy??q?.json"))])
     html = study_score_section(study)
-    assert "46 eligible events" in html
+    assert "47 eligible events" in html
     amd = next(fold for fold in study["folds"] if fold["ticker"] == "AMD" and fold["quarter"] == "Q3 FY2024")
     assert amd["realized_scenario"] == "meet_or_miss"
     micron = next(fold for fold in study["folds"] if fold["ticker"] == "MU" and fold["quarter"] == "Q1 FY2023")
     assert micron["realized_scenario"] == "meet_or_miss"
+    micron_q4 = next(fold for fold in study["folds"] if fold["ticker"] == "MU" and fold["quarter"] == "Q4 FY2022")
+    assert micron_q4["realized_scenario"] == "meet_or_miss"
+    assert float(micron_q4["observed_stock_return_pct"]) > 0
     assert study["pooled_comparison"]["paired_folds"] == 1
     assert study["pooled_comparison"]["scores"]["pooled_baseline"]["interval_hits"] == 1
     assert study["pooled_comparison"]["scores"]["baseline"]["interval_hits"] == 0
@@ -334,7 +337,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert "Stock return (%)" in html and "Benchmark-relative return (pp)" in html
     assert "Issuer history by EPS outcome" in html
     assert html.count("4 of 7 (57.1%)") >= 4
-    assert "7 of 46" in html and "Observed coverage" in html
+    assert "7 of 47" in html and "Observed coverage" in html
     assert "which becomes known at the release" in html
     assert "6 of 7 matched stock intervals differ" in html
     assert "6 of 7 matched benchmark-relative intervals differ" in html
@@ -351,10 +354,10 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert weighted["conditional"] != study["stock_return_comparison"]["scores"]["conditional"]["mean_interval_score_pp"]
     assert "Scored benchmark-relative events by issuer are MU (6), NVDA (1)" in html
     assert "Stock return (%)" in html and "4 of 7" in html
-    assert 'Stock · one event</th><td>7</td><td>0</td><td>0</td><td>+1.05 to +2.19' in html
-    assert 'Benchmark-relative · one event</th><td>7</td><td>0</td><td>0</td><td>+1.07 to +1.97' in html
+    assert 'Stock · one event</th><td>7</td><td>0</td><td>0</td><td>+1.38 to +2.62' in html
+    assert 'Benchmark-relative · one event</th><td>7</td><td>0</td><td>0</td><td>+1.24 to +2.40' in html
     issuers = study_issuer_section(study)
-    assert 'MU</th><td>16</td><td>6</td><td>6</td>' in issuers
+    assert 'MU</th><td>17</td><td>6</td><td>6</td>' in issuers
     assert 'NVDA</th><td>12</td><td>1</td><td>1</td>' in issuers
     assert 'AMD</th><td>10</td><td>0</td><td>0</td>' in issuers
     assert 'AVGO</th><td>8</td><td>0</td><td>0</td>' in issuers
