@@ -55,6 +55,14 @@
     "2022-07": {
       "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2022-07",
       "body_sha256": "96bd945d3a34a81aa1bba994eb9e9e7c082fbebf6ec9d05f5478364126584cc2"
+    },
+    "2021-12": {
+      "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2021-12",
+      "body_sha256": "4c9b964a33dac8b75917628eb27fd0ecef390ec82046f21890f7c09a9f6d9d53"
+    },
+    "2022-03": {
+      "url": "https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2022-03",
+      "body_sha256": "a695730d20ec3f3feb0dc2162d7f07e53a002df56931daaf97b05575b809cefc"
     }
   },
   "equity_source": "https://chartexchange.com/symbol/nasdaq-nvda/historical/",
@@ -1047,6 +1055,46 @@
         "benchmark_return_pct": "0.90",
         "return_vs_benchmark_pp": "-3.85"
       }
+    },
+    "mu-fy22q1": {
+      "case": "mu-fy22q1",
+      "input_sha256": "df4800bcbbb28843127f547a09136d8dd0438717ba7e7a385110df72277c6395",
+      "dates": [
+        "2021-12-20",
+        "2021-12-21"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "82.03",
+        "after_close": "90.68",
+        "benchmark_before_close": "14980.940",
+        "benchmark_after_close": "15341.090"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "10.54",
+        "benchmark_return_pct": "2.40",
+        "return_vs_benchmark_pp": "8.14"
+      }
+    },
+    "mu-fy22q2": {
+      "case": "mu-fy22q2",
+      "input_sha256": "3adde23cd77c4017e722c289567e62db72622aa4b43a056427fe6d04b42fe2a0",
+      "dates": [
+        "2022-03-29",
+        "2022-03-30"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "82.05",
+        "after_close": "79.16",
+        "benchmark_before_close": "14619.640",
+        "benchmark_after_close": "14442.270"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "-3.52",
+        "benchmark_return_pct": "-1.21",
+        "return_vs_benchmark_pp": "-2.31"
+      }
     }
   },
   "early_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-06-26&coed=2024-06-27",
@@ -1184,5 +1232,9 @@
   "sep_2022_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2022-09-29&coed=2022-09-30",
   "sep_2022_index_body_sha256": "e2bddf5a24c27b0b819deef070171e21803cc7ef5f957e2dfb7203d5447503b1",
   "june_2022_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2022-06-30&coed=2022-07-01",
-  "june_2022_index_body_sha256": "13611109baf3565f1ab3aca1bf6e358384bc9ce7d64f2f6818c205f485c060aa"
+  "june_2022_index_body_sha256": "13611109baf3565f1ab3aca1bf6e358384bc9ce7d64f2f6818c205f485c060aa",
+  "dec_2021_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2021-12-20&coed=2021-12-21",
+  "dec_2021_index_body_sha256": "805a2e6f9e7b931195a2da94f606a710f306439ace133d3272084203b578ea54",
+  "march_2022_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2022-03-29&coed=2022-03-30",
+  "march_2022_index_body_sha256": "3533626aad9bd3539cce508c9293c8ee1f3e1ba02b57cf070dc3aeaae411a620"
 }

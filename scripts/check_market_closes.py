@@ -28,7 +28,7 @@ AVGO_WINDOWS = {
 }
 SECOND_PEER_EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-avgo/historical/"
 MICRON_URL = "https://chartexchange.com/symbol/nasdaq-mu/historical/"
-MICRON_MONTHS = ("2022-06", "2022-07", "2022-09", "2022-12", "2023-03", "2023-06", "2023-09", "2023-12", "2024-03", "2024-06", "2024-09", "2025-03", "2025-06")
+MICRON_MONTHS = ("2021-12", "2022-03", "2022-06", "2022-07", "2022-09", "2022-12", "2023-03", "2023-06", "2023-09", "2023-12", "2024-03", "2024-06", "2024-09", "2025-03", "2025-06")
 MICRON_DECEMBER_URL = ("https://query1.finance.yahoo.com/v8/finance/chart/MU"
                        "?period1=1734480000&period2=1734652800&interval=1d")
 NVIDIA_MAY_URL = "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?period1=1748390400&period2=1748563200&interval=1d"
@@ -46,11 +46,13 @@ AMD_MAY_2026_URL = "https://query1.finance.yahoo.com/v8/finance/chart/AMD?period
 AMD_AUGUST_2026_URL = "https://query1.finance.yahoo.com/v8/finance/chart/AMD?period1=1785801600&period2=1785974400&interval=1d"
 AMD_FEBRUARY_2026_URL = "https://query1.finance.yahoo.com/v8/finance/chart/AMD?period1=1770076800&period2=1770249600&interval=1d"
 AMD_OCTOBER_URL = "https://quantellect.ai/us/stocks/nasdaq/amd/price-history/2024-10"
-PEERS = {"mu-fy22q3": "MU", "mu-fy22q4": "MU", "avgo-fy26q1": "AVGO", "avgo-fy26q2": "AVGO", "avgo-fy26q3": "AVGO", "avgo-fy26q4": "AVGO", "avgo-fy25q1": "AVGO", "avgo-fy25q2": "AVGO", "amd-fy24q2": "AMD", "amd-fy24q4": "AMD", "amd-fy25q1": "AMD", "amd-fy25q2": "AMD", "amd-fy26q1": "AMD", "amd-fy26q2": "AMD", "amd-fy25q4": "AMD", "amd-fy26q3": "AMD", "amd-fy24q3": "AMD", "mu-fy23q1": "MU", "mu-fy23q2": "MU", "mu-fy23q3": "MU", "mu-fy23q4": "MU", "mu-fy24q1": "MU", "mu-fy24q2": "MU", "mu-fy24q3": "MU", "mu-fy24q4": "MU", "mu-fy25q1": "MU", "mu-fy25q2": "MU", "mu-fy25q3": "MU", "amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "avgo-fy25q4": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
+PEERS = {"mu-fy22q1": "MU", "mu-fy22q2": "MU", "mu-fy22q3": "MU", "mu-fy22q4": "MU", "avgo-fy26q1": "AVGO", "avgo-fy26q2": "AVGO", "avgo-fy26q3": "AVGO", "avgo-fy26q4": "AVGO", "avgo-fy25q1": "AVGO", "avgo-fy25q2": "AVGO", "amd-fy24q2": "AMD", "amd-fy24q4": "AMD", "amd-fy25q1": "AMD", "amd-fy25q2": "AMD", "amd-fy26q1": "AMD", "amd-fy26q2": "AMD", "amd-fy25q4": "AMD", "amd-fy26q3": "AMD", "amd-fy24q3": "AMD", "mu-fy23q1": "MU", "mu-fy23q2": "MU", "mu-fy23q3": "MU", "mu-fy23q4": "MU", "mu-fy24q1": "MU", "mu-fy24q2": "MU", "mu-fy24q3": "MU", "mu-fy24q4": "MU", "mu-fy25q1": "MU", "mu-fy25q2": "MU", "mu-fy25q3": "MU", "amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "avgo-fy25q4": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
 PERIODS = ("fy24q3", "fy24q4", "fy25q1", "fy25q2", "fy25q3", "fy25q4", "fy26q1", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3", *PEERS)
 INDEX_SEPTEMBER_2023_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-09-27&coed=2023-09-28"
 INDEX_JUNE_2023_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-06-28&coed=2023-06-29"
 INDEX_MARCH_2023_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-03-28&coed=2023-03-29"
+INDEX_DECEMBER_2021_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2021-12-20&coed=2021-12-21"
+INDEX_MARCH_2022_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2022-03-29&coed=2022-03-30"
 INDEX_JUNE_2022_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2022-06-30&coed=2022-07-01"
 INDEX_SEPTEMBER_2022_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2022-09-29&coed=2022-09-30"
 INDEX_DECEMBER_2022_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2022-12-21&coed=2022-12-22"
@@ -131,7 +133,7 @@ def verify_saved(path):
     captured = json.loads(path.read_text(encoding="utf-8-sig"))
     equities, index = {"NVDA": {}, "AMD": {}, "AVGO": {}, "MU": {}}, {}
     periods = tuple(captured["windows"])
-    recent_additions = ("mu-fy22q3", "mu-fy22q4", "avgo-fy26q1", "avgo-fy26q2", "avgo-fy26q3", "avgo-fy26q4", "avgo-fy25q1", "avgo-fy25q2", "amd-fy24q2", "amd-fy24q4", "amd-fy25q1", "amd-fy25q2", "amd-fy26q1", "amd-fy26q2", "amd-fy25q4", "fy24q3", "fy24q4", "fy25q1", "fy25q2", "fy25q3", "amd-fy26q3", "fy26q1", "fy25q4", "mu-fy23q4", "mu-fy23q3", "mu-fy23q2", "mu-fy23q1", "amd-fy24q3")
+    recent_additions = ("mu-fy22q1", "mu-fy22q2", "mu-fy22q3", "mu-fy22q4", "avgo-fy26q1", "avgo-fy26q2", "avgo-fy26q3", "avgo-fy26q4", "avgo-fy25q1", "avgo-fy25q2", "amd-fy24q2", "amd-fy24q4", "amd-fy25q1", "amd-fy25q2", "amd-fy26q1", "amd-fy26q2", "amd-fy25q4", "fy24q3", "fy24q4", "fy25q1", "fy25q2", "fy25q3", "amd-fy26q3", "fy26q1", "fy25q4", "mu-fy23q4", "mu-fy23q3", "mu-fy23q2", "mu-fy23q1", "amd-fy24q3")
     if set(periods) not in [set(PERIODS) - set(recent_additions[:count])
                             for count in range(len(recent_additions) + 1)]:
         raise ValueError("Saved market receipt has an unexpected case inventory")
@@ -225,6 +227,12 @@ def main():
     september_2023_raw = download(INDEX_SEPTEMBER_2023_URL)
     index.update({row["observation_date"]: row["NASDAQCOM"]
                   for row in csv.DictReader(io.StringIO(september_2023_raw.decode("utf-8-sig")))})
+    dec_2021_raw = download(INDEX_DECEMBER_2021_URL)
+    index.update({row["observation_date"]: row["NASDAQCOM"]
+                  for row in csv.DictReader(io.StringIO(dec_2021_raw.decode("utf-8-sig")))})
+    march_2022_raw = download(INDEX_MARCH_2022_URL)
+    index.update({row["observation_date"]: row["NASDAQCOM"]
+                  for row in csv.DictReader(io.StringIO(march_2022_raw.decode("utf-8-sig")))})
     june_2022_raw = download(INDEX_JUNE_2022_URL)
     index.update({row["observation_date"]: row["NASDAQCOM"]
                   for row in csv.DictReader(io.StringIO(june_2022_raw.decode("utf-8-sig")))})
@@ -278,6 +286,8 @@ def main():
                       "march_2023_index_source": INDEX_MARCH_2023_URL, "march_2023_index_body_sha256": hashlib.sha256(march_2023_raw).hexdigest(),
                       "june_2023_index_source": INDEX_JUNE_2023_URL, "june_2023_index_body_sha256": hashlib.sha256(june_2023_raw).hexdigest(),
                       "september_2023_index_source": INDEX_SEPTEMBER_2023_URL, "september_2023_index_body_sha256": hashlib.sha256(september_2023_raw).hexdigest(),
+                      "dec_2021_index_source": INDEX_DECEMBER_2021_URL, "dec_2021_index_body_sha256": hashlib.sha256(dec_2021_raw).hexdigest(),
+                      "march_2022_index_source": INDEX_MARCH_2022_URL, "march_2022_index_body_sha256": hashlib.sha256(march_2022_raw).hexdigest(),
                       "june_2022_index_source": INDEX_JUNE_2022_URL, "june_2022_index_body_sha256": hashlib.sha256(june_2022_raw).hexdigest(),
                       "sep_2022_index_source": INDEX_SEPTEMBER_2022_URL, "sep_2022_index_body_sha256": hashlib.sha256(sep_2022_raw).hexdigest(),
                       "dec_2022_index_source": INDEX_DECEMBER_2022_URL, "dec_2022_index_body_sha256": hashlib.sha256(dec_2022_raw).hexdigest(),
