@@ -169,7 +169,8 @@ python scripts/build_replays.py out/workflow/study --local --with-pinned-seals
 En **Scenario evaluation**, descarga **Download the EPS and market
 event rows (CSV)** para revisar los casos elegibles en una hoja de
 cálculo. Cada fila conserva la base y fuente de referencia de EPS,
-las horas de los dos cierres, los retornos con su precisión
+las horas y valores de los dos cierres de cada serie, el factor por
+desdoblamiento aplicado a la acción, los tres retornos con su precisión
 original y la ruta del replay. La columna `eps_surprise_pct` queda
 vacía cuando la referencia es cero o negativa. El verificador vuelve
 a generar el CSV a partir de los replays incluidos.

@@ -900,31 +900,45 @@ Its release and closing prices were known before the target cutoff.</p>"""
 <p>Coverage uses full-precision returns and bounds. Values here are rounded for display.</p>"""
 
 
-def eps_market_events_csv(study, market_pages, replay_observations):
+def eps_market_events_csv(study, market_pages, replays, *, include_closes=True):
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
-    writer.writerow((
+    columns = (
         "ticker", "fiscal_quarter", "cutoff", "before_close_at", "after_close_at", "eps_reference_method", "eps_basis",
         "reference_eps_usd_per_share", "reported_eps_usd_per_share", "eps_surprise_usd_per_share",
         "eps_surprise_pct", "eps_outcome", "stock_return_pct", "benchmark", "benchmark_relative_return_pp",
         "input_sha256", "market_replay",
-    ))
+    )
+    close_keys = ("before_close", "after_close", "benchmark_before_close", "benchmark_after_close")
+    if include_closes:
+        columns += ("stock_before_close_usd", "stock_after_close_usd",
+                    "benchmark_before_close_points", "benchmark_after_close_points",
+                    "stock_split_factor", "benchmark_return_pct")
+    writer.writerow(columns)
     for fold in study["folds"]:
         digest = fold["input_sha256"]
-        observations = replay_observations[digest]
+        replay = replays[digest]
+        observations = replay["observations"]
         reference = observations.get("study_eps_reference") or observations["adjusted_eps_reference"]
         reported = observations["adjusted_eps"]
         base = Decimal(reference["value"])
         difference = Decimal(reported["value"]) - base
         percent = difference * 100 / base if base > 0 else ""
-        writer.writerow((
+        row = (
             fold["ticker"], fold["quarter"], fold["cutoff"],
             observations["before_close"]["available"], observations["after_close"]["available"],
             fold["study_cohort"]["estimate_method"],
             reference["basis"], reference["value"], reported["value"], str(difference), str(percent),
             fold["realized_scenario"], fold["observed_stock_return_pct"], fold["benchmark"],
             fold["observed_return_pp"], digest, market_pages[digest],
-        ))
+        )
+        if include_closes:
+            closes = tuple(observations[key]["value"] for key in close_keys)
+            before_index, after_index = map(Decimal, closes[2:])
+            benchmark_return = (after_index / before_index - 1) * 100
+            split_factor = (replay.get("market_window") or {}).get("split_factor", "1")
+            row += (*closes, split_factor, str(benchmark_return))
+        writer.writerow(row)
     return out.getvalue().encode("utf-8")
 
 
@@ -1265,10 +1279,11 @@ def write_review_page(root):
             case["input_sha256"]: Path(case["replay"]).with_name("market.html").as_posix()
             for case in cases if "input_sha256" in case
         }
-        replay_observations = {
-            case["input_sha256"]: json.loads((root / case["replay"]).read_bytes())[-1]["observations"]
+        market_replays = {
+            case["input_sha256"]: json.loads((root / case["replay"]).read_bytes())[-1]
             for case in cases if case.get("input_sha256") in market_pages
         }
+        replay_observations = {digest: replay["observations"] for digest, replay in market_replays.items()}
         if target := case_pages.get("nvda-fy27q3"):
             showcase = f'<p><a href="{target}">Open NVIDIA Q3 FY2027, the demo replay</a></p>'
             call_page = next((Path(case["replay"]).with_name("call.html") for case in cases
@@ -1280,7 +1295,7 @@ def write_review_page(root):
                     quick_links.append(f'<a href="{escape(call_page.as_posix())}#{anchor}">Check the evidence for NVIDIA growth guidance</a>')
     market_export = ""
     if market_pages and study.get("folds"):
-        (root / EPS_MARKET_CSV).write_bytes(eps_market_events_csv(study, market_pages, replay_observations))
+        (root / EPS_MARKET_CSV).write_bytes(eps_market_events_csv(study, market_pages, market_replays))
         market_export = f' <a href="{EPS_MARKET_CSV}" download>Download the EPS and market event rows (CSV)</a>.'
     sealed = sealed_scenarios_section(root)
     if sealed:
@@ -1491,8 +1506,10 @@ def verify_bundle_replays(root, files):
     if EPS_MARKET_CSV in files:
         market_pages = {case["input_sha256"]: Path(case["replay"]).with_name("market.html").as_posix()
                         for case in cases}
-        observations = {result["input_sha256"]: result["observations"] for result in completed.values()}
-        if (root / EPS_MARKET_CSV).read_bytes() != eps_market_events_csv(study, market_pages, observations):
+        replays = {result["input_sha256"]: result for result in completed.values()}
+        csv_raw = (root / EPS_MARKET_CSV).read_bytes()
+        include_closes = b"stock_before_close_usd" in csv_raw.split(b"\n", 1)[0]
+        if csv_raw != eps_market_events_csv(study, market_pages, replays, include_closes=include_closes):
             raise ValueError("EPS market CSV differs from the bundled replays")
     if "return-threshold-study.json" in files:
         threshold_study = json.loads((root / "return-threshold-study.json").read_bytes())

@@ -58,7 +58,9 @@ def test_review_page_links_available_evidence_before_sealing(tmp_path, monkeypat
 
 
 def test_collection_discovers_cases_and_uses_only_earlier_cutoffs(tmp_path):
+    import csv
     import json
+    from decimal import Decimal
     from pathlib import Path
 
     from scripts.build_replays import build_collection
@@ -88,6 +90,15 @@ def test_collection_discovers_cases_and_uses_only_earlier_cutoffs(tmp_path):
     export = destination / EPS_MARKET_CSV
     export_bytes = export.read_bytes()
     assert b",2.68," in export_bytes
+
+    rows = csv.DictReader(export_bytes.decode("utf-8").splitlines())
+    for row in rows:
+        stock = (Decimal(row["stock_after_close_usd"]) * Decimal(row["stock_split_factor"])
+                 / Decimal(row["stock_before_close_usd"]) - 1) * 100
+        index = (Decimal(row["benchmark_after_close_points"]) / Decimal(row["benchmark_before_close_points"]) - 1) * 100
+        assert stock == Decimal(row["stock_return_pct"])
+        assert index == Decimal(row["benchmark_return_pct"])
+        assert stock - index == Decimal(row["benchmark_relative_return_pp"])
     export.write_bytes(export_bytes.replace(b",2.68,", b",2.69,", 1))
     create_manifest(destination)
     with pytest.raises(ValueError, match="EPS market CSV differs"):
