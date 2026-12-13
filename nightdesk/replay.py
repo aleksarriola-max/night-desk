@@ -130,10 +130,15 @@ def evaluate(raw, as_of=None):
                 valid_bound = False
             if not valid_bound:
                 raise ValueError(f"Invalid observation bound for {key}")
-        if key in EPS_BASES and (case["schema"] == 2 or "basis" in row):
-            if row.get("basis") != EPS_BASES[key] or row["unit"] != "USD/share":
+        if key in EPS_BASES:
+            basis_required = case["schema"] == 2 or "basis" in row
+            if row["unit"] != "USD/share" or (basis_required and row.get("basis") != EPS_BASES[key]):
                 raise ValueError(f"Incompatible EPS basis or unit for {key}")
-            if not Decimal(row["value"]).is_finite():
+            try:
+                finite = Decimal(row["value"]).is_finite()
+            except (InvalidOperation, TypeError):
+                finite = False
+            if not finite:
                 raise ValueError(f"EPS must be finite for {key}")
         source = case["sources"][row["source"]]
         availability = [timestamp(item["available"]) for item in (source, row) if "available" in item]

@@ -597,6 +597,29 @@ def test_replay_requires_a_common_split_basis_for_eps_comparison():
     with pytest.raises(ValueError, match="different share bases"):
         evaluate(json.dumps(case).encode())
 
+
+def test_legacy_eps_can_omit_basis_but_requires_finite_usd_per_share():
+    from nightdesk.replay import evaluate
+
+    case = json.loads(CASE.with_name("nvda-fy25q1.json").read_bytes())
+    case["schema"] = 1
+    reference = case["observations"]["adjusted_eps_reference"]
+    reported = case["observations"]["adjusted_eps"]
+    reference.pop("basis")
+    reported.pop("basis")
+    assert evaluate(json.dumps(case).encode())["metrics"]["adjusted_eps_vs_estimate_pct"] == "9.68"
+
+    original_value = reference["value"]
+    for invalid in ("Infinity", "NaN", "unknown"):
+        reference["value"] = invalid
+        with pytest.raises(ValueError, match="EPS must be finite for adjusted_eps_reference"):
+            evaluate(json.dumps(case).encode())
+    reference["value"] = original_value
+    reference["unit"] = reported["unit"] = "USD millions"
+    with pytest.raises(ValueError, match="Incompatible EPS basis or unit"):
+        evaluate(json.dumps(case).encode())
+
+
 def test_amd_q4_call_distinguishes_revenue_reported_and_discussed_in_qa(tmp_path):
     from nightdesk.replay import replay
     from nightdesk.replay_site import build_replay_site
