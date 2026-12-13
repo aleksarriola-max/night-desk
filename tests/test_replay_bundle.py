@@ -197,6 +197,13 @@ def test_research_checkpoints_keep_prior_thresholds_and_pending_outcomes():
     spec.remove(band_spec)
     micron_spec, = [item for item in spec if item["reference_case"] == "mu-fy26q4"]
     spec.remove(micron_spec)
+    amd_specs = [item for item in spec if item["reference_case"] in ("amd-fy26q1", "amd-fy26q2")]
+    amd_cases = {item["reference_case"]: replay(examples / f"{item['reference_case']}.json") for item in amd_specs}
+    amd_checks = evaluate_checks(amd_specs, amd_cases)
+    assert [(row["threshold"], row["outcome_evidence"]["value"], row["triggered"]) for row in amd_checks] == [
+        ("10.1", "10.253", True), ("11.5", "11.536", True),
+    ]
+    spec = [item for item in spec if item not in amd_specs]
     micron = replay(examples / "mu-fy26q4.json")
     micron_check, = evaluate_checks([micron_spec], {"mu-fy26q4": micron})
     assert micron_check["threshold"] == "51" and micron_check["triggered"] is True

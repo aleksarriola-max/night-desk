@@ -53,5 +53,23 @@
     "outcome_case": "mu-fy26q4",
     "outcome_observation": "revenue",
     "if_triggered": "Review the business-unit revenue breakdown and management commentary for the sources of upside."
+  },
+  {
+    "label": "AMD Q1 FY2026 revenue above the previous outlook ceiling",
+    "reference_case": "amd-fy26q1",
+    "reference_observation": "revenue_guidance",
+    "band_pct_observation": "guidance_band_pct",
+    "outcome_case": "amd-fy26q1",
+    "outcome_observation": "revenue",
+    "if_triggered": "Review the segment breakdown before attributing the company-wide upside to any single product or region."
+  },
+  {
+    "label": "AMD Q2 FY2026 revenue above the previous outlook ceiling",
+    "reference_case": "amd-fy26q2",
+    "reference_observation": "revenue_guidance",
+    "band_pct_observation": "guidance_band_pct",
+    "outcome_case": "amd-fy26q2",
+    "outcome_observation": "revenue",
+    "if_triggered": "Preserve the reported precision when judging whether revenue exceeded the guidance band."
   }
 ]

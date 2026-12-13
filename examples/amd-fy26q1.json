@@ -57,8 +57,8 @@
     },
     "revenue": {
       "source": "release",
-      "locator": "Lead paragraph, Q1 revenue",
-      "value": "10.3",
+      "locator": "Consolidated Statements of Operations, net revenue in USD millions converted to billions",
+      "value": "10.253",
       "unit": "USD billions"
     },
     "gaap_eps": {

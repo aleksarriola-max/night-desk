@@ -172,9 +172,9 @@ with TemporaryDirectory() as root:
             'adjusted_eps': (r'net income was a record \$2\.5 billion and diluted earnings per share was a record \$([0-9]+\.[0-9]+)', 1),
         }
     if period in ('amd-fy26q1', 'amd-fy26q2'):
-        label, gaap_income, adjusted_income = ('First', '1.4', '2.3') if period.endswith('q1') else ('Second', '2.3', '2.8')
+        gaap_income, adjusted_income = ('1.4', '2.3') if period.endswith('q1') else ('2.3', '2.8')
         patterns = {
-            'revenue': (rf'{label} quarter revenue was [$]([0-9.]+) billion', 1),
+            'revenue': (r'^Net revenue [$] ([0-9,]+) [$]', 1),
             'gaap_eps': (rf'net income was [$]{re.escape(gaap_income)} billion and diluted earnings per share was [$]([0-9]+[.][0-9]+)', 1),
             'adjusted_eps': (rf'net income was [$]{re.escape(adjusted_income)} billion and diluted earnings per share was [$]([0-9]+[.][0-9]+)', 1),
         }
@@ -290,6 +290,11 @@ with TemporaryDirectory() as root:
     if period in ('fy24q3', 'fy25q1', 'fy25q2', 'q2'):
         outlook = r'Revenue is expected to be \$([0-9]+\.[0-9]+) billion, plus or minus ([0-9]+(?:\.[0-9]+)?)%'
         patterns.update(revenue_guidance=(outlook, 1), guidance_band_pct=(outlook, 2))
+    if period in ('amd-fy25q4', 'amd-fy26q1'):
+        following = 'first' if period == 'amd-fy25q4' else 'second'
+        outlook = (rf'For the {following} quarter of 2026, AMD expects revenue to be approximately '
+                   r'[$]([0-9.]+) billion, plus or minus [$]([0-9.]+) million')
+        patterns.update(revenue_guidance=(outlook, 1), guidance_band_pct=(outlook, 2))
     if period == 'q3':
         margin = r'GAAP and non-GAAP gross margins are expected to be between ([0-9]+\.[0-9]+)% and ([0-9]+\.[0-9]+)%'
         patterns.update(gross_margin_q4_low=(margin, 1), gross_margin_q4_high=(margin, 2))
@@ -301,11 +306,15 @@ with TemporaryDirectory() as root:
         if len(matches) != 1:
             raise ValueError(f'{name}: expected one matching line in the SEC exhibit, got {len(matches)}')
         number, value, line_hash = matches[0]
-        if ticker == 'AVGO' and name == 'revenue':
+        if (ticker == 'AVGO' or period in ('amd-fy26q1', 'amd-fy26q2')) and name == 'revenue':
             value = str(Decimal(value.replace(',', '')) / 1000)
         if period in ('mu-fy23q1', 'mu-fy23q2', 'mu-fy23q3', 'mu-fy23q4', 'mu-fy24q1') and name in ('gaap_eps', 'adjusted_eps'):
             value = '-' + value
+        if period in ('amd-fy25q4', 'amd-fy26q1') and name == 'guidance_band_pct':
+            value = str(Decimal(value) / 10 / Decimal(observations['revenue_guidance']['value']))
         observations[name] = {'value': value, 'line': number, 'line_sha256': line_hash}
+        if period in ('amd-fy25q4', 'amd-fy26q1') and name in ('revenue_guidance', 'guidance_band_pct'):
+            observations[name]['accepted_at'] = acceptance(manifest)
     observations['gaap_eps']['basis'] = 'gaap-diluted'
     observations['adjusted_eps']['basis'] = 'issuer-adjusted-diluted'
     if period == 'fy26q1':
@@ -419,7 +428,8 @@ def main():
             raise SystemExit(f"{period}: SEC acceptance {receipt['accepted_at']} differs from the curated release time")
         for name, extracted in receipt["observations"].items():
             expected_case = case
-            successor = {"fy24q3": "nvda-fy24q4.json", "fy25q1": "nvda-fy25q2.json", "fy25q2": "nvda-fy25q3.json", "q2": "nvda-fy27q3.json"}.get(period)
+            successor = {"fy24q3": "nvda-fy24q4.json", "fy25q1": "nvda-fy25q2.json", "fy25q2": "nvda-fy25q3.json", "q2": "nvda-fy27q3.json",
+                         "amd-fy25q4": "amd-fy26q1.json", "amd-fy26q1": "amd-fy26q2.json"}.get(period)
             if successor and name in ("revenue_guidance", "guidance_band_pct"):
                 expected_case = json.loads((ROOT / "examples" / successor).read_bytes())
             expected = expected_case["observations"][name]
