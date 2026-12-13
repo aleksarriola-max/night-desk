@@ -21,6 +21,7 @@ from scripts.replay_bundle import create_manifest, verify_manifest, write_review
 from scripts.restore_review_seals import reconcile_market, reconcile_release, restore_pinned_seals
 
 SEAL_REGISTRY = ROOT / "examples/upcoming/verified-seals.json"
+PUBLIC_SCENARIO = ROOT / "examples/upcoming/mu-fy27q1.json"
 
 
 def review_identity(receipts):
@@ -34,7 +35,10 @@ def review_identity(receipts):
 
 
 def fetch_edgar(url):
-    request = Request(url, headers={"User-Agent": "NightDesk verification " + os.environ["SEC_CONTACT"]})
+    contact = os.environ.get("SEC_CONTACT")
+    if not contact:
+        raise ValueError("Set SEC_CONTACT to identify your EDGAR requests")
+    request = Request(url, headers={"User-Agent": "NightDesk verification " + contact})
     with urlopen(request, timeout=20) as response:
         if response.geturl() != url:
             raise ValueError("EDGAR returned an unexpected redirect")
@@ -84,6 +88,26 @@ def find_micron_edgar_release(quarter, scheduled, observed, fetch=fetch_edgar):
     if len(matches) > 1:
         raise ValueError("Multiple EDGAR exhibits match the Micron quarter")
     return matches[0] if matches else None
+
+
+def public_status(*, now=None, edgar_fetch=fetch_edgar):
+    """Check release evidence independently of the archival and seal state."""
+    scenario = json.loads(PUBLIC_SCENARIO.read_bytes())
+    schedule = scenario["scheduled_release"]
+    observed = now or datetime.now(timezone.utc)
+    cutoff = timestamp(schedule["at"])
+    result = {
+        "scope": "public_release", "ticker": scenario["ticker"], "quarter": scenario["quarter"],
+        "scheduled_at": schedule["at"], "schedule_source": schedule["url"],
+        "timing_basis": schedule["timing_basis"], "observed_at": observed.isoformat(),
+        "archive_status": "unchecked", "seals_checked": 0,
+    }
+    if observed < cutoff:
+        return {**result, "status": "awaiting_scheduled_release"}
+    candidate = find_micron_edgar_release(scenario["quarter"], cutoff, observed, fetch=edgar_fetch)
+    if candidate is None:
+        return {**result, "status": "awaiting_edgar_release"}
+    return {**result, "status": "edgar_release_found", **candidate}
 
 
 def review_status(disk, *, registry=SEAL_REGISTRY, now=None, edgar_fetch=None):
@@ -163,7 +187,10 @@ def main():
     parser.add_argument("--accession", help="select the EDGAR accession when multiple exhibits match")
     parser.add_argument("--calendar-document", type=Path, help="saved official Nasdaq market schedule")
     parser.add_argument("--check-edgar", action="store_true", help="identify a public release while awaiting the Archil archive")
+    parser.add_argument("--public", action="store_true", help="check the public announcement and EDGAR without Archil")
     args = parser.parse_args()
+    if args.public and (args.stage != "status" or args.disk or args.check_edgar):
+        parser.error("--public applies to status and already includes the EDGAR check after the cutoff")
     if args.stage != "status" and args.check_edgar:
         parser.error("--check-edgar applies to status")
     if args.stage != "market" and args.calendar_document:
@@ -173,6 +200,12 @@ def main():
     if args.stage != "status" and args.destination is None:
         parser.error("release and market require a destination")
     try:
+        archil_io.load_env()
+        if args.public:
+            print(json.dumps(public_status(), indent=2))
+            return
+        if not os.environ.get("ARCHIL_API_KEY"):
+            raise ValueError("Set ARCHIL_API_KEY to verify the archive, or use status --public to check the public release")
         disk = archil_io.connect(args.disk, create=False)
         if args.stage == "status":
             result = review_status(disk, edgar_fetch=fetch_edgar if args.check_edgar else None)

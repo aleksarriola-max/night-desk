@@ -598,3 +598,26 @@ def test_micron_edgar_lookup_checks_period_and_cutoff_before_archive():
     assert match["edgar_accepted_at"] == accepted
     assert find_micron_edgar_release("Q1 FY2027", start, end, fetch=sources.__getitem__) is None
     assert find_micron_edgar_release("Q4 FY2026", start, start, fetch=sources.__getitem__) is None
+
+
+def test_public_micron_status_never_claims_archil_verification(monkeypatch):
+    from scripts import advance_micron_review as review
+
+    def edgar_lookup(quarter, scheduled, observed, *, fetch):
+        assert quarter == "Q1 FY2027"
+        assert scheduled <= observed
+        return fetch()
+
+    monkeypatch.setattr(review, "find_micron_edgar_release", edgar_lookup)
+    before = datetime.fromisoformat("2026-12-17T15:59:59-05:00")
+    cutoff = datetime.fromisoformat("2026-12-17T16:00:00-05:00")
+    early = review.public_status(now=before, edgar_fetch=lambda: pytest.fail("EDGAR queried before cutoff"))
+    missing = review.public_status(now=cutoff, edgar_fetch=lambda: None)
+    found = review.public_status(now=cutoff, edgar_fetch=lambda: {"accession": "example"})
+    assert early["status"] == "awaiting_scheduled_release"
+    assert missing["status"] == "awaiting_edgar_release"
+    assert found["status"] == "edgar_release_found"
+    assert found["accession"] == "example"
+    for result in (early, missing, found):
+        assert result["archive_status"] == "unchecked"
+        assert result["seals_checked"] == 0
