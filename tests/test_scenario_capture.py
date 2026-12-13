@@ -402,7 +402,8 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
     issuer = sealed_release["sources"]["release"]
     candidate = {"accession": issuer["accession"], "edgar_exhibit": issuer["url"],
                  "edgar_accepted_at": "2023-03-28T20:01:45+00:00",
-                 "fiscal_period_end": sealed_release["quarter_end"]}
+                 "fiscal_period_end": sealed_release["quarter_end"],
+                 "exhibit_text_sha256": issuer["archive_sha256"]}
     with monkeypatch.context() as patch:
         patch.setattr("scripts.advance_micron_review.find_micron_edgar_release",
                       lambda *args, fetch: fetch())
@@ -412,6 +413,8 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
         assert confirmed["edgar_corroboration"] == "confirmed" and confirmed["edgar"] == candidate
         with pytest.raises(ValueError, match="Public EDGAR release differs"):
             review_status(disk, edgar_fetch=lambda: {**candidate, "fiscal_period_end": "2023-01-01"}, **status_options)
+        with pytest.raises(ValueError, match="Public EDGAR release differs"):
+            review_status(disk, edgar_fetch=lambda: {**candidate, "exhibit_text_sha256": "0" * 64}, **status_options)
     exhibit_bytes = objects.pop(archive)
     assert review_status(disk, registry=registry, now=now)["status"] == "awaiting_scheduled_release"
     after_schedule = datetime.fromisoformat("2023-03-28T17:00:00-04:00")
@@ -712,6 +715,8 @@ def test_micron_edgar_lookup_checks_period_and_cutoff_before_archive():
     assert match["accession"] == accession and match["edgar_exhibit"] == "https://www.sec.gov" + path
     assert match["edgar_accepted_at"] == accepted
     assert match["exhibit_sha256"] == hashlib.sha256(body).hexdigest()
+    expected_text = b"Micron announced results for its fourth quarter of fiscal 2026, which ended September 3, 2026.\n"
+    assert match["exhibit_text_sha256"] == hashlib.sha256(expected_text).hexdigest()
     assert match["fiscal_period_end"] == "2026-09-03"
     assert find_micron_edgar_release("Q1 FY2027", start, end, fetch=sources.__getitem__) is None
     assert find_micron_edgar_release("Q4 FY2026", start, start, fetch=sources.__getitem__) is None

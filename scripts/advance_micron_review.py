@@ -12,6 +12,8 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "remote"))
+from nd_filings import html_to_text
 from nightdesk import archil_io
 from nightdesk.market_capture import CALENDAR, MarketClosesPending, capture, expected_market_closes, fetch_market_document, read_nasdaq_calendar
 from nightdesk.replay import timestamp
@@ -84,7 +86,7 @@ def find_micron_edgar_release(quarter, scheduled, observed, fetch=fetch_edgar):
         for path in sorted(exhibits):
             exhibit = f"https://www.sec.gov{path}"
             exhibit_raw = fetch(exhibit)
-            body = BeautifulSoup(exhibit_raw, "html.parser").get_text(" ", strip=True)
+            body = html_to_text(exhibit_raw)
             result_period = micron_release_period(period, " ".join(body.split()))
             if not result_period:
                 continue
@@ -92,6 +94,7 @@ def find_micron_edgar_release(quarter, scheduled, observed, fetch=fetch_edgar):
                             "edgar_index": index, "edgar_exhibit": exhibit,
                             "index_sha256": hashlib.sha256(raw).hexdigest(),
                             "exhibit_sha256": hashlib.sha256(exhibit_raw).hexdigest(),
+                            "exhibit_text_sha256": hashlib.sha256(body.encode("utf-8")).hexdigest(),
                             "fiscal_period_end": datetime.strptime(result_period.group(1), "%B %d, %Y").date().isoformat()})
     if len(matches) > 1:
         raise ValueError("Multiple EDGAR exhibits match the Micron quarter")
@@ -179,6 +182,7 @@ def review_status(disk, *, registry=SEAL_REGISTRY, now=None, edgar_fetch=None, m
         else:
             if (candidate["accession"] != source["accession"]
                     or candidate["edgar_exhibit"] != source["url"]
+                    or candidate["exhibit_text_sha256"] != source["archive_sha256"]
                     or timestamp(candidate["edgar_accepted_at"]) != timestamp(source["available"])
                     or candidate["fiscal_period_end"] != release["quarter_end"]):
                 raise ValueError("Public EDGAR release differs from the archived Micron exhibit")

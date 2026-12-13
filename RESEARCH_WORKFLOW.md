@@ -396,7 +396,9 @@ Archil. Para confirmar la coincidencia, comprueba el trimestre en el texto
 del anexo. Devuelve el accession, el cierre fiscal que indica el comunicado
 y las huellas del índice y del anexo HTML consultado. Después de archivar el comunicado,
 `--check-edgar` coteja el accession, la URL del anexo, la hora de
-aceptación y el cierre fiscal con el archivo de Archil. El resultado
+aceptación y el cierre fiscal con el archivo de Archil. También normaliza el
+HTML público con el mismo extractor del archivo y exige que coincida la
+huella SHA-256 del texto completo. El resultado
 `edgar_corroboration: confirmed` indica que coincidieron. Las consultas
 anteriores a la hora de aceptación conservan el estado de espera.
 La consulta es de solo lectura.
