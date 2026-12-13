@@ -243,12 +243,18 @@ def test_review_indexes_verified_publisher_pages(tmp_path):
         "transcript-receipts.json": {"qa": {
             "case": "mu", "source_key": "call_qa",
             "receipt": {"page_url": "https://example.com/call.pdf#page=10", "page": 10},
+        }, "remarks": {
+            "case": "mu", "source_key": "current_call",
+            "receipt": {"page_url": "https://example.com/Q3-Prepared-Remarks.pdf#page=3", "page": 3},
         }},
     }
     for name, body in files.items():
         (tmp_path / name).write_text(json.dumps(body), encoding="utf-8")
     html = transcript_coverage_section(tmp_path, 2)
     assert "Verified pages for 1 of 2 cases." in html
+    assert "Questions and answers: 1 of 2" in html
+    assert "Current call or prepared remarks: 1 of 2" in html
+    assert ">Prepared remarks, page 3</a>" in html
     assert "MU Q3 FY2026" in html
     assert 'href="https://example.com/call.pdf#page=10">Questions and answers, page 10</a>' in html
 
@@ -277,7 +283,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert "6 of 7 matched benchmark-relative intervals differ" in html
     assert "Interval scores after removing events or an issuer" in html
     assert "Interval scores by issuer and with equal issuer weight" in html
-    assert "Stock · Equal issuer weight" in html
+    assert "Stock Ã‚Â· Equal issuer weight" in html
     from decimal import Decimal
 
     weighted = study["issuer_weighted_comparison"]["stock"]
@@ -288,8 +294,8 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert weighted["conditional"] != study["stock_return_comparison"]["scores"]["conditional"]["mean_interval_score_pp"]
     assert "Scored benchmark-relative events by issuer are MU (6), NVDA (1)" in html
     assert "Stock return (%)" in html and "4 of 7" in html
-    assert 'Stock · one event</th><td>7</td><td>0</td><td>0</td><td>+1.05 to +2.19' in html
-    assert 'Benchmark-relative · one event</th><td>7</td><td>0</td><td>0</td><td>+1.07 to +1.97' in html
+    assert 'Stock Ã‚Â· one event</th><td>7</td><td>0</td><td>0</td><td>+1.05 to +2.19' in html
+    assert 'Benchmark-relative Ã‚Â· one event</th><td>7</td><td>0</td><td>0</td><td>+1.07 to +1.97' in html
     issuers = study_issuer_section(study)
     assert 'MU</th><td>16</td><td>6</td><td>6</td>' in issuers
     assert 'NVDA</th><td>12</td><td>1</td><td>1</td>' in issuers
@@ -304,9 +310,9 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert events.count("<br>Inside</td>") == 16
     assert "MU Q3 FY2026" in events and "MU Q4 FY2026" in events
     assert events.count("Prior events used</summary>") == 7
-    assert "MU Q1 FY2023</a> · Issuer history" in events
-    assert "MU Q2 FY2023</a> · Issuer history" in events
-    assert "MU Q1 FY2024</a> · Both ranges" in events
+    assert "MU Q1 FY2023</a> Ã‚Â· Issuer history" in events
+    assert "MU Q2 FY2023</a> Ã‚Â· Issuer history" in events
+    assert "MU Q1 FY2024</a> Ã‚Â· Both ranges" in events
     assert "/market.html" in events
     from nightdesk.return_study import threshold_sensitivity
 

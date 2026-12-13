@@ -30,17 +30,17 @@ def render_release_evidence(root, result):
             raise ValueError(f"Invalid SEC evidence line for {key}")
         excerpt = escape(lines[int(number) - 1])
         amount = escape(f'{fact["value"]} {fact["unit"]}')
-        sections.append(f'<section id="{key}" tabindex="-1"><h2>{title}</h2><p>{amount} · line {number}</p>'
+        sections.append(f'<section id="{key}" tabindex="-1"><h2>{title}</h2><p>{amount} Ã‚Â· line {number}</p>'
                         f'<blockquote>{excerpt}</blockquote></section>')
     source = escape(release["url"])
-    heading = escape(f'{result["ticker"]} · {result["quarter"]}')
+    heading = escape(f'{result["ticker"]} Ã‚Â· {result["quarter"]}')
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>{heading} SEC evidence</title>
 <style>body{{background:#161310;color:#f8eee1;font:1rem/1.6 system-ui;margin:0}}
 main{{width:min(50rem,calc(100% - 2rem));margin:2rem auto;overflow-wrap:anywhere}}
 a{{color:#ffd68c}} section:target,a:focus-visible{{outline:3px solid #ffd68c;outline-offset:4px}}
 section{{padding:.25rem .8rem;margin:1rem 0}} blockquote{{margin:.7rem 0}}</style></head><body><main>
-<h1>{heading} SEC evidence</h1><p><a href="{source}">Official SEC exhibit</a> ·
+<h1>{heading} SEC evidence</h1><p><a href="{source}">Official SEC exhibit</a> Ã‚Â·
 <a href="{escape(exhibit.as_posix())}">Complete archived text</a></p>{"".join(sections)}</main></body></html>'''
 
 
@@ -425,6 +425,7 @@ def transcript_coverage_section(root, total):
     coverage = json.loads(path.read_bytes())["coverage"]["transcript"]
     count = coverage["verified"]
     rows = []
+    cases_by_role = {"current_call": set(), "call_qa": set(), "prior_call": set()}
     if count:
         cases = json.loads((root / "replay-cases.json").read_bytes())
         names = {}
@@ -440,7 +441,11 @@ def transcript_coverage_section(root, total):
             parts = urlsplit(url)
             if parts.scheme != "https" or not parts.hostname:
                 raise ValueError("Transcript receipt requires a public HTTPS page link")
-            label = labels[row["source_key"]]
+            role = row["source_key"]
+            cases_by_role[role].add(row["case"])
+            label = labels[role]
+            if role == "current_call" and parts.path.lower().endswith("-prepared-remarks.pdf"):
+                label = "Prepared remarks"
             date_note = ""
             if row.get("timing", {}).get("basis") == "first_verified":
                 date_note = f' (PDF first verified {escape(receipt["available_at"][:10])})'
@@ -448,7 +453,12 @@ def transcript_coverage_section(root, total):
                         f'{label}, page {int(receipt["page"])}</a>{date_note}</li>')
     listing = "<ul>" + "".join(rows) + "</ul>" if rows else ""
     return (f"<h2>Publisher call evidence</h2><p>Verified pages for {count} of {total} cases. "
-            '<a href="evidence-coverage.json">Open coverage for every case</a>.</p>' + listing)
+            '<a href="evidence-coverage.json">Open coverage for every case</a>.</p>'
+            f'<ul><li>Current call or prepared remarks: {len(cases_by_role["current_call"])} of {total}</li>'
+            f'<li>Questions and answers: {len(cases_by_role["call_qa"])} of {total}</li>'
+            f'<li>Prior call: {len(cases_by_role["prior_call"])} of {total}</li></ul>'
+            '<p>Counts refer to verified excerpts. A webcast or a prepared-remarks PDF alone '
+            'provides no verified Q&amp;A excerpt.</p>' + listing)
 
 
 def study_score_section(study):
@@ -505,7 +515,7 @@ def study_score_section(study):
                 baseline = Decimal(scores["baseline"])
                 conditional = Decimal(scores["conditional"])
                 weighted_rows.append(
-                    f'<tr><th scope="row">{label.capitalize()} · {escape(name)}</th>'
+                    f'<tr><th scope="row">{label.capitalize()} Ã‚Â· {escape(name)}</th>'
                     f'<td>{baseline:.2f}</td><td>{conditional:.2f}</td>'
                     f'<td>{conditional - baseline:+.2f}</td></tr>'
                 )
@@ -513,7 +523,7 @@ def study_score_section(study):
             sensitivity = paired_score_sensitivity(study["folds"], stock=stock_flag, omit_issuer=omit_issuer)
             if sensitivity:
                 omission_rows.append(
-                    f'<tr><th scope="row">{label.capitalize()} · {unit}</th>'
+                    f'<tr><th scope="row">{label.capitalize()} Ã‚Â· {unit}</th>'
                     f'<td>{sensitivity["baseline_lower"]}</td><td>{sensitivity["conditional_lower"]}</td>'
                     f'<td>{sensitivity["tied"]}</td><td>{sensitivity["minimum_delta"]:+.2f} to '
                     f'{sensitivity["maximum_delta"]:+.2f}</td></tr>'
@@ -569,7 +579,7 @@ def study_event_section(root, study):
             name = escape(f'{sample["ticker"]} {sample["quarter"]}')
             model = ("Both ranges" if sample["realized_scenario"] == fold["realized_scenario"]
                      else "Issuer history")
-            items.append(f'<li><a href="{source}">{name}</a> · {model}</li>')
+            items.append(f'<li><a href="{source}">{name}</a> Ã‚Â· {model}</li>')
         if items:
             cutoff = escape(fold["cutoff"])
             training = ('<details><summary>Prior events used</summary>'
@@ -743,7 +753,7 @@ def write_review_page(root):
             if call_page is not None and (root / call_page).is_file():
                 parser = ReviewPage((root / call_page).read_text(encoding="utf-8"))
                 if anchor in parser.anchors:
-                    quick_links.append(f'<a href="{escape(call_page.as_posix())}#{anchor}">Check NVIDIA’s growth outlook evidence</a>')
+                    quick_links.append(f'<a href="{escape(call_page.as_posix())}#{anchor}">Check NVIDIAÃ¢â‚¬â„¢s growth outlook evidence</a>')
     sealed = sealed_scenarios_section(root)
     if sealed:
         quick_links.append('<a href="#pre-release-captures">Review the sealed Micron scenarios</a>')
@@ -790,14 +800,14 @@ def write_review_page(root):
                 amount = escape(f'{row["value"]} {row["unit"]}')
                 if url.scheme == "https" and url.hostname:
                     location = f'<a href="{escape(row["url"])}">{location}</a>'
-                citations.append(f'<li>{label} · {amount} · {location}<br>'
+                citations.append(f'<li>{label} Ã‚Â· {amount} Ã‚Â· {location}<br>'
                                  f'Available <time datetime="{available}">{available}</time></li>')
             events = []
             if reference_page := case_pages.get(check["reference_case"]):
                 events.append(f'<a href="{reference_page}">Reference replay</a>')
             if check["outcome_case"] != check["reference_case"] and (outcome_page := case_pages.get(check["outcome_case"])):
                 events.append(f'<a href="{outcome_page}">Outcome replay</a>')
-            event_links = f'<p>{" · ".join(events)}</p>' if events else ""
+            event_links = f'<p>{" Ã‚Â· ".join(events)}</p>' if events else ""
             items.append(f'<li><strong>{escape(check["label"])}</strong><br>{statuses[check["status"]]}. '
                          f'{detail}{event_links}<ul>{"".join(citations)}</ul></li>')
         checkpoints = ('<h2>Research checkpoints</h2><ul>' + "".join(items)
