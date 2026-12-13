@@ -1118,7 +1118,7 @@
     },
     "amd-fy23q4": {
       "case": "amd-fy23q4",
-      "input_sha256": "9b8d6d76a95ffe3fa7af2eb75322608f05d18f75e92cd3d8cee16933d56bfdd3",
+      "input_sha256": "bef42685e660fe459cb18e9e7bb30f5809f943f634fb9e5a43288c1be744938f",
       "dates": [
         "2024-01-30",
         "2024-01-31"

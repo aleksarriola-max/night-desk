@@ -9,6 +9,12 @@ sys.path.insert(0, str(ROOT))
 from nightdesk.transcript import download, receipt_from_bytes
 
 EVIDENCE = {
+    "amd_2023_q4_call": ("amd-fy23q4.json", "current_call", "d1io3yog0oux5.cloudfront.net",
+                         "/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8897/webcast_transcript/",
+                         "exceed $3 and 1/2 billion in 2024"),
+    "amd_2023_q4_qa": ("amd-fy23q4.json", "call_qa", "d1io3yog0oux5.cloudfront.net",
+                         "/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8897/webcast_transcript/",
+                         "have a supply of more than $3.5 billion"),
     "amd_2024_q3_call": ("amd-fy24q3.json", "current_call", "d1io3yog0oux5.cloudfront.net",
                          "/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8900/webcast_transcript/",
                          "expect data center GPU revenue to exceed $5 billion in 2024, up from $4 and 1/2 billion we guided in July"),
