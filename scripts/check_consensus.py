@@ -83,10 +83,16 @@ def article_evidence(raw, case_id):
     return value, evidence, published
 
 
-def weekly_pdf_evidence(raw, page_number, issuer):
+def weekly_pdf_evidence(raw, page_number, issuer, *, issue_date=None):
     from pypdf import PdfReader
 
     pdf = PdfReader(io.BytesIO(raw))
+    if issue_date is not None:
+        first_page = pdf.pages[0].extract_text()
+        edition = re.search(r"(?m)^(\d{1,2})(?:st|nd|rd|th) ([A-Za-z]+ \d{4})\s*$", first_page)
+        if ("Weekly US Earnings Estimates" not in first_page or edition is None
+                or datetime.strptime(" ".join(edition.groups()), "%d %B %Y").date() != issue_date):
+            raise ValueError("Weekly earnings calendar date differs from the pinned issue")
     page = " ".join(pdf.pages[page_number - 1].extract_text().split())
     # This PDF has overlapping text layers. Match the duplicated row without guessing a value.
     pattern = (rf"{issuer} \S+ \d{{2}}:\d{{2}} \d{{2}}:\d{{2}} {DECIMAL}"
@@ -163,7 +169,9 @@ def verify(path, captures, retained=None, *, primary=False):
         raw = (captures / f"{path.stem}-consensus.{suffix}").read_bytes() if captures else download(url)
         body_sha256 = digest(raw)
         if is_pdf:
-            value, evidence, stamp = weekly_pdf_evidence(raw, *pdf_row)
+            dated_calendar = path.stem in {"nvda-fy24q3", "nvda-fy24q4", "nvda-fy25q4"}
+            issue_date = available.date() if dated_calendar else None
+            value, evidence, stamp = weekly_pdf_evidence(raw, *pdf_row, issue_date=issue_date)
         else:
             value, evidence, stamp = article_evidence(raw, path.stem)
     if is_pdf:
