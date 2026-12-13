@@ -635,6 +635,26 @@
         "benchmark_return_pct": "1.44",
         "return_vs_benchmark_pp": "-0.43"
       }
+    },
+    "fy25q3": {
+      "case": "nvda-fy25q3",
+      "input_sha256": "da3d69069bed783546b1d84fe46adc33b17b65fe127ae6c958947611ae4a9ec8",
+      "dates": [
+        "2024-11-20",
+        "2024-11-21"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "145.89",
+        "after_close": "146.67",
+        "benchmark_before_close": "18966.140",
+        "benchmark_after_close": "18972.420"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "0.53",
+        "benchmark_return_pct": "0.03",
+        "return_vs_benchmark_pp": "0.50"
+      }
     }
   },
   "early_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-06-26&coed=2024-06-27",
@@ -673,5 +693,11 @@
     "equity_body_sha256": "05139ecee7b0673e99f9a536e77232f2c99120981219e1799c22a3e0b163c396",
     "index_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2026-11-03&coed=2026-11-04",
     "index_body_sha256": "b6c6b8515d26049e261f2ad69fd02ab6812f7a746956bc9fb48d629b34f9e802"
+  },
+  "nvda_fy25q3_supplement": {
+    "equity_url": "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?period1=1732060800&period2=1732233600&interval=1d",
+    "equity_body_sha256": "c7ed811c27b5638fd5457c51f13a67f4c076247f548909e89a9e634b93e21b10",
+    "index_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-11-20&coed=2024-11-21",
+    "index_body_sha256": "1f9aa1743c192f7d346b1ffffc2ae212bb4015ebfb6b1f6b32e39b01641d0f0b"
   }
 }

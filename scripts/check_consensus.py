@@ -89,7 +89,7 @@ def weekly_pdf_evidence(raw, page_number, issuer):
     page = " ".join(pdf.pages[page_number - 1].extract_text().split())
     # This PDF has overlapping text layers. Match the duplicated row without guessing a value.
     pattern = (rf"{issuer} \S+ \d{{2}}:\d{{2}} \d{{2}}:\d{{2}} {DECIMAL}"
-               if issuer == "AMD Advanced Micro Devices Inc" else rf"{issuer} .*?{DECIMAL} \1")
+               if issuer in ("AMD Advanced Micro Devices Inc", "NVDA NVIDIA Corp") else rf"{issuer} .*?{DECIMAL} \1")
     match = re.search(pattern, page)
     created = datetime.strptime(pdf.metadata["/CreationDate"], "D:%Y%m%d%H%M%SZ").replace(tzinfo=timezone.utc)
     return match.group(1), match.group(), created
@@ -126,6 +126,7 @@ def verify(path, captures, retained=None):
     if parts.scheme != "https" or parts.netloc != publisher:
         raise ValueError("Unexpected consensus publisher")
     pdf_rows = {
+        "nvda-fy25q3": (1, "NVDA NVIDIA Corp"),
         "nvda-fy26q3": (2, "NVDA NVDA NVIDIA NVIDIA Corp Corp"),
         "avgo-fy25q4": (2, "AVGO AVGO Broadcom Broadcom Inc Inc"),
         "avgo-fy25q3": (2, "AVGO AVGO Broadcom Broadcom Inc Inc"),

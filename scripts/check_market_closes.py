@@ -24,10 +24,11 @@ MICRON_MONTHS = ("2022-12", "2023-03", "2023-06", "2023-09", "2023-12", "2024-03
 MICRON_DECEMBER_URL = ("https://query1.finance.yahoo.com/v8/finance/chart/MU"
                        "?period1=1734480000&period2=1734652800&interval=1d")
 NVIDIA_MAY_URL = "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?period1=1748390400&period2=1748563200&interval=1d"
+NVIDIA_NOVEMBER_URL = 'https://query1.finance.yahoo.com/v8/finance/chart/NVDA?period1=1732060800&period2=1732233600&interval=1d'
 NVIDIA_FEBRUARY_URL = "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?period1=1740528000&period2=1740700800&interval=1d"
 AMD_OCTOBER_URL = "https://quantellect.ai/us/stocks/nasdaq/amd/price-history/2024-10"
 PEERS = {"amd-fy26q3": "AMD", "amd-fy24q3": "AMD", "mu-fy23q1": "MU", "mu-fy23q2": "MU", "mu-fy23q3": "MU", "mu-fy23q4": "MU", "mu-fy24q1": "MU", "mu-fy24q2": "MU", "mu-fy24q3": "MU", "mu-fy24q4": "MU", "mu-fy25q1": "MU", "mu-fy25q2": "MU", "mu-fy25q3": "MU", "amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "avgo-fy25q4": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
-PERIODS = ("fy25q4", "fy26q1", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3", *PEERS)
+PERIODS = ("fy25q3", "fy25q4", "fy26q1", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3", *PEERS)
 INDEX_SEPTEMBER_2023_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-09-27&coed=2023-09-28"
 INDEX_JUNE_2023_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-06-28&coed=2023-06-29"
 INDEX_MARCH_2023_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-03-28&coed=2023-03-29"
@@ -107,7 +108,7 @@ def verify_saved(path):
     captured = json.loads(path.read_text(encoding="utf-8-sig"))
     equities, index = {"NVDA": {}, "AMD": {}, "AVGO": {}, "MU": {}}, {}
     periods = tuple(captured["windows"])
-    recent_additions = ("amd-fy26q3", "fy26q1", "fy25q4", "mu-fy23q4", "mu-fy23q3", "mu-fy23q2", "mu-fy23q1", "amd-fy24q3")
+    recent_additions = ("fy25q3", "amd-fy26q3", "fy26q1", "fy25q4", "mu-fy23q4", "mu-fy23q3", "mu-fy23q2", "mu-fy23q1", "amd-fy24q3")
     if set(periods) not in [set(PERIODS) - set(recent_additions[:count])
                             for count in range(len(recent_additions) + 1)]:
         raise ValueError("Saved market receipt has an unexpected case inventory")
@@ -161,6 +162,8 @@ def main():
     dec_2023_raw = download(INDEX_DECEMBER_2023_URL)
     index.update({row["observation_date"]: row["NASDAQCOM"]
                   for row in csv.DictReader(io.StringIO(dec_2023_raw.decode("utf-8-sig")))})
+    nvidia_november_raw = download(NVIDIA_NOVEMBER_URL, user_agent="Mozilla/5.0")
+    equities["NVDA"].update(yahoo_daily_closes(nvidia_november_raw, "NVDA"))
     nvidia_february_raw = download(NVIDIA_FEBRUARY_URL, user_agent="Mozilla/5.0")
     equities["NVDA"].update(yahoo_daily_closes(nvidia_february_raw, "NVDA"))
     nvidia_may_raw = download(NVIDIA_MAY_URL, user_agent="Mozilla/5.0")
