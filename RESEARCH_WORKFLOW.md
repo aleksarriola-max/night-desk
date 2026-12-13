@@ -432,6 +432,41 @@ puntuado, retirarlo deja cero eventos. En ese caso, la cobertura observada
 describe a ese emisor en esta muestra y la validación entre emisores sigue
 pendiente.
 
+### Preparar el siguiente sello prospectivo de NVIDIA
+
+Confirma la hora prevista de publicación en el anuncio de NVIDIA. Usa un
+corte anterior a la publicación y registra la fuente de esa hora en
+`scheduled_release.url`. La [página de resultados de NVIDIA](https://investor.nvidia.com/financial-info/financial-reports/)
+anuncia el próximo evento cuando se confirma la fecha.
+
+Usa `examples/upcoming/mu-fy27q1.json` como referencia para el esquema.
+Completa `ticker`, `quarter`, ventana, benchmark y una referencia de EPS con
+fecha de disponibilidad, valor, unidad, base y localizador en la fuente.
+Conserva el archivo fuente de esa referencia para la revisión posterior.
+Si la referencia corresponde al consenso, verifica el proveedor y la
+política de ajustes. La serie de NVIDIA Q1 a Q3 FY2027 incluye compensación
+en acciones en el EPS ajustado. La serie histórica que la excluía pertenece
+a otro grupo de comparabilidad. Con el mínimo de ocho casos del emisor por
+intervalo, los tres trimestres recientes dejan los intervalos sin estimar.
+
+Ejecuta la captura en un entorno con Archil configurado y guarda el recibo
+fuera del directorio generado de revisión. El comando acepta fuentes
+públicas HTTPS y exige que la observación de Archil preceda al anuncio.
+
+```bash
+python -m nightdesk.cli seal-scenarios path/to/nvda-target.json examples/nvda-fy27q1.json examples/nvda-fy27q2.json examples/nvda-fy27q3.json > nvda-scenario-seal.json
+```
+
+Tras el anuncio, verifica la hora efectiva de publicación. Obtén el
+comunicado SEC, conserva el localizador del EPS y arma el caso de replay
+con la misma base que el sello. Registra el cierre de la acción y el índice
+en ambos extremos de la ventana. El comando de reconciliación es genérico.
+La extracción automática del comunicado archivado está implementada para Micron.
+
+```bash
+python -m nightdesk.cli reconcile-scenario nvda-scenario-seal.json path/to/nvda-outcome.json --verify-on-disk
+```
+
 ### Evaluar los dos sellos prospectivos de Micron
 
 En el informe, abre **Historical inputs in this seal** debajo de los rangos.
