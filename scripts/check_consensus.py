@@ -15,6 +15,7 @@ from urllib.request import Request, urlopen
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 DECIMAL = r"(\d+\.\d+)"
+PRIMARY_RETAINED_PATTERNS = {"nvda-fy25q4": rf"The consensus calls for [$]{DECIMAL} in non-GAAP EPS"}
 TEXT_PATTERNS = {
     "avgo-fy26q3": rf"Broadcom Inc[.] [(]AVGO[)] EPS [(]exp[.] {DECIMAL}[)]",
     "nvda-fy25q2": rf"consensus expects Nvidia to report EPS of {DECIMAL} per share",
@@ -109,11 +110,12 @@ def weekly_pdf_evidence(raw, page_number, issuer, *, issue_date=None, publisher_
     return match.group(1), match.group(), created
 
 
-def retained_article_evidence(case_id, record, url):
+def retained_article_evidence(case_id, record, url, *, primary=False):
     source = record["source"]
     body_hash = record["body_sha256"]
     evidence = record["matched_text"]
-    pattern = TEXT_PATTERNS.get(case_id)
+    patterns = PRIMARY_RETAINED_PATTERNS if primary else TEXT_PATTERNS
+    pattern = patterns.get(case_id)
     match = re.fullmatch(pattern, evidence) if pattern else None
     if (source != url or not re.fullmatch(r"[0-9a-f]{64}", body_hash) or not match
             or len(evidence.split()) > 25):
@@ -136,7 +138,7 @@ def linked_calendar_publication(raw, url):
     return source_time(edition.find("time")["datetime"])
 
 
-def verify(path, captures, retained=None, *, primary=False):
+def verify(path, captures, retained=None, *, primary=False, retained_primary=None):
     case_raw = path.read_bytes()
     case = json.loads(case_raw.decode("utf-8-sig"))
     rows = case["observations"]
@@ -190,7 +192,7 @@ def verify(path, captures, retained=None, *, primary=False):
     if retained is not None:
         if is_pdf:
             raise ValueError("Retained extracts currently support HTML consensus articles")
-        value, evidence, stamp = retained_article_evidence(path.stem, retained, source["url"])
+        value, evidence, stamp = retained_article_evidence(path.stem, retained, source["url"], primary=primary)
         body_sha256 = retained["body_sha256"]
         provenance = {"evidence_mode": "retained_extract", "matched_text": evidence}
     else:
@@ -237,7 +239,7 @@ def verify(path, captures, retained=None, *, primary=False):
             "available_for_replay": available.isoformat(), "cutoff": case["cutoff"],
             "body_sha256": body_sha256, "matched_evidence_sha256": digest(evidence.encode()), **provenance}
     if path.stem == "nvda-fy25q4" and not primary:
-        result["primary_reference"] = verify(path, captures, primary=True)
+        result["primary_reference"] = verify(path, captures, retained=retained_primary, primary=True)
     return result
 
 
@@ -271,9 +273,12 @@ if __name__ == "__main__":
     args = parser.parse_args()
     cases = sorted([*EXAMPLES.glob("nvda-fy*.json"), *EXAMPLES.glob("amd-fy*.json"), *EXAMPLES.glob("avgo-fy*.json")])
     retained = json.loads(args.retained.read_bytes()) if args.retained else {}
-    if retained.keys() - {path.stem for path in cases}:
-        parser.error("Retained extracts contain an unknown case")
-    receipts = [verify(path, args.captures, retained=retained.get(path.stem)) for path in cases]
+    case_ids = {path.stem for path in cases}
+    allowed_extracts = case_ids | {f"{case}:primary" for case in case_ids & PRIMARY_RETAINED_PATTERNS.keys()}
+    if retained.keys() - allowed_extracts:
+        parser.error("Retained extracts contain an unknown case or reference")
+    receipts = [verify(path, args.captures, retained=retained.get(path.stem),
+                       retained_primary=retained.get(f"{path.stem}:primary")) for path in cases]
     if args.sec_receipt:
         sec = json.loads(args.sec_receipt.read_text(encoding="utf-8"))
         receipts.extend(issuer_guidance_receipt(path, sec) for path in sorted(EXAMPLES.glob("mu-fy*.json")))

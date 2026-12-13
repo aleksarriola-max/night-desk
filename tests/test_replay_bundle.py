@@ -552,6 +552,18 @@ def test_retained_consensus_extract_rederives_eps_with_source_and_timestamp():
     with pytest.raises(ValueError, match="retained extract differs"):
         verify_consensus_receipt(changed, replay(case))
 
+    primary_case = examples / "nvda-fy25q4.json"
+    extracts = json.loads((examples / "retained-consensus-extracts.json").read_bytes())
+    primary = verify(primary_case, None, retained=extracts["nvda-fy25q4:primary"], primary=True)
+    assert primary["timestamp_kind"] == "publisher_revision"
+    assert primary["evidence_mode"] == "retained_extract" and primary["eps_usd"] == "0.85"
+    verify_consensus_receipt(primary, replay(primary_case), primary=True)
+    with pytest.raises(ValueError, match="invalid retained consensus extract"):
+        verify_consensus_receipt(primary, replay(primary_case))
+    altered = {**primary, "matched_text": primary["matched_text"].replace("$0.85", "$0.86")}
+    with pytest.raises(ValueError, match="retained extract differs"):
+        verify_consensus_receipt(altered, replay(primary_case), primary=True)
+
 def test_micron_revenue_bridge_reconciles_units_with_consolidated_total(tmp_path):
     import json
 

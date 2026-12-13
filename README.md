@@ -23,7 +23,10 @@ consensus and two Micron quarters where a smaller-than-guided loss coincided wit
 a falling share price. The links above identify the 21-case package used in the
 recording. The AMD Q3 FY2026 consensus is re-derived in CI from a retained
 extract with its source timestamp and original response hash. The review
-page marks the retained extract. The current checkout can build an offline review with
+page also marks the retained Interactive Brokers primary reference for
+NVIDIA Q4 FY2025. The separate Newsquawk reference remains the input to the
+comparative study and is checked against its dated PDF. The current checkout
+can build an offline review with
 both pinned Micron receipts from the source tree without a GitHub sign-in or Archil
 credentials.
 

@@ -141,7 +141,7 @@ def verify_consensus_receipt(row, replay, *, primary=False):
     if row.get("evidence_mode") == "retained_extract":
         from scripts.check_consensus import retained_article_evidence
 
-        value, evidence, _ = retained_article_evidence(row["case"], row, reference["url"])
+        value, evidence, _ = retained_article_evidence(row["case"], row, reference["url"], primary=primary)
         if (Decimal(value) != Decimal(row["eps_usd"])
                 or hashlib.sha256(evidence.encode()).hexdigest() != row["matched_evidence_sha256"]):
             raise ValueError(f"consensus: retained extract differs from the receipt for {row['case']}")
@@ -269,6 +269,11 @@ def verify_evidence_coverage(root, *, include_transcript=True):
             row["case"] for row in rows if row.get("evidence_mode") == "retained_extract"
         )):
             coverage[name]["retained_extracts"] = retained
+        if name == "consensus" and (retained_primary := sorted(
+            row["case"] for row in rows
+            if row.get("primary_reference", {}).get("evidence_mode") == "retained_extract"
+        )):
+            coverage[name]["retained_primary_extracts"] = retained_primary
     if not include_transcript:
         return {"case_count": len(expected), "coverage": coverage}
     transcript_path = root / "transcript-receipts.json"
@@ -541,12 +546,16 @@ def core_coverage_section(root, case_pages):
         detail = ""
         if missing:
             detail = "<br>Unavailable for " + ", ".join(missing)
-        retained = []
-        for case in coverage.get("retained_extracts", ()):
-            name = escape(case.upper().replace("-", " "))
-            retained.append(f'<a href="{case_pages[case]}">{name}</a>' if case in case_pages else name)
-        if retained:
-            detail += "<br>Retained source extract for " + ", ".join(retained)
+        for mode, description in (
+            ("retained_extracts", "Retained source extract for "),
+            ("retained_primary_extracts", "Retained primary-reference extract for "),
+        ):
+            retained = []
+            for case in coverage.get(mode, ()):
+                name = escape(case.upper().replace("-", " "))
+                retained.append(f'<a href="{case_pages[case]}">{name}</a>' if case in case_pages else name)
+            if retained:
+                detail += "<br>" + description + ", ".join(retained)
         rows.append(f'<tr><th scope="row">{label}</th><td>{status}{detail}</td></tr>')
     return ('<h2>Source coverage</h2><table><caption>Verified evidence by source</caption>'
             '<thead><tr><th scope="col">Evidence</th><th scope="col">Cases verified</th></tr></thead>'
