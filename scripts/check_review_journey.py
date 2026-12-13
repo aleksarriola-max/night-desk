@@ -9,6 +9,33 @@ from threading import Thread
 from playwright.sync_api import expect, sync_playwright
 
 
+def check_contrast(page, selector, minimum=4.5):
+    """Check rendered solid-color pairs at representative reading and interaction points."""
+    for node in page.locator(selector).all():
+        ratio = node.evaluate(r"""node => {
+          const rgb = value => value.match(/[0-9.]+/g).map(Number);
+          const luminance = rgb => rgb.slice(0,3).reduce((total, value, index) => {
+            const channel = value / 255;
+            return total + [0.2126, 0.7152, 0.0722][index] *
+              (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+          }, 0);
+          let background;
+          for (let parent = node; parent; parent = parent.parentElement) {
+            const color = rgb(getComputedStyle(parent).backgroundColor);
+            if (color.length === 3 || color[3] === 1) {
+              background = color;
+              break;
+            }
+          }
+          if (!background) return 0;
+          const foreground = rgb(getComputedStyle(node).color);
+          if (foreground.length === 4 && foreground[3] !== 1) return 0;
+          const [dark, light] = [luminance(foreground), luminance(background)].sort((a, b) => a - b);
+          return (light + 0.05) / (dark + 0.05);
+        }""")
+        assert ratio >= minimum, (selector, node.inner_text(), round(ratio, 2))
+
+
 def verify_journey(page, base_url):
     page.clock.set_fixed_time(datetime(2026, 12, 13, 15, tzinfo=UTC))
     page.goto(base_url + "review.html")
@@ -35,6 +62,7 @@ def verify_journey(page, base_url):
         desk = page.locator("[data-personal-desk]")
         expect(desk.locator("li")).to_contain_text("MU")
         expect(desk).to_contain_text("1 with a confirmed upcoming call")
+    check_contrast(page, ".nd-paper .nd-up, .nd-paper .nd-down, .nd-paper .nd-stamp")
     page.get_by_label("Research type").select_option("filing")
     expect(page.locator("[data-observation-kind=eps]:visible")).to_have_count(0)
     page.get_by_label("Research type").select_option("eps")
@@ -49,6 +77,7 @@ def verify_journey(page, base_url):
     expect(page.locator("[data-watch-row]:visible")).to_have_count(1)
 
     page.goto(base_url + "sealed.html#micron-lab")
+    check_contrast(page, "#micron-lab .nd-label, #micron-lab a, .nd-sealed-intro .nd-envelope i")
     input_field = page.get_by_label("Hypothetical EPS (USD/share)")
     result = page.locator("#micron-explorer-result")
     for value, label in (("38.14", "(below)"), ("38.15", "(at)"), ("38,16", "(above)"),

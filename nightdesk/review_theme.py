@@ -86,7 +86,7 @@ radial-gradient(4px 5px at 133px 17px,#f7dc9a 85%,transparent 100%) 0 0/144px 31
 .nd-featured h2{font-size:clamp(2rem,3vw,2.55rem);max-width:22ch;line-height:1.02}
 .nd-featured .nd-card:first-child h2,.nd-featured .nd-card:first-child>p{max-width:64%}
 .nd-featured .nd-envelope{position:absolute;top:2.8rem;right:1.5rem;width:22%;margin:0}
-.nd-envelope{background:linear-gradient(90deg,transparent 46%,#ca5551 46% 54%,transparent 54%),linear-gradient(0deg,transparent 44%,#ca5551 44% 56%,transparent 56%),linear-gradient(35deg,transparent 49%,#d8c9ae 50%,transparent 51%),linear-gradient(-35deg,transparent 49%,#d8c9ae 50%,transparent 51%),#f0e6d2;display:grid;place-items:center;border-color:#e3d6bb;box-shadow:1px 14px 24px #0005;color:#735223}
+.nd-envelope{background:linear-gradient(90deg,transparent 46%,#ca5551 46% 54%,transparent 54%),linear-gradient(0deg,transparent 44%,#ca5551 44% 56%,transparent 56%),linear-gradient(35deg,transparent 49%,#d8c9ae 50%,transparent 51%),linear-gradient(-35deg,transparent 49%,#d8c9ae 50%,transparent 51%),#f0e6d2;display:grid;place-items:center;border-color:#e3d6bb;box-shadow:1px 14px 24px #0005;color:#4b3518}
 .nd-envelope::after{content:none}
 .nd-envelope i{display:grid;place-items:center;width:24%;aspect-ratio:1;border-radius:49%;background:#d4a34e;box-shadow:inset 0 0 0 3px #b17e3290;font:clamp(.65rem,1.8vw,1.45rem) var(--display)}
 .nd-countdown,.nd-seal-action{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}

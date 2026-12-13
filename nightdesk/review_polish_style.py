@@ -88,7 +88,7 @@ POLISH_STYLE = """
 .nd-agent pre{white-space:pre-wrap;word-break:break-word}.nd-sign{display:flex;align-items:center;gap:1rem;margin-top:1rem}
 .nd-paper{background:var(--paper)!important;color:#14110f;border:0!important;box-shadow:0 30px 70px #0007;position:relative}
 .nd-paper .nd-label{color:#a24441}.nd-paper .nd-rev,.nd-paper .nd-setup,.nd-paper h3,.nd-paper .nd-rev b,.nd-paper .nd-rev span,.nd-paper .nd-setup span{color:#14110f}.nd-paper h3{margin:1.6rem 0 .3rem;font-size:1.5rem}.nd-paper h2{color:#14110f}.nd-paper .nd-muted{color:#6f6560}.nd-paper .nd-rev{border-color:#e3d9c6}.nd-paper .nd-rev-track{background:#e3d9c6}
-.nd-review .nd-paper .nd-stamp{color:#a24441;border-color:#d99a96}.nd-paper .nd-up{color:#3f7a52}.nd-paper .nd-down{color:#a24441}
+.nd-review .nd-paper .nd-stamp{color:#a24441;border-color:#d99a96}.nd-paper .nd-up{color:#326644}.nd-paper .nd-down{color:#a24441}
 .nd-paper>.nd-treat{position:absolute;right:-1.4rem;top:-1.6rem;transform:rotate(14deg)}
 .nd-setup{display:grid;grid-template-columns:4.5rem minmax(0,1fr) auto;gap:1rem;align-items:baseline;padding:.6rem 0;border-top:1px solid #e3d9c6;font-size:.92rem}
 .nd-setup b{font-family:ui-monospace,monospace}.nd-setup em{font-style:normal;font:600 .75rem ui-monospace,monospace;padding:.2rem .55rem;border-radius:2rem;background:#14110f;color:var(--paper)}
