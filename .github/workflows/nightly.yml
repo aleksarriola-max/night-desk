@@ -103,7 +103,7 @@ jobs:
           gh api "$repo_path/actions/workflows/ci.yml/runs?branch=main&status=success&head_sha=$GITHUB_SHA" > ci-baselines.json
           baseline_run="$(jq -er --arg repo "$GITHUB_REPOSITORY" --arg commit "$GITHUB_SHA" '
             [.workflow_runs[] | select(.path == ".github/workflows/ci.yml" and .head_branch == "main" and
-              .head_sha == $commit and .conclusion == "success" and
+              .head_sha == $commit and .event == "push" and .conclusion == "success" and
               .repository.full_name == $repo and .head_repository.full_name == $repo)][0].id
           ' ci-baselines.json)"
           gh run download "$baseline_run" --repo "$GITHUB_REPOSITORY" \
@@ -120,6 +120,8 @@ jobs:
         with:
           name: night-desk-nightly-pages-${{ github.run_attempt }}
           path: out/public
+      - name: Record deployment request time
+        run: echo "NIGHTDESK_PAGES_REQUEST_EPOCH=$(date +%s.%N)" >> "$GITHUB_ENV"
       - uses: actions/deploy-pages@v4
         id: deploy
         with:

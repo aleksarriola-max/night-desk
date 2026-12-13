@@ -1,5 +1,7 @@
 """Verify the published Pages files against the exact verified review bundle."""
 import argparse
+from hashlib import sha256
+import os
 from pathlib import Path
 import time
 from urllib.error import HTTPError, URLError
@@ -8,12 +10,14 @@ from scripts.carry_pages_nightly_state import STATE_FILE, fetch_public
 
 
 def wait_for_release(root, *, attempts=12, interval=5, fetch=fetch_public, pause=time.sleep):
-    filenames = ["bundle-manifest.json", "review.html", "morning-brief.html", "proof.html"]
-    filenames += [name for name in ("hero.html", STATE_FILE) if (root / name).is_file()]
+    manifest = "bundle-manifest.json"
+    filenames = [manifest, "review.html", "morning-brief.html", "proof.html"]
+    requested = ("hero.html", "earnings-week.html", "sealed.html", "earnings-calendar.json", "replay-observations.json", STATE_FILE)
+    filenames += [name for name in requested if (root / name).is_file()]
     expected = {name: (root / name).read_bytes() for name in filenames}
     for attempt in range(attempts):
         try:
-            if all(fetch(name) == raw for name, raw in expected.items()):
+            if all(fetch(name) == raw for name, raw in expected.items()) and fetch(manifest) == expected[manifest]:
                 return attempt + 1
         except (HTTPError, URLError, TimeoutError):
             pass
@@ -26,8 +30,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     args = parser.parse_args()
+    started = time.monotonic()
     attempts = wait_for_release(args.root)
-    print(f"Verified exact public release after {attempts} probes.")
+    elapsed = time.monotonic() - started
+    digest = sha256((args.root / "bundle-manifest.json").read_bytes()).hexdigest()
+    summary = (f"Verified exact Pages release after {attempts} probes in {elapsed:.2f} s from verification start. "
+               f"Bundle manifest SHA-256: `{digest}`.")
+    requested_at = os.environ.get("NIGHTDESK_PAGES_REQUEST_EPOCH")
+    if requested_at:
+        summary += f" The first verified result was observed {time.time() - float(requested_at):.2f} s after deployment was requested."
+    if path := os.environ.get("GITHUB_STEP_SUMMARY"):
+        with Path(path).open("a", encoding="utf-8") as handle:
+            handle.write(summary + "\n")
+    print(summary)
 
 
 if __name__ == "__main__":

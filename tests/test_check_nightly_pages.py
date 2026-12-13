@@ -28,3 +28,22 @@ def test_pages_comparison_requires_each_staged_file(tmp_path, with_state):
     assert wait_for_release(tmp_path, attempts=2, fetch=after_cache_refresh, pause=lambda _: None) == 2
     with pytest.raises(RuntimeError, match="exact staged review files"):
         wait_for_release(tmp_path, attempts=1, fetch=lambda name: b"old" if name == "review.html" else fetch(name))
+
+
+
+def test_pages_retries_if_manifest_changes_during_the_probe(tmp_path):
+    filenames = ("bundle-manifest.json", "review.html", "morning-brief.html", "proof.html", "earnings-calendar.json")
+    for name in filenames:
+        (tmp_path / name).write_text(name, encoding="utf-8")
+    manifest_reads = 0
+
+    def racing_release(name):
+        nonlocal manifest_reads
+        if name == "bundle-manifest.json":
+            manifest_reads += 1
+            if manifest_reads == 2:
+                return b"another release"
+        return (tmp_path / name).read_bytes()
+
+    assert wait_for_release(tmp_path, attempts=2, fetch=racing_release, pause=lambda _: None) == 2
+    assert manifest_reads == 4
