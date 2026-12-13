@@ -1,0 +1,12 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Night Desk//Earnings Calendar//EN
+BEGIN:VEVENT
+UID:ACN-2026-12-17@night-desk
+DTSTAMP:20261213T000000Z
+DTSTART:20261217T130000Z
+SUMMARY:Accenture earnings call
+URL:https://newsroom.accenture.com/news/2026/accenture-to-announce-first-qu
+ arter-fiscal-2027-results
+END:VEVENT
+END:VCALENDAR

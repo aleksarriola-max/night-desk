@@ -1,7 +1,7 @@
 {
   "synthetic": true,
-  "archive_path": "replays/scenario-seals/f0137393d00ed1388bb417ae24fe56a41f8aafe8b5e5e399c358ebff6624d763.json",
-  "payload_sha256": "e982535fa54d13d9b1cb11f8a3f727135bd2f2edc5497ac671bf1fe55e4f7ef5",
-  "observed_by_archil": "2026-12-13T16:58:37.887318+00:00",
-  "scheduled_release": "2026-12-13T17:03:37.347929+00:00"
+  "archive_path": "replays/scenario-seals/c3c16043e1ff988fd08184407337f814891b30d27cecdc44690d13ab9e594121.json",
+  "payload_sha256": "5e590af7648dd7b504c07d12d87aa561b2fcf48b257476dcadf3478a74b70943",
+  "observed_by_archil": "2026-12-13T20:28:06.546433+00:00",
+  "scheduled_release": "2026-12-13T20:33:05.614249+00:00"
 }

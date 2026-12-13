@@ -1,0 +1,12 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Night Desk//Earnings Calendar//EN
+BEGIN:VEVENT
+UID:ORCL-2026-12-14@night-desk
+DTSTAMP:20261213T000000Z
+DTSTART:20261214T220000Z
+SUMMARY:Oracle earnings call
+URL:https://investor.oracle.com/investor-news/news-details/2026/Oracle-Sets
+ -the-Date-for-its-Second-Quarter-Fiscal-Year-2027-Earnings-Announcement/
+END:VEVENT
+END:VCALENDAR

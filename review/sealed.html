@@ -1,0 +1,207 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sealed before release · Night Desk</title><style>
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap');
+:root{color-scheme:dark;--ink:#14110f;--card:#1e1918;--line:#382d28;--paper:#f6f0e4;
+--gold:#f7dc9a;--coral:#f19a93;--sage:#9fd6ae;--muted:#b6a9a0;--display:'Instrument Serif',Georgia,serif;
+background:var(--ink);color:var(--paper);font:16px/1.55 system-ui,sans-serif}
+body.nd-review{margin:0;background:radial-gradient(ellipse at 69% -20%,#2c2017,transparent 57%),var(--ink)}
+.nd-review main{width:auto;max-width:88rem;margin:0 0 0 15.5rem;padding:3.25rem clamp(1.5rem,3vw,3.5rem) 4rem;min-width:0;box-sizing:border-box;overflow-wrap:anywhere}
+.nd-sidebar{box-sizing:border-box;position:fixed;inset:0 auto 0 0;overflow:auto;width:15.5rem;background:#110e0d;border-right:1px solid var(--line);padding:1.45rem 1rem;z-index:2}
+.nd-review .nd-sidebar a{display:block;padding:.55rem .7rem;text-decoration:none;color:var(--muted);border-radius:.6rem;border:0}
+.nd-sidebar a:hover,.nd-sidebar a[aria-current]{background:#2d2421;color:var(--paper)}
+.nd-sidebar a[aria-current]{box-shadow:inset 2px 0 #e8b85a}
+.nd-sidebar .nd-brand{color:var(--paper);font:1.9rem var(--display);padding-top:0}
+.nd-label,.nd-sidebar h2{font:700 .72rem/1.5 ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.nd-sidebar h2{color:var(--muted);margin:1.65rem .75rem .3rem}
+.nd-skip{position:fixed;top:0;left:1rem;transform:translateY(-120%);z-index:4;background:var(--paper);color:var(--ink);padding:.5rem}
+.nd-skip:focus{transform:none}
+.nd-review h1,.nd-review h2,.nd-review h3{font-family:var(--display);font-weight:400}
+.nd-review h1{font-size:clamp(3.4rem,7vw,5.7rem);line-height:.98;margin:.16em 0 .25em;overflow-wrap:anywhere}
+.nd-review h2{font-size:clamp(2rem,4vw,3rem);line-height:1.06}
+.nd-review h3{font-size:1.75rem;line-height:1.15}
+.nd-review .nd-sidebar h2{font:700 .72rem/1.5 ui-monospace,monospace;letter-spacing:.14em}
+.nd-review main:has(.nd-stepper) h1{font-size:clamp(2.8rem,5vw,4.7rem)}
+.nd-review em{color:var(--gold)}.nd-review a{color:var(--gold)}
+.nd-review a:focus-visible,.nd-review button:focus-visible,.nd-review summary:focus-visible,.nd-review select:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.nd-review .nd-sidebar a{color:var(--muted)}.nd-review .nd-sidebar .nd-brand,.nd-review .nd-sidebar a[aria-current]{color:var(--paper)}
+.nd-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:2rem;margin-bottom:1.65rem}.nd-hero p{max-width:32rem;margin:0;color:var(--muted)}
+.nd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1rem;margin:1.25rem 0}
+.nd-grid.nd-two{grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))}
+.nd-card,.nd-review .sealed-scenarios article{padding:1.35rem;background:var(--card);border:1px solid var(--line);border-radius:1rem;min-width:0}
+.nd-review .sealed-scenarios{list-style:none;padding:0}.nd-review .sealed-scenarios li+li{margin-top:1rem}
+.nd-card h2,.nd-card h3{margin:.3rem 0 .65rem}.nd-card p{margin:.55rem 0}.nd-card .nd-value{font:2.55rem/1 var(--display);color:var(--paper);display:block;margin:.35rem 0}
+.nd-muted,.nd-card small{color:var(--muted)}.nd-status{color:var(--sage);border:1px solid #355347;background:#17241c;border-radius:.65rem;padding:.6rem .8rem}
+.nd-review .nd-button{background:#b54743;color:#fff5ec;font-weight:650;display:inline-block;padding:.56rem .9rem;border-radius:.65rem;text-decoration:none;margin:.25rem .3rem .25rem 0}
+.nd-review .nd-stamp{border:1px dashed #cf827b;color:var(--coral);display:inline-block;padding:.2rem .6rem;border-radius:2rem;font:600 .78rem/1.5 ui-monospace,monospace;text-decoration:none}
+.nd-review .nd-light{background:var(--paper);color:#241a16}.nd-light h2{margin:.25rem 0}.nd-review .nd-light .nd-stamp,.nd-light .nd-label{color:#963936}
+.nd-review .nd-card pre{overflow:auto}.nd-review .nd-card td,.nd-review .nd-card th{border-color:var(--line)}
+.nd-review time,.nd-review code{font-variant-numeric:tabular-nums}.nd-review time{white-space:normal}
+.nd-review .nd-table{overflow-x:auto;max-width:100%;margin:.7rem 0}.nd-review a[aria-current=step]{background:#e8b85a;color:#201711}
+.nd-review .nd-stepper{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem}.nd-stepper a{border:1px solid var(--line);padding:.7rem;border-radius:.65rem;text-decoration:none;overflow-wrap:anywhere}
+.nd-review .nd-stepper a[aria-current=step]{color:#201711}.nd-stepper small{display:block;line-height:1.3;font-size:.8rem}
+.nd-replay-view article{background:var(--card);color:var(--paper);border:1px solid var(--line);min-width:0}.nd-replay-view td span,.nd-replay-view footer{color:var(--muted)}
+.nd-replay-view tr:target{background:#403025}.nd-replay-view .note-sources a{color:var(--coral);border-bottom:1px dashed #cf827b;text-decoration:none}
+.nd-review select,.nd-review button{background:#211a17;color:var(--paper);border-color:#6b5347}.nd-review .nd-proof-dot{color:var(--sage)}
+.nd-review section{background:transparent;color:var(--paper)}
+.nd-review section:has(#case-filters){background:var(--card);border:1px solid var(--line)}
+.nd-review th,.nd-review td{border-color:var(--line)}
+.nd-review .plot{background:#191412;border-color:#664d3c}.nd-review .plot-point{border-color:#191412}
+.nd-review .plot-point[data-issuer=NVDA]{background:#9fd6ae;box-shadow:0 0 0 1px #9fd6ae}
+.nd-review .plot-point[data-issuer=AMD]{background:#e59a94;box-shadow:0 0 0 1px #e59a94}
+.nd-review .plot-point[data-issuer=AVGO]{background:#a8bbd9;box-shadow:0 0 0 1px #a8bbd9}
+.nd-review .plot-point[data-issuer=MU]{background:#f7dc9a;box-shadow:0 0 0 1px #f7dc9a}
+.nd-review .plot-point[data-issuer=NVDA][data-year="2026"][data-quarter="Q3"]{outline:2px solid var(--paper);outline-offset:2px}
+.nd-review .nd-hero-image{display:block;width:100%;height:auto;border-radius:1rem;border:1px solid var(--line);margin:1rem 0}
+.nd-review .nd-card label,.nd-review .controls label{color:var(--paper)}
+.nd-range{display:block;position:relative;height:.5rem;margin:1.1rem 0;border-radius:1rem;background:#352821}
+.nd-range i{position:absolute;height:100%;background:#bc954b;border-radius:1rem}.nd-range b{position:absolute;top:-.18rem;width:.86rem;height:.86rem;border:2px solid var(--sage);background:#233d2d;border-radius:50%;box-sizing:border-box}
+.nd-envelope{align-self:center;margin:1rem auto;width:10rem;aspect-ratio:1.55;background:linear-gradient(35deg,transparent 49%,#d8c9ae 50%,transparent 51%),linear-gradient(-35deg,transparent 49%,#d8c9ae 50%,transparent 51%),#f0e6d2;border:1px solid #d8c9ae;border-radius:.45rem;position:relative;transform:rotate(-7deg)}
+.nd-envelope::after{content:'ND';position:absolute;left:42%;top:32%;border-radius:50%;background:#bb4c48;color:#fff5ec;display:grid;place-items:center;width:2.1rem;height:2.1rem;font:1rem var(--display)}
+.nd-review .nd-festive .nd-garland{height:31px;position:fixed;top:0;left:15.5rem;right:0;pointer-events:none;
+background:radial-gradient(4px 5px at 28px 20px,#e8b85a 85%,transparent 100%) 0 0/144px 31px repeat-x,
+radial-gradient(4px 5px at 63px 27px,#9fd6ae 85%,transparent 100%) 0 0/144px 31px repeat-x,
+radial-gradient(4px 5px at 100px 27px,#f19a93 85%,transparent 100%) 0 0/144px 31px repeat-x,
+radial-gradient(4px 5px at 133px 17px,#f7dc9a 85%,transparent 100%) 0 0/144px 31px repeat-x}
+.nd-review .nd-festive .nd-garland::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 72px 23px at center top,transparent 96%,#52624d 98%,transparent 100%) 0 0/144px 28px repeat-x}
+@media(max-width:760px){.nd-sidebar{position:relative;width:auto;border-right:0;border-bottom:1px solid var(--line);padding:.6rem .8rem}.nd-sidebar h2{display:none}.nd-sidebar nav{display:flex;flex-wrap:wrap;gap:.1rem;margin:0}.nd-review .nd-sidebar a{padding:.35rem .45rem;font-size:.86rem}.nd-sidebar .nd-brand{font-size:1.5rem}.nd-review main{margin:0;padding:1.2rem .9rem 3rem}.nd-hero{display:block}.nd-review .nd-stepper{grid-template-columns:1fr 1fr}.nd-review .nd-festive .nd-garland{display:none}}
+@media(prefers-reduced-motion:no-preference){.nd-festive .nd-garland{animation:nd-glow 1.1s ease-in-out alternate 2}@keyframes nd-glow{from{opacity:.55}to{opacity:1}}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.nd-review main{padding-top:3.4rem}
+.nd-review .nd-sidebar .nd-brand::before{content:'✦';color:#e8b85a;margin-right:.55rem;font-size:1.05rem}
+.nd-hero h1{font-size:clamp(3.5rem,5.5vw,5.2rem)}
+.nd-hero p{line-height:1.55}
+.nd-review .nd-status{display:grid;grid-template-columns:auto 1fr;column-gap:.55rem;text-decoration:none;color:var(--sage);min-width:min(23rem,100%);box-sizing:border-box}
+.nd-status span{grid-row:span 2}.nd-status small{font-family:ui-monospace,monospace;color:var(--muted)}
+.nd-review .nd-coverage{grid-template-columns:repeat(4,minmax(0,1fr))}
+.nd-coverage .nd-card{min-height:5.8rem}.nd-status-key b{color:var(--sage)}.nd-status-key div:nth-child(3) b{color:var(--gold)}
+.nd-status-key div:not(.nd-label){font-size:.85rem;color:var(--muted);margin-top:.2rem}
+.nd-featured .nd-card{padding:1.5rem 1.65rem;position:relative;min-height:14rem}
+.nd-featured .nd-card:first-child{background:linear-gradient(145deg,#2b201c,var(--card) 70%)}
+.nd-featured h2{font-size:clamp(2rem,3vw,2.55rem);max-width:22ch;line-height:1.02}
+.nd-featured .nd-card:first-child h2,.nd-featured .nd-card:first-child>p{max-width:64%}
+.nd-featured .nd-envelope{position:absolute;top:2.8rem;right:1.5rem;width:22%;margin:0}
+.nd-envelope{background:linear-gradient(90deg,transparent 46%,#ca5551 46% 54%,transparent 54%),linear-gradient(0deg,transparent 44%,#ca5551 44% 56%,transparent 56%),linear-gradient(35deg,transparent 49%,#d8c9ae 50%,transparent 51%),linear-gradient(-35deg,transparent 49%,#d8c9ae 50%,transparent 51%),#f0e6d2;display:grid;place-items:center;border-color:#e3d6bb;box-shadow:1px 14px 24px #0005;color:#735223}
+.nd-envelope::after{content:none}
+.nd-envelope i{display:grid;place-items:center;width:24%;aspect-ratio:1;border-radius:49%;background:#d4a34e;box-shadow:inset 0 0 0 3px #b17e3290;font:clamp(.65rem,1.8vw,1.45rem) var(--display)}
+.nd-countdown,.nd-seal-action{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
+.nd-countdown span{display:grid;place-items:center;min-width:3.05rem;padding:.4rem .2rem;border:1px solid var(--line);border-radius:.65rem;background:#171210}
+.nd-countdown b{font:1.75rem/1 var(--display);color:var(--gold)}
+.nd-countdown small{font:700 .6rem ui-monospace,monospace;text-transform:uppercase;margin-top:.27rem}
+.nd-seal-action>.nd-muted{flex-basis:100%;font-size:.8rem;order:2}
+.nd-outline{display:inline-block;padding:.55rem .85rem;margin-right:.5rem;border:1px solid var(--line);border-radius:.7rem;text-decoration:none}
+.nd-review .nd-outline{color:var(--paper)}
+.nd-mini-time{display:grid;grid-template-columns:repeat(4,1fr);list-style:none;padding:0;margin:1.15rem 0;position:relative;text-align:center}
+.nd-mini-time::before{content:'';position:absolute;left:12.5%;right:12.5%;top:.5rem;height:2px;background:linear-gradient(90deg,#779bc4,#e8b85a,#f7dc9a)}
+.nd-mini-time a{position:relative;display:grid;justify-items:center;text-decoration:none;font:700 .7rem ui-monospace,monospace;gap:.38rem}
+.nd-mini-time a::before{content:'';height:.65rem;width:.65rem;border:2px solid var(--gold);border-radius:100%;background:var(--card)}
+.nd-mini-time li:first-child a::before{border-color:#779bc4}
+.nd-mini-time small{font:normal .77rem system-ui,sans-serif}
+.nd-brief header,.nd-shift-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.65rem}
+.nd-shift-row{padding:.8rem 0;border-top:1px solid var(--line)}
+.nd-review .nd-advent{display:inline-grid;justify-items:center;background:#2c201a;border:1px solid #735534;border-radius:.6rem;padding:.7rem 1.2rem;text-decoration:none}
+.nd-advent b{font:2.2rem var(--display)}
+.nd-sealed-intro{display:grid;grid-template-columns:1.12fr 1fr;align-items:center;gap:2rem;margin-bottom:1.4rem}
+.nd-sealed-intro .nd-hero{display:block;margin:0}.nd-sealed-intro .nd-hero>p{margin:1rem 0}
+.nd-sealed-intro .nd-envelope{width:min(90%,23rem);margin:2rem auto}
+.nd-sealed-intro .nd-countdown span{min-width:6rem;padding:.75rem .25rem}
+.nd-sealed-intro .nd-countdown b{font-size:2.5rem}
+.nd-seal-chart .nd-range{margin:2rem 1rem 1rem}
+.nd-dot-range{height:3px}.nd-dot-range i{height:1.35rem;top:-.62rem;opacity:.4}.nd-dot-range b{transform:translateX(-50%);background:#a24441;border-color:#211914}.nd-dot-range b.up{background:#74a784}.nd-dot-range>span{position:absolute;top:-1rem;height:2rem;border-left:2px solid var(--gold)}
+.nd-time-machine{margin:1.5rem 0 1.2rem}
+.nd-review .nd-time-machine .nd-stepper{position:relative;text-align:center;margin-top:1.1rem;gap:0}
+.nd-time-machine .nd-stepper::before{content:'';position:absolute;left:12.5%;right:12.5%;height:3px;top:1rem;background:linear-gradient(90deg,#789bc2,#e8b85a,#f7dc9a)}
+.nd-review .nd-time-machine .nd-stepper a{border:0;padding:0 .45rem .2rem;display:grid;justify-items:center;align-content:start;gap:.45rem;background:transparent;color:var(--paper);font:1.45rem/1.08 var(--display);position:relative}
+.nd-stepper .nd-stop{width:1.7rem;height:1.7rem;border-radius:50%;background:#171311;border:3px solid #e8b85a;box-shadow:0 0 0 4px var(--card)}
+.nd-stepper a:first-child .nd-stop{border-color:#779bc4}
+.nd-stepper a[aria-current] .nd-stop{background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 5px #382d22,0 0 20px #f7dc9a44}
+.nd-stepper a time{font:700 .73rem ui-monospace,monospace;color:var(--gold)}
+.nd-review .nd-light h2{font-size:clamp(2.2rem,4vw,3.1rem);max-width:34ch;margin:.65rem 0 1rem}
+.nd-light mark{background:linear-gradient(transparent 62%,#f2d481 62%);color:inherit}
+.nd-light em{color:#a14440}
+.nd-proof-flow{display:grid;grid-template-columns:1fr .8fr 1.25fr;gap:2.5rem;align-items:center;margin:2rem 1rem}
+.nd-process{display:grid;gap:1.05rem}.nd-process>div,.nd-verified{padding:1rem;border:1px solid #55443a;border-radius:.8rem;background:#171310}
+.nd-process small,.nd-verified small{display:block;color:var(--gold);font:700 .72rem ui-monospace,monospace}
+.nd-process strong,.nd-verified strong{display:block;font:1.65rem var(--display);margin:.3rem 0}
+.nd-disk{height:6.4rem;display:grid;place-items:center;background:linear-gradient(#40342b,#2c241f);border-radius:50% / 22%;position:relative;font:.85rem ui-monospace,monospace}
+.nd-disk::before{content:'';position:absolute;inset:0 0 auto;height:40%;border-radius:50%;background:#58483b}.nd-disk span{z-index:1}
+.nd-disk::after{content:'';position:absolute;top:50%;left:-2.5rem;right:-2.5rem;border-top:2px dashed #e8b85a;z-index:-1}.nd-disk{isolation:isolate}
+.nd-verified{background:#18221c;border-color:#375241}.nd-verified small{color:var(--sage)}
+.nd-review main:has(.nd-landing){max-width:none;margin:0;padding:0}.nd-review body:has(.nd-landing) .nd-sidebar,body:has(.nd-landing) .nd-sidebar,body:has(.nd-landing) .nd-garland{display:none}
+.nd-landing{max-width:100rem;margin:0 auto;position:relative}.nd-landing img{width:100%;height:auto;display:block}
+.nd-landing nav{position:absolute;left:6.6%;right:10%;bottom:4.7%;display:flex;gap:1.35rem;align-items:center}
+.nd-review .nd-landing nav a{font-weight:650;color:#fff6e8;background:#231912;border-radius:2rem;padding:.6em 1.35em;font-size:clamp(.75rem,1.15vw,1.17rem)}
+.nd-review .nd-landing nav a:first-child{background:#bd4c48;text-decoration:none}
+.nd-landing-back{display:block;text-align:center;padding:.75rem}
+.nd-review .plot{background:linear-gradient(to bottom,#1e1918 50%,#2b1d1b 50%);border-color:#59453c}
+.nd-review .plot-point:hover,.nd-review .plot-point:focus-visible{outline:2px solid var(--paper);outline-offset:3px}
+
+.nd-review{--display:'Instrument Serif','Times New Roman',serif}
+.nd-review .nd-sidebar nav{display:block;margin:0;padding:0;background:none}
+.nd-review .nd-sidebar h2{display:block;text-align:left;margin:1.3rem .75rem .2rem}
+.nd-review .nd-sidebar a{display:block;float:none;width:auto;box-sizing:border-box;margin:0}
+.nd-review .nd-sidebar .nd-brand{font-size:1.65rem}
+.nd-review .nd-hero h1{font-size:clamp(3.1rem,4.35vw,4.3rem)}
+.nd-review .nd-hero>p{flex:0 1 27rem}
+.nd-review .nd-coverage{margin-top:1.25rem}
+.nd-review .nd-brief h2,.nd-review .nd-seal-chart h2{font-size:2.25rem}
+.nd-featured h2{font-size:clamp(1.9rem,2.6vw,2.3rem)}
+.nd-envelope i{white-space:nowrap;overflow-wrap:normal;font-size:clamp(.55rem,1.5vw,1.35rem)}
+.nd-featured .nd-envelope i{font-size:.83rem}
+.nd-review .nd-card.nd-time-machine,.nd-review .nd-card.nd-proof,.nd-review .nd-card.nd-brief{background:var(--card)}
+.nd-review .nd-chart-panel{background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:1.1rem 1.45rem}
+.nd-chart-panel .nd-plot-header{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;justify-content:space-between}
+.nd-review .nd-plot-header h2{font:700 .75rem/1.5 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0}
+.nd-plot-header [role=group]{display:flex;flex-wrap:wrap;gap:.35rem}
+.nd-plot-header button{border:1px solid var(--line);border-radius:2rem;padding:.45rem .75rem;cursor:pointer;font:700 .8rem ui-monospace,monospace}
+.nd-plot-header button small{color:var(--muted);font:inherit}
+.nd-plot-header button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+.nd-review .surprise-chart{margin:1.5rem 0 .7rem}
+.nd-review .surprise-chart figcaption{display:none}
+.nd-review .plot{margin-top:1.1rem;height:clamp(16rem,33vw,29rem);background:linear-gradient(to bottom,transparent var(--zero-y),#57312636 var(--zero-y)),repeating-linear-gradient(90deg,#372b2638 0 1px,transparent 1px 14.28%),#1e1918}
+.nd-review .plot-point[data-featured]{outline:2px solid var(--paper);outline-offset:3px}
+.nd-review .plot-point[data-outside-axis]{border-radius:0;clip-path:polygon(0 50%,100% 0,100% 100%);outline:none}
+.nd-review .plot-point[data-outside-axis]:focus-visible{clip-path:none}
+.nd-chart-data{margin-top:1.3rem}
+.nd-stop-preview{font:.8rem/1.3 system-ui,sans-serif;color:var(--muted)}
+.nd-event-stats .nd-card:first-child{background:#291e1a;border-color:#614139}
+.nd-event-stats .nd-value small{font:.55em var(--display)}
+.nd-review .nd-sidebar .nd-brand::after,.nd-review .nd-light::after{content:'';display:inline-block;width:1.65rem;height:.84rem;margin-left:.55rem;background:radial-gradient(circle at 46% 64%,#ca5551 0 12%,transparent 14%),radial-gradient(ellipse at 30% 53%,#5d8c70 0 25%,transparent 27%),radial-gradient(ellipse at 68% 37%,#4b785e 0 25%,transparent 27%);transform:rotate(-8deg)}
+.nd-review .nd-light{position:relative}
+.nd-review .nd-light::after{position:absolute;right:.9rem;top:.35rem;width:2.6rem;height:1.4rem}
+body:has(.nd-landing) .nd-snow{display:none}
+.nd-snow{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:.38;background:radial-gradient(circle at 22px 57px,#fff7e6 0 1.2px,transparent 2px) 0 0/233px 173px,radial-gradient(circle at 85px 137px,#fff7e6 0 1.4px,transparent 2px) 0 0/347px 239px,radial-gradient(circle at 170px 71px,#fff7e680 0 .6px,transparent 2px) 0 0/227px 271px}
+@media(prefers-reduced-motion:no-preference){.nd-snow{animation:nd-snow-drift 2s ease-out both}@keyframes nd-snow-drift{from{transform:translateY(-14px);opacity:.15}to{transform:none;opacity:.38}}}
+@media(prefers-reduced-motion:reduce){.nd-snow{display:none}}
+@media(max-width:760px){.nd-review .nd-sidebar nav{display:flex}.nd-review .nd-sidebar h2{display:none}.nd-review .nd-plot-header button{padding:.4rem .52rem}.nd-snow{display:none}}
+@media(max-width:980px){.nd-review .nd-coverage{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+.nd-review main{padding-top:1.35rem}
+.nd-review .nd-hero h1{font-size:clamp(3.3rem,10vw,4.2rem)}
+.nd-sealed-intro{grid-template-columns:1fr}.nd-sealed-intro .nd-envelope{width:min(75%,17rem);margin:1rem auto}
+.nd-review .nd-time-machine .nd-stepper{grid-template-columns:1fr;text-align:left;gap:.85rem}
+.nd-time-machine .nd-stepper::before{top:.5rem;bottom:.5rem;left:.75rem;width:2px;height:auto}
+.nd-review .nd-time-machine .nd-stepper a{grid-template-columns:1.7rem 1fr;justify-items:start;padding:0;column-gap:.65rem}
+.nd-stepper .nd-stop{grid-row:span 2;width:1.35rem;height:1.35rem}
+.nd-proof-flow{grid-template-columns:1fr;margin:1rem 0;gap:1rem}.nd-disk{width:8rem;margin:auto}.nd-disk::after{display:none}
+.nd-landing nav{position:static;justify-content:center;flex-wrap:wrap;padding:.5rem}
+}
+@media(max-width:360px){.nd-featured .nd-card{padding:1rem}.nd-featured .nd-envelope{right:.7rem}.nd-sealed-intro .nd-countdown span{min-width:4.5rem}}
+@media(prefers-reduced-motion:no-preference){
+.nd-festive .nd-featured,.nd-festive .nd-proof,.nd-festive .nd-time-machine,.nd-festive .nd-seal-chart{animation:nd-arrive .55s ease-out both}
+@keyframes nd-arrive{from{opacity:.5;transform:translateY(8px)}to{opacity:1;transform:none}}
+.nd-advent:hover{transform:perspective(20rem) rotateY(-12deg);transition:transform .2s}
+}
+
+</style></head><body class="nd-review"><div class="nd-festive"><div class="nd-garland" aria-hidden="true"></div><div class="nd-snow" aria-hidden="true"></div><a class="nd-skip" href="#nd-main">Skip to content</a><aside class="nd-sidebar"><a class="nd-brand" href="hero.html">Night Desk</a><nav aria-label="Night Desk navigation"><h2>Today</h2><a href="review.html">Tonight</a><a href="morning-brief.html">Morning brief</a><a href="earnings-week.html">Earnings week</a><h2>Research</h2><a href="replays.html">Earnings replays</a><a href="sealed.html" aria-current="page">Sealed before release</a><a href="compare.html">Compare events</a><h2>Trust</h2><a href="proof.html">Proof on Archil</a></nav></aside><main id="nd-main" tabindex="-1"><div class="nd-sealed-intro"><header class="nd-hero"><div><div class="nd-label">MU · Q1 FY2027 · After the close</div><h1>Sealed <em>before</em> Micron reports.</h1></div><p>Micron’s adjusted EPS reference is <strong>$38.15</strong> per share. After 11 earlier beats, the middle half of next-close returns ran from <strong>-5.45% to +12.17%</strong>.</p><div data-countdown="2026-12-17T16:00:00-05:00" class="nd-countdown" role="group" aria-label="Time until the seal deadline"><span><b data-unit="days">—</b><small>days</small></span><span><b data-unit="hours">—</b><small>hours</small></span><span><b data-unit="min">—</b><small>min</small></span></div><p class="nd-muted"><time datetime="2026-12-17T16:00:00-05:00">Thu Dec 17 · 4:00 PM ET</time> · seal deadline</p></header><div class="nd-envelope" aria-hidden="true"><i>ND</i></div></div><div class="nd-seal-chart"><article class="nd-card"><div class="nd-label">Seal 1 · Historical next-close return</div><h2>If Micron beats its own guidance</h2><div class="nd-range nd-dot-range" role="img" aria-label="11 historical returns. Median -0.98%. Expand Historical inputs for individual returns."><i style="left:34.60%;width:49.78%"></i><span style="left:47.22%"></span><b class="up" style="left:89.92%;top:-5px" title="Q2 FY2024: +14.13%"></b><b class="down" style="left:29.89%;top:3px" title="Q3 FY2024: -7.12%"></b><b class="up" style="left:91.63%;top:11px" title="Q4 FY2024: +14.73%"></b><b class="down" style="left:4.29%;top:-5px" title="Q1 FY2025: -16.18%"></b><b class="down" style="left:27.29%;top:3px" title="Q2 FY2025: -8.04%"></b><b class="down" style="left:47.22%;top:11px" title="Q3 FY2025: -0.98%"></b><b class="down" style="left:42.02%;top:-5px" title="Q4 FY2025: -2.82%"></b><b class="up" style="left:78.85%;top:3px" title="Q1 FY2026: +10.21%"></b><b class="down" style="left:39.32%;top:11px" title="Q2 FY2026: -3.78%"></b><b class="up" style="left:94.48%;top:-5px" title="Q3 FY2026: +15.74%"></b><b class="up" style="left:58.56%;top:3px" title="Q4 FY2026: +3.03%"></b></div><p class="nd-muted">-5.45% · median -0.98% · +12.17%</p></article></div><section aria-labelledby="pre-release-captures"><h2 id="pre-release-captures" tabindex="-1">Pre-release captures</h2><p>Micron scheduled two webcasts for December 17, 2026. <a href="https://investors.micron.com/events-and-presentations/event-details/2026/Microns-First-Quarter-2027-Financial-Call/default.aspx">Financial call at 4:30 p.m. ET</a> and <a href="https://investors.micron.com/events-and-presentations/event-details/2026/Microns-Post-Earnings-Analyst-Call-Q1-2017/default.aspx">analyst call at 6 p.m. ET</a>. The release receipt records the SEC filing time separately.</p><ul class="sealed-scenarios"><li><article><h3>MU Q1 FY2027 · EPS above the reference</h3><p class="seal-stage">Awaiting issuer release</p><p>Issuer guidance midpoint: 38.15 USD/share · Adjusted diluted EPS.</p><p>September issuer guidance band: 37.15 to 39.15 USD/share. <a href="mu-fy26q4/release.html#obs-next_quarter_adjusted_eps_guidance_low">Check the reported guidance.</a></p><p>Market window: regular close to the next regular close.</p><table><caption>Middle 50% of the comparable historical returns (8 prior events required per range)</caption><thead><tr><th scope="col">EPS outcome</th><th scope="col">Stock return</th><th scope="col">Return versus Nasdaq Composite</th></tr></thead><tbody><tr><th scope="row">Above reference</th><td>-5.45 to +12.17 %<br>Median -0.98 % · 11 comparable events<br>5 up, 0 flat, 6 down</td><td>-5.46 to +11.38 pp<br>Median -1.96 pp · 11 comparable events<br>5 outperformed, 0 matched, 6 underperformed</td></tr><tr><th scope="row">At or below reference</th><td>Range unavailable (0 comparable events)</td><td>Range unavailable (0 comparable events)</td></tr></tbody></table><p>The endpoints are the 25th and 75th percentiles of the eligible prior events. Returns can fall outside this historical range. Direction counts describe the sample. Matching the benchmark means the relative return was exactly zero.</p><details><summary>Historical inputs in this seal (11)</summary><table><caption>Returns for the replay versions recorded in the seal</caption><thead><tr><th scope="col">Event</th><th scope="col">EPS outcome</th><th scope="col">Stock</th><th scope="col">Relative</th></tr></thead><tbody><tr><th scope="row"><a href="mu-fy24q2/market.html">MU Q2 FY2024</a></th><td>Above reference</td><td>+14.13%</td><td>+13.93 pp</td></tr><tr><th scope="row"><a href="mu-fy24q3/market.html">MU Q3 FY2024</a></th><td>Above reference</td><td>-7.12%</td><td>-7.42 pp</td></tr><tr><th scope="row"><a href="mu-fy24q4/market.html">MU Q4 FY2024</a></th><td>Above reference</td><td>+14.73%</td><td>+14.14 pp</td></tr><tr><th scope="row"><a href="mu-fy25q1/market.html">MU Q1 FY2025</a></th><td>Above reference</td><td>-16.18%</td><td>-16.08 pp</td></tr><tr><th scope="row"><a href="mu-fy25q2/market.html">MU Q2 FY2025</a></th><td>Above reference</td><td>-8.04%</td><td>-8.56 pp</td></tr><tr><th scope="row"><a href="mu-fy25q3/market.html">MU Q3 FY2025</a></th><td>Above reference</td><td>-0.98%</td><td>-1.96 pp</td></tr><tr><th scope="row"><a href="mu-fy25q4/market.html">MU Q4 FY2025</a></th><td>Above reference</td><td>-2.82%</td><td>-2.49 pp</td></tr><tr><th scope="row"><a href="mu-fy26q1/market.html">MU Q1 FY2026</a></th><td>Above reference</td><td>+10.21%</td><td>+8.83 pp</td></tr><tr><th scope="row"><a href="mu-fy26q2/market.html">MU Q2 FY2026</a></th><td>Above reference</td><td>-3.78%</td><td>-3.50 pp</td></tr><tr><th scope="row"><a href="mu-fy26q3/market.html">MU Q3 FY2026</a></th><td>Above reference</td><td>+15.74%</td><td>+16.20 pp</td></tr><tr><th scope="row"><a href="training-versions/4ac663d7cbb5950a92a579ba9cc83cfea627817efc13a6777710115a74072388.json">MU Q4 FY2026</a></th><td>Above reference</td><td>+3.03%</td><td>+2.99 pp</td></tr></tbody></table></details><p>Evidence cutoff <time datetime="2026-12-12T15:04:53.630882+00:00">2026-12-12T15:04:53.630882+00:00</time>. Observed by Archil <time datetime="2026-12-12T15:04:53.811667+00:00">2026-12-12T15:04:53.811667+00:00</time>. <a href="micron-any-beat-pre-release-seal.json">Open the seal receipt</a>.<br>Seal deadline <time datetime="2026-12-17T16:00:00-05:00">2026-12-17T16:00:00-05:00</time>. <a href="https://investors.micron.com/news/press-release/2026/Micron-Technology-to-Report-Fiscal-First-Quarter-Results-on-December-17-2026/">Announcement source</a>. <a href="https://investors.micron.com/news/press-release/2026/Micron-Technology-Inc--Reports-Record-Fiscal-Fourth-Quarter-and-Full-Year-2026-Results/default.aspx">EPS reference source</a>. Conservative seal deadline at the regular US market close. Micron announced a 16:30 ET earnings call. The effective publication time and the next session&#x27;s close will be checked during reconciliation.<br>Awaiting the official release to classify the EPS surprise. Return scoring requires the completed market window.</p></article></li><li><article><h3>MU Q1 FY2027 · EPS at least +10% versus the reference</h3><p class="seal-stage">Awaiting issuer release</p><p>Issuer guidance midpoint: 38.15 USD/share · Adjusted diluted EPS. The threshold is met at 41.965 USD/share or higher.</p><p>September issuer guidance band: 37.15 to 39.15 USD/share. <a href="mu-fy26q4/release.html#obs-next_quarter_adjusted_eps_guidance_low">Check the reported guidance.</a></p><p>Market window: regular close to the next regular close.</p><table><caption>Middle 50% of the comparable historical returns (8 prior events required per range)</caption><thead><tr><th scope="col">EPS outcome</th><th scope="col">Stock return</th><th scope="col">Return versus Nasdaq Composite</th></tr></thead><tbody><tr><th scope="row">At least +10%</th><td>Range unavailable (6 comparable events)<br>2 up, 0 flat, 4 down</td><td>Range unavailable (6 comparable events)<br>2 outperformed, 0 matched, 4 underperformed</td></tr><tr><th scope="row">Below +10%</th><td>Range unavailable (4 comparable events)<br>2 up, 0 flat, 2 down</td><td>Range unavailable (4 comparable events)<br>2 outperformed, 0 matched, 2 underperformed</td></tr></tbody></table><p>The endpoints are the 25th and 75th percentiles of the eligible prior events. Returns can fall outside this historical range. Direction counts describe the sample. Matching the benchmark means the relative return was exactly zero.</p><details><summary>Historical inputs in this seal (10)</summary><table><caption>Returns for the replay versions recorded in the seal</caption><thead><tr><th scope="col">Event</th><th scope="col">EPS outcome</th><th scope="col">Stock</th><th scope="col">Relative</th></tr></thead><tbody><tr><th scope="row"><a href="mu-fy24q3/market.html">MU Q3 FY2024</a></th><td>At least +10%</td><td>-7.12%</td><td>-7.42 pp</td></tr><tr><th scope="row"><a href="mu-fy24q4/market.html">MU Q4 FY2024</a></th><td>Below +10%</td><td>+14.73%</td><td>+14.14 pp</td></tr><tr><th scope="row"><a href="mu-fy25q1/market.html">MU Q1 FY2025</a></th><td>Below +10%</td><td>-16.18%</td><td>-16.08 pp</td></tr><tr><th scope="row"><a href="mu-fy25q2/market.html">MU Q2 FY2025</a></th><td>Below +10%</td><td>-8.04%</td><td>-8.56 pp</td></tr><tr><th scope="row"><a href="mu-fy25q3/market.html">MU Q3 FY2025</a></th><td>At least +10%</td><td>-0.98%</td><td>-1.96 pp</td></tr><tr><th scope="row"><a href="mu-fy25q4/market.html">MU Q4 FY2025</a></th><td>At least +10%</td><td>-2.82%</td><td>-2.49 pp</td></tr><tr><th scope="row"><a href="mu-fy26q1/market.html">MU Q1 FY2026</a></th><td>At least +10%</td><td>+10.21%</td><td>+8.83 pp</td></tr><tr><th scope="row"><a href="mu-fy26q2/market.html">MU Q2 FY2026</a></th><td>At least +10%</td><td>-3.78%</td><td>-3.50 pp</td></tr><tr><th scope="row"><a href="mu-fy26q3/market.html">MU Q3 FY2026</a></th><td>At least +10%</td><td>+15.74%</td><td>+16.20 pp</td></tr><tr><th scope="row"><a href="training-versions/4ac663d7cbb5950a92a579ba9cc83cfea627817efc13a6777710115a74072388.json">MU Q4 FY2026</a></th><td>Below +10%</td><td>+3.03%</td><td>+2.99 pp</td></tr></tbody></table><p>Cases excluded by the input rules</p><ul><li><a href="mu-fy24q2/market.html">MU Q2 FY2024</a> · The percentage rule requires a positive EPS reference.</li></ul></details><p>Evidence cutoff <time datetime="2026-12-12T15:04:53.164968+00:00">2026-12-12T15:04:53.164968+00:00</time>. Observed by Archil <time datetime="2026-12-12T15:04:53.350418+00:00">2026-12-12T15:04:53.350418+00:00</time>. <a href="micron-pre-release-seal.json">Open the seal receipt</a>.<br>Seal deadline <time datetime="2026-12-17T16:00:00-05:00">2026-12-17T16:00:00-05:00</time>. <a href="https://investors.micron.com/news/press-release/2026/Micron-Technology-to-Report-Fiscal-First-Quarter-Results-on-December-17-2026/">Announcement source</a>. <a href="https://investors.micron.com/news/press-release/2026/Micron-Technology-Inc--Reports-Record-Fiscal-Fourth-Quarter-and-Full-Year-2026-Results/default.aspx">EPS reference source</a>. Conservative seal deadline at the regular US market close. Micron announced a 16:30 ET earnings call. The effective publication time and the next session&#x27;s close will be checked during reconciliation.<br>Awaiting the official release to classify the EPS surprise. Return scoring requires the completed market window.</p></article></li></ul></section></main></div><script>
+for(const node of document.querySelectorAll('[data-countdown]')){
+  function tick(){
+    const minutes=Math.max(0,Math.ceil((Date.parse(node.dataset.countdown)-Date.now())/60000));
+    const values={days:Math.floor(minutes/1440),hours:Math.floor(minutes/60)%24,min:minutes%60};
+    for(const field of node.querySelectorAll('[data-unit]')){
+      const unit=field.dataset.unit;
+      field.textContent=String(values[unit]).padStart(unit==='days'?1:2,'0');
+    }
+    if(!minutes)node.setAttribute('aria-label','Seal deadline passed');
+  }
+  tick();setInterval(tick,15000);
+}
+</script></body></html>

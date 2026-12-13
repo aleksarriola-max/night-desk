@@ -292,7 +292,7 @@
     "document_timestamp": "2024-08-23T17:53:23.825000+01:00",
     "available_for_replay": "2024-08-23T16:53:23.825000+00:00",
     "cutoff": "2024-08-28T16:00:00-04:00",
-    "body_sha256": "cd5d6e148f2825ce7bd453e2a0c230900c4552e81bb0abcec9031a0a64b776bb",
+    "body_sha256": "c69af7d43a1f27a75dc05d41ae19915e86af2ab107bbb9068a74aaa967f8f36a",
     "matched_evidence_sha256": "65691d3e6765454211dfaef35305f5982817afe078d8b74a93dd32544558be1a"
   },
   {
@@ -348,7 +348,7 @@
     "document_timestamp": "2025-08-22T20:10:00+00:00",
     "available_for_replay": "2025-08-22T20:10:00+00:00",
     "cutoff": "2025-08-27T16:00:00-04:00",
-    "body_sha256": "2ce89df87a6bfe5b92eb443ebb129ffcfacf8c3d9c37091cc54f9f241d451a3e",
+    "body_sha256": "fca6256ba023d754cef4d64bf0db4a8095e077ace31b91578512ad47ad4a810d",
     "matched_evidence_sha256": "ac59e68467a4d42816dac378b5fc144ba63f54a1032e539a996b96f718bc7d43"
   },
   {
@@ -384,7 +384,7 @@
     "document_timestamp": "2026-05-20T14:20:00+00:00",
     "available_for_replay": "2026-05-20T14:20:00+00:00",
     "cutoff": "2026-05-20T16:00:00-04:00",
-    "body_sha256": "9264725fe5942032b3b8df37c9baf395895770d6ebe08a3e68b20ba516a2f054",
+    "body_sha256": "1d01585af70c29733a38e26445cc707387096e55dae2f83530ccf0eea0425da2",
     "matched_evidence_sha256": "ad8cbc29bce54cfd95e5bbf4a109aa72ff94007f3743e84876615ebf822ca94b"
   },
   {
@@ -408,7 +408,7 @@
     "document_timestamp": "2026-11-16T16:17:59+00:00",
     "available_for_replay": "2026-11-16T16:17:59+00:00",
     "cutoff": "2026-11-17T16:00:00-05:00",
-    "body_sha256": "e05fbe3c92bdefbc0cdefa40fb6e27d205afb89cf551b7d4083ea7ea6b7f4d7c",
+    "body_sha256": "b39d4292ae8d023901c595ace61724de8e22b5e2e92b9d88fddd7cfc3eef6dbf",
     "matched_evidence_sha256": "ca1bbea51001513bbd817df26b15cec4a50808925f655f4b47eeb104d088974c"
   },
   {

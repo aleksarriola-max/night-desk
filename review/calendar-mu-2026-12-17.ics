@@ -1,0 +1,12 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Night Desk//Earnings Calendar//EN
+BEGIN:VEVENT
+UID:MU-2026-12-17@night-desk
+DTSTAMP:20261213T000000Z
+DTSTART:20261217T213000Z
+SUMMARY:Micron Technology earnings call
+URL:https://investors.micron.com/news/press-release/2026/Micron-Technology-
+ to-Report-Fiscal-First-Quarter-Results-on-December-17-2026/
+END:VEVENT
+END:VCALENDAR
