@@ -277,11 +277,14 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     examples = Path(__file__).resolve().parents[1] / "examples"
     study = validate([replay(path) for path in sorted(examples.glob("*-fy??q?.json"))])
     html = study_score_section(study)
-    assert "36 eligible events" in html
+    assert "40 eligible events" in html
     amd = next(fold for fold in study["folds"] if fold["ticker"] == "AMD" and fold["quarter"] == "Q3 FY2024")
     assert amd["realized_scenario"] == "meet_or_miss"
     micron = next(fold for fold in study["folds"] if fold["ticker"] == "MU" and fold["quarter"] == "Q1 FY2023")
     assert micron["realized_scenario"] == "meet_or_miss"
+    assert study["pooled_comparison"]["paired_folds"] == 1
+    assert study["pooled_comparison"]["scores"]["pooled_baseline"]["interval_hits"] == 1
+    assert study["pooled_comparison"]["scores"]["baseline"]["interval_hits"] == 0
     assert study["scores"]["baseline"]["interval_hits"] == 4
     assert study["scores"]["conditional"]["interval_hits"] == 4
     assert "Stock return (%)" in html and "Benchmark-relative return (pp)" in html
@@ -307,7 +310,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     issuers = study_issuer_section(study)
     assert 'MU</th><td>16</td><td>6</td><td>6</td>' in issuers
     assert 'NVDA</th><td>12</td><td>1</td><td>1</td>' in issuers
-    assert 'AMD</th><td>6</td><td>0</td><td>0</td>' in issuers
+    assert 'AMD</th><td>10</td><td>0</td><td>0</td>' in issuers
     assert 'AVGO</th><td>2</td><td>0</td><td>0</td>' in issuers
 
     cases = [{"input_sha256": row["input_sha256"], "replay": f'case-{i}/replay.json'}
@@ -341,6 +344,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     events = sensitivity["comparisons"][0]["matched_scores"]["stock"]["events"]
     assert [(row["ticker"], row["quarter"]) for row in events] == [("MU", "Q4 FY2026")]
     assert "MU Q4 FY2026" in html
+    assert [(row["ticker"], row["quarter"]) for row in sensitivity["comparisons"][2]["matched_scores"]["stock"]["events"]] == [("NVDA", "Q4 FY2026"), ("AMD", "Q2 FY2026")]
 
 
 def test_review_displays_unavailable_consensus_beside_verified_sec_and_market(tmp_path):

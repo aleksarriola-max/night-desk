@@ -52,6 +52,10 @@ accession, filing_date, description = {
     'amd-fy24q3': ('0000002488-24-000161', '2024-10-29', 'third quarter of 2024'),
     'amd-fy26q1': ('0000002488-26-000072', '2026-05-05', 'first quarter of 2026'),
     'amd-fy26q2': ('0000002488-26-000121', '2026-08-04', 'second quarter of 2026'),
+    'amd-fy24q2': ('0000002488-24-000121', '2024-07-30', 'second quarter of 2024'),
+    'amd-fy24q4': ('0000002488-25-000009', '2025-02-04', 'fourth quarter of 2024'),
+    'amd-fy25q1': ('0000002488-25-000045', '2025-05-06', 'first quarter of 2025'),
+    'amd-fy25q2': ('0000002488-25-000106', '2025-08-05', 'second quarter of 2025'),
     'amd-fy25q4': ('0000002488-26-000014', '2026-02-03', 'fourth quarter of 2025'),
     'amd-fy25q3': ('0000002488-25-000163', '2025-11-04', 'third quarter of 2025'),
     'amd-fy26q3': ('0000002488-26-000188', '2026-11-03', 'third quarter of 2026'),
@@ -72,6 +76,10 @@ accession, filing_date, description = {
 ticker, cik = {
     'amd-fy24q3': ('AMD', '2488'),
     'amd-fy25q3': ('AMD', '2488'),
+    'amd-fy24q2': ('AMD', '2488'),
+    'amd-fy24q4': ('AMD', '2488'),
+    'amd-fy25q1': ('AMD', '2488'),
+    'amd-fy25q2': ('AMD', '2488'),
     'amd-fy25q4': ('AMD', '2488'),
     'amd-fy26q1': ('AMD', '2488'),
     'amd-fy26q2': ('AMD', '2488'),
@@ -144,6 +152,18 @@ with TemporaryDirectory() as root:
             'revenue': (r'Third quarter revenue was a record \$([0-9.]+) billion', 1),
             'gaap_eps': (r'net income was \$1\.2 billion and diluted earnings per share was \$([0-9]+\.[0-9]+)', 1),
             'adjusted_eps': (r'net income was \$2 billion and diluted earnings per share was \$([0-9]+\.[0-9]+)', 1),
+        }
+    if period in ('amd-fy24q2', 'amd-fy24q4', 'amd-fy25q1', 'amd-fy25q2'):
+        lead, gaap_income, adjusted_income = {
+            'amd-fy24q2': ('announced revenue for the second quarter of 2024 of', '265 million', '1.1 billion'),
+            'amd-fy24q4': ('Fourth quarter revenue was a record', '482 million', '1.8 billion'),
+            'amd-fy25q1': ('First quarter revenue was', '709 million', '1.6 billion'),
+            'amd-fy25q2': ('Second quarter revenue was a record', '872 million', '781 million'),
+        }[period]
+        patterns = {
+            'revenue': (rf'{lead} [$]([0-9.]+) billion', 1),
+            'gaap_eps': (rf'net income (?:was|of) [$]{re.escape(gaap_income)} and diluted earnings per share (?:was|of) [$]([0-9]+[.][0-9]+)', 1),
+            'adjusted_eps': (rf'net income was (?:a record )?[$]{re.escape(adjusted_income)} and diluted earnings per share was [$]([0-9]+[.][0-9]+)', 1),
         }
     if period == 'amd-fy25q4':
         patterns = {
@@ -382,7 +402,7 @@ def main():
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     checks = {}
-    for period in ("mu-fy23q1", "mu-fy23q2", "mu-fy23q3", "mu-fy23q4", "mu-fy24q1", "mu-fy24q2", "mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "avgo-fy25q4", "amd-fy24q3", "amd-fy25q3", "amd-fy25q4", "amd-fy26q1", "amd-fy26q2", "amd-fy26q3", "fy24q3", "fy24q4", "fy25q1", "fy25q2", "fy25q3", "fy25q4", "fy26q1", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
+    for period in ("mu-fy23q1", "mu-fy23q2", "mu-fy23q3", "mu-fy23q4", "mu-fy24q1", "mu-fy24q2", "mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "avgo-fy25q4", "amd-fy24q2", "amd-fy24q3", "amd-fy24q4", "amd-fy25q1", "amd-fy25q2", "amd-fy25q3", "amd-fy25q4", "amd-fy26q1", "amd-fy26q2", "amd-fy26q3", "fy24q3", "fy24q4", "fy25q1", "fy25q2", "fy25q3", "fy25q4", "fy26q1", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
         result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
                            stream=True, timeout_seconds=150).wait()
         if result.exit_code:

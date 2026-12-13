@@ -1,0 +1,100 @@
+{
+  "schema": 2,
+  "ticker": "AMD",
+  "cik": "0000002488",
+  "quarter": "Q4 FY2024",
+  "quarter_end": "2024-12-28",
+  "cutoff": "2025-02-04T16:00:00-05:00",
+  "benchmark": "Nasdaq Composite",
+  "study_cohort": {
+    "eps_basis": "issuer-adjusted-diluted",
+    "eps_adjustment_policy": "excludes-stock-based-compensation",
+    "estimate_method": "newsquawk-reported-consensus",
+    "market_window": "regular-close-to-next-regular-close",
+    "price_basis": "regular-close-split-adjusted"
+  },
+  "sources": {
+    "release": {
+      "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248825000009/q42024991.htm",
+      "available": "2025-02-04T16:17:17-05:00"
+    },
+    "newsquawk": {
+      "url": "https://www.newsquawk.com/research_sheets/37496/download#page=3",
+      "available": "2025-02-03T23:59:59Z"
+    },
+    "prices": {
+      "url": "https://query1.finance.yahoo.com/v8/finance/chart/AMD?period1=1738627200&period2=1738800000&interval=1d"
+    },
+    "benchmark": {
+      "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+    }
+  },
+  "observations": {
+    "adjusted_eps_reference": {
+      "source": "newsquawk",
+      "locator": "Weekly US Earnings Estimates, page 3, AMD row",
+      "value": "1.08",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted",
+      "label": "Newsquawk consensus"
+    },
+    "revenue": {
+      "source": "release",
+      "locator": "Lead paragraph, Q4 revenue",
+      "value": "7.7",
+      "unit": "USD billions"
+    },
+    "gaap_eps": {
+      "source": "release",
+      "locator": "Lead paragraph, diluted GAAP EPS",
+      "value": "0.29",
+      "unit": "USD/share",
+      "basis": "gaap-diluted"
+    },
+    "adjusted_eps": {
+      "source": "release",
+      "locator": "Lead paragraph, diluted non-GAAP EPS",
+      "value": "1.09",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted"
+    },
+    "before_close": {
+      "source": "prices",
+      "locator": "2025-02-04 regular close",
+      "value": "119.50",
+      "unit": "USD/share",
+      "available": "2025-02-04T16:00:00-05:00"
+    },
+    "after_close": {
+      "source": "prices",
+      "locator": "2025-02-05 regular close",
+      "value": "112.01",
+      "unit": "USD/share",
+      "available": "2025-02-05T16:00:00-05:00"
+    },
+    "benchmark_before_close": {
+      "source": "benchmark",
+      "locator": "2025-02-04 regular close",
+      "value": "19654.020",
+      "unit": "index points",
+      "available": "2025-02-04T16:00:00-05:00"
+    },
+    "benchmark_after_close": {
+      "source": "benchmark",
+      "locator": "2025-02-05 regular close",
+      "value": "19692.330",
+      "unit": "index points",
+      "available": "2025-02-05T16:00:00-05:00"
+    }
+  },
+  "market_window": {
+    "timing": "after_close",
+    "before_close": "2025-02-04T16:00:00-05:00",
+    "after_close": "2025-02-05T16:00:00-05:00",
+    "release_session_open": "2025-02-04T09:30:00-05:00",
+    "release_session_close": "2025-02-04T16:00:00-05:00",
+    "quote_basis": "split-adjusted-close",
+    "split_factor": "1",
+    "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+  }
+}

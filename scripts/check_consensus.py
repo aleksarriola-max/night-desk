@@ -91,7 +91,7 @@ def weekly_pdf_evidence(raw, page_number, issuer, *, issue_date=None, publisher_
         first_page = pdf.pages[0].extract_text()
         edition = re.search(r"(?m)^(\d{1,2})(?:st|nd|rd|th) ([A-Za-z]+ \d{4})\s*$", first_page)
         if edition is None:
-            edition = re.search(r"(?m)^Weekly US Earnings Estimates: (\d{1,2})(?:st|nd|rd|th)"
+            edition = re.search(r"(?m)^Weekly US Earnings Estimates: (\d{1,2})(?:st|nd|rd|th)?"
                                 r"-\d{1,2}(?:st|nd|rd|th) ([A-Za-z]+ \d{4})\s*$", first_page)
         if ("Weekly US Earnings Estimates" not in first_page or edition is None
                 or datetime.strptime(" ".join(edition.groups()), "%d %B %Y").date() != issue_date):
@@ -167,6 +167,10 @@ def verify(path, captures, retained=None, *, primary=False):
         "amd-fy24q3": (2, "AMD Advanced Micro Devices Inc"),
         "amd-fy26q1": (3, r"AMD AMD Advanced Advanced Micro Devices Micro Devices Inc[.] Inc[.]"),
         "amd-fy26q2": (3, r"AMD Advanced Micro Devices Inc[.]"),
+        "amd-fy24q2": (3, "AMD Advanced Micro Devices Inc"),
+        "amd-fy24q4": (3, "AMD Advanced Micro Devices Inc"),
+        "amd-fy25q1": (3, "AMD AMD Advanced Advanced Micro Devices Micro Devices Inc Inc"),
+        "amd-fy25q2": (3, "AMD AMD Advanced Advanced Micro Devices Micro Devices Inc Inc"),
         "amd-fy25q4": (3, r"AMD AMD Advanced Advanced Micro Devices Micro Devices Inc[.] Inc[.]"),
         "amd-fy25q3": (4, "AMD AMD Advanced Advanced Micro Devices Micro Devices Inc Inc"),
     }
@@ -197,7 +201,8 @@ def verify(path, captures, retained=None, *, primary=False):
                 publisher_stamp = linked_calendar_publication(index_raw, url)
                 provenance = {"publisher_index": index_url, "publisher_index_sha256": digest(index_raw)}
             dated_calendar = publisher_stamp is not None or path.stem in {
-                "nvda-fy24q3", "nvda-fy24q4", "nvda-fy25q4", "amd-fy25q4",
+                "nvda-fy24q3", "nvda-fy24q4", "nvda-fy25q4",
+                "amd-fy24q2", "amd-fy24q4", "amd-fy25q1", "amd-fy25q2", "amd-fy25q4",
             }
             issue_date = available.date() if dated_calendar else None
             value, evidence, stamp = weekly_pdf_evidence(
