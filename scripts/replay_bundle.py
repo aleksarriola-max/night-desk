@@ -1616,13 +1616,25 @@ def write_review_page(root):
         result = "The sample has no events with ranges from both methods to score."
     checkpoints = ""
     if checks_path.is_file():
+        from functools import lru_cache
+
+        @lru_cache(maxsize=None)
+        def evidence_pages(digest):
+            if digest not in market_pages:
+                return ()
+            folder = Path(market_pages[digest]).parent
+            pages = (folder / name for name in ("index.html", "release.html", "market.html", "call.html"))
+            return tuple((page.as_posix(), ReviewPage((root / page).read_text(encoding="utf-8")).anchors)
+                         for page in pages if (root / page).is_file())
+
         statuses = {"above": "Above threshold", "at_or_below": "At or below threshold",
                     "below": "Below threshold", "at_or_above": "At or above threshold"}
         items = []
         for check in json.loads(checks_path.read_text(encoding="utf-8")):
             threshold = f'{check["threshold"]} {check["unit"]}'
-            rows = [("Reference evidence", check["reference_evidence"][0])]
-            rows.extend(("Guidance band evidence", item) for item in check["reference_evidence"][1:])
+            rows = [("Reference evidence", check["reference_evidence"][0], check["reference_hash"])]
+            rows.extend(("Guidance band evidence", item, check["reference_hash"])
+                        for item in check["reference_evidence"][1:])
             observed = check.get("outcome_evidence")
             comparator = "&lt;" if check["rule"] == "below_threshold" else "&gt;"
             detail = f'Condition: reported value {comparator} {escape(threshold)}.'
@@ -1634,7 +1646,7 @@ def write_review_page(root):
                 delta_unit = "pp" if observed["unit"] == "%" else escape(observed["unit"])
                 distance = format(delta.normalize(), "+f") if delta else "0"
                 detail += f' Distance from threshold: {distance} {delta_unit}.'
-                rows.append(("Reported evidence", observed))
+                rows.append(("Reported evidence", observed, check["outcome_hash"]))
             if implication := check.get("if_triggered"):
                 triggered = check.get("triggered")
                 if triggered is True:
@@ -1644,13 +1656,21 @@ def write_review_page(root):
                 else:
                     detail += f' Follow-up pending. If triggered: {escape(implication)}'
             citations = []
-            for label, row in rows:
+            for label, row, digest in rows:
                 url = urlsplit(row["url"])
                 location = escape(row["locator"])
                 available = escape(row["available"])
                 amount = escape(f'{row["value"]} {row["unit"]}')
                 if url.scheme == "https" and url.hostname:
                     location = f'<a href="{escape(row["url"])}">{location}</a>'
+                observations = replay_observations.get(digest, {})
+                keys = [key for key, value in observations.items() if value == row]
+                if len(keys) == 1:
+                    anchor = f"obs-{keys[0]}"
+                    for page, anchors in evidence_pages(digest):
+                        if anchor in anchors:
+                            location += f' · <a href="{escape(page)}#{escape(anchor)}">Read in the replay</a>'
+                            break
                 citations.append(f'<li>{label} · {amount} · {location}<br>'
                                  f'Available <time datetime="{available}">{available}</time></li>')
             events = []
