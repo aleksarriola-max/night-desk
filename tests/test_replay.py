@@ -503,12 +503,14 @@ def test_eps_comparison_pairs_stock_reaction_with_both_kinds_of_beat(tmp_path):
     assert 'href="avgo-fy25q4/market.html">-11.43%</a>' in output
     assert 'Beat<br>+0.70 USD/share</td>' in output
     assert 'href="mu-fy24q2/market.html">+14.13%</a>' in output
-    assert output.count('class="plot-point"') == 2
+    assert output.count('class="plot-point"') == 4
+    assert output.count('class="eps-missing-lane"') == 2
+    assert 'MU Q2 FY2024, EPS surprise percentage unavailable, stock return +14.13%' in output
     assert 'aria-label="AVGO Q4 FY2025, EPS surprise +4.28%, stock return -11.43%"' in output
     assert 'aria-label="EPS surprise and return vs. nasdaq composite chart" hidden' in output
     assert '<option value="relative">Vs. Nasdaq Composite</option>' in output
     assert '<option value="10">+10% or more</option>' in output
-    assert 'The chart includes only events with a positive EPS reference' in output
+    assert 'The “no %” lane shows events with an observed return and no percentage surprise.' in output
     assert 'data-outcome="beat" data-direction="up"><span>1</span>' in output
     assert 'data-outcome="beat" data-direction="down"><span>1</span>' in output
     assert 'data-outcome="beat" data-direction="flat"><span>0</span>' in output

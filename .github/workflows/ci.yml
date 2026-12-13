@@ -33,7 +33,7 @@ jobs:
       - name: Check mobile replay navigation and the EPS comparison
         run: python scripts/check_replay_accessibility.py out/judge-current
   archil-replay:
-    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/nvidia-earnings-replay') || github.ref == 'refs/heads/main'
+    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(fromJSON('["codex/nvidia-earnings-replay","codex/night-desk-visual-fidelity"]'), github.head_ref)) || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 6
     permissions:
@@ -182,7 +182,7 @@ jobs:
         id: deploy
 
   archil-night-cli:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/nvidia-earnings-replay'
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(fromJSON('["codex/nvidia-earnings-replay","codex/night-desk-visual-fidelity"]'), github.head_ref)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
