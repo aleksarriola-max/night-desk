@@ -10,13 +10,13 @@ Its SHA-256 is `230654717147209410877bce8ee2819c4467fdb99e5f3aca20af4b3ad0757b17
 
 - [Exact code shown in the recording](https://github.com/aleksarriola-max/night-desk/tree/e1a0e23e116ad773d1626bb0bc5f04c3280eaab9)
 - [Verified bundle shown in the recording](https://github.com/aleksarriola-max/night-desk/actions/runs/48995767447/artifacts/16625489718)
-- [Extended 24-case research bundle](https://github.com/aleksarriola-max/night-desk/actions/runs/49008467064/artifacts/16631317474)
+- [Current 34-case research branch](https://github.com/aleksarriola-max/night-desk/tree/codex/nvidia-earnings-replay)
 
 The upload description is in `out/hackathon-youtube-21-cases.md` and the
 entry copy is in `out/hackathon-x-21-cases.txt`. Both point to the exact
-recorded revision. The extended bundle adds case evidence after the
-recording and is linked as supplementary research. GitHub Actions asks
-reviewers to sign in to download either bundle.
+recorded revision. The current research branch adds case evidence after
+the recording. GitHub Actions asks reviewers to sign in to download the
+verified bundle.
 
 ### Reproduce the recorded case without an account
 
@@ -47,6 +47,15 @@ Rebuilding on Windows reproduces the case registry, walk-forward scores,
 threshold counts and research checkpoints as JSON values. The rebuilt text
 files can use different line endings. The manifest checks the original ZIP
 contents byte for byte.
+
+### Reproduce the current review without an account
+
+In the [current research branch](https://github.com/aleksarriola-max/night-desk/tree/codex/nvidia-earnings-replay),
+run `python scripts/build_replays.py out/judge-current --local --with-pinned-seals` after
+installing the requirements. Open `out/judge-current/review.html` for 34 cases and
+both pinned Micron seal receipts. This source build verifies the receipts against
+the registry. The Actions workflow also compares the public copies with the
+receipts recovered from Archil.
 
 ### Submission status
 

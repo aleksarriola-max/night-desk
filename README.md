@@ -23,7 +23,19 @@ consensus and two Micron quarters where a smaller-than-guided loss coincided wit
 a falling share price. The links above identify the 21-case package used in the
 recording. The AMD Q3 FY2026 consensus is re-derived in CI from a retained
 extract with its source timestamp and original response hash. The review
-page marks the retained extract. [Earlier 24-case research bundle](https://github.com/aleksarriola-max/night-desk/actions/runs/49008467064/artifacts/16631317474)
+page marks the retained extract. The current checkout can build an offline review with
+both pinned Micron receipts from the source tree without a GitHub sign-in or Archil
+credentials.
+
+```bash
+python -m pip install -r requirements.txt
+python scripts/build_replays.py out/judge-current --local --with-pinned-seals
+```
+
+Open `out/judge-current/review.html`. This build checks the seals against the pinned
+registry. The Actions run checks the public receipt copies against the objects
+restored directly from Archil and includes the independent SEC, price and transcript
+receipts.
 
 To rebuild the replay pages from the linked revision without Archil credentials,
 install the repository requirements and run the local builder.

@@ -1,0 +1,154 @@
+{
+  "input_path": "replays/scenario-inputs/907f4a8a50e55454a5cb996758ca93a4d3c5d47c5b73ea057ac6bc4fe8553ace.json",
+  "packet": {
+    "scenario": {
+      "baseline": {
+        "median_pp": "-2.222401979042269346820215070",
+        "n": 10,
+        "range_pp": [
+          "-6.437955008278966116240483698",
+          "7.372246851847903001785826725"
+        ],
+        "relative_directions": {
+          "down": 6,
+          "flat": 0,
+          "up": 4
+        },
+        "stock_directions": {
+          "down": 6,
+          "flat": 0,
+          "up": 4
+        },
+        "stock_median_pct": "-1.903333884673556412435071425",
+        "stock_n": 10,
+        "stock_range_pct": [
+          "-6.282179817615082828572194802",
+          "8.416634167432269934703961425"
+        ]
+      },
+      "benchmark": "Nasdaq Composite",
+      "cutoff": "2026-12-12T15:04:53.164968+00:00",
+      "eps_reference": {
+        "available": "2026-10-01T00:00:00-04:00",
+        "basis": "issuer-adjusted-diluted",
+        "locator": "Business Outlook, FQ1-27 non-GAAP diluted EPS guidance midpoint",
+        "unit": "USD/share",
+        "url": "https://investors.micron.com/news/press-release/2026/Micron-Technology-Inc--Reports-Record-Fiscal-Fourth-Quarter-and-Full-Year-2026-Results/default.aspx",
+        "value": "38.15"
+      },
+      "excluded_candidate_counts": {
+        "different_benchmark": 0,
+        "different_comparability_metadata": 5,
+        "different_eps_adjustment_policy": 3,
+        "outcome_unknown_at_cutoff": 0,
+        "target_event": 0
+      },
+      "excluded_input_cases": [
+        {
+          "input_sha256": "3a62d6116416073f287248705f16546263cd2931bfb9d45b77ca643808759450",
+          "quarter": "Q2 FY2024",
+          "reasons": [
+            "nonpositive_eps_reference_for_percentage_threshold"
+          ],
+          "ticker": "MU"
+        }
+      ],
+      "minimum_comparables": 8,
+      "minimum_peer_issuers": 2,
+      "nominal_interval_pct": 50,
+      "pooled_baseline": {
+        "issuers": [],
+        "median_pp": null,
+        "n": 0,
+        "range_pp": null,
+        "relative_directions": {
+          "down": 0,
+          "flat": 0,
+          "up": 0
+        },
+        "stock_directions": {
+          "down": 0,
+          "flat": 0,
+          "up": 0
+        },
+        "stock_median_pct": null,
+        "stock_n": 0,
+        "stock_range_pct": null
+      },
+      "pooled_training_inputs": [],
+      "quarter": "Q1 FY2027",
+      "scenarios": {
+        "at_least_threshold": {
+          "median_pp": null,
+          "n": 6,
+          "range_pp": null,
+          "relative_directions": {
+            "down": 4,
+            "flat": 0,
+            "up": 2
+          },
+          "stock_directions": {
+            "down": 4,
+            "flat": 0,
+            "up": 2
+          },
+          "stock_median_pct": null,
+          "stock_n": 6,
+          "stock_range_pct": null
+        },
+        "below_threshold": {
+          "median_pp": null,
+          "n": 4,
+          "range_pp": null,
+          "relative_directions": {
+            "down": 2,
+            "flat": 0,
+            "up": 2
+          },
+          "stock_directions": {
+            "down": 2,
+            "flat": 0,
+            "up": 2
+          },
+          "stock_median_pct": null,
+          "stock_n": 4,
+          "stock_range_pct": null
+        }
+      },
+      "study_cohort": {
+        "eps_adjustment_policy": "excludes-stock-based-compensation",
+        "eps_basis": "issuer-adjusted-diluted",
+        "estimate_method": "issuer-non-gaap-guidance-midpoint",
+        "market_window": "regular-close-to-next-regular-close",
+        "price_basis": "regular-close-split-adjusted"
+      },
+      "surprise_threshold_pct": "10",
+      "target_input_sha256": "38af1f2561c1f2b0468186653df1633cd996c2e00ce2f45df2b4ca9add26c4f8",
+      "ticker": "MU",
+      "training_inputs": [
+        "73e394d137982e47759ba09d1641a2fe21ec740218746d9ca5dccc1781baeb57",
+        "e2290da3f2bd9017508d3165c3e1e85482fdbc5a6a864029e84424f66a47bd06",
+        "8209703d362c55e3a3f385f952f67680635f8e80db9622082c5fb68f6e188686",
+        "e89a3a22a01064f6945466e039703fc68f2ee4b9f67f4c909ae9a56a466f4110",
+        "ba7e7adc64376ea063d42ebaeca5962961eb2c1c9e54619f03ab7506efccddf9",
+        "1d0fce942d6da6e638ea9e1100fdb0a4311aa88acfb6bc722add42ec30a6987b",
+        "4c037e3f64ca0602cdd9a550eaf4b17711e02b6c17310671b16cbc0e9645aee7",
+        "1e0e8b511db72a9572b4ec16c4551fc9bca0c0df9de4d1ef03e15b2287de582c",
+        "f76a835d73f3d4906ce55eadc2f67cce4400a62c895c8d3b1208a77c9b5d996d",
+        "4ac663d7cbb5950a92a579ba9cc83cfea627817efc13a6777710115a74072388"
+      ]
+    },
+    "scheduled_release": {
+      "at": "2026-12-17T16:00:00-05:00",
+      "timing_basis": "Conservative seal deadline at the regular US market close. Micron announced a 16:30 ET earnings call. The effective publication time and the next session's close will be checked during reconciliation.",
+      "url": "https://investors.micron.com/news/press-release/2026/Micron-Technology-to-Report-Fiscal-First-Quarter-Results-on-December-17-2026/"
+    },
+    "schema": 1
+  },
+  "proof": {
+    "observed_by_archil": "2026-12-12T15:04:53.350418+00:00",
+    "payload_sha256": "907f4a8a50e55454a5cb996758ca93a4d3c5d47c5b73ea057ac6bc4fe8553ace"
+  },
+  "schema": 1,
+  "archive_path": "replays/scenario-seals/2fce9972c27ee0ff8a2be086cfd45add6cd9fba034b3c29c82d38c492ab0d9c7.json"
+}

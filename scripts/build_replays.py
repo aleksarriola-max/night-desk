@@ -85,8 +85,25 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path)
     parser.add_argument("--local", action="store_true", help="compute the same replays locally")
+    parser.add_argument("--with-pinned-seals", action="store_true",
+                        help="include the public Micron receipts and verify the local review bundle")
     args = parser.parse_args()
+    if args.with_pinned_seals and not args.local:
+        parser.error("--with-pinned-seals requires --local")
+    examples = ROOT / "examples"
     disk = None if args.local else archil_io.connect()
-    count = build_collection(ROOT / "examples", args.destination, disk=disk)
+    count = build_collection(examples, args.destination, disk=disk)
+    if args.with_pinned_seals:
+        from scripts.replay_bundle import create_manifest, verify_bundle_seals, verify_manifest, write_review_page
+
+        receipt_directory = examples / "upcoming"
+        registry = receipt_directory / "verified-seals.json"
+        verify_bundle_seals(receipt_directory, registry)
+        for name in json.loads(registry.read_bytes()):
+            (args.destination / name).write_bytes((receipt_directory / name).read_bytes())
+        write_review_page(args.destination)
+        create_manifest(args.destination)
+        manifest = verify_manifest(args.destination, seal_registry=registry)
+        print(f"Verified {len(manifest['files'])} review files and the pinned Micron receipts.")
     source = "locally" if args.local else "in fresh Archil execs"
     print(f"Verified {count} replays {source}.")

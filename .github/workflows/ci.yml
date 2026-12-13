@@ -13,6 +13,8 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements.txt pytest beautifulsoup4 pypdf
       - run: bash scripts/guard.sh
+      - name: Rebuild the account-free review with pinned seals
+        run: python scripts/build_replays.py out/judge-current --local --with-pinned-seals
   archil-replay:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/nvidia-earnings-replay'
     runs-on: ubuntu-latest
@@ -81,7 +83,11 @@ jobs:
         run: python scripts/check_scenario_capture.py > out/replay/scenario-capture-smoke.json
       - name: Restore verified pre-release seals from Archil
         if: steps.replay.outputs.checked == 'true'
-        run: python scripts/restore_review_seals.py out/replay
+        run: |
+          python scripts/restore_review_seals.py out/replay
+          for receipt in examples/upcoming/*-pre-release-seal.json; do
+            cmp "$receipt" "out/replay/$(basename "$receipt")"
+          done
       - name: Check the status of the pinned Micron seals
         if: steps.replay.outputs.checked == 'true'
         shell: bash
