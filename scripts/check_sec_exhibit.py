@@ -167,6 +167,7 @@ with TemporaryDirectory() as root:
                         if name in ('revenue', 'gaap_eps', 'adjusted_eps')}
             patterns['avgo_ai_semi_growth'] = (r'AI semiconductor revenue increasing ([0-9]+)% year-over-year', 1)
     guidance = None
+    prior_observations = {}
     if ticker == 'MU':
         net_result = 'loss' if period in ('mu-fy23q1', 'mu-fy23q2', 'mu-fy23q3', 'mu-fy23q4', 'mu-fy24q1') else 'income'
         year, quarter = period[-4:-2], period[-1]
@@ -206,6 +207,7 @@ with TemporaryDirectory() as root:
 
         html = BeautifulSoup(nd_filings.get(exhibit['url']), 'html.parser')
         guidance_rows = []
+        revenue_rows = []
         for table in html.find_all('table'):
             if f'FQ{quarter}-{year}' not in table.get_text(' ', strip=True):
                 continue
@@ -214,6 +216,10 @@ with TemporaryDirectory() as root:
             if not any('Non-GAAP' in ' '.join(cells) and 'Outlook' in ' '.join(cells) for cells in rows):
                 continue
             for cells in rows:
+                if period == 'mu-fy26q4' and cells and cells[0] == 'Revenue':
+                    amounts = [cell for cell in cells[1:] if cell]
+                    if len(amounts) == 2:
+                        revenue_rows.append(' '.join(amounts))
                 if not any(cell.startswith(('Diluted earnings per share', 'Diluted earnings (loss) per share')) for cell in cells):
                     continue
                 amounts = re.findall(r'(\()?\s*\$\s*([0-9]+\.[0-9]+)', ' '.join(cells))
@@ -228,13 +234,27 @@ with TemporaryDirectory() as root:
                     'sec_index_sha256': prior['index_sha256'],
                     'body_sha256': exhibit['sha256'], 'matched_evidence_sha256': nd_common.sha(guidance_row),
                     'line_sha256': nd_common.sha(row)}
+        if period == 'mu-fy26q4':
+            [revenue_row] = revenue_rows
+            pattern = r'\$\s*([0-9]+\.[0-9]+) billion\s*±\s*\$\s*([0-9]+\.[0-9]+) billion'
+            [(midpoint, width), non_gaap] = re.findall(pattern, revenue_row)
+            if non_gaap != (midpoint, width):
+                raise ValueError("Expected matching GAAP and non-GAAP revenue guidance")
+            [(number, normalized)] = [(number, row) for number, row in enumerate(prior_bytes.decode('utf-8').splitlines(), 1)
+                                     if re.fullmatch(pattern + ' ' + pattern, row)]
+            prior_observations = {
+                name: {'value': value, 'line': number, 'line_sha256': nd_common.sha(normalized),
+                       'url': exhibit['url'], 'accepted_at': acceptance(prior), 'body_sha256': exhibit['sha256']}
+                for name, value in (('revenue_guidance', midpoint),
+                                    ('guidance_band_pct', str(100 * Decimal(width) / Decimal(midpoint))))
+            }
     if period in ('fy24q3', 'fy25q1', 'fy25q2', 'q2'):
         outlook = r'Revenue is expected to be \$([0-9]+\.[0-9]+) billion, plus or minus ([0-9]+(?:\.[0-9]+)?)%'
         patterns.update(revenue_guidance=(outlook, 1), guidance_band_pct=(outlook, 2))
     if period == 'q3':
         margin = r'GAAP and non-GAAP gross margins are expected to be between ([0-9]+\.[0-9]+)% and ([0-9]+\.[0-9]+)%'
         patterns.update(gross_margin_q4_low=(margin, 1), gross_margin_q4_high=(margin, 2))
-    observations = {}
+    observations = dict(prior_observations)
     for name, (pattern, group) in patterns.items():
         matches = [(number, match.group(group), nd_common.sha(line))
                    for number, line in enumerate(text.decode('utf-8').splitlines(), start=1)
@@ -351,6 +371,8 @@ def main():
             expected = expected_case["observations"][name]
             if extracted.get("url", receipt["url"]) != expected_case["sources"][expected["source"]]["url"]:
                 raise SystemExit(f"SEC exhibit source disagrees with the curated case for {period} {name}")
+            if "accepted_at" in extracted and timestamp(extracted["accepted_at"]) != timestamp(expected_case["sources"][expected["source"]]["available"]):
+                raise SystemExit(f"SEC prior exhibit timing disagrees with {period} {name}")
             if (Decimal(extracted["value"]) != Decimal(expected["value"])
                     or extracted.get("basis") != expected.get("basis")):
                 raise SystemExit(f"SEC exhibit disagrees with the curated case on {period} {name}")

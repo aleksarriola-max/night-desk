@@ -44,5 +44,14 @@
     "outcome_basis": "issuer-adjusted-gross-margin",
     "rule": "below_threshold",
     "if_triggered": "Reassess the reported margin and review the H20 charge before attributing the change to operating performance."
+  },
+  {
+    "label": "Micron Q4 FY2026 revenue above the prior guidance ceiling",
+    "reference_case": "mu-fy26q4",
+    "reference_observation": "revenue_guidance",
+    "band_pct_observation": "guidance_band_pct",
+    "outcome_case": "mu-fy26q4",
+    "outcome_observation": "revenue",
+    "if_triggered": "Review the business-unit revenue breakdown and management commentary for the sources of upside."
   }
 ]

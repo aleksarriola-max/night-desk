@@ -40,12 +40,15 @@ def evaluate_checks(specifications, replays):
             result["if_triggered"] = spec["if_triggered"]
         outcome = replays.get(spec["outcome_case"])
         if outcome is not None:
-            if source["ticker"] != outcome["ticker"] or available > timestamp(outcome["cutoff"]):
+            cutoff = timestamp(outcome["cutoff"])
+            if source["ticker"] != outcome["ticker"] or available > cutoff:
                 raise ValueError("The checkpoint must be available to the same issuer before the outcome cutoff")
             observed = outcome["observations"].get(spec["outcome_observation"])
             if observed is not None:
-                if observed["unit"] != reference["unit"] or timestamp(observed["available"]) <= available:
-                    raise ValueError("Checkpoint outcome has different units or precedes the reference")
+                if observed["unit"] != reference["unit"]:
+                    raise ValueError("Checkpoint outcome has different units")
+                if timestamp(observed["available"]) <= cutoff:
+                    raise ValueError("Checkpoint outcome must be observed after the outcome cutoff")
                 basis = spec.get("outcome_basis")
                 if basis is not None and observed.get("basis") != basis:
                     raise ValueError("Checkpoint outcome has a different accounting basis")

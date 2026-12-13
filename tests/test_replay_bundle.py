@@ -195,6 +195,14 @@ def test_research_checkpoints_keep_prior_thresholds_and_pending_outcomes():
     spec = json.loads((examples / "research-checks.json").read_text(encoding="utf-8"))
     band_spec, = [item for item in spec if item.get("lower_band_bp_observation")]
     spec.remove(band_spec)
+    micron_spec, = [item for item in spec if item["reference_case"] == "mu-fy26q4"]
+    spec.remove(micron_spec)
+    micron = replay(examples / "mu-fy26q4.json")
+    micron_check, = evaluate_checks([micron_spec], {"mu-fy26q4": micron})
+    assert micron_check["threshold"] == "51" and micron_check["triggered"] is True
+    assert micron_check["outcome_evidence"]["value"] == "54.23"
+    with pytest.raises(ValueError, match="after the outcome cutoff"):
+        evaluate_checks([{**micron_spec, "outcome_observation": "revenue_guidance"}], {"mu-fy26q4": micron})
     prior = replay(examples / "nvda-fy25q4.json")
     actual = replay(examples / "nvda-fy26q1.json")
     cases = {"nvda-fy25q4": prior, "nvda-fy26q1": actual}
