@@ -461,6 +461,7 @@ h1 {{font:normal clamp(2.7rem,8vw,6rem)/1 Georgia,serif;margin:.5em 0 .16em}}
 nav {{display:flex;flex-wrap:wrap;gap:.65rem;margin-bottom:1.5rem}}
 nav a,.next {{display:inline-block;border-radius:.45rem;border:1px solid #a17f5c;padding:.5rem .8rem}}
 nav a {{color:#fae6cb}} nav [aria-current] {{background:#f1c984;color:#261b12}}
+nav a:focus-visible {{outline-color:#ffd68c}}
 article {{color:#251e18;background:#f8efe2;border-radius:.7rem;padding:clamp(1rem,4vw,2.4rem)}}
 h2 {{font:normal 2rem Georgia,serif;margin:0 0 .7rem}}
 dl {{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.3rem 0 2rem}}
