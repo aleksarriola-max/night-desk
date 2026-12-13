@@ -192,8 +192,7 @@ def build_review(destination, disk, *, stage, registry=SEAL_REGISTRY, accession=
                 (documents / hashlib.sha256(data).hexdigest()).write_bytes(data)
                 return data
 
-            market = capture(json.loads(raw), now=datetime.now(timezone.utc), fetch=retain,
-                             use_calendar=calendar_document is not None)
+            market = capture(json.loads(raw), now=datetime.now(timezone.utc), fetch=retain, use_calendar=True)
             reconcile_market(bundle, receipts, raw, market, documents, disk)
         elif stage == "release":
             reconcile_release(bundle, receipts, raw, disk)

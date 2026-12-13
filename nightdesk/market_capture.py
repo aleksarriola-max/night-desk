@@ -179,6 +179,8 @@ def capture(case, *, now, fetch=fetch_market_document, release_close=None, next_
     closed = closed_weekdays_between(before, after, index)
     first = datetime.combine(day, session_close(before, release_close, exceptions), EASTERN)
     last = datetime.combine(after_day, session_close(after, next_close, exceptions), EASTERN)
+    if use_calendar and (first, last) != expected_market_closes(release, raw):
+        raise ValueError("Published price window disagrees with the scheduled Nasdaq window")
     if release <= first:
         raise ValueError("This capture requires an after-close release")
     if last > now:

@@ -297,10 +297,13 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
     with pytest.raises(ValueError, match="issuer or benchmark differs"):
         cli.cmd_complete_market_replay(SimpleNamespace(release=output, market=market_file, output=complete_file))
 
-    from nightdesk.market_capture import capture
+    from nightdesk.market_capture import CALENDAR, MarketClosesPending, capture
 
     def fetch(url):
-        if "fred.stlouisfed.org" in url:
+        if url == CALENDAR:
+            document = (b"<table><tr><th>Holiday</th><th>Date</th><th>Market Status</th></tr>"
+                        b"<tr><td>Good Friday</td><td>April 07, 2023</td><td>Closed</td></tr></table>")
+        elif "fred.stlouisfed.org" in url:
             document = b"observation_date,NASDAQCOM\n2023-03-28,11716.080\n2023-03-29,11926.240\n"
         else:
             document = (b"<table><tr><th>Date</th><th>Close</th></tr><tr><th>Mar 28</th><td>59.28</td></tr>"
@@ -381,8 +384,21 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
     assert result["seals_checked"] == 2
     with pytest.raises(ValueError, match="already exists"):
         build_review(release_review, disk, stage="release", registry=registry)
+    initial_release_page = (release_review / "review.html").read_bytes()
+
+    def incomplete_market(url):
+        if "fred.stlouisfed.org" in url:
+            return b"observation_date,NASDAQCOM\n2023-03-28,11716.080\n"
+        return fetch(url)
+
+    with pytest.raises(MarketClosesPending, match="Awaiting the next published"):
+        build_review(market_review, disk, stage="market", registry=registry, fetch=incomplete_market)
+    assert not market_review.exists()
+    assert (release_review / "review.html").read_bytes() == initial_release_page
     result = build_review(market_review, disk, stage="market", registry=registry, fetch=fetch)
     assert result["seals_checked"] == 2
+    market_input = json.loads((market_review / "sealed-market/market.json").read_bytes())
+    assert market_input["sources"]["calendar"]["sha256"] == hashlib.sha256(fetch(CALENDAR)).hexdigest()
     assert (release_review / "review.html").read_text(encoding="utf-8").count("Return scoring is pending") == 2
     assert (market_review / "review.html").read_text(encoding="utf-8").count("stock +7.19%") == 2
 

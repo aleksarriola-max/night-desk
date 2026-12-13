@@ -549,6 +549,18 @@ When capture reads the calendar, it uses any listed early close and rejects
 conflicting time overrides. Otherwise the close defaults to 16:00 Eastern.
 For an early-close week, supply the official schedule with `--calendar-document`
 or specify the close with `--release-close` or `--next-close`.
+The combined review builder validates the closing window against Nasdaq's
+schedule and keeps that source with the review. Use a saved copy of the
+official HTML if the publisher blocks direct access.
+
+```bash
+python scripts/advance_micron_review.py release out/micron-release
+python scripts/advance_micron_review.py market out/micron-market --calendar-document NASDAQ-SCHEDULE.html
+```
+
+The release review stays available while the next close or its market data
+is pending. The market stage publishes its own directory after verification.
+
 Keep `MARKET-SOURCES` alongside the receipt. The verification command checks
 each document hash and reconstructs the receipt, including the four close
 values and any intervening closures, without a network connection.
