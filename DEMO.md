@@ -35,7 +35,9 @@ python scripts/build_replays.py out/judge-replay --local
 
 Open `out/judge-replay/index.html` for the NVIDIA timeline and
 `out/judge-replay/compare.html` for the 21-case comparison. The build uses the
-committed case inputs. The two archived Micron seals and independent source
+committed case inputs. The README inside the pinned checkout still links to
+an earlier review. Use the exact revision and artifact above for this recording.
+The two archived Micron seals and independent source
 receipts are available in the GitHub Actions ZIP above.
 
 The original ZIP has SHA-256

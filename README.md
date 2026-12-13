@@ -14,7 +14,8 @@ results, market close and publisher call evidence. The review bundle also has
 21 historical cases, the walk-forward scores and the two Micron scenarios
 captured before its upcoming release.
 
-- [Exact source revision for the review bundle](https://github.com/aleksarriola-max/night-desk/tree/e1a0e23e116ad773d1626bb0bc5f04c3280eaab9)
+- [Rebuild the 21-case recording without a GitHub account](DEMO.md#reproduce-the-recorded-case-without-an-account)
+- [Exact source revision for the recorded review bundle](https://github.com/aleksarriola-max/night-desk/tree/e1a0e23e116ad773d1626bb0bc5f04c3280eaab9)
 - [GitHub Actions verification](https://github.com/aleksarriola-max/night-desk/actions/runs/48995767447)
 - [Download the review bundle](https://github.com/aleksarriola-max/night-desk/actions/runs/48995767447/artifacts/16625489718) with a GitHub sign-in. Extract it and open `review.html` to browse offline.
 
@@ -40,15 +41,7 @@ registry. The Actions run checks the public receipt copies against the objects
 restored directly from Archil and includes the independent SEC, price and transcript
 receipts.
 
-To rebuild the replay pages from the linked revision without Archil credentials,
-install the repository requirements and run the local builder.
-
-```bash
-python -m pip install -r requirements.txt
-python scripts/build_replays.py out/replay --local
-```
-
-Open `out/replay/compare.html` for the local comparison. The chart and table
+Open `out/judge-current/compare.html` for the local comparison. The chart and table
 share filters, including the EPS reference source. The table shows both
 stock and benchmark-relative returns. Each chart point links to the market
 evidence. The page address records the filters so a link on the same hosted
