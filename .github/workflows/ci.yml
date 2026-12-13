@@ -232,9 +232,12 @@ jobs:
           printf '%s\n' '<!doctype html><html lang="en"><meta charset="utf-8"><title>Night Desk</title><meta http-equiv="refresh" content="0; url=review/review.html"><a href="review/review.html">Open Night Desk</a></html>' > out/public/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
+          name: night-desk-pages-${{ github.run_attempt }}
           path: out/public
       - uses: actions/deploy-pages@v4
         id: deploy
+        with:
+          artifact_name: night-desk-pages-${{ github.run_attempt }}
 
   archil-night-cli:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(fromJSON('["codex/nvidia-earnings-replay","codex/night-desk-visual-fidelity","codex/night-desk-living-cover"]'), github.head_ref)
