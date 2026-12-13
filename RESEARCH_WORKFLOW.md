@@ -192,6 +192,18 @@ responden a preguntas distintas. La abstención de Broadcom identifica un
 déficit de evidencia al corte. El fallo de AMD mide un rango que sí
 pudo construirse y evaluarse. [Revisión reproducible](https://github.com/aleksarriola-max/night-desk/tree/1ac3dae523eb34cf624566cdcc8073ae073d5575) · [Verificación en Archil](https://github.com/aleksarriola-max/night-desk/actions/runs/49072570399)
 
+### Revisar una perspectiva anual de AMD
+
+En Q4 FY2023, AMD elevó a más de USD 3.5 mil millones su perspectiva de
+ingresos de GPU para centros de datos en 2024. En el cierre de Q4 FY2024,
+la empresa declaró más de USD 5 mil millones de ingresos de IA para centros
+de datos. Los replays conservan la definición y el límite inferior de cada
+cifra. La comparación es una lectura retrospectiva de las llamadas. Usa
+las páginas del emisor para comprobar si el alcance de cada término permite
+evaluar la cifra como una métrica equivalente.
+[Perspectiva de Q4 FY2023](https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8897/webcast_transcript/AMD+4Q23call.pdf#page=3) ·
+[Resultado de Q4 FY2024](https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9090/webcast_transcript/2025-02-04+AMD+4Q+Earnings+call.pdf#page=2)
+
 ### Diagnosticar un turno incompleto
 
 En el [artefacto de la prueba aislada en Archil](https://github.com/aleksarriola-max/night-desk/actions/runs/49074874886),

@@ -27,6 +27,44 @@
     },
     "benchmark": {
       "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+    },
+    "current_call": {
+      "url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9090/webcast_transcript/2025-02-04+AMD+4Q+Earnings+call.pdf#page=2",
+      "available": "2026-12-13T10:04:30+00:00",
+      "receipt": {
+        "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9090/webcast_transcript/2025-02-04+AMD+4Q+Earnings+call.pdf",
+        "available_at": "2026-12-13T10:04:30+00:00",
+        "page": 2,
+        "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9090/webcast_transcript/2025-02-04+AMD+4Q+Earnings+call.pdf#page=2",
+        "pdf_sha256": "f59788f408f06e3ffc67338e1487f541651ae2ab348fa72380db76519b635662",
+        "page_text_sha256": "4d0add472dc9cd911867ed8c61d79c43fdbc251c0aa63c814c0bee163d7294d3",
+        "matched_text_sha256": "4f70a1192267a17b51438d6d3fc1813dbb559a482f3b1bea446a8c2e32ffbbde",
+        "extractor": "pypdf/6.21.4"
+      },
+      "timing": {
+        "basis": "first_verified",
+        "call_at": "2025-02-04T17:00:00-05:00",
+        "call_source": "https://ir.amd.com/news-events/press-releases/detail/1236/amd-reports-fourth-quarter-and-full-year-2024-financial-results"
+      }
+    },
+    "call_qa": {
+      "url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9090/webcast_transcript/2025-02-04+AMD+4Q+Earnings+call.pdf#page=8",
+      "available": "2026-12-13T10:04:30+00:00",
+      "receipt": {
+        "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9090/webcast_transcript/2025-02-04+AMD+4Q+Earnings+call.pdf",
+        "available_at": "2026-12-13T10:04:30+00:00",
+        "page": 8,
+        "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9090/webcast_transcript/2025-02-04+AMD+4Q+Earnings+call.pdf#page=8",
+        "pdf_sha256": "f59788f408f06e3ffc67338e1487f541651ae2ab348fa72380db76519b635662",
+        "page_text_sha256": "de9bcd083ef392dc0e4966f497d2816249642f18af2f5560a212268119bb22a7",
+        "matched_text_sha256": "09048be4210d20f578510b2558ab575adc26ecefb00ac57837a1dbccfd6632d2",
+        "extractor": "pypdf/6.21.4"
+      },
+      "timing": {
+        "basis": "first_verified",
+        "call_at": "2025-02-04T17:00:00-05:00",
+        "call_source": "https://ir.amd.com/news-events/press-releases/detail/1236/amd-reports-fourth-quarter-and-full-year-2024-financial-results"
+      }
     }
   },
   "observations": {
@@ -85,6 +123,18 @@
       "value": "19692.330",
       "unit": "index points",
       "available": "2025-02-05T16:00:00-05:00"
+    },
+    "amd_fy24_data_center_ai_revenue_lower_bound": {
+      "source": "current_call",
+      "locator": "Page 2, Lisa Su prepared remarks",
+      "value": "5",
+      "unit": "USD billions"
+    },
+    "amd_fy24_gpu_ramp_qa": {
+      "source": "call_qa",
+      "locator": "Page 8, Lisa Su answer on the Data Center GPU business",
+      "value": "Management described a steep Data Center GPU ramp throughout 2024",
+      "unit": "management commentary"
     }
   },
   "market_window": {
@@ -96,5 +146,21 @@
     "quote_basis": "split-adjusted-close",
     "split_factor": "1",
     "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
-  }
+  },
+  "research_notes": [
+    {
+      "kind": "Reported annual lower bound",
+      "text": "AMD reported more than $5 billion of 2024 Data Center AI revenue. The amount is a lower bound and uses management's Data Center AI definition.",
+      "evidence": [
+        "amd_fy24_data_center_ai_revenue_lower_bound"
+      ]
+    },
+    {
+      "kind": "GPU rollout",
+      "text": "Management described rapid growth in the Data Center GPU business during 2024 in response to a question about the rollout trajectory.",
+      "evidence": [
+        "amd_fy24_gpu_ramp_qa"
+      ]
+    }
+  ]
 }
