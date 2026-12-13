@@ -270,6 +270,13 @@ def test_nightly_summary_distinguishes_no_changes_partial_coverage_and_failed_ex
     report = {
         "published": False, "publication_withheld": False, "dry_run": False, "verified_changes": 0,
         "ticker_count": 3, "tickers_confirmed_for_attempted_sources": 2, "seconds": 8.123,
+        "stages": {
+            "filings": {"skipped": False, "seconds": 4.125},
+            "insiders": {"skipped": True, "seconds": 0},
+            "transcripts": {"attempted": 2, "confirmed": 1, "seconds": 0.25},
+            "publish": {"status": "confirmed_from_archil", "seconds": 1.8},
+        },
+        "source_failures": {"filings": {"AAA": "partial result"}},
         "source_coverage": {
             "filings": {"attempted": 3, "confirmed": 2, "skipped": False},
             "insiders": {"attempted": 0, "confirmed": 0, "skipped": True},
@@ -280,6 +287,9 @@ def test_nightly_summary_distinguishes_no_changes_partial_coverage_and_failed_ex
     assert "**No verified changes**" in summary
     assert "| SEC filings | 2 / 3 |" in summary
     assert "| SEC insider filings | Skipped |" in summary
+    assert "| SEC filings | 1 company incomplete | 4.125 s |" in summary
+    assert "| Publisher transcript locators | 1 of 2 locators verified | 0.250 s |" in summary
+    assert "| Verification and publication | Confirmed from Archil | 1.800 s |" in summary
     assert "Sample brief" in summary
 
     failed = render_summary({**report, "published": None, "verified_changes": None}, None, "failure")

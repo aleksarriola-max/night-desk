@@ -2,6 +2,7 @@
 import html, json, pathlib, sys
 
 from . import archil_io as A
+from .run_report import run_stage_rows
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "remote"))
 import nd_engine as G  # noqa: E402  (single source of truth for priorities and limits)
@@ -166,32 +167,8 @@ def run_diagnostics(report):
         publication = "A new brief was published."
     else:
         publication = "No new brief was published."
-    rows = []
-    labels = {"filings": "SEC filings", "earnings": "Earnings data", "insiders": "Insider filings",
-              "transcript_discovery": "Publisher transcript discovery",
-              "transcripts": "Publisher transcript locators", "publish": "Verification and publication"}
-    for stage, label in labels.items():
-        details = report["stages"].get(stage)
-        if details is None:
-            continue
-        seconds = details.get("seconds")
-        duration = "Unavailable" if seconds is None else f"{seconds:.3f} s"
-        if stage == "publish":
-            status = {"confirmed": "Completed", "confirmed_from_archil": "Confirmed from Archil"}.get(
-                details.get("status"), "Unconfirmed")
-        elif stage == "transcript_discovery":
-            status = {"completed": "AMD index checked", "skipped": "AMD outside watchlist",
-                      "failed": "Index unavailable"}.get(details.get("status"), "Unconfirmed")
-        elif stage == "transcripts":
-            status = f'{details["confirmed"]} of {details["attempted"]} locators verified'
-        elif details["skipped"]:
-            status, duration = "Skipped", "—"
-        else:
-            failures = len(report["source_failures"].get(stage, {}))
-            status = f'{failures} {"company" if failures == 1 else "companies"} incomplete' if failures else "Completed"
-        rows.append((label, status, duration))
     return (f'<p class="coverage">{publication} <a href="../run-report.json">Run report (JSON)</a></p>'
-            + chart_data("Run stages and timing", ("Stage", "Status", "Time"), rows)
+            + chart_data("Run stages and timing", ("Stage", "Status", "Time"), run_stage_rows(report))
             + transcript_evidence(report))
 
 

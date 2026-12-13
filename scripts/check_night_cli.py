@@ -404,6 +404,9 @@ def main():
     assert "Coverage by source" in live_html
     assert "Publisher transcript discovery</th><td>AMD index checked</td>" in live_html
     assert "Publisher transcript locators</th><td>2 of 2 locators verified</td>" in live_html
+    live_summary = render_summary(live, None, "success")
+    assert "| Publisher transcript locators | 2 of 2 locators verified |" in live_summary
+    (destination / "live" / "actions-summary.md").write_text(live_summary, encoding="utf-8")
     assert 'href="../run-report.json"' in live_html and "Run stages and timing" in live_html
     assert "Verification and publication</th><td>Completed</td>" in live_html
     assert set(live["source_coverage"]) == {"filings", "earnings", "insiders"}

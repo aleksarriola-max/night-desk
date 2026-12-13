@@ -3,6 +3,8 @@ import json
 import sys
 from pathlib import Path
 
+from nightdesk.run_report import run_stage_rows
+
 
 def publication_status(report):
     if report["published"] is True:
@@ -44,6 +46,9 @@ def render_summary(report, brief, outcome):
             if row := coverage.get(key):
                 result = "Skipped" if row["skipped"] else f'{int(row["confirmed"])} / {int(row["attempted"])}'
                 lines.append(f"| {label} | {result} |")
+        if stages := run_stage_rows(report):
+            lines.extend(["", "| Stage | Status | Time |", "| --- | --- | --- |"])
+            lines.extend(f"| {label} | {status} | {duration} |" for label, status, duration in stages)
     if brief:
         lines.extend(["", "<details>", "<summary>Open the brief</summary>", "", brief.strip(), "", "</details>"])
     return "\n".join(lines) + "\n"

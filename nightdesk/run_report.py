@@ -1,0 +1,29 @@
+"""Presentation values shared by the nightly site and Actions summary."""
+
+
+def run_stage_rows(report):
+    rows = []
+    labels = {"filings": "SEC filings", "earnings": "Earnings data", "insiders": "Insider filings",
+              "transcript_discovery": "Publisher transcript discovery",
+              "transcripts": "Publisher transcript locators", "publish": "Verification and publication"}
+    for stage, label in labels.items():
+        details = report.get("stages", {}).get(stage)
+        if details is None:
+            continue
+        seconds = details.get("seconds")
+        duration = "Unavailable" if seconds is None else f"{seconds:.3f} s"
+        if stage == "publish":
+            status = {"confirmed": "Completed", "confirmed_from_archil": "Confirmed from Archil"}.get(
+                details.get("status"), "Unconfirmed")
+        elif stage == "transcript_discovery":
+            status = {"completed": "AMD index checked", "skipped": "AMD outside watchlist",
+                      "failed": "Index unavailable"}.get(details.get("status"), "Unconfirmed")
+        elif stage == "transcripts":
+            status = f'{details["confirmed"]} of {details["attempted"]} locators verified'
+        elif details["skipped"]:
+            status, duration = "Skipped", "—"
+        else:
+            failures = len(report.get("source_failures", {}).get(stage, {}))
+            status = f'{failures} {"company" if failures == 1 else "companies"} incomplete' if failures else "Completed"
+        rows.append((label, status, duration))
+    return rows

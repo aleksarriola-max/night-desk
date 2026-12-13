@@ -29,7 +29,7 @@ jobs:
         if: success() || failure()
         env:
           NIGHT_STEP_OUTCOME: ${{ steps.night.outcome }}
-        run: python scripts/nightly_summary.py "$NIGHT_STEP_OUTCOME" >> "$GITHUB_STEP_SUMMARY"
+        run: python -m scripts.nightly_summary "$NIGHT_STEP_OUTCOME" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() && hashFiles('out/run-report.json') != '' }}
         with:
