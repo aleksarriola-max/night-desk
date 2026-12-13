@@ -1148,8 +1148,12 @@ def write_review_page(root):
                 status = statuses[check["status"]]
             items.append(f'<li><strong>{escape(check["label"])}</strong><br>{status}. '
                          f'{detail}{rule_time}{event_links}<ul>{"".join(citations)}</ul></li>')
-        checkpoints = ('<h2 id="research-checkpoints" tabindex="-1">Research checkpoints</h2><ul>' + "".join(items)
-                       + '</ul><p><a href="research-checks.json">Checkpoint rules and evidence</a></p>')
+        checkpoints = ('<h2 id="research-checkpoints" tabindex="-1">Research checkpoints</h2>'
+                       '<p>The bundle verifier recomputes these checkpoints from the rule definitions and '
+                       'replays. The timestamps report when reference data was available. Pre-release '
+                       'scenario seals have their own receipts.</p><ul>' + "".join(items)
+                       + '</ul><p><a href="research-checks-input.json">Rule definitions</a> · '
+                       '<a href="research-checks.json">Evaluated checkpoints and evidence</a></p>')
     receipts = (
         ("sec-exhibit-receipt.json", "SEC figures and disclosure lines"),
         ("consensus-receipts.json", "Pre-release EPS estimates and timestamps"),
@@ -1289,7 +1293,10 @@ def verify_bundle_replays(root, files):
         )
         if threshold_study != expected:
             raise ValueError("The EPS threshold study differs from the bundled replays")
-    if "research-checks.json" in files:
+    checkpoint_files = {"research-checks-input.json", "research-checks.json"} & files.keys()
+    if len(checkpoint_files) == 1:
+        raise ValueError("Research checkpoints require both the rule definitions and evaluated results")
+    if checkpoint_files:
         specifications = json.loads((root / "research-checks-input.json").read_bytes())
         checks = json.loads((root / "research-checks.json").read_bytes())
         if checks != evaluate_checks(specifications, completed):

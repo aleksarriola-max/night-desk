@@ -69,6 +69,8 @@ def test_collection_discovers_cases_and_uses_only_earlier_cutoffs(tmp_path):
     for name in ("nvda-fy27q3.json", "avgo-fy25q3.json", "amd-fy25q3.json", "nvda-fy26q4.json"):
         (source / name).write_bytes((examples / name).read_bytes())
     (source / "nvda-market-close-receipt.json").write_text("{}", encoding="utf-8")
+    specs = json.loads((examples / "research-checks.json").read_bytes())
+    (source / "research-checks.json").write_text(json.dumps(specs[:1]), encoding="utf-8")
 
     assert build_collection(source, destination) == 4
     before = destination / "avgo-fy25q3/pre-release-scenarios.json"
@@ -81,6 +83,19 @@ def test_collection_discovers_cases_and_uses_only_earlier_cutoffs(tmp_path):
     assert (destination / "input.json").read_bytes() == (source / "nvda-fy27q3.json").read_bytes()
     create_manifest(destination)
     verify_manifest(destination)
+    checkpoints = destination / "research-checks.json"
+    checkpoint_bytes = checkpoints.read_bytes()
+    checkpoints.unlink()
+    create_manifest(destination)
+    with pytest.raises(ValueError, match="require both the rule definitions and evaluated results"):
+        verify_manifest(destination)
+    altered_checks = json.loads(checkpoint_bytes)
+    altered_checks[0]["threshold"] = "1000"
+    checkpoints.write_text(json.dumps(altered_checks), encoding="utf-8")
+    create_manifest(destination)
+    with pytest.raises(ValueError, match="research checkpoints differ from the bundled replays"):
+        verify_manifest(destination)
+    checkpoints.write_bytes(checkpoint_bytes)
     original = before.read_bytes()
     preview = json.loads(original)
     preview["pooled_training_inputs"].pop()

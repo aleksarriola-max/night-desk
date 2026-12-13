@@ -56,8 +56,13 @@ En el replay de Q3 abre **Call review** y las dos citas de crecimiento.
 La llamada anterior expone aproximadamente 70% y Q3 revisa la expectativa a
 75%. Cada cita conserva página, hora y huellas de extracción. En
 **Analyst notes**, revisa el contrapunto de margen y la condición que
-cambiaría la tesis. La condición de revisión se formula antes del próximo
-resultado y se evalúa cuando se publica el dato relevante.
+cambiaría la tesis. En **Research checkpoints**, abre **Rule definitions**
+para leer las condiciones y **Evaluated checkpoints and evidence** para
+ver los resultados. El verificador reconstruye los umbrales y estados
+con los replays incluidos y exige los dos archivos. Las fechas de la
+sección corresponden a la disponibilidad de los datos de referencia.
+Los sellos de escenarios previos al anuncio se comprueban aparte, con
+sus recibos.
 
 Para contrastar una cifra con el documento primario, usa el
 `sec-exhibit-receipt.json` del artefacto de CI. Se generó extrayendo los
