@@ -713,6 +713,18 @@ The central {nominal}% describes the historical percentile bounds. The observed 
 The omission checks keep the original fitted ranges and measure dependence on individual events and issuers.</p>{distinction}{weighted_table}{omissions}{peer_note}"""
 
 
+def event_return_precision(value, bounds):
+    """Use extra decimals when rounding would hide a scored boundary crossing."""
+    precision = 2
+    while any(
+        (value < low and round(value, precision) == round(low, precision))
+        or (value > high and round(value, precision) == round(high, precision))
+        for low, high in bounds
+    ):
+        precision += 1
+    return precision
+
+
 def study_event_section(root, study):
     from nightdesk.return_study import matched_intervals, peer_issuer_sensitivity
 
@@ -744,13 +756,14 @@ def study_event_section(root, study):
                 continue
             value, baseline, conditional = pair
             intervals = []
+            precision = event_return_precision(value, (baseline, conditional))
             for low, high in (baseline, conditional):
                 status = "Inside" if low <= value <= high else "Outside"
-                intervals.append(f'<td>{low:+.2f} to {high:+.2f}<br>{status}</td>')
+                intervals.append(f'<td>{low:+.{precision}f} to {high:+.{precision}f}<br>{status}</td>')
             title = escape(f'{fold["ticker"]} {fold["quarter"]}')
             target = escape(paths[fold["input_sha256"]])
             rows.append(f'<tr><th scope="row"><a href="{target}">{title}</a><br>{label}</th>'
-                        f'<td>{value:+.2f}</td>{"".join(intervals)}</tr>')
+                        f'<td>{value:+.{precision}f}</td>{"".join(intervals)}</tr>')
             if training:
                 rows.append(f'<tr><td colspan="4">{training}</td></tr>')
                 training = ""
@@ -758,10 +771,12 @@ def study_event_section(root, study):
             range_key = "stock_range_pct" if stock else "range_pp"
             if pooled[range_key] is not None:
                 low, high = map(Decimal, pooled[range_key])
+                precision = event_return_precision(value, ((low, high),))
                 status = "Inside peer range" if low <= value <= high else "Outside peer range"
                 peer_rows.append(
                     f'<tr><th scope="row"><a href="{target}">{title}</a><br>{label}</th>'
-                    f'<td>{value:+.2f}</td><td>{low:+.2f} to {high:+.2f}<br>{status}</td></tr>'
+                    f'<td>{value:+.{precision}f}</td>'
+                    f'<td>{low:+.{precision}f} to {high:+.{precision}f}<br>{status}</td></tr>'
                 )
                 if not peer_training:
                     peer_items = []

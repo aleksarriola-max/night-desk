@@ -370,6 +370,8 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert "Observed -12.59%<br>Range unavailable" in broadcom_q2
     assert "Observed -12.50 pp<br>Range unavailable" in broadcom_q2
     events = study_event_section(tmp_path, study)
+    assert "<td>-7.044</td><td>-8.909 to +2.511<br>Inside</td>" in events
+    assert "<td>-7.042 to +2.974<br>Outside</td>" in events
     assert events.count("<br>Outside</td>") == 25
     assert events.count("<br>Inside</td>") == 19
     assert "MU Q3 FY2026" in events and "MU Q4 FY2026" in events
