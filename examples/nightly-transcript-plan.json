@@ -156,5 +156,31 @@
       "page_text_sha256": "7b50798d6922fffcada1b5979adb081351075e05b275995a52144a38b291aa35",
       "pdf_sha256": "2821d4ccaae50b40dcd28cd4e766c69c509e73d666e4109d5907c7205a03b700"
     }
+  },
+  {
+    "ticker": "AMD",
+    "fiscal_quarter": "2026Q3",
+    "available_at": "2026-12-12T22:58:37+00:00",
+    "page": 1,
+    "evidence": "Data Center revenue grew 97% year over year",
+    "verification": {
+      "timing_basis": "verified_at",
+      "matched_text_sha256": "df0a1d6cebff602c72975f1c7897efd59206438de54c2dd42ea58f0396568b67",
+      "page_text_sha256": "0b91e5b545d2cf3dc59cb7b59d04b3da91eff1110e132331f7ea6fd4838c003d",
+      "pdf_sha256": "ef5b7d1918b88e522de0f87ef2876609ec65d767f72292ef3c5bc3febb0badae"
+    }
+  },
+  {
+    "ticker": "AMD",
+    "fiscal_quarter": "2026Q3",
+    "available_at": "2026-12-12T22:58:37+00:00",
+    "page": 11,
+    "evidence": "our Data Center business will be more than 80% of total company revenue",
+    "verification": {
+      "timing_basis": "verified_at",
+      "matched_text_sha256": "5f6f6237df39d4802a1ebc420bf15c918bdd868da2b1ca715f4e3c9efee31559",
+      "page_text_sha256": "4d732c28495778109d634e41b596fe66b41ef0f55d29790baef0c7079b3e81e4",
+      "pdf_sha256": "ef5b7d1918b88e522de0f87ef2876609ec65d767f72292ef3c5bc3febb0badae"
+    }
   }
 ]
