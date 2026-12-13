@@ -132,6 +132,84 @@ def test_stage_rejects_truncation_and_late_arrival_without_replacing_valid_brief
     assert result["latest_brief_run"]["run_id"] == "124"
 
 
+def test_staged_browser_files_keep_previous_release_during_truncated_update(tmp_path, report):
+    import json
+    from hashlib import sha256
+
+    from scripts.build_replays import ROOT, build_collection
+    from scripts.check_nightly_pages import wait_for_release
+    from scripts.replay_bundle import create_manifest, write_review_page
+    from scripts.stage_nightly_review import stage_review
+
+    source = ROOT / "examples"
+    registry = source / "upcoming" / "verified-seals.json"
+    baseline, first, second = [tmp_path / name for name in ("baseline", "first", "second")]
+    build_collection(source, baseline)
+    for name in json.loads(registry.read_bytes()):
+        (baseline / name).write_bytes((registry.parent / name).read_bytes())
+    write_review_page(baseline)
+    create_manifest(baseline)
+
+    def artifact_for(run_id, day):
+        artifact = tmp_path / run_id
+        artifact.mkdir()
+        report["workflow"]["run"] = f"https://github.com/team/project/actions/runs/{run_id}"
+        report["run"] = f"2026-12-{day}T10:30:00Z"
+        report["published"] = True
+        identity = {"commit": "a" * 40, "run_id": run_id, "run_attempt": "2"}
+        raw = json_bytes(public_snapshot(report, repository="team/project", **identity))
+        (artifact / "nightly-public.json").write_bytes(raw)
+        manifest = json_bytes({"schema_version": 1, **identity, "files": {
+            "nightly-public.json": {"sha256": sha256(raw).hexdigest(), "bytes": len(raw)},
+        }})
+        (artifact / "manifest.json").write_bytes(manifest)
+        return artifact, raw, {"manifest_sha256": sha256(manifest).hexdigest(), **identity}
+
+    artifact_a, _, identity_a = artifact_for("123", 13)
+    artifact_b, raw_b, identity_b = artifact_for("124", 14)
+    assert stage_review(baseline, artifact_a, first, seal_registry=registry, **identity_a)[0] == "promoted"
+    serving = first
+
+    class StagingHandler(SimpleHTTPRequestHandler):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, directory=serving, **kwargs)
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), StagingHandler) as server:
+        server_thread = Thread(target=server.serve_forever, daemon=True)
+        server_thread.start()
+
+        def fetch(name):
+            with urlopen(f"http://127.0.0.1:{server.server_port}/{name}", timeout=5) as response:
+                return response.read()
+
+        def publish_retry(_interval):
+            nonlocal serving
+            assert fetch("morning-brief.html") == (first / "morning-brief.html").read_bytes()
+            serving = second
+
+        try:
+            assert wait_for_release(first, attempts=1, fetch=fetch) == 1
+            (artifact_b / "nightly-public.json").write_bytes(raw_b[:30])
+            with pytest.raises(ValueError, match="digest or size mismatch"):
+                stage_review(first, artifact_b, second, seal_registry=registry, **identity_b)
+            assert not second.exists()
+            assert wait_for_release(first, attempts=1, fetch=fetch) == 1
+            assert b'data-nightly-run="123"' in fetch("morning-brief.html")
+
+            (artifact_b / "nightly-public.json").write_bytes(raw_b)
+            assert stage_review(first, artifact_b, second, seal_registry=registry, **identity_b)[0] == "promoted"
+            assert wait_for_release(second, attempts=2, fetch=fetch, pause=publish_retry) == 2
+            with pytest.raises(ValueError, match="older than the verified baseline"):
+                stage_review(second, artifact_a, tmp_path / "late", seal_registry=registry, **identity_a)
+            assert b'data-nightly-run="124"' in fetch("morning-brief.html")
+            state = json.loads(fetch("nightly-state.json"))
+            assert state["latest_brief_run"]["run_id"] == "124"
+            assert wait_for_release(second, attempts=1, fetch=fetch) == 1
+        finally:
+            server.shutdown()
+            server_thread.join()
+
+
 @pytest.mark.parametrize("field,value", [
     ("path", ".github/workflows/ci.yml"), ("head_branch", "other"),
     ("run_attempt", 1), ("conclusion", "failure"),

@@ -24,7 +24,7 @@ Pull requests run the offline review checks. The live replay and CLI checks can 
 4. Approve publication only after staging passes. Nightly Pages promotion requires `NIGHTDESK_PUBLISH_NIGHTLY=true` and a successful verified CI bundle for the same commit. Code and nightly deployments use the same Pages concurrency group.
 5. The production smoke check reads the deployed manifest before and after comparing the nightly state, HTML views and public feeds byte for byte. The workflow summary reports time from verification start and from the deployment request to the first successful probe. If a deployed release must be reversed, prepare a verified candidate from the prior code artifact while retaining the current valid nightly state. Reverting the review leaves the Archil research archive intact.
 
-The test suite simulates rejection of a truncated artifact, retry, a late artifact, partial coverage, and the reader response over local HTTP. CDN visibility and actual nightly timings still require an authorized run.
+The test suite stages complete review bundles with pinned seals and exercises the exact Pages reader over local HTTP. It checks the visible GitHub run ID and verifies that the previous brief remains available after a truncated artifact, a valid retry replaces it, and a late older artifact is rejected. A separate case covers partial source coverage. CDN visibility and actual nightly timings still require an authorized run.
 
 ## Calendar and Archil experiments
 

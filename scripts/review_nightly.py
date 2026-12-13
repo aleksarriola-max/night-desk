@@ -72,10 +72,16 @@ def nightly_status(state):
             f'<ul>{samples}</ul><p>These are client wall times and exclude delivery through Pages.</p></details>'
         )
     cutoff = escape(run["as_of"])
+    provenance = ""
+    if {"run_id", "run_attempt", "run_url"} <= run.keys():
+        run_id = escape(run["run_id"])
+        run_attempt = escape(run["run_attempt"])
+        provenance = (f'<dt>GitHub run</dt><dd data-nightly-run="{run_id}" data-nightly-attempt="{run_attempt}">'
+                      f'<a href="{escape(run["run_url"])}">Run {run_id} · attempt {run_attempt}</a></dd>')
     return (
         '<section class="nd-card nd-nightly-status" aria-label="Verified nightly status">'
         '<h2>Night shift status</h2><dl>'
-        f'<dt>Latest verified run</dt><dd>{timestamp(run)}</dd>'
+        f'<dt>Latest verified run</dt><dd>{timestamp(run)}</dd>{provenance}'
         f'<dt>Freshness</dt><dd data-nightly-cutoff="{cutoff}" data-grace-hours="2">'
         'See the verified run time above.</dd>'
         f'<dt>Coverage</dt><dd>{coverage_status} · {coverage["confirmed_tickers"]} of '
