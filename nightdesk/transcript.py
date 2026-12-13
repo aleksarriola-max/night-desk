@@ -303,6 +303,7 @@ def refresh_transcripts(disk, rows, discovery=None):
 
 
 AMD_RESULTS_INDEX = "https://ir.amd.com/financial-information/financial-results"
+NVIDIA_RESULTS_INDEX = "https://investor.nvidia.com/financial-info/financial-reports/"
 AMD_TRANSCRIPT_LABEL = re.compile(
     r"Earnings Webcast (?:(Q[1-4]|FY) (20[0-9]{2}) Transcript PDF|Transcript PDF (Q[1-4]|FY) (20[0-9]{2}))"
 )
@@ -328,22 +329,57 @@ class AMDTranscriptIndex(HTMLParser):
         self.documents.setdefault(fiscal_quarter, set()).add(source)
 
 
-def discover_amd_transcripts():
-    request = Request(AMD_RESULTS_INDEX, headers={"User-Agent": "NightDesk verification/1.0",
-                                                  "Accept": "text/html"})
+class NvidiaTranscriptIndex(HTMLParser):
+    label = re.compile(r"(Q[1-4]) Transcript (20[0-9]{2})(?: \(opens in new window\))?", re.IGNORECASE)
+
+    def __init__(self):
+        super().__init__()
+        self.documents = {}
+        self.href = None
+        self.text = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self.href = dict(attrs).get("href")
+            self.text = []
+
+    def handle_data(self, data):
+        if self.href is not None:
+            self.text.append(data)
+
+    def handle_endtag(self, tag):
+        if tag != "a" or self.href is None:
+            return
+        source, self.href = self.href, None
+        match = self.label.fullmatch(" ".join("".join(self.text).split()))
+        if match:
+            publisher_target("NVDA", source)
+            quarter, year = match.groups()
+            self.documents.setdefault(year + quarter.upper(), set()).add(source)
+
+
+def discover_publisher_transcripts(ticker, index, parser):
+    request = Request(index, headers={"User-Agent": "NightDesk verification/1.0", "Accept": "text/html"})
     raw, attempts = fetch_publisher_bytes(request, limit=3_000_000)
     if len(raw) > 3_000_000:
-        raise ValueError("AMD publisher index exceeded the size limit")
-    parser = AMDTranscriptIndex()
+        raise ValueError(f"{ticker} publisher index exceeded the size limit")
     parser.feed(raw.decode("utf-8"))
     parser.close()
     if not parser.documents:
-        raise ValueError("AMD returned no recognized transcript links")
+        raise ValueError(f"{ticker} returned no recognized transcript links")
     observed = datetime.now(timezone.utc).isoformat()
-    return {"ticker": "AMD", "publisher_index": AMD_RESULTS_INDEX, "observed_at": observed,
+    return {"ticker": ticker, "publisher_index": index, "observed_at": observed,
             "http_attempts": attempts,
             "index_sha256": hashlib.sha256(raw).hexdigest(),
             "documents": [{"fiscal_quarter": quarter, "source": next(iter(urls)) if len(urls) == 1 else None,
                            "status": "listed" if len(urls) == 1 else "ambiguous",
                            "candidates": sorted(urls)}
                           for quarter, urls in sorted(parser.documents.items(), reverse=True)]}
+
+
+def discover_amd_transcripts():
+    return discover_publisher_transcripts("AMD", AMD_RESULTS_INDEX, AMDTranscriptIndex())
+
+
+def discover_nvidia_transcripts():
+    return discover_publisher_transcripts("NVDA", NVIDIA_RESULTS_INDEX, NvidiaTranscriptIndex())

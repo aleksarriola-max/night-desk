@@ -743,12 +743,13 @@ def cmd_transcript_inspect(a):
 
 
 def cmd_transcript_discover(a):
-    from .transcript import discover_amd_transcripts
+    from .transcript import discover_amd_transcripts, discover_nvidia_transcripts
 
     try:
-        result = discover_amd_transcripts()
+        discover = {"AMD": discover_amd_transcripts, "NVDA": discover_nvidia_transcripts}[a.ticker]
+        result = discover()
     except (OSError, ValueError) as exc:
-        raise SystemExit(f"AMD transcript discovery failed: {exc}") from exc
+        raise SystemExit(f"{a.ticker} transcript discovery failed: {exc}") from exc
     if a.quarter:
         result["documents"] = [row for row in result["documents"] if row["fiscal_quarter"] == a.quarter]
         result["requested_quarter"] = a.quarter
@@ -919,8 +920,9 @@ def main():
     s.add_argument("--evidence", required=True, help="UTF-8 file with the exact evidence text")
     s.add_argument("--plan-output", help="write a new local refresh plan with the verified source hashes")
     s.set_defaults(f=cmd_transcript_inspect)
-    s = sp.add_parser("transcript-discover", help="find PDF transcripts listed by AMD investor relations")
-    s.add_argument("--fiscal-quarter", dest="quarter", help="AMD fiscal quarter such as 2026Q3")
+    s = sp.add_parser("transcript-discover", help="find PDF transcripts listed by an issuer's investor relations site")
+    s.add_argument("--ticker", choices=("AMD", "NVDA"), default="AMD", help="issuer to look up")
+    s.add_argument("--fiscal-quarter", dest="quarter", help="fiscal quarter such as 2026Q3")
     s.set_defaults(f=cmd_transcript_discover)
     s = sp.add_parser("transcript-refresh", help="verify a planned set of authorized publisher PDF locators")
     s.add_argument("plan", help="JSON array of transcript locators")

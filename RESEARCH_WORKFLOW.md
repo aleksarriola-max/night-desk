@@ -434,6 +434,16 @@ pendiente.
 
 ### Preparar el siguiente sello prospectivo de NVIDIA
 
+Para buscar la transcripción de un trimestre, consulta el índice oficial.
+El comando devuelve el enlace publicado, la observación y la huella del
+índice. Un trimestre ausente se reporta como `unlisted`. Usa el enlace
+encontrado para verificar la portada fiscal y el pasaje de interés antes de
+agregar un localizador al plan nocturno.
+
+```bash
+python -m nightdesk.cli transcript-discover --ticker NVDA --fiscal-quarter 2027Q3
+```
+
 Confirma la hora prevista de publicación en el anuncio de NVIDIA. Usa un
 corte anterior a la publicación y registra la fuente de esa hora en
 `scheduled_release.url`. La [página de resultados de NVIDIA](https://investor.nvidia.com/financial-info/financial-reports/)

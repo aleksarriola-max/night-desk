@@ -3,6 +3,35 @@ from io import BytesIO
 from nightdesk import transcript
 
 
+def test_nvidia_discovery_uses_labeled_links_and_does_not_infer_missing_quarters(monkeypatch, capsys):
+    import json
+    import sys
+
+    from nightdesk.cli import main
+
+    prefix = "https://s201.q4cdn.com/141608511/files/content_files/"
+    source = prefix + "NVDA-3Q27-Earnings-Transcript.pdf"
+    raw = f"""
+      <a href="{source}">Q3 <span>Transcript</span> 2027 <span>(opens in new window)</span></a>
+      <a href="{source}">Q3 Transcript 2027</a>
+      <a href="{prefix}unverified.pdf">Q4 Audio Webcast 2027</a>
+      <a href="{prefix}q2.pdf">Q2 Transcript 2027</a>
+      <a href="{prefix}second-q2.pdf">Q2 Transcript 2027</a>
+    """.encode()
+
+    def fetch(request, *, limit):
+        assert request.full_url == transcript.NVIDIA_RESULTS_INDEX
+        return raw, 1
+
+    monkeypatch.setattr(transcript, "fetch_publisher_bytes", fetch)
+    newest, older = transcript.discover_nvidia_transcripts()["documents"]
+    assert newest["source"] == source and newest["fiscal_quarter"] == "2027Q3"
+    assert older["source"] is None and older["status"] == "ambiguous"
+    monkeypatch.setattr(sys, "argv", ["nightdesk", "transcript-discover", "--ticker", "NVDA", "--fiscal-quarter", "2027Q4"])
+    main()
+    assert json.loads(capsys.readouterr().out)["status"] == "unlisted"
+
+
 def test_amd_discovery_keeps_fiscal_identity_and_marks_ambiguous_links(monkeypatch):
     base = "https://d1io3yog0oux5.cloudfront.net/_abc/amd/db/841/9247/webcast_transcript/"
     html = "".join(f'<a aria-label="{label}" href="{base}{pdf}">Transcript</a>' for label, pdf in (

@@ -15,6 +15,18 @@ jobs:
       - run: bash scripts/guard.sh
       - name: Rebuild the account-free review with pinned seals
         run: python scripts/build_replays.py out/judge-current --local --with-pinned-seals
+      - name: Discover the featured transcript on NVIDIA's financial reports page
+        run: |
+          python -m nightdesk.cli transcript-discover --ticker NVDA --fiscal-quarter 2027Q3 > out/nvidia-transcript-index.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          result = json.loads(Path("out/nvidia-transcript-index.json").read_bytes())
+          case = json.loads(Path("examples/nvda-fy27q3.json").read_bytes())
+          assert result["status"] == "listed", result
+          assert result["documents"][0]["source"] == case["sources"]["current_call"]["receipt"]["source"], result
+          print(result["publisher_index"], result["index_sha256"])
+          PY
   archil-replay:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/nvidia-earnings-replay'
     runs-on: ubuntu-latest
