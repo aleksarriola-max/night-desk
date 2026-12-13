@@ -483,6 +483,9 @@ def expected_transcript_receipts(plan):
         ("MU", "2026Q4", 9): ("mu-fy26q4", "current_call"),
         ("NVDA", "2026Q4", 6): ("nvda-fy26q4", "current_call"),
         ("NVDA", "2026Q4", 11): ("nvda-fy26q4", "call_qa"),
+        ("NVDA", "2027Q2", 7): ("nvda-fy27q3", "prior_call"),
+        ("NVDA", "2027Q3", 7): ("nvda-fy27q3", "call_qa"),
+        ("NVDA", "2027Q3", 8): ("nvda-fy27q3", "current_call"),
     }
     expected = {}
     for locator in json.loads(plan.read_bytes()):
