@@ -90,6 +90,44 @@ intervalo central del 50%, la métrica suma al ancho cuatro veces la
 distancia al límite más cercano cuando el retorno queda fuera.
 [Referencia metodológica](https://sites.stat.washington.edu/raftery/Research/PDF/Gneiting2007jasa.pdf#page=13)
 
+### Auditar una abstención con el estudio completo
+
+```bash
+python scripts/build_replays.py out/workflow/study --local --with-pinned-seals
+```
+
+1. Abre `out/workflow/study/review.html` y busca **Events without both paired
+   scores**. En **AVGO Q2 FY2026**, el retorno observado fue −12,59 % y el
+   retorno relativo fue −12,50 puntos porcentuales. Ambos rangos quedaron
+   sin estimar. El historial del emisor tenía cinco resultados comparables
+   y todos habían superado su referencia de EPS. El mínimo era ocho.
+2. Abre **Evidence at cutoff** en esa fila. El corte del 3 de junio de 2026
+   a las 16:00 ET permite identificar los cinco casos desde Q1 FY2025
+   hasta Q1 FY2026. Abre uno para comprobar la base del EPS, la fuente de
+   referencia y los dos cierres. Los conteos de exclusión consideran
+   candidatos de todo el estudio y agrupan motivos como política de
+   ajustes distinta o un resultado aún desconocido al corte.
+3. En la tabla de eventos puntuados, busca **AMD Q2 FY2026**. El retorno de
+   la acción de −7,044 % quedó dentro del rango histórico del emisor y por
+   debajo del límite inferior de −7,042 % del rango condicionado. El
+   informe muestra tres decimales en esa fila para que la diferencia
+   se pueda comprobar. Abre **Prior events used** y rastrea el primer
+   trimestre de AMD de 2024 hasta su consenso, comunicado y cierres.
+4. Contrasta las dos filas con `return-study.json`. En cada evento,
+   `training_inputs` identifica por SHA-256 los resultados usados en el
+   historial. `excluded_candidate_counts` registra el descarte y
+   `realized_scenario` indica la categoría conocida al publicarse el EPS.
+   Usa `replay-cases.json` para resolver cada huella a su replay.
+
+**Resultado medido.** En la revisión de 52 casos había 51 eventos
+elegibles. Se puntuaron ambos métodos en 11 eventos, nueve de Micron, uno
+de AMD y uno de NVIDIA. En esos 11, el rango condicionado cubrió 4
+retornos de la acción y el historial del emisor cubrió 5. Ambos
+cubrieron 5 retornos relativos. Una abstención y un fallo de cobertura
+responden a preguntas distintas. La abstención de Broadcom identifica un
+déficit de evidencia al corte. El fallo de AMD mide un rango que sí
+pudo construirse y evaluarse. [Revisión reproducible](https://github.com/aleksarriola-max/night-desk/tree/1ac3dae523eb34cf624566cdcc8073ae073d5575) · [Verificación en Archil](https://github.com/aleksarriola-max/night-desk/actions/runs/49072570399)
+
 ### Comprobar el historial que observó el turno nocturno
 
 ```bash
