@@ -340,7 +340,8 @@ page locators are the evidence for reviewing the observations themselves.
 ### Transcript evidence
 
 The scheduled workflow looks up AMD transcripts on the issuer's results index
-and checks two reviewed pages. It also checks a page of Micron's prepared
+and checks six reviewed pages from Q4 FY2023, Q3 FY2024 and Q4 FY2024.
+It also checks a page of Micron's prepared
 remarks from each of Q3 and Q4 FY2026. The Micron rows use the recorded
 verification time. The review also links third-party transcripts of Micron's
 separate analyst calls and compares management's answers on capacity spending.
