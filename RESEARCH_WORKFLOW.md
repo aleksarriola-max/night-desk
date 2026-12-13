@@ -619,8 +619,10 @@ La tercera consulta Archil para confirmar la evidencia de la misma corrida.
 Si GitHub aún carece de una corrida programada en `main`, el estado es
 `awaiting_first_scheduled_run`.
 
-El comando compara la creación del último evento programado en `main`
-con las 10:30 UTC de la misma fecha. El resultado conserva el desfase
+El comando compara la creación del evento programado en `main` con las
+10:30 UTC de la misma fecha. Los informes nuevos incluyen el cron del
+evento de GitHub. Para un cron diario con hora fija, el comando deduce la
+hora UTC y comprueba cualquier hora explícita contra ese valor. El resultado conserva el desfase
 con signo y la hora de inicio publicada por GitHub. En el primer
 intento calcula también la diferencia entre creación e inicio. Para
 un reintento, esa diferencia queda sin calcular porque la creación

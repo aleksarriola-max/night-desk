@@ -24,6 +24,8 @@ jobs:
       - run: pip install -r requirements.txt pypdf==6.21.4
       - name: Run the night shift (disk, fetches and verifier all run on Archil)
         id: night
+        env:
+          NIGHT_SCHEDULE_CRON: ${{ github.event.schedule }}
         run: python -m nightdesk.cli run --site --discover-transcripts --transcript-plan examples/nightly-transcript-plan.json
       - name: Summarize execution, coverage, and brief
         if: success() || failure()

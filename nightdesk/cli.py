@@ -281,6 +281,8 @@ def cmd_run(a):
         "commit": os.environ.get("GITHUB_SHA"),
         "run": f"https://github.com/{repo}/actions/runs/{workflow_run}" if repo and workflow_run else None,
     }
+    if workflow["event"] == "schedule" and (cron := os.environ.get("NIGHT_SCHEDULE_CRON")):
+        workflow["schedule_cron"] = cron
     report = {"run": None, "attempt_id": attempt_id, "coverage_sha256": coverage_id, "ticker_count": len(expected),
               "workflow": workflow,
               "stages": timings, "source_failures": source_failures, "skipped_sources": skipped_sources,

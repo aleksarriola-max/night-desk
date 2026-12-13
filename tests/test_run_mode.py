@@ -146,6 +146,7 @@ def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch
     disk.objects["watchlist.json"] = b'{"tickers":{"AAA":{},"BBB":{}}}'
     monkeypatch.setattr(cli, "OUT", tmp_path)
     monkeypatch.setenv("GITHUB_EVENT_NAME", "schedule")
+    monkeypatch.setenv("NIGHT_SCHEDULE_CRON", "30 10 * * *")
     monkeypatch.setenv("GITHUB_REPOSITORY", "example/night-desk")
     monkeypatch.setenv("GITHUB_RUN_ID", "12")
     monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "1")
@@ -177,7 +178,7 @@ def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch
     assert report["stages"]["earnings"]["skipped"]
     assert report["stages"]["filings"]["remote_failures"] == {"transport": 1}
     assert report["workflow"] == {
-        "event": "schedule", "attempt": "1", "commit": "revision",
+        "event": "schedule", "attempt": "1", "commit": "revision", "schedule_cron": "30 10 * * *",
         "run": "https://github.com/example/night-desk/actions/runs/12",
     }
     assert report["skipped_sources"] == ["earnings", "insiders"]
@@ -404,6 +405,12 @@ def test_schedule_check_requires_schedule_identity_and_matches_the_report_attemp
               "attempt_id": "b" * 32, "coverage_sha256": "c" * 64,
               "stages": {"publish": {"status": "confirmed"}}, "verified_changes": 0}
     assert scheduled_status([run], report)["report_verified"] is True
+    with_cron = {**report, "workflow": {**report["workflow"], "schedule_cron": "30 10 * * *"}}
+    status = scheduled_status([run], with_cron)
+    assert status["schedule_cron"] == "30 10 * * *"
+    assert status["cadence"]["created_offset_seconds"] == 0
+    with pytest.raises(ValueError, match="differs from the report"):
+        scheduled_status([run], with_cron, expected_utc=time(9, 30))
     report_path = tmp_path / "saved-report.json"
     report_path.write_text(json.dumps(report), encoding="utf-8")
     requests = []

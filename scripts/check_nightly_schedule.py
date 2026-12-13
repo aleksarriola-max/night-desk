@@ -42,6 +42,15 @@ def scheduled_status(runs, report=None, *, expected_utc=None):
         "commit": commit, "run_attempt": int(run["run_attempt"]), "created_at": run["created_at"],
         "report_verified": False,
     }
+    cron = report["workflow"].get("schedule_cron") if report is not None else None
+    if cron:
+        output["schedule_cron"] = cron
+        daily = re.fullmatch(r"([0-5]?[0-9]) ([01]?[0-9]|2[0-3]) \* \* \*", cron)
+        if daily:
+            reported_utc = time(int(daily[2]), int(daily[1]))
+            if expected_utc is not None and reported_utc != expected_utc:
+                raise ValueError("Expected UTC time differs from the report's daily cron")
+            expected_utc = reported_utc
     if expected_utc is not None:
         created = datetime.fromisoformat(run["created_at"]).astimezone(timezone.utc)
         planned = datetime.combine(created.date(), expected_utc, timezone.utc)
