@@ -359,6 +359,15 @@ def sealed_scenarios_section(root):
         condition = f"EPS at least +{threshold}% versus the reference" if threshold is not None else "EPS above the reference"
         reference = scenario["eps_reference"]
         reference_label = escape(f'{reference["value"]} {reference["unit"]}')
+        cohort = scenario.get("study_cohort", {})
+        reference_method = {
+            "issuer-non-gaap-guidance-midpoint": "Issuer guidance midpoint",
+            "newsquawk-reported-consensus": "Newsquawk-reported consensus",
+        }.get(cohort.get("estimate_method"), "Sealed EPS reference")
+        basis = " · Adjusted diluted EPS" if reference.get("basis") == "issuer-adjusted-diluted" else ""
+        market_window = ""
+        if cohort.get("market_window") == "regular-close-to-next-regular-close":
+            market_window = "<p>Market window: regular close to the next regular close.</p>"
         trigger = ""
         buckets = (("beat", "Above reference"), ("meet_or_miss", "At or below reference"))
         if threshold is not None:
@@ -441,7 +450,7 @@ def sealed_scenarios_section(root):
                         result_line += f' <a href="{RELEASE_EVIDENCE}#{key}">{label}</a>.'
         rows.append(f'<li><article><h3>{escape(title)} · {escape(condition)}</h3>'
                     f'<p class="seal-stage">{escape(stage)}</p>'
-                    f'<p>Sealed EPS reference: {reference_label}.{trigger}</p>'
+                    f'<p>{reference_method}: {reference_label}{basis}.{trigger}</p>{market_window}'
                     f'{sealed_ranges_table(scenario, buckets)}'
                     f'<p>Captured <time datetime="{escape(recorded)}">{escape(recorded)}</time> by Archil. '
                     f'<a href="{escape(path.name)}">Open the seal receipt</a>.<br>{plan}{result_line}</p></article></li>')

@@ -384,6 +384,9 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
     verify_manifest(review)
     html = sealed_scenarios_section(review)
     assert html.count("stock +7.19%") == 2 and "Return scoring is pending" not in html
+    assert html.count("Issuer guidance midpoint:") == 2
+    assert html.count("Adjusted diluted EPS") == 2
+    assert html.count("Market window: regular close to the next regular close.") == 2
     assert html.count("Read the archived SEC exhibit") == 2
     from scripts.advance_micron_review import build_review, review_status
 
