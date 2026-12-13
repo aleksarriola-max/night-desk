@@ -675,7 +675,7 @@ def study_event_section(root, study):
     index = json.loads((root / "replay-cases.json").read_bytes())
     paths = {row["input_sha256"]: Path(row["replay"]).with_name("market.html").as_posix() for row in index}
     historical_folds = {fold["input_sha256"]: fold for fold in study["folds"]}
-    rows = []
+    rows, peer_rows = [], []
     for fold in study["folds"]:
         training = ""
         items = []
@@ -691,6 +691,7 @@ def study_event_section(root, study):
             training = ('<details><summary>Prior events used</summary>'
                         f'<p>Cutoff <time datetime="{cutoff}">{cutoff}</time></p>'
                         f'<ul>{"".join(items)}</ul></details>')
+        peer_training = ""
         for label, stock in (("Stock (%)", True), ("Relative (pp)", False)):
             pair = matched_intervals(fold, stock=stock)
             if pair is None:
@@ -707,10 +708,44 @@ def study_event_section(root, study):
             if training:
                 rows.append(f'<tr><td colspan="4">{training}</td></tr>')
                 training = ""
+            pooled = fold["pooled_baseline"]
+            range_key = "stock_range_pct" if stock else "range_pp"
+            if pooled[range_key] is not None:
+                low, high = map(Decimal, pooled[range_key])
+                status = "Inside peer range" if low <= value <= high else "Outside peer range"
+                peer_rows.append(
+                    f'<tr><th scope="row"><a href="{target}">{title}</a><br>{label}</th>'
+                    f'<td>{value:+.2f}</td><td>{low:+.2f} to {high:+.2f}<br>{status}</td></tr>'
+                )
+                if not peer_training:
+                    peer_items = []
+                    issuer_counts = Counter()
+                    for digest in fold["pooled_training_inputs"]:
+                        sample = historical_folds[digest]
+                        issuer_counts[sample["ticker"]] += 1
+                        source = escape(paths[digest])
+                        name = escape(f'{sample["ticker"]} {sample["quarter"]}')
+                        peer_items.append(f'<li><a href="{source}">{name}</a></li>')
+                    issuers = ", ".join(f"{escape(issuer)} ({count})" for issuer, count in sorted(issuer_counts.items()))
+                    cutoff = escape(fold["cutoff"])
+                    peer_training = (f'<details><summary>Peer events used ({len(peer_items)})</summary>'
+                                     f'<p>{issuers}. Cutoff <time datetime="{cutoff}">{cutoff}</time>.</p>'
+                                     f'<ul>{"".join(peer_items)}</ul></details>')
+        if peer_training:
+            peer_rows.append(f'<tr><td colspan="3">{peer_training}</td></tr>')
+    peer_table = ""
+    if peer_rows:
+        peer_table = f"""<table><caption>Observed returns and the comparable-issuer range</caption>
+<thead><tr><th scope="col">Event and return</th><th scope="col">Observed</th>
+<th scope="col">Comparable issuers</th></tr></thead>
+<tbody>{"".join(peer_rows)}</tbody></table>
+<p>Each peer event uses the same benchmark, EPS methodology and market-window rules.
+Its release and closing prices were known before the target cutoff.</p>"""
     return f"""<table><caption>Observed returns in the matched walk-forward comparisons</caption>
 <thead><tr><th scope="col">Event and return</th><th scope="col">Observed</th>
 <th scope="col">Issuer history</th><th scope="col">History by EPS outcome</th></tr></thead>
 <tbody>{"".join(rows)}</tbody></table>
+{peer_table}
 <p>Coverage uses full-precision returns and bounds. Values here are rounded for display.</p>"""
 
 

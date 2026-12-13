@@ -325,6 +325,13 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert "MU Q2 FY2023</a> · Issuer history" in events
     assert "MU Q1 FY2024</a> · Both ranges" in events
     assert "/market.html" in events
+    assert "Observed returns and the comparable-issuer range" in events
+    assert events.count("Inside peer range") == 2
+    assert events.count("Peer events used (9)") == 1
+    peer_details = events.split("Peer events used (9)", 1)[1].split("</details>", 1)[0]
+    assert "AMD (7), AVGO (2)" in peer_details
+    assert "AMD Q2 FY2024" in peer_details
+    assert "NVDA" not in peer_details
     from nightdesk.return_study import threshold_sensitivity
 
     sensitivity = threshold_sensitivity([replay(path) for path in sorted(examples.glob("*-fy??q?.json"))])
