@@ -90,6 +90,9 @@ def weekly_pdf_evidence(raw, page_number, issuer, *, issue_date=None):
     if issue_date is not None:
         first_page = pdf.pages[0].extract_text()
         edition = re.search(r"(?m)^(\d{1,2})(?:st|nd|rd|th) ([A-Za-z]+ \d{4})\s*$", first_page)
+        if edition is None:
+            edition = re.search(r"(?m)^Weekly US Earnings Estimates: (\d{1,2})(?:st|nd|rd|th)"
+                                r"-\d{1,2}(?:st|nd|rd|th) ([A-Za-z]+ \d{4})\s*$", first_page)
         if ("Weekly US Earnings Estimates" not in first_page or edition is None
                 or datetime.strptime(" ".join(edition.groups()), "%d %B %Y").date() != issue_date):
             raise ValueError("Weekly earnings calendar date differs from the pinned issue")
@@ -150,6 +153,7 @@ def verify(path, captures, retained=None, *, primary=False):
         "avgo-fy25q4": (2, "AVGO AVGO Broadcom Broadcom Inc Inc"),
         "avgo-fy25q3": (2, "AVGO AVGO Broadcom Broadcom Inc Inc"),
         "amd-fy24q3": (2, "AMD Advanced Micro Devices Inc"),
+        "amd-fy25q4": (3, r"AMD AMD Advanced Advanced Micro Devices Micro Devices Inc[.] Inc[.]"),
         "amd-fy25q3": (4, "AMD AMD Advanced Advanced Micro Devices Micro Devices Inc Inc"),
     }
     pdf_row = None if primary else pdf_rows.get(path.stem)
@@ -169,7 +173,7 @@ def verify(path, captures, retained=None, *, primary=False):
         raw = (captures / f"{path.stem}-consensus.{suffix}").read_bytes() if captures else download(url)
         body_sha256 = digest(raw)
         if is_pdf:
-            dated_calendar = path.stem in {"nvda-fy24q3", "nvda-fy24q4", "nvda-fy25q4"}
+            dated_calendar = path.stem in {"nvda-fy24q3", "nvda-fy24q4", "nvda-fy25q4", "amd-fy25q4"}
             issue_date = available.date() if dated_calendar else None
             value, evidence, stamp = weekly_pdf_evidence(raw, *pdf_row, issue_date=issue_date)
         else:

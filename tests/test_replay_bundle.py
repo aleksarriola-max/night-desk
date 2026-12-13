@@ -277,7 +277,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     examples = Path(__file__).resolve().parents[1] / "examples"
     study = validate([replay(path) for path in sorted(examples.glob("*-fy??q?.json"))])
     html = study_score_section(study)
-    assert "33 eligible events" in html
+    assert "34 eligible events" in html
     amd = next(fold for fold in study["folds"] if fold["ticker"] == "AMD" and fold["quarter"] == "Q3 FY2024")
     assert amd["realized_scenario"] == "meet_or_miss"
     micron = next(fold for fold in study["folds"] if fold["ticker"] == "MU" and fold["quarter"] == "Q1 FY2023")
@@ -307,7 +307,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     issuers = study_issuer_section(study)
     assert 'MU</th><td>16</td><td>6</td><td>6</td>' in issuers
     assert 'NVDA</th><td>12</td><td>1</td><td>1</td>' in issuers
-    assert 'AMD</th><td>3</td><td>0</td><td>0</td>' in issuers
+    assert 'AMD</th><td>4</td><td>0</td><td>0</td>' in issuers
     assert 'AVGO</th><td>2</td><td>0</td><td>0</td>' in issuers
 
     cases = [{"input_sha256": row["input_sha256"], "replay": f'case-{i}/replay.json'}
@@ -330,7 +330,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert at_ten["threshold_pct"] == 10
     assert at_ten["excluded_nonpositive_references"] == 5
     assert at_ten["regimes"]["at_least_threshold"] == {
-        "events": 8, "paired_relative": 0, "paired_stock": 0,
+        "events": 9, "paired_relative": 0, "paired_stock": 0,
     }
     assert sensitivity["comparisons"][0]["regimes"]["at_least_threshold"]["paired_stock"] == 1
     html = threshold_study_section(tmp_path)

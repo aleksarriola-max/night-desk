@@ -735,6 +735,26 @@
         "benchmark_return_pct": "2.96",
         "return_vs_benchmark_pp": "13.45"
       }
+    },
+    "amd-fy25q4": {
+      "case": "amd-fy25q4",
+      "input_sha256": "3b7c44bbf1bcba8a2bb1edf9c7989acc5569bbdc68e664152a853103e6ec713a",
+      "dates": [
+        "2026-02-03",
+        "2026-02-04"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "242.11",
+        "after_close": "200.19",
+        "benchmark_before_close": "23255.190",
+        "benchmark_after_close": "22904.580"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "-17.31",
+        "benchmark_return_pct": "-1.51",
+        "return_vs_benchmark_pp": "-15.81"
+      }
     }
   },
   "early_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-06-26&coed=2024-06-27",
@@ -799,5 +819,8 @@
   "nvidia_fy24q4_source": "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?period1=1708473600&period2=1708646400&interval=1d",
   "nvidia_fy24q4_body_sha256": "0e9ae0c7ad58256c30fd7058dccf3732811238dc4df8c7c6d7a0817ddd7fdefa",
   "nvidia_fy24q4_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-02-21&coed=2024-02-22",
-  "nvidia_fy24q4_index_body_sha256": "1a26d02019f9013fb764405ba0e70e7d32e4114b788327e7ec52c26f2e762779"
+  "nvidia_fy24q4_index_body_sha256": "1a26d02019f9013fb764405ba0e70e7d32e4114b788327e7ec52c26f2e762779",
+  "amd_february_2026_source": "https://query1.finance.yahoo.com/v8/finance/chart/AMD?period1=1770076800&period2=1770249600&interval=1d",
+  "amd_february_2026_body_sha256": "1e4305f69a48be321630dbe67366e0b4cb289b6141fa5fbce654b6319760e4c5",
+  "amd_february_2026_index_source": "https://fred.stlouisfed.org/data/NASDAQCOM"
 }
