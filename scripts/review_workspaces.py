@@ -460,13 +460,15 @@ def fold_ical_line(line):
     return b"\r\n".join(segments)
 
 
-def write_workspaces(root, report, *, calendar_feed, micron_reference=None, festive=False, nightly="", observations_feed=None, nightly_state=None):
+def write_workspaces(root, report, *, calendar_feed, micron_reference=None, festive=False, nightly="", observations_feed=None, nightly_state=None, night=None):
+    from scripts import review_polish as P
+
     def save_page(filename, title, label, body):
         empty = ('<div class="nd-empty" data-watch-empty hidden><p>No entries for your watchlist in this view.</p>'
                  '<button type="button" data-clear-filter>Show all</button></div>')
         content = (f'<header class="nd-hero"><div><div class="nd-label">{label}</div><h1>{title}</h1></div></header>'
                    f'<div class="nd-workspace">{watch_controls()}{body}{empty}</div>')
-        page = document(title, content, filename, festive=festive, script=SCRIPT)
+        page = document(title, content, filename, festive=festive, script=SCRIPT + P.DRAWER)
         (root / filename).write_text(page.replace("</style>", STYLE + "</style>", 1), encoding="utf-8")
 
     events = calendar_events(calendar_feed)
@@ -501,7 +503,7 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, fest
         '<p data-week-status role="status"></p>'
     )
     save_page("earnings-week.html", "Earnings week", "Company-confirmed calls · Eastern time",
-              navigation + '<p class="nd-muted">Selected company-confirmed earnings calls. '
+              navigation + (P.advent(events) if festive else "") + '<p class="nd-muted">Selected company-confirmed earnings calls. '
               'Follow a ticker to make this your agenda.</p>' + "".join(days))
 
     brief = '<p class="nd-muted">This bundle has no verified night shift receipt.</p>'
@@ -523,4 +525,5 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, fest
             '<a href="proof.html">Proof on Archil</a></p></details></article>'
         )
     save_page("morning-brief.html", "Morning brief", "Verified overnight research",
-              personal_desk(events, heading="Upcoming for your watchlist") + nightly + nightly_filing_section(nightly_state) + brief + (observation_section(observations_feed) if observations_feed else "") + '<p><a href="earnings-week.html?watch=1">See upcoming calls for your watchlist</a></p>')
+              personal_desk(events, heading="Upcoming for your watchlist") + nightly + nightly_filing_section(nightly_state)
+              + ((P.brief_paper(night) if night else brief) if not nightly else "") + (observation_section(observations_feed) if observations_feed else "") + '<p><a href="earnings-week.html?watch=1">See upcoming calls for your watchlist</a></p>')

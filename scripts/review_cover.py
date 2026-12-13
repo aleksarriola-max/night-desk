@@ -118,7 +118,7 @@ syncPrimaryAction();
 """
 
 
-def cover_markup(report, *, nightly_run=None):
+def cover_markup(report, night=None, *, nightly_run=None):
     def amount(key, noun):
         value = report[key]
         return f"{value} {noun}{'' if value == 1 else 's'}"
@@ -137,6 +137,20 @@ def cover_markup(report, *, nightly_run=None):
             ("archive", "New brief recorded" if nightly_run["brief_written"] else "No new brief recorded"),
         )
         footer = '<a href="nightly-state.json">Verified run metadata</a>'
+    elif night:
+        from nightdesk.review_theme import display_time
+        when = display_time(night["ts"])
+        context = f'<time datetime="{escape(night["ts"])}">{escape(when.split(" · ")[0])}</time>'
+        refreshed = night["tickers"] - len(night["failed"])
+        rows = (
+            ("boot", "fresh microVM · disk mounted"),
+            ("fetch", f"SEC + consensus · {refreshed}/{night['tickers']}"),
+            ("diff", "nothing changed · said once" if night["changes"] == 0
+             else f"{night['changes']} verified change{'s' if night['changes'] != 1 else ''}"),
+            ("verify", f"{night['brief_claims']} re-derived · {night['dropped']} dropped"),
+            ("sleep", "the disk keeps the night"),
+        )
+        footer = '<a href="latest-night.json">Latest run, read from the Archil disk</a>'
     elif report:
         cutoff = date.fromisoformat(report["cutoff"])
         context = f'<time datetime="{cutoff.isoformat()}">{cutoff:%b} {cutoff.day}</time>'
@@ -159,7 +173,7 @@ def cover_markup(report, *, nightly_run=None):
         'alt="Night Desk. A sleeping analyst and cat beside a lit desk and holiday tree.">'
         + SCENE
         + '<section class="nd-terminal" aria-label="Night shift snapshot">'
-        f'<header><strong>{"Night shift" if nightly_run or not report else "Replay"}</strong><small>{context}</small></header>'
+        f'<header><strong>{"Night shift" if nightly_run or night or not report else "Replay"}</strong><small>{context}</small></header>'
         f'<ol>{lines}</ol><footer>{footer} <span class="nd-terminal-cursor" aria-hidden="true"></span></footer></section>'
         '<nav aria-label="Enter Night Desk"><a href="review.html#your-desk" data-cover-primary>Set up my desk</a>'
         '<a href="earnings.html#call">Explore NVDA replay</a></nav></figure>'

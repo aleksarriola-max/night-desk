@@ -215,6 +215,11 @@ body:has(.nd-landing) .nd-snow{display:none}
 """
 
 
+from nightdesk.review_polish_style import POLISH_STYLE  # noqa: E402
+
+STYLE += POLISH_STYLE
+
+
 def display_time(value):
     local = datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(ZoneInfo("America/New_York"))
     return f"{local:%a %b} {local.day} · {local:%I:%M %p}".replace("· 0", "· ") + " ET"
@@ -225,7 +230,7 @@ def sidebar(active="", *, sections=True):
                          ("earnings-week.html", "Earnings week"))),
               ("Research", (("replays.html", "Earnings replays"), ("sealed.html", "Sealed before release"),
                             ("compare.html", "Compare events"))),
-              ("Trust", (("proof.html", "Proof on Archil"),))] if sections else []
+              ("Trust", (("agent.html", "Ask your agent"), ("proof.html", "Proof on Archil")))] if sections else []
     def link(href, label):
         current = ' aria-current="page"' if href == active else ""
         return f'<a href="{href}"{current}>{label}</a>'

@@ -1,0 +1,163 @@
+{
+ "brief": "briefs/2026-12-12.md",
+ "claims": [
+  {
+   "brief": "briefs/2026-12-12.md",
+   "evidence": "[{\"line\": 4, \"line_sha256\": \"65fc133b9503070ae7f9cdfcff3e8c973db3397d9459e9b1ba7f62de09dc8b68\", \"path\": \"earnings/AVGO/snapshots/20261212T041533Z.json\", \"preview\": \"  \\\"avg\\\": 4.26081,\"}, {\"line\": 4, \"line_sha256\": \"afd77931304cf422be4772919f1ea96b763b4b99a9fd4ff63a2a78e4ef43ac8c\", \"path\": \"earnings/AVGO/snapshots/20261212T102951Z.json\", \"preview\": \"  \\\"avg\\\": 3.82818,\"}]",
+   "id": "e94810fddf",
+   "kind": "estimate_revision",
+   "run": "2026-12-12T10:30:00Z",
+   "text": "AVGO consensus EPS for the next print moved from 4.26 to 3.83 (-10.2%) between 2026-12-12T04:15:33Z and 2026-12-12T10:29:51Z (Yahoo Finance via yfinance, unofficial).",
+   "ticker": "AVGO"
+  },
+  {
+   "brief": "briefs/2026-12-12.md",
+   "evidence": "[{\"line\": 4, \"line_sha256\": \"d7f1d034c0c366f96d80248fe81a8ae00a59a812e5807fbead2401008745f604\", \"path\": \"earnings/CIEN/snapshots/20261212T041533Z.json\", \"preview\": \"  \\\"avg\\\": 2.36343,\"}, {\"line\": 4, \"line_sha256\": \"f2856b61ad1ded1fab48db7b8bd2992356ad36a740c00e71f455557130108002\", \"path\": \"earnings/CIEN/snapshots/20261212T102952Z.json\", \"preview\": \"  \\\"avg\\\": 1.83597,\"}]",
+   "id": "8ed934ab64",
+   "kind": "estimate_revision",
+   "run": "2026-12-12T10:30:00Z",
+   "text": "CIEN consensus EPS for the next print moved from 2.36 to 1.84 (-22.3%) between 2026-12-12T04:15:33Z and 2026-12-12T10:29:52Z (Yahoo Finance via yfinance, unofficial).",
+   "ticker": "CIEN"
+  },
+  {
+   "brief": "briefs/2026-12-12.md",
+   "evidence": "[{\"line\": 4, \"line_sha256\": \"1d8f713740367409af5aed6f397044cc4d9b10b01659bd1d7f38d42e9eb08a8c\", \"path\": \"earnings/COST/snapshots/20261212T041534Z.json\", \"preview\": \"  \\\"avg\\\": 4.91738,\"}, {\"line\": 4, \"line_sha256\": \"7887dfe767053ff295a6f9c0811c5efe0e271922ad629244f74c5b6ffd7dc0c4\", \"path\": \"earnings/COST/snapshots/20261212T102953Z.json\", \"preview\": \"  \\\"avg\\\": 4.94293,\"}]",
+   "id": "a13090fd1c",
+   "kind": "estimate_revision",
+   "run": "2026-12-12T10:30:00Z",
+   "text": "COST consensus EPS for the next print moved from 4.92 to 4.94 (+0.5%) between 2026-12-12T04:15:34Z and 2026-12-12T10:29:53Z (Yahoo Finance via yfinance, unofficial).",
+   "ticker": "COST"
+  },
+  {
+   "brief": "briefs/2026-12-12.md",
+   "evidence": "[{\"line\": 4, \"line_sha256\": \"0897bcb1d3e86ea86a026b96dcdca612ae99e8d3fe23b11c1928cff2df0d9e47\", \"path\": \"earnings/CRM/snapshots/20261212T041534Z.json\", \"preview\": \"  \\\"avg\\\": 3.44661,\"}, {\"line\": 4, \"line_sha256\": \"46bac5028c3f62b865a224b15f8964ad06e4ec26f44a8599befe4b7db91bc97b\", \"path\": \"earnings/CRM/snapshots/20261212T102952Z.json\", \"preview\": \"  \\\"avg\\\": 3.42888,\"}]",
+   "id": "9176a0fac8",
+   "kind": "estimate_revision",
+   "run": "2026-12-12T10:30:00Z",
+   "text": "CRM consensus EPS for the next print moved from 3.45 to 3.43 (-0.5%) between 2026-12-12T04:15:34Z and 2026-12-12T10:29:52Z (Yahoo Finance via yfinance, unofficial).",
+   "ticker": "CRM"
+  },
+  {
+   "brief": "briefs/2026-12-12.md",
+   "evidence": "[{\"line\": 4, \"line_sha256\": \"8524c2922796ed735614a06eb0b0d33328264be77226557c67b4cb92fd869154\", \"path\": \"earnings/MRVL/snapshots/20261212T041535Z.json\", \"preview\": \"  \\\"avg\\\": 1.10098,\"}, {\"line\": 4, \"line_sha256\": \"9bf37c6a4db5261d02ea55a9d5a990ee7730a84a54f042cb4cba84530af922a4\", \"path\": \"earnings/MRVL/snapshots/20261212T102953Z.json\", \"preview\": \"  \\\"avg\\\": 1.47227,\"}]",
+   "id": "2409f69e34",
+   "kind": "estimate_revision",
+   "run": "2026-12-12T10:30:00Z",
+   "text": "MRVL consensus EPS for the next print moved from 1.10 to 1.47 (+33.7%) between 2026-12-12T04:15:35Z and 2026-12-12T10:29:53Z (Yahoo Finance via yfinance, unofficial).",
+   "ticker": "MRVL"
+  },
+  {
+   "brief": "briefs/2026-12-12.md",
+   "evidence": "[{\"line\": 4, \"line_sha256\": \"26d9d4c8a203ded2aad0c50fdc8631f5d5b819e987f0d2cbac0c09fa6e44dc17\", \"path\": \"earnings/RH/snapshots/20261212T041536Z.json\", \"preview\": \"  \\\"avg\\\": -0.20145,\"}, {\"line\": 4, \"line_sha256\": \"79b7c16ff392fc27460e8219e89255a0360473260fc3da18cd03ae0d6c10b18d\", \"path\": \"earnings/RH/snapshots/20261212T102955Z.json\", \"preview\": \"  \\\"avg\\\": 0.65264,\"}]",
+   "id": "78b7baecab",
+   "kind": "estimate_revision",
+   "run": "2026-12-12T10:30:00Z",
+   "text": "RH consensus EPS for the next print moved from -0.20 to 0.65 (percent not meaningful (near-zero or sign-changing base)) between 2026-12-12T04:15:36Z and 2026-12-12T10:29:55Z (Yahoo Finance via yfinance, unofficial).",
+   "ticker": "RH"
+  }
+ ],
+ "disk": "nightdesk",
+ "runs": [
+  {
+   "changes": 0,
+   "dropped": 0,
+   "failed": "[]",
+   "setups": 20,
+   "tickers": 20,
+   "ts": "2026-12-13T02:11:59Z",
+   "wrote": 0
+  },
+  {
+   "changes": 6,
+   "dropped": 0,
+   "failed": "[]",
+   "setups": 20,
+   "tickers": 20,
+   "ts": "2026-12-12T10:30:00Z",
+   "wrote": 1
+  },
+  {
+   "changes": 0,
+   "dropped": 0,
+   "failed": "[]",
+   "setups": 20,
+   "tickers": 20,
+   "ts": "2026-12-12T04:52:57Z",
+   "wrote": 0
+  },
+  {
+   "changes": 0,
+   "dropped": 0,
+   "failed": "[]",
+   "setups": 20,
+   "tickers": null,
+   "ts": "2026-12-12T04:47:48Z",
+   "wrote": 0
+  },
+  {
+   "changes": 0,
+   "dropped": 0,
+   "failed": "[]",
+   "setups": 20,
+   "tickers": null,
+   "ts": "2026-12-12T04:26:10Z",
+   "wrote": 0
+  },
+  {
+   "changes": 0,
+   "dropped": 0,
+   "failed": "[]",
+   "setups": 20,
+   "tickers": null,
+   "ts": "2026-12-12T04:21:13Z",
+   "wrote": 0
+  }
+ ],
+ "setups": [
+  {
+   "brief": "briefs/2026-12-12.md",
+   "evidence": "[{\"line\": 1, \"line_sha256\": \"8599f472982a5fd222b3d489ef581826d89a8a0141f5f3886011ebaea14c7a92\", \"path\": \"earnings/ACN/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2026-10-01\\\",\\\"est\\\":3.18,\\\"fetched\\\":\\\"2026-12-12T04:15:33Z\\\",\\\"rep\\\":3.29,\\\"yahoo_surprise_pct\\\":3.36}\"}, {\"line\": 2, \"line_sha256\": \"5910c7c11e93e19ca9ec01fe09cdf7920c825e105eced9a1214e11212b29c4be\", \"path\": \"earnings/ACN/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2026-06-18\\\",\\\"est\\\":3.71,\\\"fetched\\\":\\\"2026-12-12T04:15:33Z\\\",\\\"rep\\\":3.8,\\\"yahoo_surprise_pct\\\":2.46}\"}, {\"line\": 3, \"line_sha256\": \"327e23ca3bdb2e585c7b41af37e561fa39ebbcb46ce3798ced9db7ed7d1f114c\", \"path\": \"earnings/ACN/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2026-03-19\\\",\\\"est\\\":2.84,\\\"fetched\\\":\\\"2026-12-12T04:15:33Z\\\",\\\"rep\\\":2.93,\\\"yahoo_surprise_pct\\\":3.26}\"}, {\"line\": 4, \"line_sha256\": \"dfccd81ea434ac6d1cb3e14095da73810cc992238ef762b58bc5fbbba1edba28\", \"path\": \"earnings/ACN/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2025-12-18\\\",\\\"est\\\":3.72,\\\"fetched\\\":\\\"2026-12-12T04:15:33Z\\\",\\\"rep\\\":3.94,\\\"yahoo_surprise_pct\\\":5.87}\"}, {\"line\": 5, \"line_sha256\": \"f65aeeb71fff696b498e7c070f27df16b758d3eb75ec891f7e1cb748ccd886cb\", \"path\": \"earnings/ACN/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2025-09-25\\\",\\\"est\\\":2.97,\\\"fetched\\\":\\\"2026-12-12T04:15:33Z\\\",\\\"rep\\\":3.03,\\\"yahoo_surprise_pct\\\":1.97}\"}, {\"line\": 6, \"line_sha256\": \"98e4b600a53799af3f51261e6df892f1998d3624fde15f7ba71a24f258d115ce\", \"path\": \"earnings/ACN/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2025-06-20\\\",\\\"est\\\":3.32,\\\"fetched\\\":\\\"2026-12-12T04:15:33Z\\\",\\\"rep\\\":3.49,\\\"yahoo_surprise_pct\\\":5.03}\"}, {\"line\": 7, \"line_sha256\": \"0f251e4e026b39fcdba722da7e797850a8fee273eb775fbe63201d73b5a49dcc\", \"path\": \"earnings/ACN/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2025-03-20\\\",\\\"est\\\":2.81,\\\"fetched\\\":\\\"2026-12-12T04:15:33Z\\\",\\\"rep\\\":2.82,\\\"yahoo_surprise_pct\\\":0.25}\"}, {\"line\": 8, \"line_sha256\": \"6ecf51aad36b689ce98983fbe9668ab940845957392b5b274a72a47116c4f60b\", \"path\": \"earnings/ACN/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2024-12-19\\\",\\\"est\\\":3.42,\\\"fetched\\\":\\\"2026-12-12T04:15:33Z\\\",\\\"rep\\\":3.59,\\\"yahoo_surprise_pct\\\":5.12}\"}, {\"line\": 23, \"line_sha256\": \"360c230b77855240dbc5a18c8763a2dbfce56b7c0180dd22c765927234ba60c3\", \"path\": \"earnings/ACN/snapshots/20261212T041533Z.json\", \"preview\": \"  \\\"current\\\": 3.94389\"}]",
+   "id": "be9d012816",
+   "kind": "setup_verdict",
+   "run": "2026-12-12T10:30:00Z",
+   "text": "Setup for ACN: Rule 1: beat in 8/8 prints (median surprise +3.3%) and consensus not cut -> the bar has looked conservative. (descriptive evidence from stated rules; not a recommendation to buy or sell).",
+   "ticker": "ACN"
+  },
+  {
+   "brief": "briefs/2026-12-12.md",
+   "evidence": "[{\"line\": 1, \"line_sha256\": \"1cbafad6d1f4f48201632e18794426645cdb700ca22b11421b32808db410849d\", \"path\": \"earnings/JBL/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2026-09-30\\\",\\\"est\\\":4.08,\\\"fetched\\\":\\\"2026-12-12T04:15:34Z\\\",\\\"rep\\\":4.4,\\\"yahoo_surprise_pct\\\":7.96}\"}, {\"line\": 2, \"line_sha256\": \"a1ffa35d020dfa6697b1d2abf915316fb0fee951a33e60a5363bdc3107536756\", \"path\": \"earnings/JBL/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2026-06-17\\\",\\\"est\\\":3.12,\\\"fetched\\\":\\\"2026-12-12T04:15:34Z\\\",\\\"rep\\\":3.16,\\\"yahoo_surprise_pct\\\":1.35}\"}, {\"line\": 3, \"line_sha256\": \"e0c0661a2cf1b41e383f3d313f578ce925bd92ee4c0d9e9d046213ea7353c4e5\", \"path\": \"earnings/JBL/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2026-03-18\\\",\\\"est\\\":2.51,\\\"fetched\\\":\\\"2026-12-12T04:15:34Z\\\",\\\"rep\\\":2.69,\\\"yahoo_surprise_pct\\\":7.22}\"}, {\"line\": 4, \"line_sha256\": \"824c64495dbf2cdccdfaee37da6c11916650976da9a1a31553e44eeaa37b77fd\", \"path\": \"earnings/JBL/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2025-12-17\\\",\\\"est\\\":2.73,\\\"fetched\\\":\\\"2026-12-12T04:15:34Z\\\",\\\"rep\\\":2.85,\\\"yahoo_surprise_pct\\\":4.36}\"}, {\"line\": 5, \"line_sha256\": \"e53f05e2c50c9a4a2cf96bf1e73c314e1d0b84ea26d5fc56b4e46ed34f7e8ce2\", \"path\": \"earnings/JBL/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2025-09-25\\\",\\\"est\\\":2.95,\\\"fetched\\\":\\\"2026-12-12T04:15:34Z\\\",\\\"rep\\\":3.29,\\\"yahoo_surprise_pct\\\":11.69}\"}, {\"line\": 6, \"line_sha256\": \"73cd9702465cfd4cea88bc7cced63bf4327b468b6fc6a08ea44b4a028616c806\", \"path\": \"earnings/JBL/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2025-06-17\\\",\\\"est\\\":2.32,\\\"fetched\\\":\\\"2026-12-12T04:15:34Z\\\",\\\"rep\\\":2.55,\\\"yahoo_surprise_pct\\\":9.78}\"}, {\"line\": 7, \"line_sha256\": \"90b173693e7863785240ba8c03f8421d10da5e5433742abab755d93775d8ff5a\", \"path\": \"earnings/JBL/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2025-03-20\\\",\\\"est\\\":1.83,\\\"fetched\\\":\\\"2026-12-12T04:15:34Z\\\",\\\"rep\\\":1.94,\\\"yahoo_surprise_pct\\\":6.17}\"}, {\"line\": 8, \"line_sha256\": \"f9df4a724f3e9e4d475a759653527a1eea189bf4b05d6f4251c1930f9120f88e\", \"path\": \"earnings/JBL/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2024-12-18\\\",\\\"est\\\":1.88,\\\"fetched\\\":\\\"2026-12-12T04:15:34Z\\\",\\\"rep\\\":2.0,\\\"yahoo_surprise_pct\\\":6.53}\"}, {\"line\": 23, \"line_sha256\": \"41aedeb504ea86d00b6280bd23d6f5a80b04f54cc21eea21b6d6f33b44ffcf00\", \"path\": \"earnings/JBL/snapshots/20261212T041534Z.json\", \"preview\": \"  \\\"current\\\": 4.05397\"}]",
+   "id": "351211ceb3",
+   "kind": "setup_verdict",
+   "run": "2026-12-12T10:30:00Z",
+   "text": "Setup for JBL: Rule 1: beat in 8/8 prints (median surprise +6.8%) and consensus not cut -> the bar has looked conservative. (descriptive evidence from stated rules; not a recommendation to buy or sell).",
+   "ticker": "JBL"
+  },
+  {
+   "brief": "briefs/2026-12-12.md",
+   "evidence": "[{\"line\": 1, \"line_sha256\": \"60e290bc31f3f56c27ed1069a891af9078ae5012eba8ca8263b13ae676a5e64d\", \"path\": \"earnings/MU/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2026-09-30\\\",\\\"est\\\":31.82,\\\"fetched\\\":\\\"2026-12-12T04:15:35Z\\\",\\\"rep\\\":33.42,\\\"yahoo_surprise_pct\\\":5.03}\"}, {\"line\": 2, \"line_sha256\": \"aa9532bbf2a4180328142701c08dfcb0cc4722bd5dc08353a48d1075c3411724\", \"path\": \"earnings/MU/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2026-06-24\\\",\\\"est\\\":20.69,\\\"fetched\\\":\\\"2026-12-12T04:15:35Z\\\",\\\"rep\\\":25.11,\\\"yahoo_surprise_pct\\\":21.39}\"}, {\"line\": 3, \"line_sha256\": \"c57f746e712d8de530a4e80106a2133118ee7dc3258d4b8290faab46468399e5\", \"path\": \"earnings/MU/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2026-03-18\\\",\\\"est\\\":9.16,\\\"fetched\\\":\\\"2026-12-12T04:15:35Z\\\",\\\"rep\\\":12.2,\\\"yahoo_surprise_pct\\\":33.21}\"}, {\"line\": 4, \"line_sha256\": \"ceaeac1a557fdc30d9088f9821902dd31e4b9e1726edb086bced13bff06ea0e9\", \"path\": \"earnings/MU/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2025-12-17\\\",\\\"est\\\":3.96,\\\"fetched\\\":\\\"2026-12-12T04:15:35Z\\\",\\\"rep\\\":4.78,\\\"yahoo_surprise_pct\\\":20.58}\"}, {\"line\": 5, \"line_sha256\": \"35ab58994d951c46f173670b9894d478dcbb19c24d3e561dd46eded50533b592\", \"path\": \"earnings/MU/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2025-09-23\\\",\\\"est\\\":2.86,\\\"fetched\\\":\\\"2026-12-12T04:15:35Z\\\",\\\"rep\\\":3.03,\\\"yahoo_surprise_pct\\\":5.94}\"}, {\"line\": 6, \"line_sha256\": \"2ebff3df6a8b21d175d22ff3b58cb61d5559717a0325977f6db1cec342470d66\", \"path\": \"earnings/MU/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2025-06-25\\\",\\\"est\\\":1.59,\\\"fetched\\\":\\\"2026-12-12T04:15:35Z\\\",\\\"rep\\\":1.91,\\\"yahoo_surprise_pct\\\":19.75}\"}, {\"line\": 7, \"line_sha256\": \"a8c5e29bf68fbef842417923ca89e093becd7375b50be4597f93888fc69f731f\", \"path\": \"earnings/MU/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2025-03-20\\\",\\\"est\\\":1.42,\\\"fetched\\\":\\\"2026-12-12T04:15:35Z\\\",\\\"rep\\\":1.56,\\\"yahoo_surprise_pct\\\":9.49}\"}, {\"line\": 8, \"line_sha256\": \"8aa4a07297ab910fd047dc739dc9f8358832630f6460afa8fb9c8708ac20517e\", \"path\": \"earnings/MU/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2024-12-18\\\",\\\"est\\\":1.77,\\\"fetched\\\":\\\"2026-12-12T04:15:35Z\\\",\\\"rep\\\":1.79,\\\"yahoo_surprise_pct\\\":1.36}\"}, {\"line\": 23, \"line_sha256\": \"8fd4c9a60815ee157c5b74f9cae8b167ecc44c7c3037e6e37574950e735e8d20\", \"path\": \"earnings/MU/snapshots/20261212T041535Z.json\", \"preview\": \"  \\\"current\\\": 38.2881\"}]",
+   "id": "89f34577b7",
+   "kind": "setup_verdict",
+   "run": "2026-12-12T10:30:00Z",
+   "text": "Setup for MU: Rule 1: beat in 8/8 prints (median surprise +15.0%) and consensus not cut -> the bar has looked conservative. (descriptive evidence from stated rules; not a recommendation to buy or sell).",
+   "ticker": "MU"
+  },
+  {
+   "brief": "briefs/2026-12-12.md",
+   "evidence": "[{\"line\": 1, \"line_sha256\": \"a05c7b20877ee4456b216aec62baf50e242d44afb667d1ea812ddfffc97fdd80\", \"path\": \"earnings/NKE/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2026-10-01\\\",\\\"est\\\":0.44,\\\"fetched\\\":\\\"2026-12-12T04:15:36Z\\\",\\\"rep\\\":0.48,\\\"yahoo_surprise_pct\\\":9.87}\"}, {\"line\": 2, \"line_sha256\": \"d53f26bacf1da9eb2a2158f4e27e92f60660668f581cd03e9f185f1c5372bd44\", \"path\": \"earnings/NKE/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2026-06-30\\\",\\\"est\\\":0.13,\\\"fetched\\\":\\\"2026-12-12T04:15:36Z\\\",\\\"rep\\\":0.72,\\\"yahoo_surprise_pct\\\":466.13}\"}, {\"line\": 3, \"line_sha256\": \"345640fa26cbaa3e0a4499f01c0c8aa11e5d3ac6a6af2a1619d87f9b3698a06a\", \"path\": \"earnings/NKE/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2026-03-31\\\",\\\"est\\\":0.28,\\\"fetched\\\":\\\"2026-12-12T04:15:36Z\\\",\\\"rep\\\":0.35,\\\"yahoo_surprise_pct\\\":24.31}\"}, {\"line\": 4, \"line_sha256\": \"9a63fa93e10cdebd81c5b99b15293352eff3288649aab65f5baed7e16c7df4a6\", \"path\": \"earnings/NKE/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2025-12-18\\\",\\\"est\\\":0.38,\\\"fetched\\\":\\\"2026-12-12T04:15:36Z\\\",\\\"rep\\\":0.53,\\\"yahoo_surprise_pct\\\":41.33}\"}, {\"line\": 5, \"line_sha256\": \"bb57d3fb4f6102819978263e6b001c27be57201d361febe25e6456265393b545\", \"path\": \"earnings/NKE/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2025-09-30\\\",\\\"est\\\":0.27,\\\"fetched\\\":\\\"2026-12-12T04:15:36Z\\\",\\\"rep\\\":0.49,\\\"yahoo_surprise_pct\\\":81.32}\"}, {\"line\": 6, \"line_sha256\": \"3f13975db5fa88cfdc18529bf1cdec1b28e2eca32ccf625354ea018c8f926674\", \"path\": \"earnings/NKE/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2025-06-26\\\",\\\"est\\\":0.12,\\\"fetched\\\":\\\"2026-12-12T04:15:36Z\\\",\\\"rep\\\":0.14,\\\"yahoo_surprise_pct\\\":14.18}\"}, {\"line\": 7, \"line_sha256\": \"ff6ac396de5d51f095c3ca65397daab0f5d4ec6cb93505b267eb0745d2a9fc0c\", \"path\": \"earnings/NKE/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2025-03-20\\\",\\\"est\\\":0.29,\\\"fetched\\\":\\\"2026-12-12T04:15:36Z\\\",\\\"rep\\\":0.54,\\\"yahoo_surprise_pct\\\":85.52}\"}, {\"line\": 8, \"line_sha256\": \"d6da473910d39a7529ddb9fee0b4500a72debfa26991d420aa1697ca6f9b018f\", \"path\": \"earnings/NKE/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2024-12-19\\\",\\\"est\\\":0.63,\\\"fetched\\\":\\\"2026-12-12T04:15:36Z\\\",\\\"rep\\\":0.78,\\\"yahoo_surprise_pct\\\":23.3}\"}, {\"line\": 23, \"line_sha256\": \"ee75d320d970e9ee706715d8d9cb1d19475708e7e09b1c9fedb0552d84688bdf\", \"path\": \"earnings/NKE/snapshots/20261212T041536Z.json\", \"preview\": \"  \\\"current\\\": 0.37418\"}]",
+   "id": "5844bc608e",
+   "kind": "setup_verdict",
+   "run": "2026-12-12T10:30:00Z",
+   "text": "Setup for NKE: Surprise history is not informative here (very_wide_distribution); no tilt is stated. (descriptive evidence from stated rules; not a recommendation to buy or sell).",
+   "ticker": "NKE"
+  },
+  {
+   "brief": "briefs/2026-12-12.md",
+   "evidence": "[{\"line\": 1, \"line_sha256\": \"de873cec45e2edf5bcbcf8184ca4b09cd6a96252dd20a615624a1a60768c031f\", \"path\": \"earnings/ORCL/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2026-09-10\\\",\\\"est\\\":1.74,\\\"fetched\\\":\\\"2026-12-12T04:15:36Z\\\",\\\"rep\\\":1.92,\\\"yahoo_surprise_pct\\\":10.45}\"}, {\"line\": 2, \"line_sha256\": \"c5534185aa63acc3986b86bab19e92777070adbe66639a734d4c217048d45ec6\", \"path\": \"earnings/ORCL/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2026-06-10\\\",\\\"est\\\":1.96,\\\"fetched\\\":\\\"2026-12-12T04:15:36Z\\\",\\\"rep\\\":2.11,\\\"yahoo_surprise_pct\\\":7.52}\"}, {\"line\": 3, \"line_sha256\": \"041527738c3f381d52d0d133cf99a8b14005341320a2e2d26f6927de0bc57a68\", \"path\": \"earnings/ORCL/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2026-03-10\\\",\\\"est\\\":1.69,\\\"fetched\\\":\\\"2026-12-12T04:15:36Z\\\",\\\"rep\\\":1.79,\\\"yahoo_surprise_pct\\\":5.69}\"}, {\"line\": 4, \"line_sha256\": \"15b019d571c206c66620005e199e13728d54580dcb03b4f8a9c195d6ebe9c4b6\", \"path\": \"earnings/ORCL/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2025-12-10\\\",\\\"est\\\":1.64,\\\"fetched\\\":\\\"2026-12-12T04:15:36Z\\\",\\\"rep\\\":2.26,\\\"yahoo_surprise_pct\\\":38.04}\"}, {\"line\": 5, \"line_sha256\": \"ae6cbdb56968d1568b65bcc116302adb9005e3b5b3a2ec055bf286e3aae1fb58\", \"path\": \"earnings/ORCL/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2025-09-09\\\",\\\"est\\\":1.48,\\\"fetched\\\":\\\"2026-12-12T04:15:36Z\\\",\\\"rep\\\":1.47,\\\"yahoo_surprise_pct\\\":-0.62}\"}, {\"line\": 6, \"line_sha256\": \"513731dfdafae50a711f348074c9d09507a4570d68af1d003c883c106cb2a876\", \"path\": \"earnings/ORCL/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2025-06-11\\\",\\\"est\\\":1.64,\\\"fetched\\\":\\\"2026-12-12T04:15:36Z\\\",\\\"rep\\\":1.7,\\\"yahoo_surprise_pct\\\":3.37}\"}, {\"line\": 7, \"line_sha256\": \"9a99e738489727895abf586719f17136dd967cc6aab3f7a789b29f33baf5d3e7\", \"path\": \"earnings/ORCL/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2025-03-10\\\",\\\"est\\\":1.49,\\\"fetched\\\":\\\"2026-12-12T04:15:36Z\\\",\\\"rep\\\":1.47,\\\"yahoo_surprise_pct\\\":-1.35}\"}, {\"line\": 8, \"line_sha256\": \"40594079d7a572cbe5875348c6d93f8eb8c2af4c62f94068bd8f7b68dd00d061\", \"path\": \"earnings/ORCL/history.jsonl\", \"preview\": \"{\\\"d\\\":\\\"2024-12-09\\\",\\\"est\\\":1.48,\\\"fetched\\\":\\\"2026-12-12T04:15:36Z\\\",\\\"rep\\\":1.47,\\\"yahoo_surprise_pct\\\":-0.77}\"}, {\"line\": 23, \"line_sha256\": \"9f815aa0a3ce977d3451ccd6d8be4a449d4fe54741e26ba7e012fcb7350b569e\", \"path\": \"earnings/ORCL/snapshots/20261212T041536Z.json\", \"preview\": \"  \\\"current\\\": 1.88956\"}]",
+   "id": "93ac695bcf",
+   "kind": "setup_verdict",
+   "run": "2026-12-12T10:30:00Z",
+   "text": "Setup for ORCL: Rule 3: no rule fired (beat 5/8, median +4.8%, revisions flat) -> no clear tilt. (descriptive evidence from stated rules; not a recommendation to buy or sell).",
+   "ticker": "ORCL"
+  }
+ ]
+}

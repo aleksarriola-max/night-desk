@@ -118,6 +118,10 @@ jobs:
           fi
           python scripts/check_consensus.py "${args[@]}" > out/replay/consensus-receipts.tmp
           mv out/replay/consensus-receipts.tmp out/replay/consensus-receipts.json
+      - name: Export the latest night shift from the Archil disk
+        if: steps.replay.outputs.checked == 'true' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: python scripts/export_latest_night.py docs/evidence/latest-night.json --disk nightdesk
       - name: Seal the replay bundle and verify its inventory
         if: steps.replay.outputs.checked == 'true'
         env:

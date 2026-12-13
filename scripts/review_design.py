@@ -17,6 +17,7 @@ from scripts.review_archil_experiment import experiment, micron_fork_comparison
 from scripts.review_workspaces import SCRIPT as WATCH_SCRIPT, STYLE as WATCH_STYLE, CALENDAR, calendar_events, load_calendar, personal_desk, watch_controls, write_workspaces
 from scripts.review_cover import STYLE as COVER_STYLE, SCRIPT as COVER_SCRIPT, cover_markup
 from nightdesk.review_theme import STYLE, display_time, document, festive_decoration, sidebar
+from scripts import review_polish as P
 
 
 def read(root, name, default):
@@ -147,6 +148,7 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
             ("call", "call", "review"),
         )) + '</ol>'
     report = night.get("report", {})
+    latest = P.load_night(root)
     nightly_state = read(root, "nightly-state.json", {})
     nightly = nightly_status(nightly_state)
     observations_feed = replay_observations(root)
@@ -155,7 +157,7 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
     calendar_feed = load_calendar(candidate if candidate.is_file() else CALENDAR)
     events = calendar_events(calendar_feed)
     write_workspaces(root, report, calendar_feed=calendar_feed, micron_reference=ref if seal else None, festive=festive,
-                     nightly=nightly, observations_feed=observations_feed, nightly_state=nightly_state)
+                     nightly=nightly, observations_feed=observations_feed, nightly_state=nightly_state, night=latest)
     report_state = "Verified snapshot" if report else "Historical review bundle"
     report_date = date.fromisoformat(report["cutoff"]) if report else None
     report_label = (f'<time datetime="{report_date.isoformat()}">{report_date:%a %b} {report_date.day}</time>'
@@ -172,9 +174,12 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
              f'<strong>{report["changes"]} verified filing changes</strong>'
              '<a class="nd-stamp" href="sec-night-shift-receipt.json">Run receipt</a></div>' if report
              else '<p>Open the public proof page to inspect the verified night shift.</p>')
-    dashboard = (hero("Night Desk · Overnight research", "Tonight<em>.</em>",
-                      f'<a class="nd-status" href="proof.html"><span aria-hidden="true">●</span> {report_state}'
-                      f'<small>{report_label} · Archil</small></a>')
+    status = (P.night_pill(latest) if latest and not nightly else
+              f'<a class="nd-status" href="proof.html"><span aria-hidden="true">●</span> {report_state}'
+              f'<small>{report_label} · Archil</small></a>')
+    if latest and not nightly:
+        coverage = P.night_tiles(latest)
+    dashboard = (hero("Night Desk · Overnight research", "Tonight<em>.</em>", status)
                  + '<div class="nd-workspace" id="your-desk">' + personal_desk(events, heading="Your desk")
                  + watch_controls(filterable=False) + '</div>' + nightly
                  + '<p><a class="nd-outline" href="ask.html">Ask Night Desk</a></p>'
@@ -186,18 +191,21 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
                  + card("Featured replay · NVDA Q3 FY2027", news, mini
                         + '<a class="nd-outline" href="earnings.html#call">Replay it</a> '
                           f'<a href="compare.html">Compare all {study["eligible_cases"]} events</a>')
-                 + '</div><section id="morning-brief" class="nd-card nd-brief"><header>'
-                   '<h2>What changed overnight</h2><a href="morning-brief.html">Open Morning brief</a></header>'
-                 + brief + '</section><section id="earnings-week"><h2>Earnings week</h2>'
+                 + '</div>'
+                 + (P.night_section(latest).replace('</h2>', '</h2><a href="morning-brief.html">Open Morning brief</a>', 1)
+                    if latest and not nightly else '<section id="morning-brief" class="nd-card nd-brief"><header>'
+                    '<h2>What changed overnight</h2><a href="morning-brief.html">Open Morning brief</a></header>'
+                    + brief + '</section>')
+                 + '<section id="earnings-week"><h2>Earnings week</h2>'
                  + '<a class="nd-advent" href="earnings-week.html"><b>14–18</b><span>December · Earnings week</span></a>'
                  + '</section>')
     illustration = Path(__file__).resolve().parents[1] / "docs/img/hero.png"
     if illustration.is_file():
         copyfile(illustration, root / "night-desk-hero.png")
-        page = document("Night Desk", cover_markup(report, nightly_run=nightly_state.get("latest_run")), "", festive=festive, script=COVER_SCRIPT)
+        page = document("Night Desk", cover_markup(report, latest, nightly_run=nightly_state.get("latest_run")), "", festive=festive, script=COVER_SCRIPT)
         (root / "hero.html").write_text(page.replace("</style>", COVER_STYLE + "</style>", 1), encoding="utf-8")
         dashboard += '<p><a href="hero.html">About Night Desk</a></p>'
-    tonight = document("Tonight", dashboard, "review.html", festive=festive, script=countdown + old_review + WATCH_SCRIPT)
+    tonight = document("Tonight", dashboard, "review.html", festive=festive, script=countdown + old_review + WATCH_SCRIPT + P.DRAWER)
     (root / "review.html").write_text(tonight.replace("</style>", WATCH_STYLE + "</style>", 1), encoding="utf-8")
     micron_path = Path(__file__).resolve().parents[1] / "docs/evidence" / RECEIPT_FILE
     micron_receipt = None
@@ -210,7 +218,7 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
                             seal_summary + days)
                      + envelope + '</div>' + (micron_lab(micron_receipt) if micron_receipt else '') + '<div class="nd-seal-chart">'
                      + card("Seal 1 · Historical next-close return", "If Micron beats its own guidance", seal_range)
-                     + '</div>' + (sealed or '<p>No pre-release seals are included in this bundle.</p>'))
+                     + '</div>' + P.seal_steps() + (P.humanize_times(sealed) if sealed else '<p>No pre-release seals are included in this bundle.</p>'))
     (root / "sealed.html").write_text(document("Sealed before release", sealed_screen, "sealed.html", festive=festive, script=countdown + EXPLORER_SCRIPT), encoding="utf-8")
     proof_intro = hero("Trust · Proof on Archil", "The machine forgets.<br><em>The disk doesn’t.</em>",
                        "<p>Fresh executions recover archived state and recheck the evidence on the same disk.</p>")
@@ -239,8 +247,8 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
     visibility = read(root, "brief-reader-visibility.json", {})
     incremental = read(root, "archil-incremental-replay.json", {})
     micron_forks = micron_fork_comparison(micron_receipt) if micron_receipt else ""
-    proof_body = (proof_intro + micron_forks + experiment(recovery, benchmark, checkpoint, visibility, incremental) + diagram + '<div class="nd-grid nd-two">'
-                  + card("Durable workspace", "What the disk keeps",
+    proof_body = (proof_intro + micron_forks + experiment(recovery, benchmark, checkpoint, visibility, incremental) + diagram + P.without_with() + '<div class="nd-grid nd-two">'
+                  + card("Durable workspace", P.treat("cookies", 56) + " What the disk keeps",
                          '<ul><li>Earlier filings for paragraph-level diffs</li><li>Dated research snapshots</li>'
                          '<li>Pre-release seals and their archived inputs</li></ul>')
                   + card("The tamper test", "Change one character and the claim is dropped.",
@@ -254,18 +262,22 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
         data = read(root, case["replay"], [])[-1]
         link = "earnings.html#before" if path.parent == Path(".") else path.with_name("index.html").as_posix()
         listing.append(f'<li><a href="{escape(link)}">{escape(data["ticker"])} · {escape(data["quarter"])}</a></li>')
-    catalog = hero("Research", "Earnings <em>replays</em>") + f'<div class="nd-card"><ul>{"".join(listing)}</ul></div>'
+    catalog = (hero("Research · " + f"{len(cases)} replays", "Earnings <em>replays</em>",
+                    "<p>Every quarter replayed as of its cutoff: what was known, what was published, how the stock closed.</p>")
+               + P.replay_strips(root, cases, study)
+               + f'<details class="nd-card"><summary>All replays as a list</summary><ul>{"".join(listing)}</ul></details>')
     (root / "replays.html").write_text(document("Earnings replays", catalog, "replays.html", festive=festive), encoding="utf-8")
     write_ask_page(root, events=events, nightly_state=nightly_state,
                    micron_receipt=micron_receipt, festive=festive)
     write_timeline(root, replay, festive=festive)
     restyle_comparison(root, study, festive=festive)
+    (root / "agent.html").write_text(document("Ask your agent", P.agent_page(latest), "agent.html", festive=festive), encoding="utf-8")
 
 
 def write_timeline(root, replay, *, festive):
     stages = (("before", "index.html", "Before the release"), ("release", "release.html", "Results published"),
               ("close", "market.html", "Next session closed"), ("call", "call.html", "Call review"))
-    tabs, panels = [], []
+    tabs, panels, maths = [], [], []
     original_style = ""
     for (key, filename, label), stage in zip(stages, replay, strict=True):
         page = (root / filename).read_text(encoding="utf-8")
@@ -279,8 +291,20 @@ def write_timeline(root, replay, *, festive):
             article = article.replace('<section id="return-method" aria-labelledby="return-method-title"><h2 id="return-method-title">Return calculation</h2>',
                                       '<details id="return-method"><summary>Show the math</summary>', 1)
             article = article.replace('percentage points.</p></section>', 'percentage points.</p></details>', 1)
+        article = P.humanize_times(P.abstention_card(article))
         if key in ("close", "call"):
             article = replay_highlight(stage) + article
+        if key == "call":
+            article = article.replace('<div class="nd-grid">', P.call_compare(stage) + '<div class="nd-grid">', 1)
+            notes = P.analyst_notes(stage)
+            if notes and '<section class="research">' in article:
+                start = article.index('<section class="research">')
+                end = article.index("</section>", start) + len("</section>")
+                article = article[:start] + notes + article[end:]
+        if key == "close":
+            math = P.math_template(stage)
+            if math:
+                maths.append(math)
         facts = stage["observations"]
         stage_metrics = stage["metrics"]
         preview = {
@@ -308,12 +332,13 @@ def write_timeline(root, replay, *, festive):
         '<p role="status" data-practice-status></p></section>'
     )
     anchors = "".join(f'<span id="{key}" hidden></span>' for key, _ in panels)
-    links = ('<p><a class="nd-stamp" href="input.json" download>Export case input</a> '
-             '<a class="nd-stamp" href="proof.html#verification-receipts">Verify the evidence</a> '
-             '<a class="nd-stamp" href="earnings.html?practice=1#before">Practice this replay</a></p>')
+    links = ('<div class="nd-hero-actions"><a class="nd-button" href="input.json" download>Export case input</a> '
+             '<a class="nd-outline" href="proof.html#verification-receipts">Verify the evidence</a>'
+             + (' <button type="button" class="nd-outline" data-drawer-template="nd-math" data-replay-math data-drawer-title="Show the math">Show the math</button>' if maths else '')
+             + ' <a class="nd-outline" href="earnings.html?practice=1#before">Practice this replay</a></div>')
     content = (hero("Featured replay · NVIDIA", "Q3 FY2027, <em>replayed.</em>", links) + practice + timeline
                + f'{anchors}<div class="nd-replay-view" id="nd-stage">{panels[0][1]}</div>{templates}'
-               + '<p><a class="nd-stamp" href="proof.html">Proof on Archil</a></p>')
+               + '<p><a class="nd-stamp" href="proof.html">Proof on Archil</a></p>' + "".join(maths))
     script = """<script>
 const stage=document.getElementById('nd-stage'), tabs=[...document.querySelectorAll('[data-stage]')];
 const stageFiles={ 'index.html':'before','release.html':'release','market.html':'close','call.html':'call' };
@@ -360,6 +385,8 @@ function showStage(){
     history.replaceState(history.state,'','#'+selected.dataset.stage);
   }
   selectedIndex=tabs.indexOf(selected);
+  const mathButton=document.querySelector('[data-replay-math]');
+  if(mathButton)mathButton.hidden=practice&&selectedIndex<2;
   const content=document.getElementById('nd-stage-'+selected.dataset.stage);
   stage.replaceChildren(content.content.cloneNode(true));
   for(const link of stage.querySelectorAll('a.next'))if(stageFiles[link.getAttribute('href')])link.href='#'+stageFiles[link.getAttribute('href')];
@@ -391,7 +418,7 @@ document.addEventListener('click',event=>{
 });
 addEventListener('hashchange',showStage);showStage();
 </script>"""
-    page = document("NVIDIA earnings replay", content, "replays.html", festive=festive, script=script)
+    page = document("NVIDIA earnings replay", content, "replays.html", festive=festive, script=script + P.DRAWER)
     (root / "earnings.html").write_text(page.replace("<style>", f"<style>{original_style} [hidden]{{display:none!important}} #nd-hypothesis{{display:block;width:100%;box-sizing:border-box;margin:.5rem 0}}", 1), encoding="utf-8")
 
 
@@ -411,7 +438,7 @@ def replay_highlight(stage):
     language = f'{movement} {abs(stock):.2f}%' if stock else movement
     headline = (f'Revenue exceeded the top of guidance by <mark>${excess:.2f}B</mark>. '
                 f'The stock <em>{language}</em> by the next regular close.')
-    return ('<section class="nd-card nd-light"><div class="nd-label">Results and next close</div>'
+    return ('<section class="nd-card nd-light nd-replay-headline"><div class="nd-label">Results and next close</div>'
             f'<h2>{headline}</h2><a class="nd-stamp" href="#obs-revenue">Reported revenue</a> '
             '<a class="nd-stamp" href="#obs-revenue_guidance">Prior outlook</a> '
             '<a class="nd-stamp" href="#obs-after_close">Market close</a></section>'
@@ -437,7 +464,7 @@ def restyle_comparison(root, study, *, festive):
     other_fell = sum(Decimal(fold["observed_stock_return_pct"]) < 0 for fold in other
                      if fold["observed_stock_return_pct"] is not None)
     issuers = ", ".join(sorted({fold["ticker"] for fold in folds}))
-    down_label = f"Median next-close move {median(fell):+.2f}%" if fell else "No declines"
+    down_label = f"Median decline among them {median(fell):+.2f}%" if fell else "No declines"
     up_label = f"Largest next-close gain {max(rose):+.2f}%" if rose else "No gains"
     overview = (hero(f"{study['eligible_cases']} earnings events · {issuers}", "A beat is not <em>a rally.</em>",
                      "<p>Each dot shows the EPS surprise against a pre-release reference and the return by the next regular close.</p>")
@@ -451,4 +478,9 @@ def restyle_comparison(root, study, *, festive):
     wrapper = f'<style>{STYLE}</style></head><body class="nd-review"><div{festive_class}>{garland}'
     wrapper += sidebar("compare.html") + f'<main id="nd-main" tabindex="-1">{overview}'
     source = source.replace(head + '<small>NIGHT DESK</small><h1>Compare earnings replays</h1>', wrapper, 1)
+    source = source.replace('<table id="event-comparison">', '<details class="nd-card nd-table-fold"><summary>All events as a table</summary><table id="event-comparison">', 1)
+    if '<details class="nd-card nd-table-fold">' in source:
+        start = source.index('<details class="nd-card nd-table-fold">')
+        end = source.index('</table>', start) + len('</table>')
+        source = source[:end] + '</details>' + source[end:]
     path.write_text(source.replace('</body>', '</div></body>', 1), encoding="utf-8")
