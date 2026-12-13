@@ -129,7 +129,26 @@ let week = monday(new URL(location.href).searchParams.get('week') || '') || arch
 const desk = workspace.querySelector('[data-personal-desk]');
 const undo = panel.querySelector('[data-watch-undo]');
 let lastRemoved;
-let watchOnly = new URL(location.href).searchParams.get('watch') === '1';
+const briefFilters = workspace.querySelector('[data-brief-filters]');
+const typeChoice = briefFilters?.querySelector('[data-observation-type]');
+const unreadOnly = briefFilters?.querySelector('[data-unread-only]');
+function readFilters() {
+  const query = new URL(location.href).searchParams;
+  if (typeChoice) {
+    const type = query.get('research');
+    typeChoice.value = ['filing', 'eps'].includes(type) ? type : '';
+    unreadOnly.checked = query.get('unread') === '1';
+  }
+  return query.get('watch') === '1';
+}
+let watchOnly = readFilters();
+function saveFilters() {
+  const url = new URL(location.href);
+  if (watchOnly) url.searchParams.set('watch', '1'); else url.searchParams.delete('watch');
+  if (typeChoice?.value) url.searchParams.set('research', typeChoice.value); else url.searchParams.delete('research');
+  if (unreadOnly?.checked) url.searchParams.set('unread', '1'); else url.searchParams.delete('unread');
+  history.replaceState(null, '', url);
+}
 
 function renderDesk() {
   if (!desk) return;
@@ -190,7 +209,8 @@ function render(message = '') {
       mark.hidden = false;
       mark.textContent = read ? 'Mark unread' : 'Mark read';
     }
-    row.hidden = Boolean(read && workspace.querySelector('[data-unread-only]')?.checked)
+    row.hidden = Boolean(read && unreadOnly?.checked)
+      || Boolean(typeChoice?.value && row.dataset.observationKind !== typeChoice.value)
       || Boolean(agendaDay && agendaDay.dataset.week !== week) || (watchOnly && !following);
     if (!row.hidden) visible++;
     const toggle = row.querySelector('[data-watch-toggle]');
@@ -201,7 +221,11 @@ function render(message = '') {
     day.hidden = !day.querySelector('[data-watch-row]:not([hidden])');
   }
   const hasWeek = !weekNav || days.some(day => day.dataset.week === week);
-  if (empty) empty.hidden = !hasWeek || !watchOnly || visible > 0;
+  if (empty) empty.hidden = !hasWeek || (!watchOnly && !typeChoice?.value && !unreadOnly?.checked) || visible > 0;
+  if (briefFilters) {
+    const count = briefFilters.querySelector('[data-brief-count]');
+    count.textContent = visible + (visible === 1 ? ' matching observation' : ' matching observations');
+  }
   if (weekStatus) weekStatus.textContent = 'Week of ' + week + ' · Eastern time' +
     (hasWeek ? '' : ' · No confirmed calls in this feed');
   if (weekNav) {
@@ -286,7 +310,7 @@ workspace.addEventListener('click', event => {
     try { localStorage.setItem(readKey, JSON.stringify([...readObservations])); }
     catch { message += ' for this page only'; }
     render(message);
-    if (mark.closest('[hidden]')) workspace.querySelector('[data-unread-only]').focus();
+    if (mark.closest('[hidden]')) unreadOnly?.focus();
     return;
   }
   const toggle = event.target.closest('[data-watch-toggle]');
@@ -299,12 +323,19 @@ workspace.addEventListener('click', event => {
 });
 filter?.addEventListener('click', () => {
   watchOnly = !watchOnly;
-  const url = new URL(location.href);
-  if (watchOnly) url.searchParams.set('watch', '1'); else url.searchParams.delete('watch');
-  history.replaceState(null, '', url);
+  saveFilters();
   render();
 });
-workspace.querySelector('[data-clear-filter]')?.addEventListener('click', () => { filter.click(); filter.focus(); });
+workspace.querySelector('[data-clear-filter]')?.addEventListener('click', () => {
+  watchOnly = false;
+  if (typeChoice) {
+    typeChoice.value = '';
+    unreadOnly.checked = false;
+  }
+  saveFilters();
+  render();
+  (typeChoice || filter)?.focus();
+});
 window.addEventListener('storage', event => {
   if (event.key === readKey || event.key === null) {
     loadReadObservations();
@@ -316,7 +347,12 @@ window.addEventListener('storage', event => {
     render();
   }
 });
-workspace.querySelector('[data-unread-only]')?.addEventListener('change', () => render());
+briefFilters?.addEventListener('change', () => {
+  saveFilters();
+  render();
+});
+window.addEventListener('popstate', () => { watchOnly = readFilters(); render(); });
+if (briefFilters) briefFilters.hidden = false;
 panel.hidden = false;
 for (const button of workspace.querySelectorAll('[data-watch-toggle]')) button.hidden = false;
 render();
@@ -395,7 +431,7 @@ def nightly_filing_section(state):
         filed = escape(row["filed"])
         version = sha256(json.dumps(row, sort_keys=True).encode()).hexdigest()
         rows.append(
-            f'<article class="nd-card nd-agenda-event" data-watch-row="{ticker}" data-observation="{version}">'
+            f'<article class="nd-card nd-agenda-event" data-watch-row="{ticker}" data-observation-kind="filing" data-observation="{version}">'
             f'<div><div class="nd-label">{ticker} · SEC filing</div><h3>New {form} filing</h3></div>'
             f'<div><time datetime="{filed}">{filed}</time><small>Archil verified the filing record</small></div>'
             f'<div class="nd-agenda-actions"><button type="button" data-watch-toggle="{ticker}" hidden>Follow {ticker}</button>'
@@ -423,7 +459,7 @@ def observation_section(feed):
         seen.add(ticker)
         reference, reported = row["reference"], row["reported"]
         rows.append(
-            f'<article class="nd-card nd-agenda-event" data-watch-row="{ticker}" data-observation="{row["version"]}">'
+            f'<article class="nd-card nd-agenda-event" data-watch-row="{ticker}" data-observation-kind="eps" data-observation="{row["version"]}">'
             f'<div><div class="nd-label">{ticker} · {escape(row["quarter"])}</div><h3>Adjusted diluted EPS</h3></div>'
             f'<div><strong>{escape(reference["value"])} → {escape(reported["value"])} USD/share</strong>'
             f'<small>{display_time(row["known_at"])} · Historical release</small></div>'
@@ -437,7 +473,6 @@ def observation_section(feed):
         return ""
     return ('<section><h2>Latest EPS observations in the replay archive</h2>'
             '<p>Historical releases from the review bundle.</p>'
-            '<label><input type="checkbox" data-unread-only>Unread only</label>'
             '<p><a href="replay-observations.json">Download verified replay observations</a></p>'
             + "".join(rows) + '</section>')
 
@@ -464,7 +499,7 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, fest
     from scripts import review_polish as P
 
     def save_page(filename, title, label, body):
-        empty = ('<div class="nd-empty" data-watch-empty hidden><p>No entries for your watchlist in this view.</p>'
+        empty = ('<div class="nd-empty" data-watch-empty hidden><p>No entries match your current filters.</p>'
                  '<button type="button" data-clear-filter>Show all</button></div>')
         content = (f'<header class="nd-hero"><div><div class="nd-label">{label}</div><h1>{title}</h1></div></header>'
                    f'<div class="nd-workspace">{watch_controls()}{body}{empty}</div>')
@@ -524,6 +559,13 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, fest
             '<details><summary>Evidence from the run</summary><p><a href="sec-night-shift-receipt.json">Open run receipt</a> · '
             '<a href="proof.html">Proof on Archil</a></p></details></article>'
         )
+    brief_filters = (
+        '<section class="nd-card" data-brief-filters hidden aria-label="Brief filters">'
+        '<label>Research type <select data-observation-type><option value="">All observations</option>'
+        '<option value="filing">SEC filings</option><option value="eps">Historical EPS</option></select></label> '
+        '<label><input type="checkbox" data-unread-only>Unread only</label> '
+        '<span data-brief-count role="status"></span></section>'
+    )
     save_page("morning-brief.html", "Morning brief", "Verified overnight research",
-              personal_desk(events, heading="Upcoming for your watchlist") + nightly + nightly_filing_section(nightly_state)
+              personal_desk(events, heading="Upcoming for your watchlist") + nightly + brief_filters + nightly_filing_section(nightly_state)
               + ((P.brief_paper(night) if night else brief) if not nightly else "") + (observation_section(observations_feed) if observations_feed else "") + '<p><a href="earnings-week.html?watch=1">See upcoming calls for your watchlist</a></p>')
