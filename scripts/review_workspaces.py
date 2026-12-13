@@ -184,7 +184,7 @@ function renderDesk() {
   const summary = desk.querySelector('[data-desk-summary]');
   entries.replaceChildren();
   if (!saved.size) {
-    summary.textContent = 'Follow companies to see their confirmed calls here.';
+    summary.textContent = 'Follow companies to see their verified filings and confirmed calls here.';
     return;
   }
   const calls = [...desk.querySelectorAll('template[data-call]')]
@@ -195,19 +195,47 @@ function renderDesk() {
       upcoming.set(call.dataset.ticker, call);
     }
   }
-  summary.textContent = saved.size + ' followed · ' + upcoming.size + ' with a confirmed upcoming call in this feed';
-  const ordered = [...upcoming.keys(), ...[...saved].filter(ticker => !upcoming.has(ticker)).sort()];
+  const unread = new Map();
+  for (const change of desk.querySelectorAll('template[data-desk-filing]')) {
+    const ticker = change.dataset.ticker;
+    if (!saved.has(ticker) || readObservations.has(change.dataset.deskFiling)) continue;
+    if (!unread.has(ticker)) unread.set(ticker, []);
+    unread.get(ticker).push(change);
+  }
+  const unreadCount = [...unread.values()].reduce((count, items) => count + items.length, 0);
+  summary.textContent = saved.size + ' followed · ' + unreadCount + ' unread filings in this brief · '
+    + upcoming.size + ' with a confirmed upcoming call in this feed';
+  const ordered = new Set([...unread.keys(), ...upcoming.keys(), ...[...saved].sort()]);
   for (const ticker of ordered) {
     const item = document.createElement('li');
     const heading = document.createElement('strong');
     heading.textContent = ticker;
     item.append(heading);
+    const reasons = [];
+    const changes = unread.get(ticker);
+    if (changes?.length) {
+      const filing = document.createElement('a');
+      filing.href = 'morning-brief.html?watch=1&research=filing&unread=1#nightly-filings';
+      filing.textContent = changes.length + (changes.length === 1 ? ' unread SEC filing' : ' unread SEC filings');
+      item.append(' · ', filing);
+      reasons.push('New to you in the latest complete published brief.');
+    }
     const call = upcoming.get(ticker);
     if (call) {
       item.append(call.content.cloneNode(true));
-    } else {
-      item.append(' · No upcoming call confirmed in this feed.');
+      reasons.push('The company confirmed an upcoming call.');
     }
+    if (!reasons.length) {
+      item.append(' · No unread filings or upcoming calls in the available evidence.');
+      reasons.push('You follow this ticker. Other activity may be outside this review’s coverage.');
+    }
+    const explanation = document.createElement('details');
+    const question = document.createElement('summary');
+    question.textContent = 'Why this is here';
+    const detail = document.createElement('p');
+    detail.textContent = reasons.join(' ');
+    explanation.append(question, detail);
+    item.append(explanation);
     entries.append(item);
   }
 }
@@ -412,7 +440,11 @@ def watch_controls(*, filterable=True):
     )
 
 
-def personal_desk(events, *, heading):
+def filing_version(row):
+    return sha256(json.dumps(row, sort_keys=True).encode()).hexdigest()
+
+
+def personal_desk(events, *, heading, nightly_state=None):
     templates = []
     for ticker, _, _, when, _, _ in events:
         date_of_call = datetime.fromisoformat(when).date()
@@ -421,6 +453,11 @@ def personal_desk(events, *, heading):
             f'<template data-ticker="{escape(ticker)}" data-call="{escape(when)}">'
             f' · <time datetime="{escape(when)}">{display_time(when)}</time> · '
             f'<a href="earnings-week.html?week={week}&amp;watch=1">Open confirmed call</a></template>'
+        )
+    last_brief = (nightly_state or {}).get("latest_brief_run") or {}
+    for row in last_brief.get("filing_observations", []):
+        templates.append(
+            f'<template data-desk-filing="{filing_version(row)}" data-ticker="{escape(row["ticker"])}"></template>'
         )
     return (
         f'<section class="nd-card" data-personal-desk><h2>{escape(heading)}</h2>'
@@ -466,7 +503,7 @@ def nightly_filing_section(state):
         ticker = escape(row["ticker"])
         form = escape(row["form"])
         filed = escape(row["filed"])
-        version = sha256(json.dumps(row, sort_keys=True).encode()).hexdigest()
+        version = filing_version(row)
         rows.append(
             f'<article class="nd-card nd-agenda-event" data-watch-row="{ticker}" data-observation-kind="filing" data-observation="{version}">'
             f'<div><div class="nd-label">{ticker} · SEC filing</div><h3>New {form} filing</h3></div>'
@@ -479,7 +516,7 @@ def nightly_filing_section(state):
             f'· verified text line {row["line"]}</p></details></article>'
         )
     return (
-        '<section><h2>Filings in the last complete brief</h2>'
+        '<section id="nightly-filings"><h2>Filings in the last complete brief</h2>'
         '<p>This list covers individual SEC filings that have publishable evidence.</p>'
         + ("".join(rows) or '<p>No individual filing observations are available for this brief.</p>')
         + '</section>'
@@ -608,5 +645,5 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, fest
         '<span data-brief-count role="status"></span></section>'
     )
     save_page("morning-brief.html", "Morning brief", "Verified overnight research",
-              personal_desk(events, heading="Upcoming for your watchlist") + nightly + brief_filters + nightly_filing_section(nightly_state)
+              personal_desk(events, heading="Your watchlist brief", nightly_state=nightly_state) + nightly + brief_filters + nightly_filing_section(nightly_state)
               + ((P.brief_paper(night) if night else brief) if not nightly else "") + (observation_section(observations_feed) if observations_feed else "") + '<p><a href="earnings-week.html?watch=1">See upcoming calls for your watchlist</a></p>')

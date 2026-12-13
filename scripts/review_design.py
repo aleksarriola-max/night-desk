@@ -189,7 +189,7 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
     if latest and not nightly:
         coverage = P.night_tiles(latest)
     dashboard = (hero("Night Desk · Overnight research", "Tonight<em>.</em>", status)
-                 + '<div class="nd-workspace" id="your-desk">' + personal_desk(events, heading="Your desk")
+                 + '<div class="nd-workspace" id="your-desk">' + personal_desk(events, heading="Your desk", nightly_state=nightly_state)
                  + watch_controls(filterable=False) + '</div>' + nightly
                  + '<p><a class="nd-outline" href="ask.html">Ask Night Desk</a></p>'
                  + f'<section class="nd-grid nd-coverage" aria-label="Review coverage">{coverage}</section>'
