@@ -419,7 +419,8 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert "Stock return (%)" in html and "Benchmark-relative return (pp)" in html
     assert "Issuer history by EPS outcome" in html
     assert html.count("5 of 11 (45.5%)") == 3
-    assert "11 of 52" in html and "Observed coverage" in html
+    assert "Events available for scoring by method" in html and "Observed coverage" in html
+    assert "<td>11</td><td>2</td></tr>" in html
     assert "which becomes known at the release" in html
     assert "10 of 11 matched stock intervals differ" in html
     assert "10 of 11 matched benchmark-relative intervals differ" in html

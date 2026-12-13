@@ -925,14 +925,36 @@ def study_score_section(study):
 the same weight. These scores describe the evaluated issuers and quarters.</p>"""
     eligible = int(study["eligible_cases"])
     nominal = int(study["nominal_interval_pct"])
+    availability_rows = []
+    for label, key, observed_key, matched, peer_matched in (
+        ("Stock return", "stock_range_pct", "observed_stock_return_pct",
+         stock.get("paired_folds", 0), stock.get("pooled_paired_folds", 0)),
+        ("Benchmark-relative return", "range_pp", "observed_return_pp",
+         study["paired_folds"], pooled.get("paired_folds", 0)),
+    ):
+        observed = [fold for fold in study["folds"] if fold.get(observed_key) is not None]
+        counts = (
+            len(observed),
+            sum(fold["baseline"][key] is not None for fold in observed),
+            sum(fold["scenarios"][fold["realized_scenario"]][key] is not None for fold in observed),
+            sum(fold["pooled_baseline"][key] is not None for fold in observed),
+            matched, peer_matched,
+        )
+        cells = "".join(f"<td>{int(count)}</td>" for count in counts)
+        availability_rows.append(f'<tr><th scope="row">{label}</th>{cells}</tr>')
     peer_note = "" if pooled.get("paired_folds", 0) or stock.get("pooled_paired_folds", 0) else (
         "<p>No event had comparable-issuer and both issuer-history intervals for a paired score.</p>"
     )
     return f"""<p>{eligible} eligible events. Each comparison scores only events with an interval from every method shown.
 This tests returns conditional on the EPS outcome, which becomes known at the release.
 The study constructs each candidate range using only earlier events and scores the realized EPS category.</p>
-<p>Both issuer-history methods could be scored for {int(stock.get("paired_folds", 0))} of {eligible}
-eligible stock-return events and {int(study["paired_folds"])} of {eligible} eligible benchmark-relative events.</p>
+<table><caption>Events available for scoring by method</caption><thead><tr>
+<th scope="col">Return</th><th scope="col">Return observed</th><th scope="col">Issuer history</th>
+<th scope="col">Issuer by EPS outcome</th><th scope="col">Comparable issuers</th>
+<th scope="col">Both issuer methods</th><th scope="col">All three methods</th>
+</tr></thead><tbody>{"".join(availability_rows)}</tbody></table>
+<p>Each method column counts events with an observed return and a fitted range. The final two columns
+show intersections, which determine the samples used for the scores below.</p>
 <table><caption>Walk-forward scores for central {nominal}% historical intervals</caption><thead>
 <tr><th scope="col">Return and method</th><th scope="col">Observed coverage</th><th scope="col">Mean width</th>
 <th scope="col">Mean interval score</th></tr></thead><tbody>{"".join(rows)}</tbody></table>
