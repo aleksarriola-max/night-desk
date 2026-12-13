@@ -1003,7 +1003,7 @@ def write_review_page(root):
     checkpoints = ""
     path = root / "research-checks.json"
     if path.is_file():
-        statuses = {"pending": "Outcome not yet verified in this bundle", "above": "Above threshold", "at_or_below": "At or below threshold",
+        statuses = {"above": "Above threshold", "at_or_below": "At or below threshold",
                     "below": "Below threshold", "at_or_above": "At or above threshold"}
         items = []
         for check in json.loads(path.read_text(encoding="utf-8")):
@@ -1044,7 +1044,14 @@ def write_review_page(root):
             if check["outcome_case"] != check["reference_case"] and (outcome_page := case_pages.get(check["outcome_case"])):
                 events.append(f'<a href="{outcome_page}">Outcome replay</a>')
             event_links = f'<p>{" · ".join(events)}</p>' if events else ""
-            items.append(f'<li><strong>{escape(check["label"])}</strong><br>{statuses[check["status"]]}. '
+            if check["status"] == "pending":
+                if check["outcome_case"] in case_pages:
+                    status = "Outcome observation unavailable in the included replay"
+                else:
+                    status = f'Awaiting outcome replay ({escape(check["outcome_case"].upper().replace("-", " "))})'
+            else:
+                status = statuses[check["status"]]
+            items.append(f'<li><strong>{escape(check["label"])}</strong><br>{status}. '
                          f'{detail}{event_links}<ul>{"".join(citations)}</ul></li>')
         checkpoints = ('<h2>Research checkpoints</h2><ul>' + "".join(items)
                        + '</ul><p><a href="research-checks.json">Checkpoint rules and evidence</a></p>')

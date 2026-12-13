@@ -73,6 +73,14 @@
     "if_triggered": "Preserve the reported precision when judging whether revenue exceeded the guidance band."
   },
   {
+    "label": "Broadcom Q2 FY2026 consolidated revenue above its Q1 outlook",
+    "reference_case": "avgo-fy26q2",
+    "reference_observation": "revenue_guidance",
+    "outcome_case": "avgo-fy26q2",
+    "outcome_observation": "revenue",
+    "if_triggered": "Compare the revenue surprise with the selloff and review the new outlook before attributing the price move."
+  },
+  {
     "label": "Broadcom Q4 FY2026 revenue above its preceding outlook",
     "reference_case": "avgo-fy26q4",
     "reference_observation": "revenue_guidance",

@@ -197,6 +197,13 @@ def test_research_checkpoints_keep_prior_thresholds_and_pending_outcomes():
     spec.remove(band_spec)
     micron_spec, = [item for item in spec if item["reference_case"] == "mu-fy26q4"]
     spec.remove(micron_spec)
+    broadcom_q2_spec, = [item for item in spec if item["reference_case"] == "avgo-fy26q2"]
+    spec.remove(broadcom_q2_spec)
+    broadcom_q2 = replay(examples / "avgo-fy26q2.json")
+    q2_check, = evaluate_checks([broadcom_q2_spec], {"avgo-fy26q2": broadcom_q2})
+    assert q2_check["threshold"] == "22" and q2_check["triggered"] is True
+    assert q2_check["outcome_evidence"]["value"] == "22.187"
+    assert q2_check["reference_evidence"][0]["url"] == broadcom_q2["observations"]["revenue_guidance"]["url"]
     broadcom_specs = [item for item in spec if item["reference_case"] == "avgo-fy26q4"]
     broadcom_spec, = [item for item in broadcom_specs if item["outcome_case"] == "avgo-fy26q4"]
     spec = [item for item in spec if item not in broadcom_specs]
