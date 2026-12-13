@@ -427,13 +427,23 @@ def micron_revenue_section(root):
     if url.scheme != "https" or url.hostname != "www.sec.gov":
         raise ValueError("Micron bridge requires its SEC exhibit link")
     source = escape(report["url"])
+    evidence = ""
+    if bridge.get("evidence_version") == 2:
+        items = []
+        for name, row in [("Consolidated revenue", total), *((unit["name"], unit) for unit in bridge["units"])]:
+            items.append(f'<li><strong>{escape(name)}</strong> · Line {int(row["line"])}'
+                         f'<br><code>{escape(row["line_text"])}</code></li>')
+        evidence = ('<details><summary>Read the retained SEC revenue lines</summary>'
+                    '<ul>' + "".join(items) + '</ul></details>')
     return f"""<section aria-labelledby="micron-revenue-title">
 <h3 id="micron-revenue-title">Micron revenue by business unit</h3>
 <p>This reconciles the change from Q3 to Q4. The guidance ceiling is a company-wide figure.</p>
 <table><caption>Micron sequential revenue change in USD millions</caption>
 <thead><tr><th scope="col">Business unit</th><th scope="col">Q3 FY2026</th><th scope="col">Q4 FY2026</th>
 <th scope="col">Change</th><th scope="col">Source line</th></tr></thead><tbody>{"".join(rows)}</tbody></table>
-<p>Line numbers refer to the normalized exhibit in the SEC receipt. <a href="{source}">Open the SEC exhibit</a>.</p>
+<p>Line numbers refer to the normalized exhibit. <a href="{source}">Open the SEC exhibit</a> or
+<a href="sec-exhibit-receipt.json">inspect the verification receipt</a>.</p>
+{evidence}
 </section>"""
 
 

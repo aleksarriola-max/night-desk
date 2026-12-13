@@ -443,6 +443,19 @@ def test_micron_revenue_bridge_reconciles_units_with_consolidated_total(tmp_path
     rows.append("Business Outlook")
     bridge = micron_revenue_bridge("\n".join(rows).encode())
     verify_micron_revenue_bridge(bridge)
+    import copy
+
+    tampered = copy.deepcopy(bridge)
+    tampered["units"][0]["line_text"] = "$ 0 $ 0 $ 1"
+    with pytest.raises(ValueError, match="differs from its hash"):
+        verify_micron_revenue_bridge(tampered)
+    tampered = copy.deepcopy(bridge)
+    tampered["units"][0]["current"] += 1
+    tampered["units"][0]["change"] += 1
+    tampered["remainder"]["current"] -= 1
+    tampered["remainder"]["change"] -= 1
+    with pytest.raises(ValueError, match="differ from the retained SEC line"):
+        verify_micron_revenue_bridge(tampered)
     with pytest.raises(ValueError, match="does not reconcile"):
         verify_micron_revenue_bridge({**bridge, "remainder": {"current": 0, "prior": 0, "change": 0}})
     assert bridge["total"]["change"] == 12773
@@ -457,3 +470,5 @@ def test_micron_revenue_bridge_reconciles_units_with_consolidated_total(tmp_path
     html = micron_revenue_section(tmp_path)
     assert "Core Data Center Business Unit</th><td>11,524</td><td>18,002</td><td>+6,478</td>" in html
     assert "The guidance ceiling is a company-wide figure." in html
+    assert "Read the retained SEC revenue lines" in html
+    assert "$ 18,002 $ 11,524 $ 1" in html
