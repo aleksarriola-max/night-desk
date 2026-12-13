@@ -47,6 +47,8 @@ accession, filing_date, description = {
     'mu-fy26q2': ('0000723125-26-000004', '2026-03-18', 'second quarter'),
     'mu-fy26q3': ('0000723125-26-000013', '2026-06-24', 'third quarter'),
     'mu-fy26q4': ('0000723125-26-000018', '2026-09-30', 'fourth quarter'),
+    'avgo-fy26q3': ('0001730168-26-000076', '2026-09-02', 'third quarter'),
+    'avgo-fy26q4': ('0001730168-26-000089', '2026-12-09', 'fourth quarter'),
     'avgo-fy25q1': ('0001730168-25-000009', '2025-03-06', 'first quarter'),
     'avgo-fy25q2': ('0001730168-25-000061', '2025-06-05', 'second quarter'),
     'avgo-fy25q4': ('0001730168-25-000116', '2025-12-11', 'fourth quarter'),
@@ -87,6 +89,8 @@ ticker, cik = {
     'amd-fy26q2': ('AMD', '2488'),
     'amd-fy26q3': ('AMD', '2488'),
     'avgo-fy25q4': ('AVGO', '1730168'),
+    'avgo-fy26q3': ('AVGO', '1730168'),
+    'avgo-fy26q4': ('AVGO', '1730168'),
     'avgo-fy25q1': ('AVGO', '1730168'),
     'avgo-fy25q2': ('AVGO', '1730168'),
     'avgo-fy25q3': ('AVGO', '1730168'),
@@ -117,6 +121,7 @@ with TemporaryDirectory() as root:
     fiscal_year = period[2:4] if period.startswith('fy') else ('26' if period == 'q4' else '27')
     avgo_exhibits = {
         'avgo-fy25q1': 'avgo-02022025x8kxex99.htm', 'avgo-fy25q2': 'avgo-05042025x8kxex99.htm',
+        'avgo-fy26q3': 'avgo-08022026x8kxex99.htm', 'avgo-fy26q4': 'avgo-11012026x8kxex99.htm',
         'avgo-fy25q3': 'avgo-08032025x8kxex99.htm', 'avgo-fy25q4': 'avgo-11022025x8kxex99.htm',
     }
     filename = {'AMD': f'{period[-2:]}20{period[6:8]}991.htm', 'AVGO': avgo_exhibits.get(period),
@@ -209,6 +214,13 @@ with TemporaryDirectory() as root:
             'avgo_ai_revenue_growth': (r'Q3 AI revenue growth accelerated to ([0-9]+)% year-over-year', 1),
             'avgo_next_revenue_guidance': (r'Fourth quarter fiscal year 2025 revenue guidance of approximately \$([0-9]+\.[0-9]+) billion', 1),
         }
+        if period in ('avgo-fy26q3', 'avgo-fy26q4'):
+            label = 'third' if period.endswith('q3') else 'fourth'
+            patterns = {name: (pattern.replace('third quarter', f'{label} quarter'), group)
+                        for name, (pattern, group) in patterns.items() if name in ('gaap_eps', 'adjusted_eps')}
+            patterns['revenue'] = (r'^(?:Net revenue|Revenue) [$] ([0-9,]+)(?: [$] [0-9,]+){4}$', 1)
+            if period.endswith('q3'):
+                patterns['revenue_guidance'] = (r'Fourth quarter fiscal year 2026 revenue guidance of approximately [$]([0-9.]+) billion', 1)
         if period in ('avgo-fy25q1', 'avgo-fy25q2'):
             label = 'first' if period.endswith('q1') else 'second'
             patterns = {name: (pattern.replace('third quarter', f'{label} quarter'), group)
@@ -426,7 +438,7 @@ def main():
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     checks = {}
-    for period in ("mu-fy23q1", "mu-fy23q2", "mu-fy23q3", "mu-fy23q4", "mu-fy24q1", "mu-fy24q2", "mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q1", "avgo-fy25q2", "avgo-fy25q3", "avgo-fy25q4", "amd-fy24q2", "amd-fy24q3", "amd-fy24q4", "amd-fy25q1", "amd-fy25q2", "amd-fy25q3", "amd-fy25q4", "amd-fy26q1", "amd-fy26q2", "amd-fy26q3", "fy24q3", "fy24q4", "fy25q1", "fy25q2", "fy25q3", "fy25q4", "fy26q1", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
+    for period in ("mu-fy23q1", "mu-fy23q2", "mu-fy23q3", "mu-fy23q4", "mu-fy24q1", "mu-fy24q2", "mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q1", "avgo-fy25q2", "avgo-fy25q3", "avgo-fy25q4", "avgo-fy26q3", "avgo-fy26q4", "amd-fy24q2", "amd-fy24q3", "amd-fy24q4", "amd-fy25q1", "amd-fy25q2", "amd-fy25q3", "amd-fy25q4", "amd-fy26q1", "amd-fy26q2", "amd-fy26q3", "fy24q3", "fy24q4", "fy25q1", "fy25q2", "fy25q3", "fy25q4", "fy26q1", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
         result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
                            stream=True, timeout_seconds=150).wait()
         if result.exit_code:
@@ -445,7 +457,7 @@ def main():
             expected_case = case
             successor = {"fy24q3": "nvda-fy24q4.json", "fy25q1": "nvda-fy25q2.json", "fy25q2": "nvda-fy25q3.json", "q2": "nvda-fy27q3.json",
                          "amd-fy25q4": "amd-fy26q1.json", "amd-fy26q1": "amd-fy26q2.json",
-                         "avgo-fy25q1": "avgo-fy25q2.json"}.get(period)
+                         "avgo-fy25q1": "avgo-fy25q2.json", "avgo-fy26q3": "avgo-fy26q4.json"}.get(period)
             if successor and name in ("revenue_guidance", "guidance_band_pct"):
                 expected_case = json.loads((ROOT / "examples" / successor).read_bytes())
             expected = expected_case["observations"][name]

@@ -71,5 +71,13 @@
     "outcome_case": "amd-fy26q2",
     "outcome_observation": "revenue",
     "if_triggered": "Preserve the reported precision when judging whether revenue exceeded the guidance band."
+  },
+  {
+    "label": "Broadcom Q4 FY2026 revenue above its preceding outlook",
+    "reference_case": "avgo-fy26q4",
+    "reference_observation": "revenue_guidance",
+    "outcome_case": "avgo-fy26q4",
+    "outcome_observation": "revenue",
+    "if_triggered": "Review segment revenue and the new outlook to test the sources and durability of the upside."
   }
 ]

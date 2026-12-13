@@ -1,0 +1,110 @@
+{
+  "schema": 2,
+  "ticker": "AVGO",
+  "cik": "0001730168",
+  "quarter": "Q4 FY2026",
+  "quarter_end": "2026-11-01",
+  "cutoff": "2026-12-09T16:00:00-05:00",
+  "benchmark": "Nasdaq Composite",
+  "study_cohort": {
+    "eps_basis": "issuer-adjusted-diluted",
+    "eps_adjustment_policy": "excludes-stock-based-compensation",
+    "estimate_method": "newsquawk-reported-consensus",
+    "market_window": "regular-close-to-next-regular-close",
+    "price_basis": "regular-close-split-adjusted"
+  },
+  "sources": {
+    "release": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+      "available": "2026-12-09T16:17:56-05:00"
+    },
+    "newsquawk": {
+      "url": "https://www.newsquawk.com/headlines/newsquawk-weekly-us-earnings-estimates-7-11th-december-2026-snps-adbe-avgo-the-highlights",
+      "available": "2026-12-04T21:50:00Z"
+    },
+    "prices": {
+      "url": "https://query1.finance.yahoo.com/v8/finance/chart/AVGO?period1=1796774400&period2=1796947200&interval=1d"
+    },
+    "benchmark": {
+      "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+    },
+    "prior": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000076/avgo-08022026x8kxex99.htm",
+      "available": "2026-09-02T16:26:04-04:00"
+    }
+  },
+  "observations": {
+    "adjusted_eps_reference": {
+      "source": "newsquawk",
+      "locator": "Newsquawk pre-release estimates, AVGO row",
+      "value": "3.83",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted",
+      "label": "Newsquawk consensus"
+    },
+    "revenue": {
+      "source": "release",
+      "locator": "Consolidated Statements of Operations, quarterly revenue in USD millions converted to billions",
+      "value": "35.442",
+      "unit": "USD billions"
+    },
+    "gaap_eps": {
+      "source": "release",
+      "locator": "Q4 financial highlights",
+      "value": "3.22",
+      "unit": "USD/share",
+      "basis": "gaap-diluted"
+    },
+    "adjusted_eps": {
+      "source": "release",
+      "locator": "Q4 financial highlights",
+      "value": "3.91",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted"
+    },
+    "before_close": {
+      "source": "prices",
+      "locator": "2026-12-09 Close",
+      "value": "316.37",
+      "unit": "USD/share",
+      "available": "2026-12-09T16:00:00-05:00"
+    },
+    "after_close": {
+      "source": "prices",
+      "locator": "2026-12-10 Close",
+      "value": "322.66",
+      "unit": "USD/share",
+      "available": "2026-12-10T16:00:00-05:00"
+    },
+    "benchmark_before_close": {
+      "source": "benchmark",
+      "locator": "2026-12-09 Close",
+      "value": "24063.380",
+      "unit": "index points",
+      "available": "2026-12-09T16:00:00-05:00"
+    },
+    "benchmark_after_close": {
+      "source": "benchmark",
+      "locator": "2026-12-10 Close",
+      "value": "23334.340",
+      "unit": "index points",
+      "available": "2026-12-10T16:00:00-05:00"
+    },
+    "revenue_guidance": {
+      "source": "prior",
+      "locator": "Q4 FY2026 Business Outlook",
+      "value": "34.8",
+      "unit": "USD billions"
+    }
+  },
+  "market_window": {
+    "timing": "after_close",
+    "before_close": "2026-12-09T16:00:00-05:00",
+    "after_close": "2026-12-10T16:00:00-05:00",
+    "release_session_open": "2026-12-09T09:30:00-05:00",
+    "release_session_close": "2026-12-09T16:00:00-05:00",
+    "quote_basis": "split-adjusted-close",
+    "split_factor": "1",
+    "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+  }
+}

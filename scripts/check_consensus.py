@@ -16,6 +16,7 @@ from urllib.request import Request, urlopen
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 DECIMAL = r"(\d+\.\d+)"
 TEXT_PATTERNS = {
+    "avgo-fy26q3": rf"Broadcom Inc[.] [(]AVGO[)] EPS [(]exp[.] {DECIMAL}[)]",
     "nvda-fy25q2": rf"consensus expects Nvidia to report EPS of {DECIMAL} per share",
     "amd-fy26q3": rf"consensus mark for third-quarter 2026 earnings is pegged at [$]{DECIMAL} per share",
     "nvda-fy26q2": rf"Q2 EPS is expected at USD {DECIMAL} with revenue",
@@ -68,11 +69,12 @@ def article_evidence(raw, case_id):
         [(value, evidence)] = sorted(matches)
         return value, evidence, modified
     published = source_time(soup.find("time")["datetime"])
-    if case_id == "nvda-fy27q3":
+    table_issuers = {"nvda-fy27q3": ("NVDA", "NVIDIA"), "avgo-fy26q4": ("AVGO", "Broadcom Inc.")}
+    if case_id in table_issuers:
         matches = []
         for row in soup.find_all("tr"):
             cells = [cell.get_text(" ", strip=True) for cell in row.find_all("td")]
-            if len(cells) >= 6 and cells[:2] == ["NVDA", "NVIDIA"]:
+            if len(cells) >= 6 and tuple(cells[:2]) == table_issuers[case_id]:
                 matches.append((cells[5], " ".join(cells)))
     else:
         pattern = TEXT_PATTERNS[case_id]

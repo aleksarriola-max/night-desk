@@ -915,6 +915,46 @@
         "benchmark_return_pct": "1.20",
         "return_vs_benchmark_pp": "-6.20"
       }
+    },
+    "avgo-fy26q3": {
+      "case": "avgo-fy26q3",
+      "input_sha256": "bfd47940c90f4d36ebc09702bc220d7ae6e9475f3652e761c9f33c20e9d5d22a",
+      "dates": [
+        "2026-09-02",
+        "2026-09-03"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "367.24",
+        "after_close": "357.16",
+        "benchmark_before_close": "26217.830",
+        "benchmark_after_close": "26584.060"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "-2.74",
+        "benchmark_return_pct": "1.40",
+        "return_vs_benchmark_pp": "-4.14"
+      }
+    },
+    "avgo-fy26q4": {
+      "case": "avgo-fy26q4",
+      "input_sha256": "0a7cf33788dd1afa551c6824c4fe2076bb08af069c933aa1295dc3e4e335da64",
+      "dates": [
+        "2026-12-09",
+        "2026-12-10"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "316.37",
+        "after_close": "322.66",
+        "benchmark_before_close": "24063.380",
+        "benchmark_after_close": "23334.340"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "1.99",
+        "benchmark_return_pct": "-3.03",
+        "return_vs_benchmark_pp": "5.02"
+      }
     }
   },
   "early_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-06-26&coed=2024-06-27",
@@ -1026,6 +1066,18 @@
     "avgo-fy25q2": {
       "url": "https://query1.finance.yahoo.com/v8/finance/chart/AVGO?period1=1749081600&period2=1749254400&interval=1d",
       "body_sha256": "937aebaf7d66f5bfa65ab6b2ae9f6c3cd24fb377f77e76036550b5dfa0572db5",
+      "index_source": "https://fred.stlouisfed.org/data/NASDAQCOM"
+    }
+  },
+  "avgo_recent_sources": {
+    "avgo-fy26q3": {
+      "url": "https://query1.finance.yahoo.com/v8/finance/chart/AVGO?period1=1788307200&period2=1788480000&interval=1d",
+      "body_sha256": "14e6151dc3e6c8102c43b74a52f2eeb5f4e58163f260bf099957d0b08df074ef",
+      "index_source": "https://fred.stlouisfed.org/data/NASDAQCOM"
+    },
+    "avgo-fy26q4": {
+      "url": "https://query1.finance.yahoo.com/v8/finance/chart/AVGO?period1=1796774400&period2=1796947200&interval=1d",
+      "body_sha256": "31a67d1f2e02f45085f86a05122bab6c056f77f1378f4b84203ce947096aee50",
       "index_source": "https://fred.stlouisfed.org/data/NASDAQCOM"
     }
   }

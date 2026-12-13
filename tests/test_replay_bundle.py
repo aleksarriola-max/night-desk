@@ -197,6 +197,13 @@ def test_research_checkpoints_keep_prior_thresholds_and_pending_outcomes():
     spec.remove(band_spec)
     micron_spec, = [item for item in spec if item["reference_case"] == "mu-fy26q4"]
     spec.remove(micron_spec)
+    broadcom_spec, = [item for item in spec if item["reference_case"] == "avgo-fy26q4"]
+    spec.remove(broadcom_spec)
+    broadcom = replay(examples / "avgo-fy26q4.json")
+    broadcom_check, = evaluate_checks([broadcom_spec], {"avgo-fy26q4": broadcom})
+    assert broadcom_check["threshold"] == "34.8" and broadcom_check["triggered"] is True
+    assert broadcom_check["outcome_evidence"]["value"] == "35.442"
+
     amd_specs = [item for item in spec if item["reference_case"] in ("amd-fy26q1", "amd-fy26q2")]
     amd_cases = {item["reference_case"]: replay(examples / f"{item['reference_case']}.json") for item in amd_specs}
     amd_checks = evaluate_checks(amd_specs, amd_cases)
@@ -284,7 +291,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     examples = Path(__file__).resolve().parents[1] / "examples"
     study = validate([replay(path) for path in sorted(examples.glob("*-fy??q?.json"))])
     html = study_score_section(study)
-    assert "42 eligible events" in html
+    assert "44 eligible events" in html
     amd = next(fold for fold in study["folds"] if fold["ticker"] == "AMD" and fold["quarter"] == "Q3 FY2024")
     assert amd["realized_scenario"] == "meet_or_miss"
     micron = next(fold for fold in study["folds"] if fold["ticker"] == "MU" and fold["quarter"] == "Q1 FY2023")
@@ -318,7 +325,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert 'MU</th><td>16</td><td>6</td><td>6</td>' in issuers
     assert 'NVDA</th><td>12</td><td>1</td><td>1</td>' in issuers
     assert 'AMD</th><td>10</td><td>0</td><td>0</td>' in issuers
-    assert 'AVGO</th><td>4</td><td>0</td><td>0</td>' in issuers
+    assert 'AVGO</th><td>6</td><td>0</td><td>0</td>' in issuers
 
     cases = [{"input_sha256": row["input_sha256"], "replay": f'case-{i}/replay.json'}
              for i, row in enumerate(study["folds"])]

@@ -18,7 +18,9 @@ from nightdesk.replay import closed_weekdays_between, replay
 
 EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-nvda/historical/"
 PEER_EQUITY_URL = "https://chartexchange.com/symbol/nasdaq-amd/historical/"
-AVGO_EARLY_WINDOWS = {
+AVGO_WINDOWS = {
+    "avgo-fy26q3": "https://query1.finance.yahoo.com/v8/finance/chart/AVGO?period1=1788307200&period2=1788480000&interval=1d",
+    "avgo-fy26q4": "https://query1.finance.yahoo.com/v8/finance/chart/AVGO?period1=1796774400&period2=1796947200&interval=1d",
     "avgo-fy25q1": "https://query1.finance.yahoo.com/v8/finance/chart/AVGO?period1=1741219200&period2=1741392000&interval=1d",
     "avgo-fy25q2": "https://query1.finance.yahoo.com/v8/finance/chart/AVGO?period1=1749081600&period2=1749254400&interval=1d",
 }
@@ -42,7 +44,7 @@ AMD_MAY_2026_URL = "https://query1.finance.yahoo.com/v8/finance/chart/AMD?period
 AMD_AUGUST_2026_URL = "https://query1.finance.yahoo.com/v8/finance/chart/AMD?period1=1785801600&period2=1785974400&interval=1d"
 AMD_FEBRUARY_2026_URL = "https://query1.finance.yahoo.com/v8/finance/chart/AMD?period1=1770076800&period2=1770249600&interval=1d"
 AMD_OCTOBER_URL = "https://quantellect.ai/us/stocks/nasdaq/amd/price-history/2024-10"
-PEERS = {"avgo-fy25q1": "AVGO", "avgo-fy25q2": "AVGO", "amd-fy24q2": "AMD", "amd-fy24q4": "AMD", "amd-fy25q1": "AMD", "amd-fy25q2": "AMD", "amd-fy26q1": "AMD", "amd-fy26q2": "AMD", "amd-fy25q4": "AMD", "amd-fy26q3": "AMD", "amd-fy24q3": "AMD", "mu-fy23q1": "MU", "mu-fy23q2": "MU", "mu-fy23q3": "MU", "mu-fy23q4": "MU", "mu-fy24q1": "MU", "mu-fy24q2": "MU", "mu-fy24q3": "MU", "mu-fy24q4": "MU", "mu-fy25q1": "MU", "mu-fy25q2": "MU", "mu-fy25q3": "MU", "amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "avgo-fy25q4": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
+PEERS = {"avgo-fy26q3": "AVGO", "avgo-fy26q4": "AVGO", "avgo-fy25q1": "AVGO", "avgo-fy25q2": "AVGO", "amd-fy24q2": "AMD", "amd-fy24q4": "AMD", "amd-fy25q1": "AMD", "amd-fy25q2": "AMD", "amd-fy26q1": "AMD", "amd-fy26q2": "AMD", "amd-fy25q4": "AMD", "amd-fy26q3": "AMD", "amd-fy24q3": "AMD", "mu-fy23q1": "MU", "mu-fy23q2": "MU", "mu-fy23q3": "MU", "mu-fy23q4": "MU", "mu-fy24q1": "MU", "mu-fy24q2": "MU", "mu-fy24q3": "MU", "mu-fy24q4": "MU", "mu-fy25q1": "MU", "mu-fy25q2": "MU", "mu-fy25q3": "MU", "amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "avgo-fy25q4": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
 PERIODS = ("fy24q3", "fy24q4", "fy25q1", "fy25q2", "fy25q3", "fy25q4", "fy26q1", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3", *PEERS)
 INDEX_SEPTEMBER_2023_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-09-27&coed=2023-09-28"
 INDEX_JUNE_2023_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-06-28&coed=2023-06-29"
@@ -125,7 +127,7 @@ def verify_saved(path):
     captured = json.loads(path.read_text(encoding="utf-8-sig"))
     equities, index = {"NVDA": {}, "AMD": {}, "AVGO": {}, "MU": {}}, {}
     periods = tuple(captured["windows"])
-    recent_additions = ("avgo-fy25q1", "avgo-fy25q2", "amd-fy24q2", "amd-fy24q4", "amd-fy25q1", "amd-fy25q2", "amd-fy26q1", "amd-fy26q2", "amd-fy25q4", "fy24q3", "fy24q4", "fy25q1", "fy25q2", "fy25q3", "amd-fy26q3", "fy26q1", "fy25q4", "mu-fy23q4", "mu-fy23q3", "mu-fy23q2", "mu-fy23q1", "amd-fy24q3")
+    recent_additions = ("avgo-fy26q3", "avgo-fy26q4", "avgo-fy25q1", "avgo-fy25q2", "amd-fy24q2", "amd-fy24q4", "amd-fy25q1", "amd-fy25q2", "amd-fy26q1", "amd-fy26q2", "amd-fy25q4", "fy24q3", "fy24q4", "fy25q1", "fy25q2", "fy25q3", "amd-fy26q3", "fy26q1", "fy25q4", "mu-fy23q4", "mu-fy23q3", "mu-fy23q2", "mu-fy23q1", "amd-fy24q3")
     if set(periods) not in [set(PERIODS) - set(recent_additions[:count])
                             for count in range(len(recent_additions) + 1)]:
         raise ValueError("Saved market receipt has an unexpected case inventory")
@@ -162,16 +164,20 @@ def main():
     micron_raw = download(MICRON_URL)
     equities = {"MU": equity_closes(micron_raw), "NVDA": equity_closes(equity_raw), "AMD": equity_closes(peer_raw),
                 "AVGO": equity_closes(second_peer_raw)}
+    # Extend the shared FRED response to the December Broadcom event.
+    avgo_december_index = download("https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2026-12-09&coed=2026-12-10")
+    index.update({row["observation_date"]: row["NASDAQCOM"]
+                  for row in csv.DictReader(io.StringIO(avgo_december_index.decode("utf-8-sig")))})
     # The shared FRED response starts after the July 2024 AMD event.
     amd_july_index = download("https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-07-30&coed=2024-07-31")
     index.update({row["observation_date"]: row["NASDAQCOM"]
                   for row in csv.DictReader(io.StringIO(amd_july_index.decode("utf-8-sig")))})
     amd_later_sources = {}
-    avgo_early_sources = {}
-    for period, url in AVGO_EARLY_WINDOWS.items():
+    avgo_sources = {}
+    for period, url in AVGO_WINDOWS.items():
         raw = download(url, user_agent="Mozilla/5.0")
         equities["AVGO"].update(yahoo_daily_closes(raw, "AVGO"))
-        avgo_early_sources[period] = {"url": url, "body_sha256": hashlib.sha256(raw).hexdigest()}
+        avgo_sources[period] = {"url": url, "body_sha256": hashlib.sha256(raw).hexdigest()}
     amd_windows = {**AMD_HISTORIC_WINDOWS, "amd-fy26q1": AMD_MAY_2026_URL, "amd-fy26q2": AMD_AUGUST_2026_URL}
     for period, url in amd_windows.items():
         raw = download(url, user_agent="Mozilla/5.0")
@@ -245,7 +251,7 @@ def main():
     equities["MU"].update(yahoo_daily_closes(december, "MU"))
     supplements["2024-12"] = {"url": MICRON_DECEMBER_URL, "body_sha256": hashlib.sha256(december).hexdigest()}
     print(json.dumps({"early_nvidia_sources": early_nvidia_sources,
-                      "avgo_early_sources": avgo_early_sources,
+                      "avgo_sources": avgo_sources,
                       "amd_2026_sources": amd_later_sources,
                       "amd_february_2026_source": AMD_FEBRUARY_2026_URL,
                       "amd_february_2026_body_sha256": hashlib.sha256(amd_february_2026_raw).hexdigest(),
