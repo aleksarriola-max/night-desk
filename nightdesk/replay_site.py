@@ -1044,6 +1044,31 @@ comparison?.querySelector("[data-clear-comparison]").addEventListener("click", (
     syncComparison();
     comparisonChoices[0].focus();
 });
+function updateFilteredSummary(counts, epsEvents, relative) {
+    const summary = document.querySelector("[data-filtered-summary]");
+    if (!summary) return;
+    const count = (outcome, direction) => counts.get(`${outcome}:${direction}`) ?? 0;
+    const directions = ["up", "flat", "down", "unavailable"];
+    const beats = directions.reduce((sum, direction) => sum + count("beat", direction), 0);
+    const others = directions.reduce((sum, direction) => sum + count("met", direction) + count("miss", direction), 0);
+    const down = relative ? "underperformed" : "fell";
+    const up = relative ? "outperformed" : "rose";
+    const captions = [
+        [`Beat, then ${down}`, count("beat", "down"), `Of ${beats} EPS beats in this selection`],
+        [`Beat, then ${up}`, count("beat", "up"), `Of ${beats} EPS beats in this selection`],
+        ["Met or missed", others, `${count("met", "down") + count("miss", "down")} ${down}`],
+    ];
+    for (const [index, tile] of Array.from(summary.children).entries()) {
+        const [label, value, detail] = captions[index];
+        tile.querySelector(".nd-label").textContent = label;
+        tile.querySelector("strong").textContent = value;
+        tile.querySelector("small").textContent = detail;
+    }
+    const missing = ["beat", "met", "miss"].reduce((sum, outcome) => sum + count(outcome, "unavailable"), 0);
+    const metric = relative ? "return relative to Nasdaq" : "stock return";
+    document.querySelector("[data-summary-scope]").textContent =
+        `${epsEvents} matching EPS events · ${epsEvents - missing} with observed ${metric}`;
+}
 function showMatches() {
     const {issuer, year, quarter} = caseFilters.elements;
     const eps = epsFilters?.elements.eps.value ?? "";
@@ -1096,6 +1121,7 @@ function showMatches() {
                 + describeIssuerReturns(issuerReturns, countsRelative);
         }
     }
+    updateFilteredSummary(directionCounts, epsEvents, countsRelative);
     if (exportButton) exportButton.disabled = epsEvents === 0;
     updateComparisonChoices();
     for (const chart of charts) {

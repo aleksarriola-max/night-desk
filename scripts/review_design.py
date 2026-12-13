@@ -468,11 +468,11 @@ def restyle_comparison(root, study, *, festive):
     up_label = f"Largest next-close gain {max(rose):+.2f}%" if rose else "No gains"
     overview = (hero(f"{study['eligible_cases']} earnings events · {issuers}", "A beat is not <em>a rally.</em>",
                      "<p>Each dot shows the EPS surprise against a pre-release reference and the return by the next regular close.</p>")
-                + '<div class="nd-grid nd-event-stats">'
+                + '<div class="nd-grid nd-event-stats" data-filtered-summary>'
                 + tile("Beat, then fell", f'{len(fell)} <small>of {len(beats)} beats</small>', down_label)
                 + tile("Beat, then rose", f'{len(rose)} <small>of {len(beats)}</small>', up_label)
                 + tile("Met or missed", f'{len(other)} <small>· {other_fell} fell</small>', "Eligible events")
-                + '</div>')
+                + '</div><p class="nd-muted" data-summary-scope>Full archived study</p>')
     festive_class = ' class="nd-festive"' if festive else ""
     garland = festive_decoration(festive)
     wrapper = f'<style>{STYLE}</style></head><body class="nd-review"><div{festive_class}>{garland}'
