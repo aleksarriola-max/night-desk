@@ -282,8 +282,10 @@ exact publication time of the Q3 transcript was not captured. The output include
 the curated input. This command currently runs locally from that input. The
 price change covers the full window, which can include other news. The Nasdaq Composite is the descriptive benchmark. Relative performance is the
 stock price return minus the index price return over the same regular closes.
-The Argus estimate is displayed as an analyst reference. The return study uses
-the separate, dated Newsquawk consensus reference for comparability across Q1, Q2 and Q3.
+The Argus estimate is displayed as a non-GAAP analyst reference. The return study uses
+the separate, dated Newsquawk consensus reference across Q1, Q2 and Q3. For Q3, the
+public Newsquawk calendar provides the expected EPS and the study assumes an adjusted basis.
+The replay displays this assumption alongside the source.
 
 For a browser walkthrough, generate the linked stages and open
 `out/replay/index.html`. Each page contains only the observations for its cutoff.

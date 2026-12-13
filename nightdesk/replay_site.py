@@ -35,6 +35,9 @@ SEC_TEXT_FRAGMENTS = {
         "q4_extra_weeks": "which includes an additional week",
     },
 }
+NVDA_Q3_NEWSQUAWK = ("https://www.newsquawk.com/headlines/"
+                     "newsquawk-daily-us-earnings-estimates---17th-november-hd-dis-nvda")
+NVDA_Q3_ESTIMATE_BASIS = "The public calendar lists expected EPS. The study assumes an adjusted basis."
 OBSERVATIONS = {
     "nvda_blackwell_revenue": "Blackwell architecture revenue",
     "nvda_adjusted_gross_margin": "Quarterly gross margin · adjusted",
@@ -432,6 +435,8 @@ def render_phase(data, phase, timeline, scenario_panel="", *, input_available=Fa
             href += f"#:~:text={quote(fragment, safe='')}"
         url = urlsplit(href)
         source = f'<a href="{escape(href)}">{locator}</a>' if url.scheme == "https" and url.hostname else locator
+        if key == "study_eps_reference" and row["url"] == NVDA_Q3_NEWSQUAWK:
+            source += f'<br><small>{NVDA_Q3_ESTIMATE_BASIS}</small>'
         receipt = row.get("source_receipt")
         if receipt:
             timing_detail = ""
@@ -661,6 +666,8 @@ def write_replay_comparison(bundles, destination):
             reference_url = urlsplit(reference["url"])
             reference_link = (f'<a href="{escape(reference["url"])}">{label}</a>'
                               if reference_url.scheme == "https" and reference_url.hostname else label)
+            if reference["url"] == NVDA_Q3_NEWSQUAWK:
+                reference_link += f'<br><small>{NVDA_Q3_ESTIMATE_BASIS}</small>'
             estimate = comparison_value(reference, "USD/share")
             actual = comparison_value(reported_eps, "USD/share")
             share_basis = reported_eps.get("share_basis")

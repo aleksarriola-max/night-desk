@@ -73,6 +73,7 @@ def test_site_renders_phase_specific_evidence(tmp_path):
     assert 'href="#obs-adjusted_eps">Reported EPS</a>' in release
     assert 'href="#obs-adjusted_eps_reference">Argus estimate</a>' in release
     assert 'href="#obs-study_eps_reference">Newsquawk consensus</a>' in release
+    assert "The study assumes an adjusted basis." in before and "The study assumes an adjusted basis." in release
     assert "+9.39%" in release and "+8.50%" in release
     assert 'USD/share<br><a href="#obs-adjusted_eps">Reported EPS</a>' in release
     assert "-2.89%" not in release and "150.96" not in release
