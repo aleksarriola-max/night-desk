@@ -388,6 +388,10 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert f'href="{target}#obs-study_eps_reference" aria-label="Reference EPS 0.83 US dollars per share">0.83</a>' in regimes
     assert f'href="{target}#obs-adjusted_eps" aria-label="Reported EPS 0.89 US dollars per share">0.89</a>' in regimes
     assert f'href="{target}#obs-adjusted_eps_reference"' not in regimes
+    nvda_row = regimes.split(">NVDA Q4 FY2025</a>", 1)[1].split("</tr>", 1)[0]
+    assert "Surprise +0.06 USD/share (+7.23%)" in nvda_row
+    micron_loss_row = regimes.split(">MU Q3 FY2023</a>", 1)[1].split("</tr>", 1)[0]
+    assert "Surprise +0.15 USD/share</td>" in micron_loss_row
     assert f'href="{market_pages[amd["input_sha256"]]}">AMD Q3 FY2024</a>' in regimes
     assert "AMD Q3 FY2024" not in regimes.split("Review events · At or below EPS reference", 1)[0]
     assert "Above EPS reference<br>Stock (%)</th><td>47</td><td>20</td><td>0</td><td>27</td>" in regimes

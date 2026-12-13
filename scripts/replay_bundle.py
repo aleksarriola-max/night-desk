@@ -948,8 +948,14 @@ def study_regime_section(study, market_pages, replay_observations):
                 method_label = escape(methods.get(method, method))
                 observations = replay_observations[fold["input_sha256"]]
                 reference_key = "study_eps_reference" if "study_eps_reference" in observations else "adjusted_eps_reference"
+                reference_value = Decimal(observations[reference_key]["value"])
+                reported_value = Decimal(observations["adjusted_eps"]["value"])
                 reference = escape(observations[reference_key]["value"])
                 reported = escape(observations["adjusted_eps"]["value"])
+                difference = reported_value - reference_value
+                surprise = f'{difference:+f} USD/share'
+                if reference_value > 0:
+                    surprise += f' ({difference * 100 / reference_value:+.2f}%)'
                 eps = (f'{method_label}<br><a href="{target}#obs-{reference_key}" '
                        f'aria-label="Reference EPS {reference} US dollars per share">{reference}</a> to '
                        f'<a href="{target}#obs-adjusted_eps" '
@@ -959,10 +965,11 @@ def study_regime_section(study, market_pages, replay_observations):
                 relative = Decimal(fold["observed_return_pp"])
                 event_rows.append(
                     f'<tr><th scope="row"><a href="{target}">{event_title}</a></th>'
-                    f'<td>{eps}</td><td>{stock}</td><td>{relative:+.2f} pp</td></tr>'
+                    f'<td>{eps}<br>Surprise {surprise}</td><td>{stock}</td><td>{relative:+.2f} pp</td></tr>'
                 )
             event_details.append(
                 f'<details><summary>Review events · {label} ({len(events)})</summary>'
+                f'<p>The EPS surprise is reported EPS minus the reference. Percentage surprises use positive references.</p>'
                 f'<table><caption>Market closes for events · {label}</caption><thead>'
                 '<tr><th scope="col">Event</th><th scope="col">Reference to reported EPS (USD/share)</th>'
                 '<th scope="col">Stock</th><th scope="col">Relative</th></tr></thead>'
