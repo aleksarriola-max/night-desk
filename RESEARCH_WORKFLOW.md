@@ -643,4 +643,7 @@ con signo y la hora de inicio publicada por GitHub. En el primer
 intento calcula también la diferencia entre creación e inicio. Para
 un reintento, esa diferencia queda sin calcular porque la creación
 pertenece al evento original. Un único desfase describe la ejecución
-observada y deja abierta la puntualidad del cron.
+observada y deja abierta la puntualidad del cron. La consulta sin `--report`
+incluye `daily_window` cuando se indica `--expected-utc`. Muestra el vencimiento
+más reciente y si GitHub registró una creación desde esa hora hasta el momento
+de la consulta. Una corrida anterior permanece en el historial.

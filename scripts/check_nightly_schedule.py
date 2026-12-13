@@ -2,7 +2,7 @@
 import argparse
 import json
 import re
-from datetime import datetime, time, timezone
+from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -80,6 +80,21 @@ def scheduled_status(runs, report=None, *, expected_utc=None):
     return output
 
 
+def observe_daily_window(status, expected_utc, now):
+    now = now.astimezone(timezone.utc)
+    due = datetime.combine(now.date(), expected_utc, timezone.utc)
+    if due > now:
+        due -= timedelta(days=1)
+    latest = status.get("created_at")
+    observed = datetime.fromisoformat(latest) if latest else None
+    return {
+        "observed_at": now.isoformat(),
+        "most_recent_due_at": due.isoformat(),
+        "seconds_since_due": int((now - due).total_seconds()),
+        "creation_observed_since_due": observed is not None and due <= observed <= now,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", type=Path, help="run-report.json extracted from the scheduled GitHub artifact")
@@ -98,7 +113,10 @@ def main():
         with urlopen(request, timeout=20) as response:
             data = json.load(response)
         runs = [data] if report is not None else data["workflow_runs"]
-        print(json.dumps(scheduled_status(runs, report, expected_utc=expected), indent=2))
+        status = scheduled_status(runs, report, expected_utc=expected)
+        if report is None and expected is not None:
+            status["daily_window"] = observe_daily_window(status, expected, datetime.now(timezone.utc))
+        print(json.dumps(status, indent=2))
     except (KeyError, OSError, TypeError, ValueError) as exc:
         parser.exit(1, f"{exc}\n")
 

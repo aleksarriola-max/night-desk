@@ -436,6 +436,18 @@ def test_schedule_check_requires_schedule_identity_and_matches_the_report_attemp
         "attempt_started_at": "2026-12-13T02:12:00Z",
         "first_attempt_queue_seconds": 27,
     }
+    from datetime import datetime
+
+    before = datetime.fromisoformat("2026-12-13T10:29:59+00:00")
+    after = datetime.fromisoformat("2026-12-13T10:30:01+00:00")
+    early = scheduled_status([measured], expected_utc=time(10, 30))
+    previous_window = check_nightly_schedule.observe_daily_window(early, time(10, 30), before)
+    assert previous_window["most_recent_due_at"] == "2026-12-12T10:30:00+00:00"
+    assert previous_window["creation_observed_since_due"] is True
+    new_window = check_nightly_schedule.observe_daily_window(early, time(10, 30), after)
+    assert new_window["most_recent_due_at"] == "2026-12-13T10:30:00+00:00"
+    assert new_window["creation_observed_since_due"] is False
+    assert new_window["seconds_since_due"] == 1
     rerun = {**measured, "run_attempt": 2}
     assert scheduled_status([rerun], expected_utc=time(10, 30))["cadence"]["first_attempt_queue_seconds"] is None
     with pytest.raises(ValueError, match="outside the scheduled workflow"):
