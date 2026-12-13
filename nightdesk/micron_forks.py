@@ -11,6 +11,7 @@ from .scenario_capture import encode, verify_seal
 
 SEAL_FILE = "micron-any-beat-pre-release-seal.json"
 RECEIPT_FILE = "micron-scenario-forks.json"
+RECOVERY_FILE = "micron-fork-recovery.json"
 BRANCH_OFFSETS = {"above": Decimal("1.00"), "below": Decimal("-1.00")}
 
 

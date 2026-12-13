@@ -2156,10 +2156,14 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
     if "archil-incremental-replay.json" in actual:
         verify_incremental_replay(json.loads((root / "archil-incremental-replay.json").read_bytes()))
     verify_bundle_seals(root, seal_registry)
-    if "micron-scenario-forks.json" in actual:
-        from nightdesk.micron_forks import RECEIPT_FILE, SEAL_FILE, verify_fork_receipt
+    for micron_receipt_name in ("micron-scenario-forks.json", "micron-fork-recovery.json"):
+        if micron_receipt_name in actual:
+            from nightdesk.micron_forks import RECOVERY_FILE, SEAL_FILE, verify_fork_receipt
 
-        verify_fork_receipt(json.loads((root / RECEIPT_FILE).read_bytes()), (root / SEAL_FILE).read_bytes())
+            receipt = json.loads((root / micron_receipt_name).read_bytes())
+            if micron_receipt_name == RECOVERY_FILE and "recovery" not in receipt:
+                raise ValueError("Micron recovery receipt is missing the recovery result")
+            verify_fork_receipt(receipt, (root / SEAL_FILE).read_bytes())
     verify_bundle_replays(root, actual, require_training=require_training)
     if "replay-observations.json" in actual:
         from nightdesk.public_observations import replay_observations

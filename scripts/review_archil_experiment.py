@@ -132,6 +132,27 @@ def micron_fork_comparison(receipt):
     )
 
 
+def micron_recovery(receipt):
+    result = receipt["recovery"]
+    output = escape(result["restored_output_sha256"][:12])
+    sibling = escape(result["sibling_after_sha256"][:12])
+    return (
+        '<section class="nd-card nd-proof" id="micron-fork-recovery">'
+        '<h2>Can one Micron fork recover independently?</h2>'
+        '<p>We stopped the above-guidance fork, read the below-guidance result while its sibling was stopped, '
+        'and started a replacement from the same paused checkpoint. The replacement reproduced the original '
+        'output bytes. The below-guidance result kept its hash throughout, and the parent seal stayed intact.</p>'
+        '<dl>'
+        f'<dt>Stop acknowledged</dt><dd>{result["stop_wall_seconds"]:.3f} s</dd>'
+        f'<dt>Replacement fork started</dt><dd>{result["restored_boot_wall_seconds"]:.3f} s</dd>'
+        f'<dt>Replacement evaluation</dt><dd>{result["restored_analysis_wall_seconds"]:.3f} s</dd>'
+        f'<dt>Reproduced output</dt><dd><code>{output}…</code></dd>'
+        f'<dt>Surviving sibling output</dt><dd><code>{sibling}…</code></dd>'
+        '</dl><p>One controlled stop in a scratch sandbox. Times include client calls.</p>'
+        '<a class="nd-stamp" href="micron-fork-recovery.json" download>Download the recovery receipt</a></section>'
+    )
+
+
 def experiment(recovery, benchmark, checkpoint, visibility=None, incremental=None):
     sections = [reader_visibility(visibility)] if visibility and visibility.get("status") == "passed" else []
     if incremental and incremental.get("backend") == "archil":
