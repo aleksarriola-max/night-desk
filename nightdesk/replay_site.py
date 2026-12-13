@@ -555,8 +555,9 @@ def eps_direction_table(counts):
         rows.append(f'<tr><th scope="row">{label}</th>{cells}</tr>')
     return f'''<details class="direction-counts"><summary>Count stock moves by EPS outcome</summary>
 <table id="eps-directions"><caption>Observed stock moves in the selected cases</caption>
-<thead><tr><th scope="col">EPS outcome</th><th scope="col">Up</th><th scope="col">Flat</th>
-<th scope="col">Down</th><th scope="col">Unavailable</th></tr></thead><tbody>{"".join(rows)}</tbody></table>
+<thead><tr><th scope="col">EPS outcome</th><th scope="col" data-direction-heading="up">Up</th>
+<th scope="col" data-direction-heading="flat">Flat</th><th scope="col" data-direction-heading="down">Down</th>
+<th scope="col">Unavailable</th></tr></thead><tbody>{"".join(rows)}</tbody></table>
 <p>Counts include events with zero or negative EPS references. They describe this historical sample.</p></details>'''
 
 
@@ -731,7 +732,12 @@ def write_replay_comparison(bundles, destination):
 const caseFilters = document.getElementById("case-filters");
 const epsFilters = document.getElementById("eps-filters");
 const rows = document.querySelectorAll("tr[data-issuer], [data-eps-point]");
-const directionCells = document.querySelectorAll("#eps-directions td[data-outcome]");
+const directionTable = document.getElementById("eps-directions");
+const directionCells = directionTable?.querySelectorAll("td[data-outcome]") ?? [];
+const directionHeadings = directionTable?.querySelectorAll("[data-direction-heading]") ?? [];
+const relativeDirections = {outperformed: "up", matched: "flat", underperformed: "down", unavailable: "unavailable"};
+const relativeHeadings = {up: "Outperformed", flat: "Matched", down: "Underperformed"};
+const stockHeadings = {up: "Up", flat: "Flat", down: "Down"};
 const charts = document.querySelectorAll("[data-return-chart]");
 const exportButton = document.getElementById("export-eps");
 const activePoints = new Map();
@@ -798,6 +804,8 @@ function showMatches() {
     const move = epsFilters?.elements.move.value ?? "";
     const relative = epsFilters?.elements.relative.value ?? "";
     const reference = epsFilters?.elements.reference.value ?? "";
+    const returnMetric = epsFilters?.elements.chart?.value ?? "stock";
+    const countsRelative = returnMetric === "relative";
     let events = 0;
     let epsEvents = 0;
     const directionCounts = new Map();
@@ -810,7 +818,8 @@ function showMatches() {
         if (!row.hidden && row.closest("#event-comparison")) events += 1;
         if (!row.hidden && row.closest("#eps-comparison")) {
             epsEvents += 1;
-            const key = `${row.dataset.eps}:${row.dataset.move}`;
+            const direction = countsRelative ? relativeDirections[row.dataset.relativeMove] : row.dataset.move;
+            const key = `${row.dataset.eps}:${direction}`;
             directionCounts.set(key, (directionCounts.get(key) ?? 0) + 1);
         }
     }
@@ -819,9 +828,16 @@ function showMatches() {
         epsEvents ? `${epsEvents} matching EPS events` : "No matching EPS events.";
     if (exportButton) exportButton.disabled = epsEvents === 0;
     for (const chart of charts) {
-        chart.hidden = chart.dataset.returnChart !== (epsFilters?.elements.chart?.value ?? "stock");
+        chart.hidden = chart.dataset.returnChart !== returnMetric;
         chart.querySelector(".eps-plot-empty").hidden = chart.querySelector("[data-eps-point]:not([hidden])") !== null;
         if (activePoints.get(chart)?.hidden) chart.querySelector(".eps-point-detail").hidden = true;
+    }
+    if (directionTable) {
+        const metric = countsRelative ? "benchmark-relative" : "stock";
+        directionTable.caption.textContent = `Observed ${metric} moves in the selected cases`;
+        directionTable.parentElement.querySelector("summary").textContent = `Count ${metric} moves by EPS outcome`;
+        const headings = countsRelative ? relativeHeadings : stockHeadings;
+        for (const heading of directionHeadings) heading.textContent = headings[heading.dataset.directionHeading];
     }
     for (const cell of directionCells) {
         cell.textContent = directionCounts.get(`${cell.dataset.outcome}:${cell.dataset.direction}`) ?? 0;
