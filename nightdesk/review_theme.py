@@ -10,7 +10,7 @@ STYLE = """
 --gold:#f7dc9a;--coral:#f19a93;--sage:#9fd6ae;--muted:#b6a9a0;--display:'Instrument Serif',Georgia,serif;
 background:var(--ink);color:var(--paper);font:16px/1.55 system-ui,sans-serif}
 body.nd-review{margin:0;background:radial-gradient(ellipse at 69% -20%,#2c2017,transparent 57%),var(--ink)}
-.nd-review main{width:auto;max-width:88rem;margin:0 0 0 15.5rem;padding:3.25rem clamp(1.5rem,3vw,3.5rem) 4rem;min-width:0;box-sizing:border-box}
+.nd-review main{width:auto;max-width:88rem;margin:0 0 0 15.5rem;padding:3.25rem clamp(1.5rem,3vw,3.5rem) 4rem;min-width:0;box-sizing:border-box;overflow-wrap:anywhere}
 .nd-sidebar{box-sizing:border-box;position:fixed;inset:0 auto 0 0;overflow:auto;width:15.5rem;background:#110e0d;border-right:1px solid var(--line);padding:1.45rem 1rem;z-index:2}
 .nd-review .nd-sidebar a{display:block;padding:.55rem .7rem;text-decoration:none;color:var(--muted);border-radius:.6rem;border:0}
 .nd-sidebar a:hover,.nd-sidebar a[aria-current]{background:#2d2421;color:var(--paper)}
@@ -33,6 +33,7 @@ body.nd-review{margin:0;background:radial-gradient(ellipse at 69% -20%,#2c2017,t
 .nd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1rem;margin:1.25rem 0}
 .nd-grid.nd-two{grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))}
 .nd-card,.nd-review .sealed-scenarios article{padding:1.35rem;background:var(--card);border:1px solid var(--line);border-radius:1rem;min-width:0}
+.nd-review .sealed-scenarios{list-style:none;padding:0}.nd-review .sealed-scenarios li+li{margin-top:1rem}
 .nd-card h2,.nd-card h3{margin:.3rem 0 .65rem}.nd-card p{margin:.55rem 0}.nd-card .nd-value{font:2.55rem/1 var(--display);color:var(--paper);display:block;margin:.35rem 0}
 .nd-muted,.nd-card small{color:var(--muted)}.nd-status{color:var(--sage);border:1px solid #355347;background:#17241c;border-radius:.65rem;padding:.6rem .8rem}
 .nd-review .nd-button{background:#b54743;color:#fff5ec;font-weight:650;display:inline-block;padding:.56rem .9rem;border-radius:.65rem;text-decoration:none;margin:.25rem .3rem .25rem 0}
@@ -68,7 +69,7 @@ radial-gradient(4px 5px at 100px 27px,#f19a93 85%,transparent 100%) 0 0/144px 31
 radial-gradient(4px 5px at 133px 17px,#f7dc9a 85%,transparent 100%) 0 0/144px 31px repeat-x}
 .nd-review .nd-festive .nd-garland::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 72px 23px at center top,transparent 96%,#52624d 98%,transparent 100%) 0 0/144px 28px repeat-x}
 @media(max-width:760px){.nd-sidebar{position:relative;width:auto;border-right:0;border-bottom:1px solid var(--line);padding:.6rem .8rem}.nd-sidebar h2{display:none}.nd-sidebar nav{display:flex;flex-wrap:wrap;gap:.1rem;margin:0}.nd-review .nd-sidebar a{padding:.35rem .45rem;font-size:.86rem}.nd-sidebar .nd-brand{font-size:1.5rem}.nd-review main{margin:0;padding:1.2rem .9rem 3rem}.nd-hero{display:block}.nd-review .nd-stepper{grid-template-columns:1fr 1fr}.nd-review .nd-festive .nd-garland{display:none}}
-@media(prefers-reduced-motion:no-preference){.nd-festive .nd-garland{animation:nd-glow 1.6s ease-in-out alternate 2}@keyframes nd-glow{from{opacity:.55}to{opacity:1}}}
+@media(prefers-reduced-motion:no-preference){.nd-festive .nd-garland{animation:nd-glow 1.1s ease-in-out alternate 2}@keyframes nd-glow{from{opacity:.55}to{opacity:1}}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 """
 
