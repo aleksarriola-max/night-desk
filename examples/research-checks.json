@@ -17,6 +17,16 @@
     "if_triggered": "Reassess the near-term margin concern."
   },
   {
+    "label": "NVIDIA Q4 GAAP gross margin below the Q3 guidance floor",
+    "reference_case": "nvda-fy27q3",
+    "reference_observation": "gross_margin_q4_low",
+    "outcome_case": "nvda-fy27q4",
+    "outcome_observation": "gross_margin",
+    "outcome_basis": "gaap-gross-margin",
+    "rule": "below_threshold",
+    "if_triggered": "Review the GAAP margin bridge and management's explanation before revising the profitability thesis."
+  },
+  {
     "label": "NVIDIA lowers its FY2028 revenue growth outlook",
     "reference_case": "nvda-fy27q3",
     "reference_observation": "current_fy28_growth",
