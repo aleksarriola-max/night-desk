@@ -48,10 +48,12 @@ python scripts/replay_bundle.py verify path/to/extracted-zip --seal-registry exa
 
 The expected inventory is 150 files, including both registered seals. Open
 `review.html` in the verified directory to browse the recorded package.
-Rebuilding on Windows reproduces the case registry, walk-forward scores,
-threshold counts and research checkpoints as JSON values. The rebuilt text
-files can use different line endings. The manifest checks the original ZIP
-contents byte for byte.
+A fresh, unauthenticated download of the pinned source on December 13
+reproduced the case registry, walk-forward scores, threshold results and
+research checkpoints as JSON values. The pinned verifier checked all 150
+files and both Micron receipts in the submission bundle. The rebuild can
+use different line endings. The manifest verifies the submitted files
+byte for byte.
 
 ### Reproduce the current review without an account
 
@@ -64,7 +66,7 @@ and returns for every case to the retained market receipt. The Actions workflow 
 receipts recovered from Archil.
 
 [Browse the pinned seal receipts in the public repository](https://github.com/aleksarriola-max/night-desk/tree/89e06656eb0b890cdb1e814651a8a087470ca313/examples/upcoming).
-The [verification run](https://github.com/aleksarriola-max/night-desk/actions/runs/49058569203)
+The [verification run](https://github.com/aleksarriola-max/night-desk/actions/runs/49076064231)
 includes the receipt restoration and the independent source checks.
 The [scheduled run on main](https://github.com/aleksarriola-max/night-desk/actions/runs/49055041236)
 records an unattended refresh of all 20 tracked tickers.
