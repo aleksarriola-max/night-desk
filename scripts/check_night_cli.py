@@ -375,7 +375,9 @@ def verify_transcript_shift(disk, report, expected):
     for result, receipt in zip(results, expected, strict=True):
         assert result["status"] == "verified" and result["page_url"] == receipt["page_url"]
         assert result["index_sha256"] == report["transcript_discovery"]["index_sha256"]
-        assert json.loads(disk.get_object(result["archive_path"])) == receipt
+        assert json.loads(disk.get_object(result["archive_path"])) == {
+            "schema": 1, "ticker": "AMD", "fiscal_quarter": "2024Q3", "receipt": receipt,
+        }
     captured = datetime.fromisoformat(expected[0]["available_at"])
     before = cli.get_packet(disk, "AMD", transcripts_as_of=(captured - timedelta(seconds=1)).isoformat())
     at = cli.get_packet(disk, "AMD", transcripts_as_of=captured.isoformat())
