@@ -1,4 +1,4 @@
-"""Inspect the latest scheduled Night Desk workflow and optionally match its run report."""
+"""Inspect a scheduled Night Desk workflow attempt and optionally match its run report."""
 import argparse
 import json
 import re
@@ -10,6 +10,16 @@ REPO = "aleksarriola-max/night-desk"
 WORKFLOW = ".github/workflows/nightly.yml"
 RUNS_URL = (f"https://api.github.com/repos/{REPO}/actions/workflows/nightly.yml/runs"
             "?branch=main&event=schedule&per_page=1")
+
+
+def report_attempt_url(report):
+    workflow = report["workflow"]
+    match = re.fullmatch(rf"https://github[.]com/{re.escape(REPO)}/actions/runs/([1-9][0-9]*)",
+                         workflow.get("run") or "")
+    attempt = str(workflow.get("attempt") or "")
+    if workflow.get("event") != "schedule" or match is None or not re.fullmatch(r"[1-9][0-9]*", attempt):
+        raise ValueError("Run report requires a scheduled run URL and attempt number")
+    return f"https://api.github.com/repos/{REPO}/actions/runs/{match[1]}/attempts/{attempt}"
 
 
 def scheduled_status(runs, report=None, *, expected_utc=None):
@@ -72,12 +82,14 @@ def main():
         if not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", args.expected_utc):
             parser.error("--expected-utc requires HH:MM (24-hour UTC)")
         expected = time.fromisoformat(args.expected_utc)
-    request = Request(RUNS_URL, headers={"Accept": "application/vnd.github+json", "User-Agent": "NightDesk schedule check"})
     try:
+        report = json.loads(args.report.read_bytes()) if args.report else None
+        url = report_attempt_url(report) if report is not None else RUNS_URL
+        request = Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "NightDesk schedule check"})
         with urlopen(request, timeout=20) as response:
             data = json.load(response)
-        report = json.loads(args.report.read_bytes()) if args.report else None
-        print(json.dumps(scheduled_status(data["workflow_runs"], report, expected_utc=expected), indent=2))
+        runs = [data] if report is not None else data["workflow_runs"]
+        print(json.dumps(scheduled_status(runs, report, expected_utc=expected), indent=2))
     except (KeyError, OSError, TypeError, ValueError) as exc:
         parser.exit(1, f"{exc}\n")
 

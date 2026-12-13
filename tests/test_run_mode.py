@@ -386,9 +386,13 @@ def test_nightly_summary_distinguishes_no_changes_partial_coverage_and_failed_ex
     assert held.index("Unpublished preview") < held.index("Open the last published brief with changes")
     assert "Published brief from the prior run" in held
 
-def test_schedule_check_requires_schedule_identity_and_matches_the_report_attempt():
+def test_schedule_check_requires_schedule_identity_and_matches_the_report_attempt(monkeypatch, tmp_path, capsys):
+    import io
+    import json
+    import sys
     from datetime import time
 
+    from scripts import check_nightly_schedule
     from scripts.check_nightly_schedule import scheduled_status
 
     assert scheduled_status([])["status"] == "awaiting_first_scheduled_run"
@@ -400,6 +404,22 @@ def test_schedule_check_requires_schedule_identity_and_matches_the_report_attemp
               "attempt_id": "b" * 32, "coverage_sha256": "c" * 64,
               "stages": {"publish": {"status": "confirmed"}}, "verified_changes": 0}
     assert scheduled_status([run], report)["report_verified"] is True
+    report_path = tmp_path / "saved-report.json"
+    report_path.write_text(json.dumps(report), encoding="utf-8")
+    requests = []
+
+    def get_attempt(request, *, timeout):
+        requests.append(request.full_url)
+        return io.BytesIO(json.dumps(run).encode())
+
+    monkeypatch.setattr(check_nightly_schedule, "urlopen", get_attempt)
+    monkeypatch.setattr(sys, "argv", ["check_nightly_schedule.py", "--report", str(report_path)])
+    check_nightly_schedule.main()
+    assert requests == ["https://api.github.com/repos/aleksarriola-max/night-desk/actions/runs/12/attempts/2"]
+    assert json.loads(capsys.readouterr().out)["report_verified"] is True
+    with pytest.raises(ValueError, match="requires a scheduled run URL"):
+        check_nightly_schedule.report_attempt_url({"workflow": {**report["workflow"], "run": url + "/artifacts"}})
+
     assert scheduled_status([run])["report_verified"] is False
     measured = {**run, "created_at": "2026-12-13T02:11:33Z",
                 "run_started_at": "2026-12-13T02:12:00Z", "run_attempt": 1}
