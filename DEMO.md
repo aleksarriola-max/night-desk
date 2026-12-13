@@ -20,6 +20,11 @@ verified bundle.
 
 ### Reproduce the recorded case without an account
 
+[Download the exact source ZIP](https://codeload.github.com/aleksarriola-max/night-desk/zip/e1a0e23e116ad773d1626bb0bc5f04c3280eaab9)
+and extract it, or clone the pinned revision with the commands below.
+For the ZIP, open a terminal in the extracted directory and start with
+`python -m pip install -r requirements.txt`.
+
 ```bash
 git clone https://github.com/aleksarriola-max/night-desk.git
 cd night-desk
@@ -56,6 +61,12 @@ installing the requirements. Open `out/judge-current/review.html` for 47 cases a
 both pinned Micron seal receipts. This source build verifies the receipts against
 the registry. The Actions workflow also compares the public copies with the
 receipts recovered from Archil.
+
+[Browse the pinned seal receipts in the public repository](https://github.com/aleksarriola-max/night-desk/tree/89e06656eb0b890cdb1e814651a8a087470ca313/examples/upcoming).
+The [verification run](https://github.com/aleksarriola-max/night-desk/actions/runs/49058569203)
+includes the receipt restoration and the independent source checks.
+The [scheduled run on main](https://github.com/aleksarriola-max/night-desk/actions/runs/49055041236)
+records an unattended refresh of all 20 tracked tickers.
 
 ### Submission status
 
