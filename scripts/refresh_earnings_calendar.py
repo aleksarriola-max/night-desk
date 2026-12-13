@@ -20,31 +20,48 @@ ISSUER_HOSTS = {
     "NKE": "investors.nikeinc.com",
     "ORCL": "investor.oracle.com",
 }
-DATE = re.compile(r"\b(?:January|February|March|April|May|June|July|August|September|October|November|December) "
-                  r"[0-9]{1,2}, 20[0-9]{2}\b", re.I)
+MONTH = r"Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?"
+DATE = re.compile(rf"\b({MONTH})\.? ([0-9]{{1,2}})(?:st|nd|rd|th)?(?:,? (20[0-9]{{2}}))?\b", re.I)
 TIME = re.compile(r"\b([0-9]{1,2})(?::([0-9]{2}))?\s*([ap])\.?m\.?"
-                  r"\s*(?:E\.?T\.?\b|Eastern(?: Standard| Daylight)? Time\b)", re.I)
+                  r"\s*(E\.?T\.?|C\.?T\.?|M\.?T\.?|P\.?T\.?|(?:Eastern|Central|Mountain|Pacific)"
+                  r"(?: Standard| Daylight)? Time)\b", re.I)
 CALL = re.compile(r"\b(?:conference call|earnings call|live webcast)\b", re.I)
-REPLAY = re.compile(r"\b(?:replay|recording|rebroadcast|archived webcast)\b", re.I)
+REPLAY = re.compile(r"\b(?:replay|recording|rebroadcast|archived (?:webcast|version|broadcast))\b", re.I)
+CLOCKS = {"e": "America/New_York", "c": "America/Chicago", "m": "America/Denver", "p": "America/Los_Angeles"}
 
 
-def parse_announced_call(raw):
-    """Accept one explicit Eastern event date/time in publisher call text."""
+def parse_announced_call(raw, *, known_date=None):
+    """Accept one explicit call time, carrying a nearby known year only if omitted."""
     soup = BeautifulSoup(raw, "html.parser")
     matches = set()
     for element in soup.find_all(["p", "li"]):
-        text = element.get_text(" ", strip=True).replace("\u00a0", " ")
-        if not CALL.search(text) or REPLAY.search(text):
+        text = " ".join(element.get_text(" ", strip=True).split())
+        call = CALL.search(text)
+        if not call or REPLAY.search(text):
             continue
-        days, times = DATE.findall(text), list(TIME.finditer(text))
-        if len(set(days)) != 1 or len(times) != 1:
+        times = list(TIME.finditer(text, call.end()))
+        if len(times) != 1:
             continue
-        hour, minute, period = times[0].groups()
-        call = datetime.strptime(f"{days[0]} {hour}:{minute or '00'} {period.upper()}M",
-                                 "%B %d, %Y %I:%M %p").replace(tzinfo=ZONE)
-        if call.fold != call.replace(fold=1).fold and call.utcoffset() != call.replace(fold=1).utcoffset():
+        when, = times
+        dates_in_clause = list(DATE.finditer(text, call.end()))
+        dates_before = list(DATE.finditer(text, 0, call.start()))
+        if len(dates_in_clause) == 1:
+            day = dates_in_clause[0]
+        elif not dates_in_clause and dates_before:
+            day = dates_before[-1]
+        else:
             continue
-        matches.add(call.isoformat())
+        month, dd, year = day.groups()
+        if not year and known_date is None:
+            continue
+        hour, minute, meridiem, zone = when.groups()
+        stamp = f"{month[:3]} {dd} {year or known_date.year} {hour}:{minute or '00'} {meridiem.upper()}M"
+        local = datetime.strptime(stamp, "%b %d %Y %I:%M %p").replace(tzinfo=ZoneInfo(CLOCKS[zone[0].lower()]))
+        if not year and abs((local.date() - known_date).days) > 31:
+            continue
+        if local.utcoffset() != local.replace(fold=1).utcoffset():
+            continue
+        matches.add(local.astimezone(ZONE).isoformat())
     if len(matches) != 1:
         raise ValueError("Publisher page did not identify one unambiguous conference call")
     return matches.pop()
@@ -74,7 +91,7 @@ def refresh(feed, *, checked_at, load=fetch):
         identity = f'{row["ticker"]}:{row["period"]}'
         try:
             raw = load(row["source_url"])
-            proposed = parse_announced_call(raw)
+            proposed = parse_announced_call(raw, known_date=datetime.fromisoformat(row["call_at"]).date())
         except (OSError, ValueError) as problem:
             diagnostics.append({"event_id": identity, "status": "retained", "reason": type(problem).__name__})
             continue

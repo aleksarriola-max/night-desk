@@ -39,3 +39,25 @@ def test_ambiguous_call_is_not_imported():
         parse_announced_call(b"<p>Conference call on November 1, 2026 at 1:30 a.m. ET</p>")
     with pytest.raises(ValueError, match="unambiguous"):
         parse_announced_call(b"<p>Conference call on December 17, 2026 after the close.</p>")
+
+
+@pytest.mark.parametrize("snippet, expected", [
+    ("We will hold our earnings conference call on Dec. 17, 2026, at 2:30 p.m. Mountain time.",
+     "2026-12-17T16:30:00-05:00"),
+    ("Results will be released December 14th after the close. A conference call starts at 4:00 p.m. Central Time.",
+     "2026-12-14T17:00:00-05:00"),
+    ("Results December 17, 2026 at 1:15 p.m. PT. A conference call begins at 2:00 p.m. PT.",
+     "2026-12-17T17:00:00-05:00"),
+    ("Earnings call at 8:00 a.m. ET on Thursday, December 17, 2026.",
+     "2026-12-17T08:00:00-05:00"),
+])
+def test_publisher_timezones_and_distinct_release_and_call_times(snippet, expected):
+    assert parse_announced_call(f"<p>{snippet}</p>".encode(),
+                                known_date=datetime.fromisoformat(expected).date()) == expected
+
+
+def test_archived_playback_deadline_cannot_override_the_call():
+    html = (b"<p>Results December 17, 2026 at 1:15 p.m. PT. A conference call begins at 2:00 p.m. PT.</p>"
+            b"<p>The conference call is streamed live. An archived version is available through "
+            b"9:00 p.m. PT, January 8, 2027.</p>")
+    assert parse_announced_call(html) == "2026-12-17T17:00:00-05:00"

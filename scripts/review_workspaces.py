@@ -111,6 +111,13 @@ function loadPreferences() {
 loadPreferences();
 const weekNav = workspace.querySelector('[data-week-nav]');
 const weekStatus = workspace.querySelector('[data-week-status]');
+const dateJump = workspace.querySelector('[data-week-jump]');
+const deviceTimes = workspace.querySelector('[data-device-times]');
+const calendarQuery = new URL(location.href).searchParams;
+const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const deviceFormatter = new Intl.DateTimeFormat('en-US', {
+  weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
+});
 const days = [...workspace.querySelectorAll('[data-agenda-day]')];
 const dayMs = 86400000;
 function monday(day) {
@@ -125,7 +132,27 @@ function shiftWeek(day, offset) {
 const archiveWeek = weekNav?.dataset.archiveWeek;
 const etToday = new Intl.DateTimeFormat('sv-SE', {timeZone: 'America/New_York'}).format(new Date());
 const thisWeek = monday(etToday);
-let week = monday(new URL(location.href).searchParams.get('week') || '') || archiveWeek || thisWeek;
+let week = monday(calendarQuery.get('week') || '') || archiveWeek || thisWeek;
+if (dateJump) {
+  dateJump.hidden = false;
+  dateJump.elements.date.value = week;
+  deviceTimes.checked = calendarQuery.get('device-time') === '1';
+  dateJump.addEventListener('submit', event => {
+    event.preventDefault();
+    const nextWeek = monday(dateJump.elements.date.value);
+    if (!nextWeek) return;
+    const url = new URL(location.href);
+    url.searchParams.set('week', nextWeek);
+    location.assign(url);
+  });
+  deviceTimes.addEventListener('change', () => {
+    const url = new URL(location.href);
+    if (deviceTimes.checked) url.searchParams.set('device-time', '1');
+    else url.searchParams.delete('device-time');
+    history.replaceState(null, '', url);
+    render();
+  });
+}
 const desk = workspace.querySelector('[data-personal-desk]');
 const undo = panel.querySelector('[data-watch-undo]');
 let lastRemoved;
@@ -203,6 +230,14 @@ function render(message = '') {
     const ticker = row.dataset.watchRow;
     const following = saved.has(ticker);
     const agendaDay = row.closest('[data-agenda-day]');
+    const deviceTime = row.querySelector('[data-device-time]');
+    if (deviceTime) {
+      deviceTime.hidden = !deviceTimes?.checked;
+      if (!deviceTime.hidden) {
+        const call = row.querySelector('time');
+        deviceTime.textContent = deviceFormatter.format(new Date(call.dateTime)) + ' · ' + deviceZone;
+      }
+    }
     const read = row.dataset.observation && readObservations.has(row.dataset.observation);
     const mark = row.querySelector('[data-read-toggle]');
     if (mark) {
@@ -412,7 +447,8 @@ def event_card(event, micron_reference, metadata):
     return (
         f'<article class="nd-card nd-agenda-event" data-watch-row="{ticker}">'
         f'<div><div class="nd-label">{ticker} · {quarter}</div><h3>{escape(name)}</h3></div>'
-        f'<div><time datetime="{escape(when)}">{display_time(when)}</time><small>{escape(note)}</small></div>'
+        f'<div><time datetime="{escape(when)}">{display_time(when)}</time>'
+        f'<small data-device-time hidden></small><small>{escape(note)}</small></div>'
         f'<div class="nd-agenda-actions"><button type="button" data-watch-toggle="{ticker}" hidden>Follow {ticker}</button>'
         f'<a class="nd-stamp" href="calendar-{ticker.lower()}-{day.isoformat()}.ics" download>Add to calendar</a></div>'
         f'<details><summary>Release details</summary><p>Publisher-confirmed earnings call. '
@@ -535,6 +571,10 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, fest
         f'<nav aria-label="Earnings calendar weeks" data-week-nav data-archive-week="{archive_week}">'
         '<a data-week="previous">Previous week</a> · <a data-week="current">This week</a> · '
         '<a data-week="next">Next week</a> · <a data-week="archive">Latest archived week</a></nav>'
+        '<form data-week-jump hidden><label>Choose a date <input type="date" name="date" '
+        'min="1900-01-01" max="9999-12-31" required></label> '
+        '<button type="submit">Open week</button> '
+        '<label><input type="checkbox" data-device-times>Show call times in my device timezone</label></form>'
         '<p data-week-status role="status"></p>'
     )
     save_page("earnings-week.html", "Earnings week", "Company-confirmed calls · Eastern time",
