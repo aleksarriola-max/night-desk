@@ -720,22 +720,36 @@ def micron_analyst_calls(case_pages):
 
 def broadcom_webcasts(case_pages):
     events = (
-        ("avgo-fy26q3", "Q3 FY2026", "2026-09-02T17:00:00-04:00", "q3"),
-        ("avgo-fy26q4", "Q4 FY2026", "2026-12-09T17:00:00-05:00", "q4"),
+        ("avgo-fy26q3", "Q3 FY2026", "2026-09-02T17:00:00-04:00", "q3",
+         "https://www.fool.com/earnings/call-transcripts/2026/09/09/broadcom-avgo-q3-2026-earnings-call-transcript/"),
+        ("avgo-fy26q4", "Q4 FY2026", "2026-12-09T17:00:00-05:00", "q4",
+         "https://stockanalysis.com/stocks/avgo/transcripts/742996-q4-2026/"),
     )
     rows = []
-    for case, quarter, at, slug in events:
+    for case, quarter, at, slug, transcript in events:
         if case not in case_pages:
             continue
         url = f"https://investors.broadcom.com/events/event-details/{slug}-2026-broadcom-earnings-conference-call"
         rows.append(f'<li><a href="{case_pages[case]}">Broadcom {quarter} replay</a> · '
-                    f'<a href="{url}">Official webcast page</a> · <time datetime="{at}">{at[:10]}</time>, 5:00 p.m. ET</li>')
+                    f'<a href="{url}">Official webcast page</a> · <a href="{transcript}">Third-party transcript</a>'
+                    f' · <time datetime="{at}">{at[:10]}</time>, 5:00 p.m. ET</li>')
     if not rows:
         return ""
+    comparison = ""
+    if len(rows) == len(events):
+        comparison = (
+            '<p>The Q3 and Q4 transcripts put the fiscal 2027 AI semiconductor revenue outlook at '
+            '$115 billion and $125 billion, respectively. In Q3 Q&amp;A, management described checking '
+            'customers’ site and power readiness before including capacity in its forecast. '
+            'The Q4 transcript says management expected the fiscal 2027 sites to support the revised outlook.</p>'
+            '<p>Broadcom reported $22.3 billion of Q4 AI semiconductor revenue in its '
+            '<a href="https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm">'
+            'SEC exhibit</a>.</p>'
+        )
     return ('<details><summary>Broadcom earnings webcasts</summary>'
             '<p>Broadcom lists audio replays for these calls. The player requests registration details '
-            'before playback. Excerpt verification is pending.</p>'
-            f'<ul>{"".join(rows)}</ul></details>')
+            'before playback. Verification against the original audio is pending.</p>'
+            f'<ul>{"".join(rows)}</ul>{comparison}</details>')
 
 
 def transcript_coverage_section(root, total):
