@@ -369,6 +369,8 @@ with TemporaryDirectory() as root:
     if period == 'q3':
         margin = r'GAAP and non-GAAP gross margins are expected to be between ([0-9]+\.[0-9]+)% and ([0-9]+\.[0-9]+)%'
         patterns.update(gross_margin_q4_low=(margin, 1), gross_margin_q4_high=(margin, 2))
+    if period == 'amd-fy24q4':
+        patterns['amd_fy24_instinct_accelerator_revenue_lower_bound'] = (r'delivered more than [$]([0-9.]+) billion of AMD Instinct accelerator revenue', 1)
     observations = dict(prior_observations)
     for name, (pattern, group) in patterns.items():
         matches = [(number, match.group(group), nd_common.sha(line))
@@ -394,6 +396,8 @@ with TemporaryDirectory() as root:
         observations[name] = {'value': value, 'line': number, 'line_sha256': line_hash}
         if period in ('amd-fy25q4', 'amd-fy26q1') and name in ('revenue_guidance', 'guidance_band_pct'):
             observations[name]['accepted_at'] = acceptance(manifest)
+    if period == 'amd-fy24q4':
+        observations['amd_fy24_instinct_accelerator_revenue_lower_bound']['basis'] = 'issuer-instinct-accelerator-revenue-lower-bound'
     if period == 'avgo-fy26q4':
         observations['avgo_next_operating_margin']['basis'] = 'issuer-adjusted-operating-margin'
     observations['gaap_eps']['basis'] = 'gaap-diluted'

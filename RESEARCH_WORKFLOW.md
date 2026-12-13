@@ -199,10 +199,14 @@ ingresos de GPU para centros de datos en 2024. En el cierre de Q4 FY2024,
 la empresa declaró más de USD 5 mil millones de ingresos de IA para centros
 de datos. Los replays conservan la definición y el límite inferior de cada
 cifra. La comparación es una lectura retrospectiva de las llamadas. Usa
-las páginas del emisor para comprobar si el alcance de cada término permite
-evaluar la cifra como una métrica equivalente.
+las páginas del emisor para comprobar el alcance de cada término. El anexo
+de cierre anual aporta una medida de producto más cercana a la perspectiva:
+AMD declaró más de USD 5 mil millones de ingresos de aceleradores Instinct.
+El anexo y la llamada sustentan límites inferiores, por lo que el caso
+no calcula una sorpresa porcentual entre ambas cifras.
 [Perspectiva de Q4 FY2023](https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8897/webcast_transcript/AMD+4Q23call.pdf#page=3) ·
-[Resultado de Q4 FY2024](https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9090/webcast_transcript/2025-02-04+AMD+4Q+Earnings+call.pdf#page=2)
+[Resultado de Q4 FY2024](https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9090/webcast_transcript/2025-02-04+AMD+4Q+Earnings+call.pdf#page=2) ·
+[Anexo de la SEC](https://www.sec.gov/Archives/edgar/data/2488/000000248825000009/q42024991.htm)
 
 ### Diagnosticar un turno incompleto
 

@@ -135,6 +135,13 @@
       "locator": "Page 8, Lisa Su answer on the Data Center GPU business",
       "value": "Management described a steep Data Center GPU ramp throughout 2024",
       "unit": "management commentary"
+    },
+    "amd_fy24_instinct_accelerator_revenue_lower_bound": {
+      "source": "release",
+      "locator": "CEO remarks, full-year AMD Instinct accelerator revenue",
+      "value": "5",
+      "unit": "USD billions",
+      "basis": "issuer-instinct-accelerator-revenue-lower-bound"
     }
   },
   "market_window": {
@@ -148,6 +155,13 @@
     "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
   },
   "research_notes": [
+    {
+      "kind": "Instinct accelerator sales",
+      "text": "The earnings exhibit reports more than $5 billion of FY2024 AMD Instinct accelerator revenue.",
+      "evidence": [
+        "amd_fy24_instinct_accelerator_revenue_lower_bound"
+      ]
+    },
     {
       "kind": "Reported annual lower bound",
       "text": "AMD reported more than $5 billion of 2024 Data Center AI revenue. The amount is a lower bound and uses management's Data Center AI definition.",
