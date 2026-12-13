@@ -402,6 +402,11 @@ pendiente.
 
 ### Evaluar los dos sellos prospectivos de Micron
 
+En el informe, abre **Historical inputs in this seal** debajo de los rangos.
+Cada fila enlaza un replay cuya huella coincide con la versión registrada
+en el sello. El desglose permite revisar los retornos del grupo incluso
+cuando hay pocos casos para publicar un rango.
+
 El flujo integrado genera y verifica un paquete por etapa. Ejecuta la
 primera operación cuando el comunicado esté archivado en Archil y la
 segunda al publicarse los cierres de la ventana.

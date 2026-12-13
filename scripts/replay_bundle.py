@@ -361,7 +361,46 @@ def sealed_ranges_table(scenario, buckets):
             f'<tbody>{"".join(rows)}</tbody></table>')
 
 
-def sealed_scenarios_section(root):
+def sealed_training_section(scenario, buckets, market_pages, market_replays):
+    from nightdesk.return_study import scenario_bucket
+
+    inputs = scenario.get("training_inputs", [])
+    if not inputs or not market_pages:
+        return ""
+    labels = dict(buckets)
+    threshold_raw = scenario.get("surprise_threshold_pct")
+    threshold = Decimal(threshold_raw) if threshold_raw is not None else None
+    rows = []
+    missing = 0
+    for digest in inputs:
+        replay = market_replays.get(digest)
+        if replay is None:
+            missing += 1
+            continue
+        facts = replay["observations"]
+        reference = facts.get("study_eps_reference") or facts["adjusted_eps_reference"]
+        bucket = scenario_bucket(Decimal(facts["adjusted_eps"]["value"]), Decimal(reference["value"]), threshold)
+        heading = escape(f'{replay["ticker"]} {replay["quarter"]}')
+        metrics = replay["metrics"]
+        stock = metrics.get("stock_return_unrounded_pct", metrics.get("close_to_close_return_pct"))
+        relative = Decimal(metrics.get("return_vs_benchmark_unrounded_pp", metrics["return_vs_benchmark_pp"]))
+        stock_label = f"{Decimal(stock):+.2f}%" if stock is not None else "Unavailable"
+        page = escape(market_pages[digest])
+        rows.append(
+            f'<tr><th scope="row"><a href="{page}">{heading}</a></th>'
+            f'<td>{escape(labels[bucket])}</td><td>{stock_label}</td><td>{relative:+.2f} pp</td></tr>'
+        )
+    unavailable = f"<p>{missing} sealed input versions are unavailable in this bundle.</p>" if missing else ""
+    return (
+        f'<details><summary>Historical inputs in this seal ({len(inputs)})</summary>{unavailable}'
+        '<table><caption>Returns for the replay versions recorded in the seal</caption><thead>'
+        '<tr><th scope="col">Event</th><th scope="col">EPS outcome</th><th scope="col">Stock</th>'
+        '<th scope="col">Relative</th></tr></thead>'
+        f'<tbody>{"".join(rows)}</tbody></table></details>'
+    )
+
+
+def sealed_scenarios_section(root, market_pages=None, market_replays=None):
     rows = []
     for path in sorted(root.glob("*-pre-release-seal.json")):
         receipt = json.loads(path.read_bytes())
@@ -465,6 +504,7 @@ def sealed_scenarios_section(root):
                     f'<p class="seal-stage">{escape(stage)}</p>'
                     f'<p>{reference_method}: {reference_label}{basis}.{trigger}</p>{market_window}'
                     f'{sealed_ranges_table(scenario, buckets)}'
+                    f'{sealed_training_section(scenario, buckets, market_pages, market_replays)}'
                     f'<p>Captured <time datetime="{escape(recorded)}">{escape(recorded)}</time> by Archil. '
                     f'<a href="{escape(path.name)}">Open the seal receipt</a>.<br>{plan}{result_line}</p></article></li>')
     return ('<section aria-labelledby="pre-release-captures">'
@@ -1316,6 +1356,7 @@ def write_review_page(root):
     amd_outlook = ""
     case_pages = {}
     market_pages = {}
+    market_replays = {}
     replay_observations = {}
     cases_path = root / "replay-cases.json"
     if cases_path.is_file():
@@ -1344,7 +1385,7 @@ def write_review_page(root):
     if market_pages and study.get("folds"):
         (root / EPS_MARKET_CSV).write_bytes(eps_market_events_csv(study, market_pages, market_replays))
         market_export = f' <a href="{EPS_MARKET_CSV}" download>Download the EPS and market event rows (CSV)</a>.'
-    sealed = sealed_scenarios_section(root)
+    sealed = sealed_scenarios_section(root, market_pages, market_replays)
     if sealed:
         quick_links.append('<a href="#pre-release-captures">Review the sealed Micron scenarios</a>')
     quick_links.append('<a href="#scenario-evaluation">Review scenario evaluation</a>')
