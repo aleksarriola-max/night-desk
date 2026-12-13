@@ -430,8 +430,30 @@ def sealed_training_section(scenario, buckets, market_pages, market_replays):
     )
 
 
+def micron_guidance_comparison(reference, prior, reported=None):
+    facts = prior["observations"]
+    midpoint = facts["next_quarter_adjusted_eps_guidance"]
+    floor = facts["next_quarter_adjusted_eps_guidance_low"]
+    if any(reference[field] != fact[field] for field in ("unit", "basis") for fact in (midpoint, floor)):
+        return ""
+    center, lower = Decimal(midpoint["value"]), Decimal(floor["value"])
+    if center != Decimal(reference["value"]) or lower >= center:
+        return ""
+    upper = 2 * center - lower
+    band = f"September issuer guidance band: {lower:.2f} to {upper:.2f} USD/share."
+    if reported is not None:
+        actual = Decimal(reported)
+        relation = "below" if actual < lower else "above" if actual > upper else "within"
+        band += f" Reported EPS was {relation} this band."
+    return (f'<p>{band} <a href="mu-fy26q4/release.html#obs-next_quarter_adjusted_eps_guidance_low">'
+            'Check the reported guidance.</a></p>')
+
+
 def sealed_scenarios_section(root, market_pages=None, market_replays=None):
     rows = []
+    micron_prior = next((replay for replay in (market_replays or {}).values()
+                         if (replay["ticker"], replay["quarter"]) == ("MU", "Q4 FY2026")
+                         and "next_quarter_adjusted_eps_guidance_low" in replay["observations"]), None)
     for path in sorted(root.glob("*-pre-release-seal.json")):
         receipt = json.loads(path.read_bytes())
         scenario = receipt["packet"]["scenario"]
@@ -476,12 +498,14 @@ def sealed_scenarios_section(root, market_pages=None, market_replays=None):
             outcome = market_outcome
         release_receipt = path.with_name(path.name.replace("-seal.json", "-release-receipt.json"))
         archived_release = None
+        reported = None
         stage = "Awaiting issuer release"
         result_line = ('<br>Awaiting the official release to classify the EPS surprise. '
                        'Return scoring requires the completed market window.')
         if release_receipt.is_file():
             stage = "Release reconciled · Awaiting market closes"
             result = json.loads(release_receipt.read_bytes())
+            reported = result["reported_adjusted_eps"]["value"]
             archived_release = result["actual_release"].get("archive_path")
             eps = escape(result["reported_adjusted_eps"]["value"])
             unit = escape(result["reported_adjusted_eps"]["unit"])
@@ -493,6 +517,7 @@ def sealed_scenarios_section(root, market_pages=None, market_replays=None):
         if outcome.is_file():
             stage = "Market window reconciled"
             result = json.loads(outcome.read_bytes())
+            reported = result["reported_adjusted_eps"]["value"]
             eps = escape(result["reported_adjusted_eps"]["value"])
             unit = escape(result["reported_adjusted_eps"]["unit"])
             actual = float(result["observed_equity_return_unrounded_pct"])
@@ -532,9 +557,11 @@ def sealed_scenarios_section(root, market_pages=None, market_replays=None):
                                    ("reported_gaap_eps", "GAAP EPS line"), ("reported_revenue", "Revenue line")):
                     if result.get(key):
                         result_line += f' <a href="{RELEASE_EVIDENCE}#{key}">{label}</a>.'
+        guidance = (micron_guidance_comparison(reference, micron_prior, reported)
+                    if micron_prior and title == "MU Q1 FY2027" else "")
         rows.append(f'<li><article><h3>{escape(title)} · {escape(condition)}</h3>'
                     f'<p class="seal-stage">{escape(stage)}</p>'
-                    f'<p>{reference_method}: {reference_label}{basis}.{trigger}</p>{market_window}'
+                    f'<p>{reference_method}: {reference_label}{basis}.{trigger}</p>{guidance}{market_window}'
                     f'{sealed_ranges_table(scenario, buckets)}'
                     f'{sealed_training_section(scenario, buckets, market_pages, market_replays)}'
                     f'<p>{cutoff_line}Observed by Archil <time datetime="{recorded}">{recorded}</time>. '

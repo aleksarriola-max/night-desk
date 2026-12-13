@@ -696,3 +696,21 @@ def test_consensus_calendar_timestamp_requires_the_publisher_to_link_its_pdf():
     ).isoformat() == "2026-05-01T20:29:00+00:00"
     with pytest.raises(ValueError, match="does not link this earnings calendar"):
         linked_calendar_publication(raw, "https://www.newsquawk.com/research_sheets/41834/download")
+
+
+def test_micron_guidance_comparison_keeps_midpoint_and_band_separate():
+    import json
+    from pathlib import Path
+
+    from nightdesk.replay import replay
+    from scripts.replay_bundle import micron_guidance_comparison
+
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    prior = replay(examples / "mu-fy26q4.json")
+    reference = json.loads((examples / "upcoming/mu-fy27q1.json").read_bytes())["eps_reference"]
+
+    assert "37.15 to 39.15 USD/share" in micron_guidance_comparison(reference, prior)
+    for result, expected in (("37.14", "below"), ("37.15", "within"), ("38.14", "within"),
+                             ("39.15", "within"), ("39.16", "above")):
+        assert f"Reported EPS was {expected} this band." in micron_guidance_comparison(reference, prior, result)
+    assert not micron_guidance_comparison({**reference, "value": "38.16"}, prior)
