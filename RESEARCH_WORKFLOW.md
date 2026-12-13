@@ -133,6 +133,26 @@ responden a preguntas distintas. La abstención de Broadcom identifica un
 déficit de evidencia al corte. El fallo de AMD mide un rango que sí
 pudo construirse y evaluarse. [Revisión reproducible](https://github.com/aleksarriola-max/night-desk/tree/1ac3dae523eb34cf624566cdcc8073ae073d5575) · [Verificación en Archil](https://github.com/aleksarriola-max/night-desk/actions/runs/49072570399)
 
+### Diagnosticar un turno incompleto
+
+En el [artefacto de la prueba aislada en Archil](https://github.com/aleksarriola-max/night-desk/actions/runs/49074874886),
+compara `partial/run-report.json` y `withheld/run-report.json` con el
+brief `site/index.html` de cada directorio. La prueba dejó sin respuesta
+los resultados de AMD en el primer turno y los de AMD y Broadcom en el
+segundo, incluso durante el reintento.
+
+- **AMD:** tres de cuatro empresas confirmadas en resultados, un
+  reintento sin recuperación y cobertura parcial.
+- **AMD y Broadcom:** dos de cuatro confirmadas y publicación retenida.
+  El enlace **Last brief with changes** mantiene accesible el brief
+  publicado previamente.
+
+En el JSON, `source_failures.earnings` identifica los emisores y el
+motivo. El brief muestra los emisores en **Incomplete refreshes by
+source**. El resumen de Actions usa la misma información. Una nueva
+ejecución del verificador guarda también `actions-summary.md` en ambos
+directorios para comparar las tres representaciones.
+
 ### Comprobar el historial que observó el turno nocturno
 
 ```bash

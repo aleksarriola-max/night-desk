@@ -15,6 +15,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from nightdesk import archil_io, cli
+from scripts.nightly_summary import render_summary
 
 WATCHLIST = ("AMD", "AVGO", "MU", "NVDA")
 SHARDS = 2
@@ -93,6 +94,7 @@ def run_recovered_shift(disk, destination, options):
     html = (destination / "site/index.html").read_text(encoding="utf-8")
     assert "1 of 1 recovered on retry" in html
     assert "Partial data refresh" not in html
+    assert "Incomplete refreshes by source" not in html
     return report
 
 
@@ -139,6 +141,14 @@ def run_partial_shift(disk, destination, options, *, missing=1):
     html = (destination / "site/index.html").read_text(encoding="utf-8")
     assert "Partial data refresh" in html and "Last available data may be shown" in html
     assert f"{len(WATCHLIST) - missing} of {len(WATCHLIST)} companies confirmed" in html
+    tickers = ", ".join(unavailable)
+    assert 'aria-label="Incomplete refreshes by source"' in html
+    assert f"<th scope=\"row\">Earnings data</th><td>{tickers}</td>" in html
+    brief_path = destination / "latest_brief.md"
+    brief = brief_path.read_text(encoding="utf-8") if brief_path.is_file() else None
+    summary = render_summary(report, brief, "failure" if held else "success")
+    assert f"| Earnings data | {tickers} |" in summary
+    (destination / "actions-summary.md").write_text(summary, encoding="utf-8")
     if missing == 1:
         expected = {"MU": ["2026-10-31"]}
         assert report["ambiguous_eps"] == expected
@@ -418,7 +428,6 @@ def verify_transcript_shift(disk, report, expected):
 
 
 def main():
-    from scripts.nightly_summary import render_summary
 
     destination = Path(sys.argv[1]).resolve()
     destination.mkdir(parents=True, exist_ok=True)
