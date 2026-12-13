@@ -29,6 +29,12 @@ def run_stage_rows(report):
                     status = "Preview verified · publication held"
                 elif report.get("dry_run"):
                     status = "Preview verified"
+            if failure := {"transport": "response lost in transit",
+                           "invalid_response": "invalid Archil response",
+                           "remote_error": "remote execution failed"}.get(details.get("response_failure")):
+                status += f" · {failure}"
+            if (recovery := details.get("recovery_seconds")) is not None:
+                duration += f" · {recovery:.3f} s archive lookup"
         elif stage == "transcript_discovery":
             status = {"completed": "AMD index checked", "skipped": "AMD outside watchlist",
                       "failed": "Index unavailable"}.get(details.get("status"), "Unconfirmed")

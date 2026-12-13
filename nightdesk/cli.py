@@ -312,8 +312,16 @@ def cmd_run(a):
     n_out = A.run_remote(d, f"night --coverage-id {coverage_id} --attempt-id {attempt_id}" + (f" --day {a.as_of}" if a.as_of else "") + (" --no-write" if preview_only else ""), today=a.as_of)
     timings["publish"]["seconds"] = round(time.monotonic() - start, 3)
     if not n_out.get("ok", True) or "brief" not in n_out:
+        failure = n_out.get("remote_failure")
+        timings["publish"]["response_failure"] = (
+            failure if failure in ("transport", "invalid_response") else "remote_error"
+        )
+        recovery_started = time.monotonic()
         committed = None if preview_only else find_committed_run(d, attempt_id, coverage_id)
         recovered = read_committed_result(d, attempt_id, committed) if committed else None
+        if not preview_only:
+            timings["publish"]["recovery_seconds"] = round(time.monotonic() - recovery_started, 3)
+        timings["publish"]["seconds"] = round(time.monotonic() - start, 3)
         if recovered is None:
             timings["publish"]["status"] = "unconfirmed"
             if committed is not None:

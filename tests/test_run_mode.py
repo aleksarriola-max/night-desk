@@ -406,6 +406,11 @@ def test_nightly_summary_distinguishes_no_changes_partial_coverage_and_failed_ex
     assert "| Publisher transcript locators | 1 of 2 locators verified | 0.250 s |" in summary
     assert "| Verification and publication | Confirmed from Archil | 1.800 s |" in summary
     assert "Sample brief" in summary
+    recovered_stages = {**report["stages"], "publish": {
+        "status": "confirmed_from_archil", "seconds": 2, "response_failure": "transport", "recovery_seconds": .2,
+    }}
+    recovered = render_summary({**report, "stages": recovered_stages}, "Recovered brief", "success")
+    assert "| Verification and publication | Confirmed from Archil · response lost in transit | 2.000 s · 0.200 s archive lookup |" in recovered
 
     failed = render_summary({**report, "published": None, "verified_changes": None}, None, "failure")
     assert "Execution **Failed**" in failed

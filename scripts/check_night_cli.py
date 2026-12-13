@@ -85,9 +85,13 @@ def run_shift_with_lost_acknowledgment(disk, destination, options):
     with patch.object(archil_io, "run_remote", side_effect=lose_acknowledgment):
         report = run_shift(disk, destination, options, expected_status="confirmed_from_archil")
     [result] = committed
+    stage = report["stages"]["publish"]
+    assert stage["response_failure"] == "transport"
+    assert 0 <= stage["recovery_seconds"] <= stage["seconds"]
     assert report["run"] == result["run_ts"] and report["published"] == result["wrote"]
     assert (destination / "latest_brief.md").read_text(encoding="utf-8") == result["brief"]
-    assert (destination / "site/index.html").is_file()
+    html = (destination / "site/index.html").read_text(encoding="utf-8")
+    assert "Confirmed from Archil · response lost in transit" in html and "archive lookup" in html
     restored = destination / "restored"
     with patch.object(archil_io, "connect", return_value=disk):
         cli.cmd_check_run(SimpleNamespace(report=destination / "run-report.json", disk="isolated", restore_to=restored))
