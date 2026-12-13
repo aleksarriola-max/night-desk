@@ -340,13 +340,29 @@ def write_timeline(root, replay, *, festive):
             "close": lambda: f'NVDA {Decimal(stage_metrics["close_to_close_return_pct"]):+.2f}%',
             "call": lambda: "Call evidence and analyst notes",
         }[key]()
+        known, pending = {
+            "before": ("The prior outlook and pre-release EPS reference were available.",
+                       "The reported EPS, revenue, next close and call review were still ahead."),
+            "release": ("The issuer published EPS and revenue. Compare them with the prior outlook and reference.",
+                        "The next regular close and subsequent call review were still ahead."),
+            "close": ("The first regular closing prices after the release were available.",
+                      "The archived call review was still ahead."),
+            "call": ("The archived call review adds management comments to the release and market evidence.",
+                     "The replay ends at this cutoff without establishing what caused the stock move."),
+        }[key]
+        article = (f'<section class="nd-card nd-stage-context"><h2 tabindex="-1" data-stage-heading>{label}</h2>'
+                   f'<p><strong>Available at this cutoff.</strong> {known}</p>'
+                   f'<p><strong>Limits at this cutoff.</strong> {pending}</p></section>' + article)
         tabs.append(f'<a href="#{key}" data-stage="{key}"><span class="nd-stop" aria-hidden="true"></span>'
                     f'<small><time datetime="{when}">{display_time(stage["as_of"])}</time></small>'
                     f'{label}<span class="nd-stop-preview" hidden>{escape(preview)}</span></a>')
         panels.append((key, article))
     templates = "".join(f'<template id="nd-stage-{key}">{panel}</template>' for key, panel in panels)
     timeline = ('<section class="nd-card nd-time-machine"><div class="nd-label">Time machine · What Night Desk knew, and when</div>'
-                f'<nav class="nd-stepper" aria-label="Replay stages">{"".join(tabs)}</nav></section>')
+                f'<nav class="nd-stepper" aria-label="Replay stages">{"".join(tabs)}</nav>'
+                '<nav aria-label="Previous and next replay stages" data-stage-controls hidden>'
+                '<a class="nd-outline" data-stage-previous>Previous stage</a> '
+                '<a class="nd-outline" data-stage-next>Next stage</a></nav></section>')
     practice = (
         '<section id="nd-practice" class="nd-card" hidden><h2>Replay practice</h2>'
         '<p>Write a hypothesis using the evidence available at this stage. '
@@ -359,10 +375,10 @@ def write_timeline(root, replay, *, festive):
         '<p role="status" data-practice-status></p></section>'
     )
     anchors = "".join(f'<span id="{key}" hidden></span>' for key, _ in panels)
-    links = ('<div class="nd-hero-actions"><a class="nd-button" href="input.json" download>Export case input</a> '
+    links = ('<div class="nd-hero-actions"><a class="nd-button" href="input.json" data-hide-in-practice download>Export case input</a> '
              '<a class="nd-outline" href="proof.html#verification-receipts">Verify the evidence</a>'
              + (' <button type="button" class="nd-outline" data-drawer-template="nd-math" data-replay-math data-drawer-title="Show the math">Show the math</button>' if maths else '')
-             + ' <a class="nd-outline" href="earnings.html?practice=1#before">Practice this replay</a></div>')
+             + ' <a class="nd-outline" href="earnings.html?practice=1#before" data-hide-in-practice>Practice this replay</a></div>')
     content = (hero("Featured replay · NVIDIA", "Q3 FY2027, <em>replayed.</em>", links) + practice + timeline
                + f'{anchors}<div class="nd-replay-view" id="nd-stage">{panels[0][1]}</div>{templates}'
                + '<p><a class="nd-stamp" href="proof.html">Proof on Archil</a></p>' + "".join(maths))
@@ -374,6 +390,33 @@ const exercise=document.getElementById('nd-practice');
 const hypothesis=exercise.querySelector('textarea');
 const practiceStatus=exercise.querySelector('[data-practice-status]');
 const reveal=exercise.querySelector('[data-practice-reveal]');
+const controls=document.querySelector('[data-stage-controls]');
+const previous=controls.querySelector('[data-stage-previous]');
+const next=controls.querySelector('[data-stage-next]');
+let focusStage=false;
+function moveTo(index){
+  const tab=tabs[index];
+  if(!tab||tab.hidden)return;
+  focusStage=true;
+  location.hash=tab.dataset.stage;
+}
+controls.addEventListener('click', event=>{
+  const link=event.target.closest('a');
+  if(!link||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+  event.preventDefault();
+  moveTo(selectedIndex+(link===previous?-1:1));
+});
+tabs[0].closest('nav').addEventListener('keydown',event=>{
+  const activeIndex=tabs.indexOf(event.target);
+  if(activeIndex<0)return;
+  const offsets={ArrowLeft:-1,ArrowRight:1};
+  if(!Object.hasOwn(offsets,event.key))return;
+  const tab=tabs[activeIndex+offsets[event.key]];
+  if(tab&&!tab.hidden){
+    event.preventDefault();
+    tab.focus();
+  }
+});
 const practiceNotes=new Map();
 let unlocked=0;
 let selectedIndex=0;
@@ -394,6 +437,7 @@ function saveNote(){
 }
 if(practice){
   exercise.hidden=false;
+  for(const link of document.querySelectorAll('[data-hide-in-practice]'))link.hidden=true;
   exercise.querySelector('[data-practice-save]').addEventListener('click',saveNote);
   reveal.addEventListener('click',()=>{
     if(!saveNote())return;
@@ -421,6 +465,16 @@ function showStage(){
     if(tab===selected)tab.setAttribute('aria-current','step');else tab.removeAttribute('aria-current');
     tab.hidden=practice&&index>unlocked;
     tab.querySelector('.nd-stop-preview').hidden=index>selectedIndex;
+  }
+  controls.hidden=false;
+  for(const [link, index] of [[previous, selectedIndex-1],[next, selectedIndex+1]]){
+    const target=tabs[index];
+    link.hidden=!target||target.hidden;
+    if(!link.hidden)link.href=target.hash;
+  }
+  if(focusStage){
+    stage.querySelector('[data-stage-heading]').focus();
+    focusStage=false;
   }
   if(practice){
     for(const link of stage.querySelectorAll('a.next')){
