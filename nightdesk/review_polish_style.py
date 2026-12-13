@@ -96,5 +96,5 @@ POLISH_STYLE = """
 POLISH_STYLE += """
 .nd-review .nd-card{position:relative}.nd-corner-treat{position:absolute;right:1rem;top:-1.2rem;transform:rotate(10deg)}
 .nd-table-fold{margin-top:1.5rem}.nd-review main>.nd-card+.nd-card,.nd-review main>section+section{margin-top:1rem}.nd-table-fold>summary{font-size:1rem}
-@media(max-width:760px){.nd-paper>.nd-treat{right:1rem;top:-1.4rem;--s:52px!important;transform:none}}
+@media(max-width:980px){.nd-paper>.nd-treat{right:1rem;top:-1.4rem;--s:52px!important;transform:none}}
 """

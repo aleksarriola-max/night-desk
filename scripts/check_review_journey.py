@@ -98,6 +98,10 @@ def check_review_journey(root, *, chromium=None):
         try:
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch(executable_path=chromium)
+                tablet = browser.new_page(viewport={"width": 768, "height": 900}, reduced_motion="reduce")
+                tablet.goto(f"http://127.0.0.1:{server.server_port}/morning-brief.html")
+                assert tablet.locator("html").evaluate("root => root.scrollWidth === root.clientWidth")
+                tablet.context.close()
                 for width in (390, 1440):
                     page = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce")
                     verify_journey(page, f"http://127.0.0.1:{server.server_port}/")
