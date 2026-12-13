@@ -29,6 +29,8 @@ jobs:
           assert result["documents"][0]["source"] == case["sources"]["current_call"]["receipt"]["source"], result
           print(result["publisher_index"], result["index_representation"], result["index_sha256"])
           PY
+      - name: Check mobile replay navigation and the EPS comparison
+        run: python scripts/check_replay_accessibility.py out/judge-current
   archil-replay:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/nvidia-earnings-replay'
     runs-on: ubuntu-latest
