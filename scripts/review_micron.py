@@ -3,6 +3,50 @@ from decimal import Decimal
 from html import escape
 
 
+def micron_outcome(root, seal_name):
+    """Present the separately verified release or market receipt beside the original seal."""
+    import json
+    from nightdesk.review_theme import display_time
+
+    stem = seal_name.removesuffix("-seal.json")
+    release_path = root / f"{stem}-release-receipt.json"
+    market_path = root / f"{stem}-market-receipt.json"
+    if not release_path.is_file() and not market_path.is_file():
+        return ('<section class="nd-card" id="micron-outcome"><h2>Reported result</h2>'
+                '<p>No verified release is included yet. Return scoring requires the next regular market close.</p></section>')
+    complete = market_path.is_file()
+    path = market_path if complete else release_path
+    result = json.loads(path.read_bytes())
+    reported = Decimal(result["reported_adjusted_eps"]["value"])
+    delta = Decimal(result["eps_surprise_usd_per_share"])
+    relative_eps = result["eps_surprise_pct"]
+    percentage = f' ({Decimal(relative_eps):+.2f}%)' if relative_eps is not None else ""
+    branch = {"beat": "Above guidance", "meet_or_miss": "At or below guidance"}[result["realized_scenario"]]
+    accepted = result["actual_release"]["available"]
+    summary = (
+        '<section class="nd-card" id="micron-outcome"><h2>Reported result</h2>'
+        f'<p><strong>{branch}</strong> · ${reported:.2f} adjusted diluted EPS per share · '
+        f'{delta:+.2f} USD/share versus the sealed reference{percentage}.</p>'
+        f'<p>Release available <time datetime="{escape(accepted)}">{display_time(accepted)}</time>.</p>'
+    )
+    if complete:
+        actual = Decimal(result["observed_equity_return_unrounded_pct"])
+        relative = Decimal(result["observed_relative_return_pp"])
+        window = result["market_window"]
+        covered = result["stock_interval_covered"]
+        scoring = ("The observed return landed within the sealed stock range." if covered is True else
+                   "The observed return landed outside the sealed stock range." if covered is False else
+                   "The sealed cohort has insufficient history to score a stock range.")
+        summary += (
+            f'<p>{escape(window["before_close"][:10])} to {escape(window["after_close"][:10])} regular closes · '
+            f'<strong>{actual:+.2f}%</strong> stock return · {relative:+.2f} pp relative to '
+            f'{escape(result["benchmark"])}. {scoring}</p>'
+        )
+    else:
+        summary += '<p>Return scoring is pending the completed market window.</p>'
+    return summary + f'<p><a href="{escape(path.name)}">Open the verified outcome receipt</a></p></section>'
+
+
 def micron_lab(receipt):
     reference = Decimal(receipt["eps_reference"]["value"])
     cards = []
@@ -36,6 +80,8 @@ def micron_lab(receipt):
         f'<p>Both forks started from one checkpoint. Reference <strong>${reference:.2f}</strong> per share, '
         'the midpoint of Micron’s adjusted diluted EPS guidance.</p>'
         f'<p>Checkpoint <code title="{checkpoint}">{checkpoint[:12]}…</code> '
+        f'<button type="button" data-copy-checkpoint="{checkpoint}" hidden>Copy checkpoint SHA-256</button> '
+        '<span data-checkpoint-copy-status role="status"></span> '
         '<a href="proof.html#micron-checkpoint-forks">Inspect checkpoint evidence</a> · '
         '<a href="micron-scenario-forks.json">Download receipt</a></p>'
         '<div class="nd-grid nd-two">' + ''.join(cards) + '</div>'
@@ -54,6 +100,17 @@ EXPLORER_SCRIPT = """
 (() => {
   const form = document.querySelector('#micron-explorer');
   if (!form) return;
+  const copy = document.querySelector('[data-copy-checkpoint]');
+  const copyStatus = document.querySelector('[data-checkpoint-copy-status]');
+  copy.hidden = !navigator.clipboard?.writeText;
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(copy.dataset.copyCheckpoint);
+      copyStatus.textContent = 'Checkpoint SHA-256 copied.';
+    } catch {
+      copyStatus.textContent = 'Clipboard unavailable. Open the receipt for the full SHA-256.';
+    }
+  });
   const input = form.querySelector('input');
   const output = form.querySelector('output');
   const reference = Number(form.dataset.reference);

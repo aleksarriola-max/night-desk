@@ -12,7 +12,7 @@ from nightdesk.public_observations import replay_observations
 from nightdesk.micron_forks import RECEIPT_FILE, RECOVERY_FILE, SEAL_FILE, verify_fork_receipt
 from scripts.review_ask import write_ask_page
 from scripts.review_nightly import FRESHNESS_SCRIPT, nightly_status
-from scripts.review_micron import EXPLORER_SCRIPT, micron_lab
+from scripts.review_micron import EXPLORER_SCRIPT, micron_lab, micron_outcome
 from scripts.review_archil_experiment import experiment, incremental_sweep, micron_fork_comparison, micron_recovery
 from scripts.review_workspaces import SCRIPT as WATCH_SCRIPT, STYLE as WATCH_STYLE, CALENDAR, calendar_events, load_calendar, personal_desk, watch_controls, write_workspaces
 from scripts.review_cover import STYLE as COVER_STYLE, SCRIPT as COVER_SCRIPT, cover_markup
@@ -92,6 +92,8 @@ def write_dashboard(root, study, sealed, proof, *, training, festive=False):
     seal = next((read(root, path.name, {}) for path in seal_paths if path.name == "micron-any-beat-pre-release-seal.json"), {})
     night = read(root, "sec-night-shift-receipt.json", {})
     recovery = read(root, "publication-recovery-receipt.json", {})
+    micron_released = any((root / SEAL_FILE.replace("-seal.json", suffix)).is_file()
+                          for suffix in ("-release-receipt.json", "-market-receipt.json"))
     days = ""
     seal_range = ""
     seal_summary = "<p>Open the verified scenarios and their receipts.</p>"
@@ -112,8 +114,11 @@ def write_dashboard(root, study, sealed, proof, *, training, festive=False):
                 + "".join(f'<span><b data-unit="{unit}">—</b><small>{unit}</small></span>'
                           for unit in ("days", "hours", "min")) + '</div>'
                 f'<p class="nd-muted"><time datetime="{escape(scheduled)}">{display_time(scheduled)}</time> · seal deadline</p>')
+    if micron_released:
+        days = ""
     countdown = """<script>
 for(const node of document.querySelectorAll('[data-countdown]')){
+  const timer=setInterval(tick,15000);
   function tick(){
     const minutes=Math.max(0,Math.ceil((Date.parse(node.dataset.countdown)-Date.now())/60000));
     const values={days:Math.floor(minutes/1440),hours:Math.floor(minutes/60)%24,min:minutes%60};
@@ -121,9 +126,13 @@ for(const node of document.querySelectorAll('[data-countdown]')){
       const unit=field.dataset.unit;
       field.textContent=String(values[unit]).padStart(unit==='days'?1:2,'0');
     }
-    if(!minutes)node.setAttribute('aria-label','Seal deadline passed');
+    if(!minutes){
+      clearInterval(timer);
+      node.setAttribute('aria-label','Seal deadline passed');
+      node.textContent='Seal deadline passed';
+    }
   }
-  tick();setInterval(tick,15000);
+  tick();
 }
 </script>"""
     old_review = """<script>
@@ -214,9 +223,10 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
         verify_fork_receipt(micron_receipt, (root / SEAL_FILE).read_bytes())
         copyfile(micron_path, root / RECEIPT_FILE)
     sealed_screen = ('<div class="nd-sealed-intro">'
-                     + hero("MU · Q1 FY2027 · After the close", "Sealed <em>before</em> Micron reports.",
+                     + hero("MU · Q1 FY2027 · After the close",
+                            "Micron’s <em>sealed</em> scenario." if micron_released else "Sealed <em>before</em> Micron reports.",
                             seal_summary + days)
-                     + envelope + '</div>' + (micron_lab(micron_receipt) if micron_receipt else '') + '<div class="nd-seal-chart">'
+                     + envelope + '</div>' + (micron_outcome(root, SEAL_FILE) if seal else '') + (micron_lab(micron_receipt) if micron_receipt else '') + '<div class="nd-seal-chart">'
                      + card("Seal 1 · Historical next-close return", "If Micron beats its own guidance", seal_range)
                      + '</div>' + P.seal_steps() + (P.humanize_times(sealed) if sealed else '<p>No pre-release seals are included in this bundle.</p>'))
     (root / "sealed.html").write_text(document("Sealed before release", sealed_screen, "sealed.html", festive=festive, script=countdown + EXPLORER_SCRIPT), encoding="utf-8")
