@@ -898,6 +898,8 @@ def study_availability_section(root, study):
     index = json.loads((root / "replay-cases.json").read_bytes())
     paths = {row["input_sha256"]: Path(row["replay"]).with_name("market.html").as_posix() for row in index}
 
+    historical_folds = {fold["input_sha256"]: fold for fold in folds}
+
     def event_title(row):
         target = escape(paths[row["input_sha256"]])
         title = escape(f'{row["ticker"]} {row["quarter"]}')
@@ -926,21 +928,48 @@ def study_availability_section(root, study):
         "unavailable_relative_return": "Benchmark-relative return unavailable",
         "missing_comparability_metadata": "Missing comparability metadata",
     }
+    candidate_labels = {
+        "outcome_unknown_at_cutoff": "Outcome unavailable at cutoff",
+        "different_benchmark": "Different benchmark",
+        "different_eps_adjustment_policy": "Different EPS adjustment policy",
+        "different_comparability_metadata": "Other comparability differences",
+    }
+
+    def evidence(fold):
+        cutoff = escape(fold["cutoff"])
+        counts = fold.get("excluded_candidate_counts", {})
+        reasons = [
+            f"<li>{label}: {int(counts[key])}</li>"
+            for key, label in candidate_labels.items() if counts.get(key)
+        ]
+        samples = []
+        for digest in fold.get("training_inputs", []):
+            sample = historical_folds[digest]
+            title = escape(f'{sample["ticker"]} {sample["quarter"]}')
+            label = "EPS beat" if sample["realized_scenario"] == "beat" else "EPS met or missed"
+            samples.append(f'<li><a href="{escape(paths[digest])}">{title}</a> · {label}</li>')
+        history = (f'<p>Comparable issuer history</p><ul>{"".join(samples)}</ul>' if samples
+                   else "<p>Zero comparable prior events from this issuer.</p>")
+        exclusions = (f'<p>Excluded candidates across the study universe</p><ul>{"".join(reasons)}</ul>'
+                      if reasons else "")
+        return (f'<details><summary>Evidence at cutoff</summary>'
+                f'<p><time datetime="{cutoff}">{cutoff}</time></p>{history}{exclusions}</details>')
+
     rows = []
     for fold in folds:
         stock, relative = availability(fold, True), availability(fold, False)
         if not all(matched_intervals(fold, stock=measure) is not None for measure in (True, False)):
-            rows.append(f'<tr>{event_title(fold)}<td>{stock}</td><td>{relative}</td></tr>')
+            rows.append(f'<tr>{event_title(fold)}<td>{stock}</td><td>{relative}</td><td>{evidence(fold)}</td></tr>')
     for item in excluded:
         detail = escape("; ".join(reasons.get(reason, reason) for reason in item["reasons"]))
-        rows.append(f'<tr>{event_title(item)}<td colspan="2">Excluded at input: {detail}</td></tr>')
+        rows.append(f'<tr>{event_title(item)}<td colspan="3">Excluded at input: {detail}</td></tr>')
     if not rows:
         return ""
     minimum = int(study["minimum_comparables"])
     return f"""<details><summary>Events without both paired scores ({len(rows)})</summary>
 <p>Each issuer-history range requires {minimum} comparable prior outcomes. Prior counts are evaluated at that event's cutoff. Observed returns are shown when available.</p>
 <table><caption>Reasons an event has no paired score</caption><thead>
-<tr><th scope="col">Event</th><th scope="col">Stock return</th><th scope="col">Benchmark-relative return</th></tr>
+<tr><th scope="col">Event</th><th scope="col">Stock return</th><th scope="col">Benchmark-relative return</th><th scope="col">Prior evidence</th></tr>
 </thead><tbody>{"".join(rows)}</tbody></table></details>"""
 
 

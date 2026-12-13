@@ -369,6 +369,11 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     broadcom_q2 = availability.split("AVGO Q2 FY2026</a>", 1)[1].split("</tr>", 1)[0]
     assert "Observed -12.59%<br>Range unavailable" in broadcom_q2
     assert "Observed -12.50 pp<br>Range unavailable" in broadcom_q2
+    assert "<summary>Evidence at cutoff</summary>" in broadcom_q2
+    assert "AVGO Q1 FY2026</a>" in broadcom_q2
+    assert "Excluded candidates across the study universe" in broadcom_q2
+    assert "Outcome unavailable at cutoff" in broadcom_q2
+    assert "AVGO Q3 FY2026" not in broadcom_q2
     events = study_event_section(tmp_path, study)
     assert "<td>-7.044</td><td>-8.909 to +2.511<br>Inside</td>" in events
     assert "<td>-7.042 to +2.974<br>Outside</td>" in events
