@@ -652,6 +652,7 @@ def test_micron_market_verifies_retained_documents_and_rejects_changed_prices(tm
 
 
 def test_micron_edgar_lookup_checks_period_and_cutoff_before_archive():
+    import hashlib
     import json
 
     from scripts.advance_micron_review import find_micron_edgar_release
@@ -674,13 +675,22 @@ def test_micron_edgar_lookup_checks_period_and_cutoff_before_archive():
     match = find_micron_edgar_release("Q4 FY2026", start, end, fetch=sources.__getitem__)
     assert match["accession"] == accession and match["edgar_exhibit"] == "https://www.sec.gov" + path
     assert match["edgar_accepted_at"] == accepted
+    assert match["exhibit_sha256"] == hashlib.sha256(body).hexdigest()
+    assert match["fiscal_period_end"] == "September 3, 2026"
     assert find_micron_edgar_release("Q1 FY2027", start, end, fetch=sources.__getitem__) is None
     assert find_micron_edgar_release("Q4 FY2026", start, start, fetch=sources.__getitem__) is None
+    sources[f"https://www.sec.gov{path}"] = body.replace(b"fourth quarter", b"third quarter")
+    assert find_micron_edgar_release("Q4 FY2026", start, end, fetch=sources.__getitem__) is None
     alternate = f"{folder}/earnings-release.html"
-    sources[index] = html.replace(path, alternate).encode()
+    extra_row = html[html.index("<tr>"):html.index("</table>")].replace(path, alternate)
+    sources[index] = html.replace("</table>", extra_row + "</table>").encode()
     sources[f"https://www.sec.gov{alternate}"] = body
     match = find_micron_edgar_release("Q4 FY2026", start, end, fetch=sources.__getitem__)
     assert match["edgar_exhibit"] == "https://www.sec.gov" + alternate
+    sources[f"https://www.sec.gov{path}"] = body
+    with pytest.raises(ValueError, match="Multiple EDGAR exhibits match"):
+        find_micron_edgar_release("Q4 FY2026", start, end, fetch=sources.__getitem__)
+    sources[f"https://www.sec.gov{path}"] = b"<p>Unrelated canonical filename.</p>"
     sources[f"https://www.sec.gov{alternate}"] = b"<p>A differently named exhibit for a different event.</p>"
     assert find_micron_edgar_release("Q4 FY2026", start, end, fetch=sources.__getitem__) is None
 

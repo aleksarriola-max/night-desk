@@ -381,8 +381,10 @@ consulta no publica un informe ni registra un resultado en Archil.
 El modo `status --check-edgar` consulta los dos sellos en Archil y devuelve JSON. Tras el corte
 programado, `--check-edgar` distingue entre un comunicado que aún no aparece
 en el índice público y un EX-99.1 ya listado que espera su registro en
-Archil. Cuando hay coincidencia, devuelve el accession y el enlace para
-corroborar el trimestre. La consulta es de solo lectura.
+Archil. Para confirmar la coincidencia, comprueba el trimestre en el texto
+del anexo. Devuelve el accession, el cierre fiscal que indica el comunicado
+y las huellas del índice y del anexo HTML consultado. La consulta es de solo
+lectura.
 
 Si todavía no
 hay un comunicado archivado o faltan cierres, los comandos indican la espera

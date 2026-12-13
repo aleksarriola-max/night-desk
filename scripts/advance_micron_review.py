@@ -55,8 +55,6 @@ def find_micron_edgar_release(quarter, scheduled, observed, fetch=fetch_edgar):
     period = re.fullmatch(r"Q([1-4]) FY(20[0-9]{2})", quarter)
     if period is None:
         raise ValueError("Expected a Micron fiscal quarter")
-    number, year = period.groups()
-    filename = f"a{year}q{number}ex991-pressrelease.htm"
     submissions = "https://data.sec.gov/submissions/CIK0000723125.json"
     recent = json.loads(fetch(submissions))["filings"]["recent"]
     candidates = []
@@ -74,7 +72,6 @@ def find_micron_edgar_release(quarter, scheduled, observed, fetch=fetch_edgar):
     for accession, accepted in candidates:
         folder = f"/Archives/edgar/data/723125/{accession.replace('-', '')}"
         index = f"https://www.sec.gov{folder}/{accession}-index.htm"
-        expected_path = f"{folder}/{filename}"
         raw = fetch(index)
         exhibits = set()
         for row in BeautifulSoup(raw, "html.parser").select("table tr"):
@@ -84,16 +81,18 @@ def find_micron_edgar_release(quarter, scheduled, observed, fetch=fetch_edgar):
             link = cells[2].find("a", href=True)
             if link and re.fullmatch(rf"{re.escape(folder)}/[A-Za-z0-9_.-]+\.html?", link["href"], re.IGNORECASE):
                 exhibits.add(link["href"])
-        paths = [expected_path] if expected_path in exhibits else sorted(exhibits)
-        for path in paths:
+        for path in sorted(exhibits):
             exhibit = f"https://www.sec.gov{path}"
-            if path != expected_path:
-                body = BeautifulSoup(fetch(exhibit), "html.parser").get_text(" ", strip=True)
-                if not micron_release_period(period, " ".join(body.split())):
-                    continue
+            exhibit_raw = fetch(exhibit)
+            body = BeautifulSoup(exhibit_raw, "html.parser").get_text(" ", strip=True)
+            result_period = micron_release_period(period, " ".join(body.split()))
+            if not result_period:
+                continue
             matches.append({"accession": accession, "edgar_accepted_at": accepted.isoformat(),
                             "edgar_index": index, "edgar_exhibit": exhibit,
-                            "index_sha256": hashlib.sha256(raw).hexdigest()})
+                            "index_sha256": hashlib.sha256(raw).hexdigest(),
+                            "exhibit_sha256": hashlib.sha256(exhibit_raw).hexdigest(),
+                            "fiscal_period_end": result_period.group(1)})
     if len(matches) > 1:
         raise ValueError("Multiple EDGAR exhibits match the Micron quarter")
     return matches[0] if matches else None
