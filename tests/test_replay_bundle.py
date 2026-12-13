@@ -428,3 +428,32 @@ def test_retained_consensus_extract_rederives_eps_with_source_and_timestamp():
     changed["matched_text"] = changed["matched_text"].replace("1.94", "1.95")
     with pytest.raises(ValueError, match="retained extract differs"):
         verify_consensus_receipt(changed, replay(case))
+
+def test_micron_revenue_bridge_reconciles_units_with_consolidated_total(tmp_path):
+    import json
+
+    from nightdesk.revenue_bridge import UNITS, micron_revenue_bridge, verify_micron_revenue_bridge
+    from scripts.replay_bundle import micron_revenue_section
+
+    rows = ["Revenue $ 54,229 $ 41,456 $ 11,315 $ 54,229 $ 41,456 $ 11,315",
+            "Quarterly Business Unit Financial Results", "FQ4-26 FQ3-26 FQ4-25"]
+    for name, values in zip(UNITS, ("16,283 $ 13,769", "18,002 $ 11,524",
+                                   "13,114 $ 11,521", "6,824 $ 4,634"), strict=True):
+        rows.extend([name, "", "Revenue", f"$ {values} $ 1"])
+    rows.append("Business Outlook")
+    bridge = micron_revenue_bridge("\n".join(rows).encode())
+    verify_micron_revenue_bridge(bridge)
+    with pytest.raises(ValueError, match="does not reconcile"):
+        verify_micron_revenue_bridge({**bridge, "remainder": {"current": 0, "prior": 0, "change": 0}})
+    assert bridge["total"]["change"] == 12773
+    assert bridge["units"][1]["change"] == 6478 and bridge["units"][1]["line"] == 11
+    assert bridge["remainder"] == {"current": 6, "prior": 8, "change": -2}
+    assert sum(row["change"] for row in bridge["units"]) + bridge["remainder"]["change"] == 12773
+    with pytest.raises(ValueError, match="quarter columns"):
+        micron_revenue_bridge("\n".join(rows).replace("FQ4-26 FQ3-26", "FQ3-26 FQ4-26").encode())
+    (tmp_path / "sec-exhibit-receipt.json").write_text(json.dumps({
+        "mu-fy26q4": {"url": "https://www.sec.gov/example", "revenue_bridge": bridge},
+    }), encoding="utf-8")
+    html = micron_revenue_section(tmp_path)
+    assert "Core Data Center Business Unit</th><td>11,524</td><td>18,002</td><td>+6,478</td>" in html
+    assert "The guidance ceiling is a company-wide figure." in html

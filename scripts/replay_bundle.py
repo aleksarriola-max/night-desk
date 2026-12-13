@@ -177,6 +177,15 @@ def verify_sec_receipt(row, replay):
             raise ValueError(f"sec: captured {key} value, unit or basis differs from replay for {row['case']}")
         if recorded.get("url", row["url"]) != observed["url"] or accepted != timestamp(observed["available"]):
             raise ValueError(f"sec: captured {key} source or timing differs from replay for {row['case']}")
+    if bridge := row.get("revenue_bridge"):
+        from nightdesk.revenue_bridge import verify_micron_revenue_bridge
+
+        if row["case"] != "mu-fy26q4":
+            raise ValueError("Micron bridge is attached to a different filing")
+        verify_micron_revenue_bridge(bridge)
+        reported = Decimal(replay["observations"]["revenue"]["value"])
+        if (Decimal(bridge["total"]["current"]) / 1000).quantize(Decimal("0.01")) != reported:
+            raise ValueError("Micron bridge does not match the replayed consolidated revenue")
     if guidance := row.get("guidance"):
         reference = replay["observations"]["adjusted_eps_reference"]
         if (Decimal(guidance["value"]) != Decimal(reference["value"]) or guidance["url"] != reference["url"]
@@ -395,6 +404,37 @@ def sealed_scenarios_section(root):
     return ('<section aria-labelledby="pre-release-captures">'
             '<h2 id="pre-release-captures" tabindex="-1">Pre-release captures</h2>'
             '<ul class="sealed-scenarios">' + "".join(rows) + "</ul></section>") if rows else ""
+
+
+def micron_revenue_section(root):
+    path = root / "sec-exhibit-receipt.json"
+    if not path.is_file():
+        return ""
+    report = json.loads(path.read_bytes()).get("mu-fy26q4", {})
+    bridge = report.get("revenue_bridge")
+    if bridge is None:
+        return ""
+    total = bridge["total"]
+    rows = []
+    for name, row in [(unit["name"], unit) for unit in bridge["units"]] + [
+        ("Remainder to consolidated revenue", bridge["remainder"]), ("Consolidated revenue", total),
+    ]:
+        rows.append(f'<tr><th scope="row">{escape(name)}</th>'
+                    f'<td>{int(row["prior"]):,}</td><td>{int(row["current"]):,}</td>'
+                    f'<td>{int(row["change"]):+,}</td>'
+                    f'<td>{int(row["line"]) if "line" in row else "Derived"}</td></tr>')
+    url = urlsplit(report["url"])
+    if url.scheme != "https" or url.hostname != "www.sec.gov":
+        raise ValueError("Micron bridge requires its SEC exhibit link")
+    source = escape(report["url"])
+    return f"""<section aria-labelledby="micron-revenue-title">
+<h3 id="micron-revenue-title">Micron revenue by business unit</h3>
+<p>This reconciles the change from Q3 to Q4. The guidance ceiling is a company-wide figure.</p>
+<table><caption>Micron sequential revenue change in USD millions</caption>
+<thead><tr><th scope="col">Business unit</th><th scope="col">Q3 FY2026</th><th scope="col">Q4 FY2026</th>
+<th scope="col">Change</th><th scope="col">Source line</th></tr></thead><tbody>{"".join(rows)}</tbody></table>
+<p>Line numbers refer to the normalized exhibit in the SEC receipt. <a href="{source}">Open the SEC exhibit</a>.</p>
+</section>"""
 
 
 def core_coverage_section(root, case_pages):
@@ -873,6 +913,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 {study_availability_section(root, study)}
 {threshold_study_section(root)}
 {checkpoints}
+{micron_revenue_section(root)}
 {transcript_coverage_section(root, count)}
 <h2>Verification receipts</h2>
 <ul>{links}</ul>

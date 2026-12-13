@@ -327,12 +327,16 @@ with TemporaryDirectory() as root:
         raise RuntimeError('Archive retry unexpectedly fetched an already committed exhibit')
     nd_filings.get = unexpected_request
     nd_filings.archive_earnings_exhibits(ticker, entry)
+    bridge = {}
+    if period == 'mu-fy26q4':
+        from revenue_bridge import micron_revenue_bridge
+        bridge["revenue_bridge"] = micron_revenue_bridge(text)
     print(json.dumps({'accession': accession, 'url': release['url'],
                       'accepted_at': acceptance(manifest), 'sec_index_url': manifest['index_url'],
                       'sec_index_sha256': manifest['index_sha256'],
                       'sha256': release['sha256'], 'lines': release['lines'],
                       'archived_exhibits': len(manifest['exhibits']), 'retry_used_network': False,
-                      'observations': observations, 'guidance': guidance}))
+                      'observations': observations, 'guidance': guidance, **bridge}))
 """
 
 
@@ -342,6 +346,7 @@ def main():
     with zipfile.ZipFile(payload, "w") as archive:
         for name in ("nd_common.py", "nd_filings.py"):
             archive.write(ROOT / "remote" / name, name)
+        archive.write(ROOT / "nightdesk" / "revenue_bridge.py", "revenue_bridge.py")
         archive.writestr("__main__.py", REMOTE_CHECK)
     raw = payload.getvalue()
     key = f"replays/smoke/{hashlib.sha256(raw).hexdigest()}.zip"
@@ -377,6 +382,13 @@ def main():
                     or extracted.get("basis") != expected.get("basis")):
                 raise SystemExit(f"SEC exhibit disagrees with the curated case on {period} {name}")
             extracted["unit"] = expected["unit"]
+        if bridge := receipt.get("revenue_bridge"):
+            prior_case = json.loads((ROOT / "examples" / "mu-fy26q3.json").read_bytes())
+            for key, reported in (("current", case), ("prior", prior_case)):
+                reported_revenue = Decimal(reported["observations"]["revenue"]["value"])
+                consolidated = Decimal(bridge["total"][key]) / 1000
+                if consolidated.quantize(Decimal("0.01")) != reported_revenue:
+                    raise SystemExit(f"Micron business-unit bridge disagrees with reported {key} revenue")
         receipt["case"] = Path(filename).stem
         receipt["input_sha256"] = hashlib.sha256(case_raw).hexdigest()
         if guidance := receipt["guidance"]:
