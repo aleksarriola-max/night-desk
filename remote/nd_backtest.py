@@ -38,7 +38,7 @@ def run(tickers, *, point_in_time=False):
     folds = []
     for t in tickers:
         history = E.history_rows(t)
-        rows = latest_complete_rows(history)
+        rows = latest_complete_rows(E.observed_by(history))
         for i, actual in enumerate(rows):
             if i < MIN_PRIOR:
                 continue
@@ -84,7 +84,7 @@ def run(tickers, *, point_in_time=False):
         out["folds"] = folds
         out["caveats"].append("Signals use only earlier prints captured by midnight Eastern at the start of the event date. Outcomes use the latest provider version.")
     else:
-        out["caveats"].append("Training rows use the latest archived versions and may include retrospective provider revisions.")
+        out["caveats"].append("Training rows use the latest observed provider versions and may include retrospective revisions.")
     base = buckets.get("ALL")
     for name in ("conservative", "high", "mixed", "unreliable", "ALL"):
         b = buckets.get(name)

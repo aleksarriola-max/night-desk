@@ -141,17 +141,22 @@ def history_rows(t):
     return jl_read(p("earnings", t, "history.jsonl"))
 
 
-def observed_by(rows, cutoff):
-    """Yield eligible revisions in observation order, keeping their archive references."""
+def observed_by(rows, cutoff=None):
+    """Order captures chronologically, keeping undated legacy rows only in the current view."""
     eligible = []
+    legacy = []
     for ref, row in rows:
         stamp = row.get("observed_at", row.get("fetched"))
         try:
             captured = dt.datetime.fromisoformat((stamp or "").replace("Z", "+00:00"))
         except (AttributeError, ValueError):
-            continue
-        if captured.utcoffset() is not None and captured <= cutoff:
+            captured = None
+        if captured is None or captured.utcoffset() is None:
+            if cutoff is None:
+                legacy.append((ref, row))
+        elif cutoff is None or captured <= cutoff:
             eligible.append((captured, ref, row))
+    yield from legacy
     for _, ref, row in sorted(eligible, key=lambda item: item[0]):
         yield ref, row
 
@@ -169,7 +174,7 @@ def fetch_one(t, tdy, backfill_days=0):
     if ed is None or len(ed) == 0:
         return {"ticker": t, "status": "no_data"}
     # ---- history (append-only)
-    latest = {r["d"]: (r.get("est"), r.get("rep")) for _, r in history_rows(t)}
+    latest = {r["d"]: (r.get("est"), r.get("rep")) for _, r in observed_by(history_rows(t))}
     response = {}
     conflicts = set()
     for idx, row in ed.iterrows():

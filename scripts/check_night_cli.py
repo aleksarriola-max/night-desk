@@ -357,6 +357,9 @@ def verify_archived_evidence(backing, destination):
         assert archived["observed_at"] == evidence["observed_at"]
     assert [row["rep"] for row in before["surprise_history"]] == [1.20]
     assert [row["rep"] for row in after["surprise_history"]] == [1.18]
+    current_packet = cli.get_packet(disk, "TEST")
+    assert current_packet["surprise_history"] == after["surprise_history"]
+    assert current_packet["provider_eps_versions"] == after["provider_eps_versions"]
     filing = {"acc": "SEC-CUTOFF", "form": "8-K", "filed": "2026-12-10", "items": "2.02"}
     disk.put_object("corpus/TEST/index.jsonl", (json.dumps(filing) + "\n").encode(), "application/x-ndjson")
     manifest = {**filing, "accepted_eastern": "2026-12-10T17:00:00", "exhibits": []}

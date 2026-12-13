@@ -1008,7 +1008,7 @@ def packet(t, eps_as_of=None, transcripts_as_of=None, filings_as_of=None, *, as_
              for row in consensus_evidence]
     by = {}
     history = E.history_rows(t)
-    for line, row in E.observed_by(history, cutoff) if cutoff is not None else history:
+    for line, row in E.observed_by(history, cutoff):
         by.setdefault(row["d"], []).append((line, row))
     hist, versions = [], []
     for date, observations in sorted(by.items()):
