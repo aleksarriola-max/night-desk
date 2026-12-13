@@ -371,6 +371,10 @@ with TemporaryDirectory() as root:
         patterns.update(gross_margin_q4_low=(margin, 1), gross_margin_q4_high=(margin, 2))
     if period == 'amd-fy24q4':
         patterns['amd_fy24_instinct_accelerator_revenue_lower_bound'] = (r'delivered more than [$]([0-9.]+) billion of AMD Instinct accelerator revenue', 1)
+    if period == 'mu-fy26q4':
+        patterns['net_capital_expenditures'] = (
+            r'Investments in capital expenditures, net\s*(?:\(2\))?\s*were \$\s*([0-9.]+) billion for the fourth quarter', 1,
+        )
     observations = dict(prior_observations)
     for name, (pattern, group) in patterns.items():
         matches = [(number, match.group(group), nd_common.sha(line))
@@ -402,6 +406,19 @@ with TemporaryDirectory() as root:
         )
     if period == 'avgo-fy26q4':
         observations['avgo_next_operating_margin']['basis'] = 'issuer-adjusted-operating-margin'
+    if period == 'mu-fy26q4':
+        lines = text.decode('utf-8').splitlines()
+        start = lines.index('Business Outlook')
+        end = lines.index('Product Highlights', start)
+        band = r'\$\s*([0-9]+\.[0-9]+)\s*±\s*\$\s*([0-9]+\.[0-9]+)'
+        [(number, line, match)] = [(number, line, match)
+                                   for number, line in enumerate(lines[start:end], start + 1)
+                                   if (match := re.fullmatch(r'Diluted earnings per share\s+' + band + r'\s+' + band, line))]
+        midpoint, width = map(Decimal, match.groups()[2:])
+        observations['next_quarter_adjusted_eps_guidance_low'] = {
+            'value': str(midpoint - width), 'line': number, 'line_sha256': nd_common.sha(line),
+            'basis': 'issuer-adjusted-diluted',
+        }
     observations['gaap_eps']['basis'] = 'gaap-diluted'
     observations['adjusted_eps']['basis'] = 'issuer-adjusted-diluted'
     if period == 'fy26q1':
