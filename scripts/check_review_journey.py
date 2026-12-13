@@ -402,6 +402,15 @@ def verify_nested_links(page, base_url):
     probes = page.get_by_role("table", name="Observed reader results during recovery")
     expect(probes.locator("tbody tr")).to_have_count(sum(len(entry["polls"]) for entry in receipt["readers"].values()))
     expect(probes.get_by_text("Recovered brief", exact=False)).to_have_count(2)
+    chart = page.locator("#incremental-workload-sweep .nd-phase-chart")
+    expect(chart.get_by_role("img")).to_have_count(4)
+    workload = page.request.get(base_url + "archil-incremental-sweep.json").json()
+    sample = next(row for row in workload["samples"] if row["scenario"] == "full" and row["configured_workers"] == 4)
+    bar = chart.locator(".nd-phase-bars li").filter(has_text="53 edits · 4 workers")
+    expect(bar).to_contain_text(f'{sample["total_seconds"]:.3f} s')
+    expect(bar.get_by_role("img")).to_have_attribute(
+        "aria-label", f'Detect {sample["detect_seconds"]:.3f} seconds, '
+        f'Replay + write {sample["replay_seconds"]:.3f} seconds, Verify + commit {sample["verify_seconds"]:.3f} seconds')
     assert not errors, errors
     assert not failures, failures
 

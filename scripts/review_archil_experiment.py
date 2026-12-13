@@ -99,6 +99,45 @@ def incremental_replay(receipt):
     )
 
 
+def workload_phase_chart(samples):
+    phases = (
+        ("detect", "Detect", "detect_seconds"),
+        ("replay", "Replay + write", "replay_seconds"),
+        ("verify", "Verify + commit", "verify_seconds"),
+    )
+    selected = {}
+    for sample in samples:
+        if sample["scenario"] in {"partial", "full"}:
+            selected.setdefault((sample["scenario"], sample["configured_workers"]), sample)
+    if not selected:
+        return ""
+    scale = max(max(sample["total_seconds"], sum(sample[key] for _, _, key in phases))
+                for sample in selected.values())
+    if scale <= 0:
+        return ""
+    legend = "".join(f'<li><span class="nd-phase-{token}" aria-hidden="true"></span>{label}</li>'
+                     for token, label, _ in phases)
+    bars = []
+    for scenario, label in (("partial", "Eight edits"), ("full", "53 edits")):
+        for workers in (1, 4):
+            sample = selected.get((scenario, workers))
+            if not sample:
+                continue
+            breakdown = ", ".join(f'{label} {sample[key]:.3f} seconds' for _, label, key in phases)
+            segments = "".join(f'<span class="nd-phase-{token}" style="width:{sample[key] * 100 / scale:.3f}%"></span>'
+                               for token, _, key in phases)
+            bars.append(
+                f'<li><span>{label} · {workers} {"worker" if workers == 1 else "workers"}</span>'
+                f'<div class="nd-phase-track" role="img" aria-label="{breakdown}">{segments}</div>'
+                f'<strong>{sample["total_seconds"]:.3f} s</strong></li>'
+            )
+    return (
+        '<figure class="nd-phase-chart"><figcaption>Wall time by phase</figcaption>'
+        '<p>First recorded sample for each shown configuration. Scale shared across bars.</p>'
+        f'<ul class="nd-phase-key">{legend}</ul><ol class="nd-phase-bars">{"".join(bars)}</ol></figure>'
+    )
+
+
 def incremental_sweep(receipt):
     labels = {"unchanged": "Warm · unchanged", "single": "Warm · one edit",
               "partial": "Warm · eight edits", "full": "Warm · full update", "cold": "Cold · unchanged input"}
@@ -128,7 +167,8 @@ def incremental_sweep(receipt):
         f'and <strong>{totals["partial", 4]:.3f} s</strong> with four. Replaying all 53 changed cases took '
         f'<strong>{totals["full", 1]:.3f} s</strong> with one worker and '
         f'<strong>{totals["full", 4]:.3f} s</strong> with four.</p>'
-        '<details><summary>Compare every workload and phase</summary><div class="nd-table"><table>'
+        + workload_phase_chart(receipt["samples"])
+        + '<details><summary>Compare every workload and phase</summary><div class="nd-table"><table>'
         '<caption>One-pass timings in seconds and worker I/O in bytes</caption><thead><tr>'
         '<th scope="col">Workload · workers configured</th><th scope="col">Reused</th><th scope="col">Reprocessed</th>'
         '<th scope="col">Detect</th><th scope="col">Replay + write</th><th scope="col">Verify + commit</th>'
