@@ -892,7 +892,7 @@ Its release and closing prices were known before the target cutoff.</p>"""
 <p>Coverage uses full-precision returns and bounds. Values here are rounded for display.</p>"""
 
 
-def study_regime_section(study, market_pages):
+def study_regime_section(study, market_pages, replay_observations):
     from nightdesk.return_study import direction_counts, matched_intervals, score_folds
 
     folds = study.get("folds")
@@ -946,17 +946,25 @@ def study_regime_section(study, market_pages):
                 event_title = escape(f'{fold["ticker"]} {fold["quarter"]}')
                 method = fold.get("study_cohort", {}).get("estimate_method", "Unspecified")
                 method_label = escape(methods.get(method, method))
+                observations = replay_observations[fold["input_sha256"]]
+                reference_key = "study_eps_reference" if "study_eps_reference" in observations else "adjusted_eps_reference"
+                reference = escape(observations[reference_key]["value"])
+                reported = escape(observations["adjusted_eps"]["value"])
+                eps = (f'{method_label}<br><a href="{target}#obs-{reference_key}" '
+                       f'aria-label="Reference EPS {reference} US dollars per share">{reference}</a> to '
+                       f'<a href="{target}#obs-adjusted_eps" '
+                       f'aria-label="Reported EPS {reported} US dollars per share">{reported}</a>')
                 equity = fold["observed_stock_return_pct"]
                 stock = f"{Decimal(equity):+.2f}%" if equity is not None else "Unavailable"
                 relative = Decimal(fold["observed_return_pp"])
                 event_rows.append(
                     f'<tr><th scope="row"><a href="{target}">{event_title}</a></th>'
-                    f'<td>{method_label}</td><td>{stock}</td><td>{relative:+.2f} pp</td></tr>'
+                    f'<td>{eps}</td><td>{stock}</td><td>{relative:+.2f} pp</td></tr>'
                 )
             event_details.append(
                 f'<details><summary>Review events · {label} ({len(events)})</summary>'
                 f'<table><caption>Market closes for events · {label}</caption><thead>'
-                '<tr><th scope="col">Event</th><th scope="col">EPS reference</th>'
+                '<tr><th scope="col">Event</th><th scope="col">Reference to reported EPS (USD/share)</th>'
                 '<th scope="col">Stock</th><th scope="col">Relative</th></tr></thead>'
                 f'<tbody>{"".join(event_rows)}</tbody></table></details>'
             )
@@ -1169,6 +1177,7 @@ def write_review_page(root):
     quick_links = []
     case_pages = {}
     market_pages = {}
+    replay_observations = {}
     cases_path = root / "replay-cases.json"
     if cases_path.is_file():
         cases = json.loads(cases_path.read_bytes())
@@ -1176,6 +1185,10 @@ def write_review_page(root):
         market_pages = {
             case["input_sha256"]: Path(case["replay"]).with_name("market.html").as_posix()
             for case in cases if "input_sha256" in case
+        }
+        replay_observations = {
+            case["input_sha256"]: json.loads((root / case["replay"]).read_bytes())[-1]["observations"]
+            for case in cases if case.get("input_sha256") in market_pages
         }
         if target := case_pages.get("nvda-fy27q3"):
             showcase = f'<p><a href="{target}">Open NVIDIA Q3 FY2027, the demo replay</a></p>'
@@ -1307,7 +1320,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 {nvidia_split_section(root)}
 <h2 id="scenario-evaluation" tabindex="-1">Scenario evaluation</h2>
 <p>{result} <a href="return-study.json">See the walk-forward study</a>.</p>
-{study_regime_section(study, market_pages)}
+{study_regime_section(study, market_pages, replay_observations)}
 {study_score_section(study)}
 {study_issuer_section(study)}
 {study_event_section(root, study)}

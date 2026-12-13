@@ -339,7 +339,8 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     )
 
     examples = Path(__file__).resolve().parents[1] / "examples"
-    study = validate([replay(path) for path in sorted(examples.glob("*-fy??q?.json"))])
+    replays = [replay(path) for path in sorted(examples.glob("*-fy??q?.json"))]
+    study = validate(replays)
     html = study_score_section(study)
     assert "51 eligible events" in html
     amd = next(fold for fold in study["folds"] if fold["ticker"] == "AMD" and fold["quarter"] == "Q3 FY2024")
@@ -377,10 +378,16 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert 'Stock · one event</th><td>3</td><td>8</td><td>0</td><td>-0.54 to +0.06' in html
     assert 'Benchmark-relative · one event</th><td>0</td><td>11</td><td>0</td><td>-0.67 to -0.08' in html
     market_pages = {fold["input_sha256"]: f'case-{i}/market.html' for i, fold in enumerate(study["folds"])}
-    regimes = study_regime_section(study, market_pages)
+    observations = {r["input_sha256"]: r["observations"] for r in replays}
+    regimes = study_regime_section(study, market_pages, observations)
     assert "Observed market direction by EPS outcome" in regimes
     assert "Review events · Above EPS reference (47)" in regimes
     assert "Review events · At or below EPS reference (4)" in regimes
+    nvda = next(fold for fold in study["folds"] if fold["ticker"] == "NVDA" and fold["quarter"] == "Q4 FY2025")
+    target = market_pages[nvda["input_sha256"]]
+    assert f'href="{target}#obs-study_eps_reference" aria-label="Reference EPS 0.83 US dollars per share">0.83</a>' in regimes
+    assert f'href="{target}#obs-adjusted_eps" aria-label="Reported EPS 0.89 US dollars per share">0.89</a>' in regimes
+    assert f'href="{target}#obs-adjusted_eps_reference"' not in regimes
     assert f'href="{market_pages[amd["input_sha256"]]}">AMD Q3 FY2024</a>' in regimes
     assert "AMD Q3 FY2024" not in regimes.split("Review events · At or below EPS reference", 1)[0]
     assert "Above EPS reference<br>Stock (%)</th><td>47</td><td>20</td><td>0</td><td>27</td>" in regimes
