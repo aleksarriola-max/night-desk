@@ -252,6 +252,14 @@ def verify_journey(page, base_url):
         else:
             expect(page.locator("[data-ask-form] [role=status]")).to_contain_text(text)
             expect(page.locator("[data-ask-topic][open]")).to_have_count(0)
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=page.evaluate("location.origin"))
+    guide = page.get_by_text("Use the Archil archive with an MCP client", exact=True)
+    guide.press("Enter")
+    copy = page.get_by_role("button", name="Copy setup command")
+    copy.press("Enter")
+    expect(page.locator("[data-mcp-copy-status]")).to_have_text("Setup command copied.")
+    assert page.evaluate("navigator.clipboard.readText()") == "claude mcp add night-desk -- python -m nightdesk.cli mcp"
+
 
 
 def verify_temporary_watchlist(page, base_url):

@@ -48,6 +48,20 @@ ASK_SCRIPT = r"""
         : 'This review cannot answer that question from its verified data. Try one of the questions below.';
     }
   });
+  const copy = document.querySelector('[data-copy-mcp]');
+  const command = document.querySelector('#nd-mcp-command');
+  const copyStatus = document.querySelector('[data-mcp-copy-status]');
+  if (navigator.clipboard?.writeText) {
+    copy.hidden = false;
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(command.textContent);
+        copyStatus.textContent = 'Setup command copied.';
+      } catch {
+        copyStatus.textContent = 'Clipboard unavailable. Select the command above to copy it.';
+      }
+    });
+  }
   openTopic(location.hash.slice(5), false);
   form.hidden = false;
 })();
@@ -125,9 +139,15 @@ def write_ask_page(root, *, events, nightly_state, micron_receipt, festive, feat
         + question("call", "Which NVIDIA call statements changed?", call)
         + '<details class="nd-card"><summary>Use the Archil archive with an MCP client</summary>'
         '<p>Run this command from the Night Desk repository with your configured Archil environment.</p>'
-        '<pre><code>claude mcp add night-desk -- python -m nightdesk.cli mcp</code></pre>'
+        '<pre><code id="nd-mcp-command">claude mcp add night-desk -- python -m nightdesk.cli mcp</code></pre>'
+        '<button type="button" data-copy-mcp hidden>Copy setup command</button><p data-mcp-copy-status role="status"></p>'
+        '<p>Once connected, ask your client to open the latest archived brief with <code>nd_brief</code>. '
+        'Use <code>nd_read</code> to inspect a cited line and <code>nd_verify</code> to check the archived claims.</p>'
         '</details></div>'
     )
     page = document("Ask Night Desk", content, "ask.html", festive=festive, script=SCRIPT + FRESHNESS_SCRIPT + ASK_SCRIPT,
-                    extra_style=STYLE + "[data-ask-form]{margin-bottom:1rem}[data-ask-form] input{width:min(100%,24rem);box-sizing:border-box}")
+                    extra_style=STYLE + (
+                        "[data-ask-form]{margin-bottom:1rem}[data-ask-form] input{width:min(100%,24rem);box-sizing:border-box}"
+                        "#nd-mcp-command{white-space:pre-wrap;overflow-wrap:anywhere}"
+                    ))
     (root / "ask.html").write_text(page, encoding="utf-8")
