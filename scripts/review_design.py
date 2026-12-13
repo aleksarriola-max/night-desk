@@ -231,7 +231,8 @@ for(const node of document.querySelectorAll('[data-countdown]')){
     (root / "replays.html").write_text(document("Earnings replays", catalog, "replays.html", festive=festive), encoding="utf-8")
     write_ask_page(root, events=events, nightly_state=nightly_state,
                    micron_receipt=micron_receipt, festive=festive, featured_replay=nvidia_featured,
-                   observations_feed=observations_feed)
+                   observations_feed=observations_feed, replay=replay if nvidia_featured else (),
+                   micron_seal=SEAL_FILE if seal else None)
     if nvidia_featured:
         write_timeline(root, replay, cases=cases, training=training, festive=festive)
     else:

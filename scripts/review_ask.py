@@ -2,7 +2,8 @@
 from decimal import Decimal
 from html import escape
 
-from nightdesk.review_theme import document
+from nightdesk.review_theme import display_time, document
+from scripts.review_micron import micron_outcome
 from scripts.review_nightly import FRESHNESS_SCRIPT, nightly_status
 from scripts.review_workspaces import SCRIPT, STYLE, personal_desk, watch_controls
 
@@ -18,6 +19,8 @@ ASK_SCRIPT = r"""
     ['watchlist', /\b(watchlist|watch list|favorites|favourites|favoritos|mi lista)\b/, /\b(calls?|earnings|llamadas?|resultados|upcoming|proxim[ao]s?)\b/],
     ['nightly', /\b(latest|overnight|night shift|ultima|ultimo|nocturn[ao])\b/, /\b(run|shift|changed|report|corrida|turno|cambio|informe|noche)\b/],
     ['micron', /\b(micron|mu)\b/, /\b(sealed|scenario|scenarios|history|sellad[ao]|escenario[s]?|histori[ac])\b/],
+    ['micron-result', /\b(micron|mu)\b/, /\b(actual|reported|realized|real|reportado|publico)\b/],
+    ['call', /\b(nvidia|nvda)\b/, /\b(quotes?|transcript|citas?|transcripcion|growth outlook)\b/],
     ['before', /\b(nvidia|nvda)\b/, /\b(before|pre.release|cutoff|antes|corte)\b/],
   ];
   const unsupported = /\b(buy|sell|invest|tomorrow|forecast|predict|target price|comprar|vender|invertir|pronostico|manana|predice|precio objetivo)\b/;
@@ -56,7 +59,7 @@ def question(topic, prompt, answer):
     return f'<details class="nd-card" id="ask-{topic}" data-ask-topic="{topic}"><summary>{escape(prompt)}</summary>{answer}</details>'
 
 
-def write_ask_page(root, *, events, nightly_state, micron_receipt, festive, featured_replay=True, observations_feed=None):
+def write_ask_page(root, *, events, nightly_state, micron_receipt, festive, featured_replay=True, observations_feed=None, replay=(), micron_seal=None):
     shift = nightly_status(nightly_state) or (
         '<p>This review has no promoted nightly summary. '
         '<a href="morning-brief.html">Open the archived Morning Brief</a>.</p>'
@@ -81,6 +84,31 @@ def write_ask_page(root, *, events, nightly_state, micron_receipt, festive, feat
             '<p><a href="sealed.html#micron-lab">Explore the inputs</a> · '
             '<a href="proof.html#micron-checkpoint-forks">Inspect the Archil receipt</a></p>'
         )
+    before = '<p>The curated NVIDIA case is unavailable. <a href="replays.html">Browse the available archive</a>.</p>'
+    call = '<p>A comparable pair of verified NVIDIA call statements is unavailable in this review.</p>'
+    if featured_replay and replay:
+        cutoff = replay[0]["as_of"]
+        baseline = replay[0]["observations"].get("study_eps_reference")
+        if baseline:
+            before = (
+                f'<p>At <time datetime="{escape(cutoff)}">{display_time(cutoff)}</time>, the archived '
+                f'pre-release EPS reference was <strong>${Decimal(baseline["value"]):.2f} USD/share</strong>. '
+                'Open the cutoff stage to inspect the reference basis and what was still unknown.</p>'
+                '<p><a href="earnings.html#before">Open the pre-release evidence</a> · '
+                '<a href="earnings.html?practice=1#before">Practice the replay</a></p>'
+            )
+        observations = replay[-1]["observations"]
+        prior = observations.get("prior_fy28_growth")
+        current = observations.get("current_fy28_growth")
+        if prior and current and prior["unit"] == current["unit"] == "%":
+            call = (
+                '<p>The archived call review compares management’s FY2028 growth outlook statements.</p>'
+                f'<p><a href="call.html#obs-prior_fy28_growth">Earlier statement: {Decimal(prior["value"]):g}%</a> · '
+                f'<a href="call.html#obs-current_fy28_growth">Later statement: {Decimal(current["value"]):g}%</a>.</p>'
+                '<p><a href="earnings.html#call">Open the call comparison</a> for the transcript excerpts and their citations.</p>'
+            )
+    result = (micron_outcome(root, micron_seal) if micron_seal else
+              '<p>This review has no verified Micron release receipt for the sealed event.</p>')
     content = (
         '<header class="nd-hero"><div><h1>Ask Night Desk</h1>'
         '<p>Ask about the published archive or choose a question below.</p></div></header>'
@@ -92,16 +120,14 @@ def write_ask_page(root, *, events, nightly_state, micron_receipt, festive, feat
         + question("watchlist", "Which confirmed calls are on my watchlist?", watchlist)
         + question("nightly", "What did the latest verified shift report?", shift)
         + question("micron", "What does Micron’s sealed history show?", micron)
-        + question("before", "What was known before NVIDIA reported?",
-                   '<p>The pre-release stage contains the expectations and sources available at that cutoff. '
-                   '<a href="earnings.html#before">Open the pre-release evidence</a> or '
-                   '<a href="earnings.html?practice=1#before">practice the replay</a>.</p>'
-                   if featured_replay else
-                   '<p>The curated NVIDIA case is unavailable. <a href="replays.html">Browse the available archive</a>.</p>')
+        + question("micron-result", "Has Micron’s reported result been verified?", result)
+        + question("before", "What was known before NVIDIA reported?", before)
+        + question("call", "Which NVIDIA call statements changed?", call)
         + '<details class="nd-card"><summary>Use the Archil archive with an MCP client</summary>'
         '<p>Run this command from the Night Desk repository with your configured Archil environment.</p>'
         '<pre><code>claude mcp add night-desk -- python -m nightdesk.cli mcp</code></pre>'
         '</details></div>'
     )
-    page = document("Ask Night Desk", content, "ask.html", festive=festive, script=SCRIPT + FRESHNESS_SCRIPT + ASK_SCRIPT)
-    (root / "ask.html").write_text(page.replace("</style>", STYLE + "[data-ask-form]{margin-bottom:1rem}[data-ask-form] input{width:min(100%,24rem);box-sizing:border-box}" + "</style>", 1), encoding="utf-8")
+    page = document("Ask Night Desk", content, "ask.html", festive=festive, script=SCRIPT + FRESHNESS_SCRIPT + ASK_SCRIPT,
+                    extra_style=STYLE + "[data-ask-form]{margin-bottom:1rem}[data-ask-form] input{width:min(100%,24rem);box-sizing:border-box}")
+    (root / "ask.html").write_text(page, encoding="utf-8")

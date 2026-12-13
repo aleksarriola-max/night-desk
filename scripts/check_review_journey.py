@@ -227,6 +227,8 @@ def verify_journey(page, base_url):
     questions = [
         ("¿Qué muestra la historia sellada de Micron?", "micron", "0 qualifying cases"),
         ("What was known before NVIDIA reported?", "before", "Open the pre-release evidence"),
+        ("Which NVIDIA call quotes changed?", "call", "Open the call comparison"),
+        ("Has Micron's actual reported EPS been verified?", "micron-result", "No verified release is included yet"),
         ("What did the latest shift report?", "nightly", "no promoted nightly summary"),
         ("Any upcoming calls for my watchlist?", "watchlist", "MU"),
         ("What does the sealed Micron scenario say and what was known before NVDA?", None, "Choose one topic"),
