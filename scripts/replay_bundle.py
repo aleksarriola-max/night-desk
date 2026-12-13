@@ -952,13 +952,16 @@ def study_regime_section(study, market_pages, replay_observations):
     rows = []
     direction_rows = []
     method_rows = []
+    issuer_rows = []
     event_details = []
     for regime, label in regimes:
         events = [fold for fold in folds if fold["realized_scenario"] == regime]
         by_method = {}
+        by_issuer = {}
         for fold in events:
             method = fold.get("study_cohort", {}).get("estimate_method", "Unspecified")
             by_method.setdefault(method, []).append(fold)
+            by_issuer.setdefault(fold['ticker'], []).append(fold)
         for stock, unit in ((True, "Stock (%)"), (False, "Relative (pp)")):
             key = "observed_stock_return_pct" if stock else "observed_return_pp"
             heading = f'<th scope="row">{label}<br>{unit}</th>'
@@ -967,6 +970,9 @@ def study_regime_section(study, market_pages, replay_observations):
                 method_label = escape(methods.get(method, method))
                 method_heading = f'<th scope="row">{method_label}<br>{label} · {unit}</th>'
                 method_rows.append(direction_row(method_heading, subset, key))
+            for issuer, subset in sorted(by_issuer.items()):
+                issuer_heading = f'<th scope="row">{escape(issuer)}<br>{label} · {unit}</th>'
+                issuer_rows.append(direction_row(issuer_heading, subset, key))
             paired = [fold for fold in events if matched_intervals(fold, stock=stock) is not None]
             scores = score_folds(paired, ("baseline", "conditional"), stock=stock)
             cells = "".join(
@@ -1023,6 +1029,12 @@ The counts describe the observed cases across issuers.</p>
 <tr><th scope="col">Reference, EPS outcome and return</th><th scope="col">Events with a return</th>
 <th scope="col">Up</th><th scope="col">Flat</th><th scope="col">Down</th></tr>
 </thead><tbody>{"".join(method_rows)}</tbody></table></details>
+<details><summary>Observed moves by issuer</summary>
+<table><caption>Observed market direction by issuer and EPS outcome</caption><thead>
+<tr><th scope="col">Issuer, EPS outcome and return</th><th scope="col">Events with a return</th>
+<th scope="col">Up</th><th scope="col">Flat</th><th scope="col">Down</th></tr>
+</thead><tbody>{"".join(issuer_rows)}</tbody></table>
+<p>An issuer appears for an EPS outcome when it has at least one eligible event in that group.</p></details>
 <details><summary>Walk-forward scores by EPS outcome</summary>
 <table><caption>Mean interval scores on events with both ranges available</caption><thead>
 <tr><th scope="col">EPS outcome and return</th><th scope="col">Scored events</th>

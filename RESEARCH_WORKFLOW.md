@@ -174,6 +174,13 @@ original y la ruta del replay. La columna `eps_surprise_pct` queda
 vacía cuando la referencia es cero o negativa. El verificador vuelve
 a generar el CSV a partir de los replays incluidos.
 
+Abre **Observed moves by issuer** para revisar los conteos por empresa. En
+la revisión de 53 casos hubo 47 eventos que superaron su referencia de EPS.
+La acción cayó en 5 de 10 casos de AMD, 4 de 8 de Broadcom, 10 de 17 de Micron
+y 8 de 12 de NVIDIA. Los cinco eventos en línea o por debajo provienen de
+AMD y Micron. Los conteos describen los eventos observados y conservan la
+ventana de cierre regular de cada caso.
+
 **Resultado medido.** En la revisión de 52 casos había 51 eventos
 elegibles. Se puntuaron ambos métodos en 11 eventos, nueve de Micron, uno
 de AMD y uno de NVIDIA. En esos 11, el rango condicionado cubrió 4

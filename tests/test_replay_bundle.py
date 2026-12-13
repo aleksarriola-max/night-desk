@@ -392,6 +392,10 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     observations = {r["input_sha256"]: r["observations"] for r in replays}
     regimes = study_regime_section(study, market_pages, observations)
     assert "Observed market direction by EPS outcome" in regimes
+    assert "Observed market direction by issuer and EPS outcome" in regimes
+    assert "NVDA<br>Above EPS reference · Stock (%)</th><td>12</td><td>4</td><td>0</td><td>8</td>" in regimes
+    assert "AMD<br>At or below EPS reference · Relative (pp)</th><td>2</td><td>0</td><td>0</td><td>2</td>" in regimes
+    assert "NVDA<br>At or below EPS reference" not in regimes
     assert "Review events · Above EPS reference (47)" in regimes
     assert "Review events · At or below EPS reference (5)" in regimes
     nvda = next(fold for fold in study["folds"] if fold["ticker"] == "NVDA" and fold["quarter"] == "Q4 FY2025")
