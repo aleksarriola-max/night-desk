@@ -109,7 +109,9 @@ def range_viz(history, consensus, snapshot):
         parts.append(f'<line class="analyst" x1="{X(lo_a):.1f}" x2="{X(hi_a):.1f}" y1="30" y2="30"/><text x="{X(lo_a):.1f}" y="46" class="lab">{lo_a:g}</text><text x="{X(hi_a):.1f}" y="46" class="lab end">{hi_a:g}</text>')
     if rng:
         parts.append(f'<rect class="hist" x="{X(rng[0]):.1f}" y="18" width="{max(X(rng[1])-X(rng[0]),3):.1f}" height="9" rx="4"><title>History-derived range {rng[0]} to {rng[1]} (descriptive, not a forecast)</title></rect>')
-    parts.append(f'<line class="cons" x1="{X(avg):.1f}" x2="{X(avg):.1f}" y1="10" y2="36"/><text x="{X(avg):.1f}" y="8" class="lab cons-lab">consensus {avg:.2f}</text>')
+    marker = f'x1="{X(avg):.1f}" x2="{X(avg):.1f}" y1="10" y2="36"'
+    parts.append(f'<line class="cons-underlay" {marker}/><line class="cons" {marker}/>'
+                 f'<text x="{X(avg):.1f}" y="8" class="lab cons-lab">consensus {avg:.2f}</text>')
     cap = "Gold bar: historical EPS range." if rng else "Historical EPS range unavailable. See Evidence and rules."
     if lo_a is not None and hi_a is not None:
         cap += " Thin line: analyst low to high."
@@ -395,9 +397,10 @@ li p{{margin:6px 0 8px;font-size:15.5px}}
 .viz{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px;margin:14px 0 8px}}
 .chart-data table{{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.82rem;overflow-wrap:anywhere}}
 .chart-data th,.chart-data td{{text-align:left;vertical-align:top;padding:.3rem .2rem;border-bottom:1px solid var(--pl)}}
-svg{{width:100%;height:auto;overflow:visible}}.rng .analyst{{stroke:#9b8f86;stroke-width:2}}.rng .hist{{fill:var(--gold)}}.rng .cons{{stroke:var(--coral);stroke-width:2.4}}
+svg{{width:100%;height:auto;overflow:visible}}.rng .analyst{{stroke:#76685a;stroke-width:2}}.rng .hist{{fill:#a27222}}
+.rng .cons-underlay{{stroke:var(--paper);stroke-width:5}}.rng .cons{{stroke:var(--paper-alert);stroke-width:2.4}}
 .lab{{font:10px var(--mono);fill:#6f655f}}.lab.end{{text-anchor:end}}.cons-lab{{fill:var(--paper-alert);text-anchor:middle}}
-.strip line{{stroke:#cfc3ac}}.strip .beat{{fill:#c99a3b}}.strip .miss{{fill:var(--coral)}}.strip .meet{{fill:#9b8f86}}
+.strip line{{stroke:#846b50}}.strip .beat{{fill:#a27222}}.strip .miss{{fill:var(--paper-alert)}}.strip .meet{{fill:#76685a}}
 .spark path{{fill:none;stroke:var(--pi);stroke-width:2;stroke-linejoin:round}}.trail{{font-size:12px;color:#6f655f;margin-top:4px}}.trail.empty{{font-style:italic}}
 .verdict{{font-size:14.5px;padding:6px 0 4px}}.verdict.conservative b{{color:var(--paper-green)}}.verdict.high b{{color:var(--paper-alert)}}
 details{{margin:6px 0 4px}}summary{{cursor:pointer;font-size:13px;color:#6f655f}}
