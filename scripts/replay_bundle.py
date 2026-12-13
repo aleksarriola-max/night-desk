@@ -1506,6 +1506,8 @@ def write_review_page(root):
     )
     if sealed:
         quick_links.append('<a href="#pre-release-captures">Review the sealed Micron scenarios</a>')
+    if "eps-beats-stock-down" in ReviewPage(comparison.read_text(encoding="utf-8")).anchors:
+        quick_links.append('<a href="compare.html#eps-beats-stock-down">Find EPS beats followed by a stock decline</a>')
     quick_links.append('<a href="#scenario-evaluation">Review scenario evaluation</a>')
     if amd_outlook:
         quick_links.append('<a href="#amd-gpu-outlook">Trace AMD’s 2024 GPU outlook</a>')

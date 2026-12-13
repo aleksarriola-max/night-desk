@@ -712,7 +712,7 @@ def write_replay_comparison(bundles, destination):
         if relative_points:
             chart_picker = (f'<label>Chart return <select name="chart"><option value="stock">Stock return</option>'
                             f'<option value="relative">Vs. {escape(benchmark)}</option></select></label>')
-        eps = f"""<h2>EPS surprise and stock reaction</h2>
+        eps = f"""<h2 id="eps-beats-stock-down" tabindex="-1">EPS surprise and stock reaction</h2>
 <form id="eps-filters" hidden>
 <label>EPS outcome <select name="eps"><option value="">All EPS outcomes</option>
 <option value="beat">Beat</option><option value="met">Met</option><option value="miss">Miss</option></select></label>
@@ -756,7 +756,9 @@ const filterFields = document.querySelectorAll("#case-filters select, #eps-filte
 const filterDefaults = new Map(Array.from(filterFields, field => [field.name, field.value]));
 const filterPrefix = "#filters?";
 function restoreFilters() {
-    const query = location.hash.startsWith(filterPrefix) ? location.hash.slice(filterPrefix.length) : "";
+    const hash = location.hash;
+    const query = hash.startsWith(filterPrefix) ? hash.slice(filterPrefix.length)
+        : hash === "#eps-beats-stock-down" ? "eps=beat&move=down" : "";
     const saved = new URLSearchParams(query);
     for (const field of filterFields) {
         const value = saved.get(field.name);
