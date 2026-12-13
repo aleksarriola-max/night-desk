@@ -166,6 +166,14 @@ python scripts/build_replays.py out/workflow/study --local --with-pinned-seals
    `realized_scenario` indica la categoría conocida al publicarse el EPS.
    Usa `replay-cases.json` para resolver cada huella a su replay.
 
+En **Scenario evaluation**, descarga **Download the EPS and market
+event rows (CSV)** para revisar los casos elegibles en una hoja de
+cálculo. Cada fila conserva la base y fuente de referencia de EPS,
+las horas de los dos cierres, los retornos con su precisión
+original y la ruta del replay. La columna `eps_surprise_pct` queda
+vacía cuando la referencia es cero o negativa. El verificador vuelve
+a generar el CSV a partir de los replays incluidos.
+
 **Resultado medido.** En la revisión de 52 casos había 51 eventos
 elegibles. Se puntuaron ambos métodos en 11 eventos, nueve de Micron, uno
 de AMD y uno de NVIDIA. En esos 11, el rango condicionado cubrió 4

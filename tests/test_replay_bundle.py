@@ -62,6 +62,7 @@ def test_collection_discovers_cases_and_uses_only_earlier_cutoffs(tmp_path):
     from pathlib import Path
 
     from scripts.build_replays import build_collection
+    from scripts.replay_bundle import EPS_MARKET_CSV, write_review_page
 
     examples = Path(__file__).resolve().parents[1] / "examples"
     source, destination = tmp_path / "cases", tmp_path / "output"
@@ -81,8 +82,18 @@ def test_collection_discovers_cases_and_uses_only_earlier_cutoffs(tmp_path):
     assert json.loads((destination / "return-study.json").read_text(encoding="utf-8"))["input_cases"] == 4
 
     assert (destination / "input.json").read_bytes() == (source / "nvda-fy27q3.json").read_bytes()
+    write_review_page(destination)
     create_manifest(destination)
     verify_manifest(destination)
+    export = destination / EPS_MARKET_CSV
+    export_bytes = export.read_bytes()
+    assert b",2.68," in export_bytes
+    export.write_bytes(export_bytes.replace(b",2.68,", b",2.69,", 1))
+    create_manifest(destination)
+    with pytest.raises(ValueError, match="EPS market CSV differs"):
+        verify_manifest(destination)
+    export.write_bytes(export_bytes)
+    (destination / "review.html").unlink()
     checkpoints = destination / "research-checks.json"
     checkpoint_bytes = checkpoints.read_bytes()
     checkpoints.unlink()
