@@ -134,7 +134,8 @@ def transcript_evidence(report):
                 "publisher_locator_changed": "Verified page or excerpt changed",
                 "unlisted": "Publisher PDF was not listed",
                 "index_unavailable": "Publisher index unavailable"}
-    for result in report.get("transcript_results", []):
+    results = report.get("transcript_results") or []
+    for result in results:
         title = esc(f'{result["ticker"]} {result["fiscal_quarter"]} · page {result["page"]}')
         if result["status"] == "verified" and result.get("page_url"):
             parts = urlsplit(result["page_url"])
@@ -154,10 +155,29 @@ def transcript_evidence(report):
             stage = esc(result["stage"])
             reason = failures.get(result.get("error"), "Evidence could not be verified")
             rows.append(f'<li><strong>{title}</strong> · {reason} ({stage})</li>')
-    if not rows:
-        return ""
-    return ('<details class="coverage"><summary>Publisher call evidence checked in this run</summary>'
-            '<ul>' + "".join(rows) + '</ul></details>')
+    verified = ('<details class="coverage"><summary>Publisher call evidence checked in this run</summary>'
+                '<ul>' + "".join(rows) + '</ul></details>') if rows else ""
+    discovery = report.get("transcript_discovery") or {}
+    if discovery.get("status") != "completed":
+        return verified
+    ticker = discovery["ticker"]
+    examined = {(result["ticker"], result.get("source")) for result in results}
+    pending = []
+    for document in discovery.get("documents", []):
+        url = document.get("source")
+        if not url or document.get("status") != "listed" or (ticker, url) in examined:
+            continue
+        try:
+            publisher_target(ticker, url)
+        except ValueError:
+            continue
+        title = esc(f'{ticker} {document["fiscal_quarter"]}')
+        pending.append(f'<li><a href="{esc(url)}">{title} publisher transcript</a></li>')
+    if pending:
+        verified += ('<details class="coverage"><summary>Publisher transcripts awaiting excerpt review</summary>'
+                     '<p>The issuer listed these PDFs. Their excerpts are pending verification.</p>'
+                     '<ul>' + "".join(pending[:6]) + '</ul></details>')
+    return verified
 
 
 def run_diagnostics(report):

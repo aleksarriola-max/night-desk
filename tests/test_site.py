@@ -29,6 +29,33 @@ def test_earnings_charts_offer_keyboard_expandable_exact_values():
     assert 'Thin line:' not in ranges
 
 
+def test_nightly_site_exposes_unreviewed_publisher_transcripts_without_crediting_them():
+    base = "https://d1io3yog0oux5.cloudfront.net/_abcd/amd/db/841/8900/webcast_transcript/"
+    checked = base + "checked.pdf"
+    pending = base + "pending.pdf"
+    report = {
+        "transcript_discovery": {
+            "ticker": "AMD", "status": "completed",
+            "documents": [
+                {"fiscal_quarter": "2026Q3", "status": "listed", "source": pending},
+                {"fiscal_quarter": "2026Q2", "status": "listed", "source": checked},
+                {"fiscal_quarter": "2026Q1", "status": "ambiguous", "source": None},
+                {"fiscal_quarter": "2025Q4", "status": "listed", "source": "https://example.com/foreign.pdf"},
+            ],
+        },
+        "transcript_results": [
+            {"ticker": "AMD", "fiscal_quarter": "2026Q2", "source": checked, "page": 4,
+             "status": "failed", "stage": "verify", "error": "publisher_locator_changed"},
+        ],
+    }
+    html = site.transcript_evidence(report)
+    assert f'<a href="{pending}">AMD 2026Q3 publisher transcript</a>' in html
+    assert "Their excerpts are pending verification" in html
+    assert "AMD 2026Q2 · page 4" in html
+    assert f'href="{checked}"' not in html
+    assert "2026Q1" not in html and "foreign.pdf" not in html
+
+
 def test_partial_refresh_does_not_claim_nothing_changed():
     result = {
         "date": "2026-12-11", "run_ts": "2026-12-11T05:00:00",
