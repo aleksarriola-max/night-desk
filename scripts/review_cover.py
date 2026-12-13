@@ -88,12 +88,26 @@ syncCoverMotion();
 """
 
 
-def cover_markup(report):
+def cover_markup(report, night=None):
     def amount(key, noun):
         value = report[key]
         return f"{value} {noun}{'' if value == 1 else 's'}"
 
-    if report:
+    if night:
+        from nightdesk.review_theme import display_time
+        when = display_time(night["ts"])
+        context = f'<time datetime="{escape(night["ts"])}">{escape(when.split(" · ")[0])}</time>'
+        refreshed = night["tickers"] - len(night["failed"])
+        rows = (
+            ("boot", "fresh microVM · disk mounted"),
+            ("fetch", f"SEC + consensus · {refreshed}/{night['tickers']}"),
+            ("diff", "nothing changed · said once" if night["changes"] == 0
+             else f"{night['changes']} verified change{'s' if night['changes'] != 1 else ''}"),
+            ("verify", f"{night['brief_claims']} re-derived · {night['dropped']} dropped"),
+            ("sleep", "the disk keeps the night"),
+        )
+        footer = '<a href="latest-night.json">Latest run, read from the Archil disk</a>'
+    elif report:
         cutoff = date.fromisoformat(report["cutoff"])
         context = f'<time datetime="{cutoff.isoformat()}">{cutoff:%b} {cutoff.day}</time>'
         rows = (
