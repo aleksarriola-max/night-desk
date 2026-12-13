@@ -474,6 +474,14 @@ def test_eps_comparison_pairs_stock_reaction_with_both_kinds_of_beat(tmp_path):
 
     exported = [json.loads(row["data-export"]) for row in BeautifulSoup(output, "html.parser").select("tr[data-export]")]
     assert exported[0]["market_replay_path"] == "avgo-fy25q4/market.html"
+    assert exported[0]["case_replay_path"] == "avgo-fy25q4/index.html"
+    assert exported[0]["reference_available_at"] < exported[0]["release_available_at"]
+    assert exported[0]["reference_eps_basis"] == exported[0]["reported_eps_basis"] == "issuer-adjusted-diluted"
+    assert exported[0]["market_window_start"] == "2025-12-11T16:00:00-05:00"
+    assert exported[0]["market_window_end"] == "2025-12-12T16:00:00-05:00"
+    assert exported[0]["market_release_timing"] == "after_close"
+    assert exported[0]["equity_quote_basis"] == "split-adjusted-close"
+    assert '<th scope="row"><a href="avgo-fy25q4/index.html">AVGO Q4 FY2025</a></th>' in output
     assert exported[0]["eps_surprise_usd_per_share"] == "0.08"
     assert exported[0]["reference_label"] == "Newsquawk consensus"
     assert exported[0]["estimate_method"] == "newsquawk-reported-consensus"

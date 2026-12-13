@@ -548,6 +548,7 @@ def write_replay_comparison(bundles, destination):
                     eps_points.append((float(eps_percent), float(raw_return), name, market_link, point_filters))
                     if raw_relative is not None:
                         relative_points.append((float(eps_percent), float(raw_relative), name, market_link, point_filters))
+            window = data.get("market_window") or {}
             export = escape(json.dumps({
                 "ticker": ticker, "quarter": data["quarter"], "release_available_at": stages[1]["as_of"],
                 "reference_eps_usd_per_share": reference["value"], "reported_eps_usd_per_share": reported_eps["value"],
@@ -558,10 +559,16 @@ def write_replay_comparison(bundles, destination):
                 "estimate_method": (data.get("study_cohort") or {}).get("estimate_method"),
                 "reference_source": reference["url"], "reported_source": reported_eps["url"],
                 "market_replay_path": Path(link).with_name("market.html").as_posix(), "replay_sha256": data["input_sha256"],
+                "case_replay_path": link, "reference_available_at": reference["available"],
+                "reference_eps_basis": reference.get("basis"), "reported_eps_basis": reported_eps.get("basis"),
+                "market_window_start": window.get("before_close"), "market_window_end": window.get("after_close"),
+                "market_release_timing": window.get("timing"), "equity_quote_basis": window.get("quote_basis"),
+                "equity_split_factor": window.get("split_factor"),
             }))
             relative_move = f'{Decimal(raw_relative):+.2f} pp' if raw_relative is not None else "Unavailable"
             eps_rows.append(f'<tr data-eps="{direction.lower()}" data-move="{reaction}" {reference_filter} {filters} '
-                            f'data-export="{export}"><th scope="row">{name}</th><td>{estimate}<br>{reference_link}</td>'
+                            f'data-export="{export}"><th scope="row"><a href="{escape(link)}">{name}</a></th>'
+                            f'<td>{estimate}<br>{reference_link}</td>'
                             f'<td>{actual}{basis_note}</td><td>{surprise}</td>'
                             f'<td>{price_move}<br><span class="relative-return">Vs. index {relative_move}</span></td></tr>')
             directions[direction.lower(), reaction] += 1
