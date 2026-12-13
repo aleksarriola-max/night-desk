@@ -113,7 +113,7 @@ if __name__ == "__main__":
         (args.destination / "market-close-receipt.json").write_bytes(market_receipt.read_bytes())
         write_review_page(args.destination)
         create_manifest(args.destination)
-        manifest = verify_manifest(args.destination, seal_registry=registry)
+        manifest = verify_manifest(args.destination, seal_registry=registry, require_training=True)
         print(f"Verified {len(manifest['files'])} review files and the pinned Micron receipts.")
     source = "locally" if args.local else "in fresh Archil execs"
     print(f"Verified {count} replays {source}.")

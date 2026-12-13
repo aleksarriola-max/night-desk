@@ -1568,12 +1568,16 @@ def create_manifest(root):
     return manifest
 
 
-def verify_bundle_replays(root, files):
+def verify_bundle_replays(root, files, *, require_training=False):
     if "replay-cases.json" not in files:
+        if require_training:
+            raise ValueError("Sealed training verification requires bundled replay cases")
         return
     cases = json.loads((root / "replay-cases.json").read_bytes())
     embedded = {name for name in files if Path(name).name == "input.json"}
     if not embedded and not any("input" in case for case in cases):
+        if require_training:
+            raise ValueError("Sealed training verification requires embedded replay inputs")
         return
     if {case.get("input") for case in cases} != embedded or len(cases) != len(embedded):
         raise ValueError("Replay input inventory does not match the bundled cases")
@@ -1628,9 +1632,12 @@ def verify_bundle_replays(root, files):
 
     replays = {result["input_sha256"]: result for result in completed.values()}
     sealed_training = {**archived_training_replays(root), **replays}
-    for seal in root.glob("*-pre-release-seal.json"):
+    seals = sorted(root.glob("*-pre-release-seal.json"))
+    if require_training and not seals:
+        raise ValueError("No scenario seals available for training verification")
+    for seal in seals:
         scenario = json.loads(seal.read_bytes())["packet"]["scenario"]
-        verify_training_history(scenario, sealed_training)
+        verify_training_history(scenario, sealed_training, require_training=require_training)
 
     study = json.loads((root / "return-study.json").read_bytes())
     if study != validate(list(completed.values())):
@@ -1822,7 +1829,7 @@ def verify_bundle_markets(root, seals):
             raise ValueError(f"{path.name}: market receipt differs from the bundled evidence")
 
 
-def verify_manifest(root, *, seal_registry=None):
+def verify_manifest(root, *, seal_registry=None, require_training=False):
     manifest = json.loads((root / MANIFEST).read_text(encoding="utf-8"))
     expected, actual = manifest["files"], inventory(root)
     if manifest["schema"] != 1:
@@ -1839,7 +1846,7 @@ def verify_manifest(root, *, seal_registry=None):
         if recorded != observed:
             raise ValueError("Evidence coverage does not match the bundled source receipts")
     verify_bundle_seals(root, seal_registry)
-    verify_bundle_replays(root, actual)
+    verify_bundle_replays(root, actual, require_training=require_training)
     return manifest
 
 
@@ -1850,10 +1857,11 @@ def main():
     parser.add_argument("--review-page", action="store_true", help="include the offline review page when creating")
     parser.add_argument("--check-evidence", action="store_true", help="match source receipts to all replay cases")
     parser.add_argument("--seal-registry", type=Path, help="require the archived seal IDs listed in this registry")
+    parser.add_argument("--require-training", action="store_true", help="recompute every seal from its exact training inputs")
     args = parser.parse_args()
     if args.mode == "create":
-        if args.seal_registry:
-            parser.error("--seal-registry is available in verify mode")
+        if args.seal_registry or args.require_training:
+            parser.error("--seal-registry and --require-training are available in verify mode")
         if args.check_evidence:
             coverage = verify_evidence_coverage(args.directory)
             (args.directory / "evidence-coverage.json").write_text(
@@ -1863,7 +1871,7 @@ def main():
             write_review_page(args.directory)
         manifest = create_manifest(args.directory)
     else:
-        manifest = verify_manifest(args.directory, seal_registry=args.seal_registry)
+        manifest = verify_manifest(args.directory, seal_registry=args.seal_registry, require_training=args.require_training)
     print(f"{args.mode}: {len(manifest['files'])} replay bundle files")
 
 

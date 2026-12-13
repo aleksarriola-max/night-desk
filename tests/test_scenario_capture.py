@@ -807,7 +807,11 @@ def test_pinned_seals_rederive_ranges_from_their_exact_training_versions():
     for name in ("micron-pre-release-seal.json", "micron-any-beat-pre-release-seal.json"):
         scenario = json.loads((examples / "upcoming" / name).read_bytes())["packet"]["scenario"]
         assert set(scenario["training_inputs"]) <= replays.keys()
-        verify_training_history(scenario, replays)
+        verify_training_history(scenario, replays, require_training=True)
+        first = scenario["training_inputs"][0]
+        with pytest.raises(ValueError, match=f"Missing sealed training versions: {first}"):
+            verify_training_history(scenario, {key: value for key, value in replays.items() if key != first},
+                                    require_training=True)
         scenario["baseline"]["stock_n"] += 1
         with pytest.raises(ValueError, match="Sealed ranges differ"):
             verify_training_history(scenario, replays)

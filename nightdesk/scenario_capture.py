@@ -55,14 +55,19 @@ def prepare(raw, history, now):
                                          threshold_pct=target.get("surprise_threshold_pct"))}
 
 
-def verify_training_history(scenario, replays):
+def verify_training_history(scenario, replays, *, require_training=False):
     """Recompute a seal's fitted ranges when all input versions are available."""
     fitted_fields = ("training_inputs", "pooled_training_inputs", "baseline", "pooled_baseline", "scenarios",
                      "minimum_comparables", "minimum_peer_issuers", "nominal_interval_pct")
     if not all(field in scenario for field in fitted_fields):
+        if require_training:
+            raise ValueError("Sealed scenario lacks fitted training metadata")
         return
     inputs = [*scenario["training_inputs"], *scenario["pooled_training_inputs"]]
-    if not all(digest in replays for digest in inputs):
+    missing = sorted(set(inputs) - replays.keys())
+    if missing:
+        if require_training:
+            raise ValueError("Missing sealed training versions: " + ", ".join(missing))
         return
     setup = {
         "ticker": scenario["ticker"], "quarter": scenario["quarter"], "benchmark": scenario["benchmark"],

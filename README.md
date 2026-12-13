@@ -37,7 +37,9 @@ python scripts/build_replays.py out/judge-current --local --with-pinned-seals
 ```
 
 Open `out/judge-current/review.html`. This build checks the seals against the pinned
-registry. The Actions run checks the public receipt copies against the objects
+registry and recomputes their ranges from the exact training versions. Run
+`python scripts/replay_bundle.py verify out/judge-current --seal-registry examples/upcoming/verified-seals.json --require-training`
+to repeat that check. The Actions run checks the public receipt copies against the objects
 restored directly from Archil and includes the independent SEC, price and transcript
 receipts.
 
