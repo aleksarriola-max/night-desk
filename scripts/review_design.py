@@ -204,7 +204,12 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
                    '<a class="nd-stamp" href="publication-recovery-receipt.json">Open recovery receipt</a>'
                    '</div></div></section>')
     benchmark = read(root, "archil-replay-benchmark.json", {})
-    proof_body = (proof_intro + experiment(recovery, benchmark) + diagram + '<div class="nd-grid nd-two">'
+    checkpoint_path = Path(__file__).resolve().parents[1] / "docs/evidence/archil-checkpoint-forks.json"
+    checkpoint = {}
+    if checkpoint_path.is_file():
+        checkpoint = json.loads(checkpoint_path.read_bytes())
+        copyfile(checkpoint_path, root / checkpoint_path.name)
+    proof_body = (proof_intro + experiment(recovery, benchmark, checkpoint) + diagram + '<div class="nd-grid nd-two">'
                   + card("Durable workspace", "What the disk keeps",
                          '<ul><li>Earlier filings for paragraph-level diffs</li><li>Dated research snapshots</li>'
                          '<li>Pre-release seals and their archived inputs</li></ul>')
