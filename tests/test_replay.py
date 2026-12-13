@@ -122,7 +122,13 @@ def test_published_replay_verifies_and_rejects_altered_metric(tmp_path):
 
     build_replay_site(CASE, tmp_path)
     published = json.loads((tmp_path / "replay.json").read_text(encoding="utf-8"))
-    assert verify_phases(CASE.read_bytes(), published) == published[0]["input_sha256"]
+    exported_input = (tmp_path / "input.json").read_bytes()
+    assert exported_input == CASE.read_bytes()
+    assert verify_phases(exported_input, published) == published[0]["input_sha256"]
+    assert 'href="input.json"' not in (tmp_path / "index.html").read_text(encoding="utf-8")
+    final_html = (tmp_path / "call.html").read_text(encoding="utf-8")
+    assert 'href="input.json" download' in final_html
+    assert 'href="replay.json" download' in final_html
     published[-1]["metrics"]["return_vs_benchmark_unrounded_pp"] = "3.31"
     with pytest.raises(ValueError, match="stage 4"):
         verify_phases(CASE.read_bytes(), published)

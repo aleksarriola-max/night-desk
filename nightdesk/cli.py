@@ -547,7 +547,8 @@ def cmd_replay(a):
             if a.site:
                 from .replay_site import write_replay_site
 
-                print(write_replay_site(results, a.site, a.scenario_history))
+                raw = disk.get_object(f"replays/cases/{a.case}.json")
+                print(write_replay_site(results, a.site, a.scenario_history, case_input=raw))
             else:
                 print(json.dumps(results, indent=2))
         return

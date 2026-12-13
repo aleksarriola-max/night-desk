@@ -3,6 +3,7 @@ import json
 import math
 from collections import Counter
 from decimal import Decimal
+from hashlib import sha256
 from html import escape
 from pathlib import Path
 from urllib.parse import quote, urlsplit
@@ -92,10 +93,15 @@ def call_evidence_nav(observations):
 
 
 def build_replay_site(case_path, outdir, history=None):
-    return write_replay_site(phases(Path(case_path).read_bytes()), outdir, history)
+    raw = Path(case_path).read_bytes()
+    return write_replay_site(phases(raw), outdir, history, case_input=raw)
 
 
-def write_replay_site(results, outdir, history=None):
+def write_replay_site(results, outdir, history=None, *, case_input=None):
+    if case_input is not None:
+        digest = sha256(case_input).hexdigest()
+        if any(result["input_sha256"] != digest for result in results):
+            raise ValueError("Replay input differs from the recorded stage hashes")
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     scenarios, alternatives = None, []
@@ -120,7 +126,10 @@ def write_replay_site(results, outdir, history=None):
         panel = render_scenarios(scenarios, alternatives) if phase == 0 else ""
         if phase == 0 and not has_reference:
             panel = '<p>No pre-release EPS reference has been verified on a comparable basis for this event.</p>'
-        (outdir / filename).write_text(render_phase(data, phase, timeline, panel), encoding="utf-8")
+        html = render_phase(data, phase, timeline, panel, input_available=case_input is not None)
+        (outdir / filename).write_text(html, encoding="utf-8")
+    if case_input is not None:
+        (outdir / "input.json").write_bytes(case_input)
     (outdir / "replay.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     return outdir / PHASES[0][0]
 
@@ -219,7 +228,7 @@ def render_scenarios(data, alternatives=()):
             f'{excluded}<p><a href="pre-release-scenarios.json">Scenario inputs and counts (JSON)</a></p></section>')
 
 
-def render_phase(data, phase, timeline, scenario_panel=""):
+def render_phase(data, phase, timeline, scenario_panel="", *, input_available=False):
     ticker, quarter = escape(data["ticker"]), escape(data["quarter"])
     _, title = timeline[phase]
     nav = "".join(
@@ -348,7 +357,12 @@ def render_phase(data, phase, timeline, scenario_panel=""):
                 'If the stock prices are raw, multiply the end close by the equity split factor first. '
                 'The relative move subtracts the index return from the stock return in percentage points.</p></section>'
             )
-    bundle = '<p><a href="replay.json">Review data for all stages (JSON)</a></p>' if phase + 1 == len(timeline) else ""
+    bundle = ""
+    if phase + 1 == len(timeline):
+        bundle = '<p><a href="replay.json" download>Download all stages (JSON)</a>'
+        if input_available:
+            bundle += ' · <a href="input.json" download>Download the pinned case input (JSON)</a>'
+        bundle += '</p>'
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{ticker} {quarter} · {title} · Night Desk</title>

@@ -45,9 +45,8 @@ def build_collection(source, destination, disk=None):
                 raise ValueError("Independent Archil execs disagree on the showcase replay")
         published = case_dir / "replay.json"
         earlier = [previous for known_cutoff, previous in history if known_cutoff < cutoff]
-        write_replay_site(result, case_dir, earlier)
+        write_replay_site(result, case_dir, earlier, case_input=raw)
         case_input = case_dir / "input.json"
-        case_input.write_bytes(raw)
         report = json.loads(published.read_text(encoding="utf-8"))
         verify_phases(raw, report)
         bundles.append(published)
