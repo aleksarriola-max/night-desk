@@ -9,6 +9,10 @@ on:
         description: Reproduce the historical EDGAR shift and verify staging
         type: boolean
         default: false
+      verify_micron_fork_recovery:
+        description: Stop and recreate a Micron scenario fork on Archil
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -255,4 +259,28 @@ jobs:
         with:
           name: night-desk-archil-nightly-smoke-${{ github.run_attempt }}
           path: out/nightly-smoke
+          if-no-files-found: error
+
+  micron-fork-recovery:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_micron_fork_recovery && github.repository == 'aleksarriola-max/night-desk' && github.ref == 'refs/heads/codex/night-desk-product'
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Stop one child and restore it from the common checkpoint
+        env:
+          ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
+          ARCHIL_REGION: aws-us-east-1
+        run: python scripts/check_micron_scenario_forks.py out/micron-fork-recovery.json --interrupt-child
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
+        with:
+          name: night-desk-micron-fork-recovery-${{ github.run_attempt }}
+          path: out/micron-fork-recovery.json
           if-no-files-found: error

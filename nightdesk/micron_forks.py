@@ -63,6 +63,24 @@ def verify_fork_receipt(receipt, seal_raw):
                 or row["after_sibling_sha256"] != result_hash):
             raise ValueError("Micron fork output does not match the sealed scenario")
 
+    if "recovery" in receipt:
+        recovery = receipt["recovery"]
+        by_branch = {row["result"]["branch"]: row for row in forks}
+        if (recovery["method"] != "stop-and-refork"
+                or recovery["interrupted_branch"] != "above" or recovery["sibling_branch"] != "below"
+                or recovery["stopped_status"] not in {"stopped", "terminated", "expired"}
+                or recovery["checkpoint_sha256"] != receipt["checkpoint_sha256"]
+                or recovery["restored_seal_sha256"] != seal_hash
+                or recovery["restored_output_absent_before"] is not True
+                or recovery["restored_output_sha256"] != by_branch["above"]["output_sha256"]
+                or recovery["sibling_during_sha256"] != by_branch["below"]["output_sha256"]
+                or recovery["sibling_after_sha256"] != by_branch["below"]["output_sha256"]):
+            raise ValueError("Micron recovery receipt does not prove isolated reconstruction")
+        for key in ("stop_wall_seconds", "restored_boot_wall_seconds", "restored_analysis_wall_seconds"):
+            duration = Decimal(str(recovery[key]))
+            if not duration.is_finite() or duration < 0:
+                raise ValueError("Micron recovery time must be finite and nonnegative")
+
 
 if __name__ == "__main__":
     branch, seal_path, output = sys.argv[1:]

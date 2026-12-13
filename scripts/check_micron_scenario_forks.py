@@ -19,7 +19,7 @@ from nightdesk.micron_forks import BRANCH_OFFSETS, SEAL_FILE, verify_fork_receip
 from nightdesk.scenario_capture import encode, verify_seal
 
 
-def run(output):
+def run(output, *, interrupt_child=False):
     import archil
 
     registry_dir = ROOT / "examples" / "upcoming"
@@ -84,6 +84,43 @@ def run(output):
         step = "verify_parent_and_siblings"
         for child, row in zip(children, report["forks"], strict=True):
             row["after_sibling_sha256"] = exec_checked(child, "sha256sum result.json").split()[0]
+        if interrupt_child:
+            step = "stop_one_child_and_recreate"
+            failed_child, sibling = children
+            failed_result, sibling_result = report["forks"]
+            stopped = perf_counter()
+            failed_child.stop()
+            stop_seconds = perf_counter() - stopped
+            stopped_status = failed_child.refresh().status
+            if stopped_status == "running":
+                raise RuntimeError("The interrupted child is still running")
+            sibling_during = exec_checked(sibling, "sha256sum result.json").split()[0]
+            started = perf_counter()
+            restored = parent.fork(name=f"{tag}-restored")
+            children.append(restored)
+            restored_boot = perf_counter() - started
+            if parent.checkpoint != checkpoint:
+                raise RuntimeError("Replacement fork did not use the original checkpoint")
+            restored_seal = exec_checked(restored, f"test ! -e result.json && sha256sum {SEAL_FILE}").split()[0]
+            branch = failed_result["result"]["branch"]
+            started = perf_counter()
+            exec_checked(restored, f"python -m nightdesk.micron_forks {branch} {SEAL_FILE} result.json")
+            restored_compute = perf_counter() - started
+            report["recovery"] = {
+                "method": "stop-and-refork",
+                "interrupted_branch": branch,
+                "stopped_status": stopped_status,
+                "stop_wall_seconds": round(stop_seconds, 6),
+                "checkpoint_sha256": checkpoint_hash,
+                "restored_seal_sha256": restored_seal,
+                "restored_output_absent_before": True,
+                "restored_output_sha256": exec_checked(restored, "sha256sum result.json").split()[0],
+                "restored_boot_wall_seconds": round(restored_boot, 6),
+                "restored_analysis_wall_seconds": round(restored_compute, 6),
+                "sibling_branch": sibling_result["result"]["branch"],
+                "sibling_during_sha256": sibling_during,
+                "sibling_after_sha256": exec_checked(sibling, "sha256sum result.json").split()[0],
+            }
         parent = parent.resume()
         report["parent_seal_after_sha256"] = exec_checked(parent, f"test ! -e result.json && sha256sum {SEAL_FILE}").split()[0]
         report.update(status="passed", same_checkpoint=True, writes_isolated=True, parent_output_absent=True)
@@ -106,4 +143,6 @@ def run(output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    run(parser.parse_args().output)
+    parser.add_argument("--interrupt-child", action="store_true", help="stop one fork and recreate it from the paused parent")
+    args = parser.parse_args()
+    run(args.output, interrupt_child=args.interrupt_child)
