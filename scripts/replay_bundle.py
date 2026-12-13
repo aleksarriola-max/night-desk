@@ -601,7 +601,8 @@ def study_score_section(study):
                 width = float(score["mean_width_pp"])
                 interval_score = float(score["mean_interval_score_pp"])
                 rows.append(f'<tr><th scope="row">{label}<br>{labels[method]}</th>'
-                            f'<td>{hits} of {int(count)}</td><td>{width:.2f}</td><td>{interval_score:.2f}</td></tr>')
+                            f'<td>{hits} of {int(count)} ({100 * hits / count:.1f}%)</td>'
+                            f'<td>{width:.2f}</td><td>{interval_score:.2f}</td></tr>')
     if not rows:
         return ""
     from nightdesk.return_study import matched_intervals, paired_score_sensitivity
@@ -673,12 +674,15 @@ the same weight. These scores describe the evaluated issuers and quarters.</p>""
         "<p>No event had comparable-issuer and both issuer-history intervals for a paired score.</p>"
     )
     return f"""<p>{eligible} eligible events. Each comparison scores only events with an interval from every method shown.
-The conditional method uses the realized EPS category and intervals computed using earlier events.</p>
+This tests returns conditional on the EPS outcome, which becomes known at the release.
+The study constructs each candidate range using only earlier events and scores the realized EPS category.</p>
+<p>Both issuer-history methods could be scored for {int(stock.get("paired_folds", 0))} of {eligible}
+eligible stock-return events and {int(study["paired_folds"])} of {eligible} eligible benchmark-relative events.</p>
 <table><caption>Walk-forward scores for central {nominal}% historical intervals</caption><thead>
-<tr><th scope="col">Return and method</th><th scope="col">Inside range</th><th scope="col">Mean width</th>
+<tr><th scope="col">Return and method</th><th scope="col">Observed coverage</th><th scope="col">Mean width</th>
 <th scope="col">Mean interval score</th></tr></thead><tbody>{"".join(rows)}</tbody></table>
 <p>The interval score penalizes wide intervals and misses. Lower is better within the same comparison.
-With few scored events, the hit count gives limited evidence about future coverage.
+The central {nominal}% describes the historical percentile bounds. The observed coverage column measures hits on later scored events. With few scored events, it gives limited evidence about future coverage.
 The omission checks keep the original fitted ranges and measure dependence on individual events and issuers.</p>{distinction}{weighted_table}{omissions}{peer_note}"""
 
 

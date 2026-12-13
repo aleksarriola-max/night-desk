@@ -311,7 +311,9 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert study["scores"]["conditional"]["interval_hits"] == 4
     assert "Stock return (%)" in html and "Benchmark-relative return (pp)" in html
     assert "Issuer history by EPS outcome" in html
-    assert html.count("of 7</td>") >= 4
+    assert html.count("4 of 7 (57.1%)") >= 4
+    assert "7 of 46" in html and "Observed coverage" in html
+    assert "which becomes known at the release" in html
     assert "6 of 7 matched stock intervals differ" in html
     assert "6 of 7 matched benchmark-relative intervals differ" in html
     assert "Interval scores after removing events or an issuer" in html
