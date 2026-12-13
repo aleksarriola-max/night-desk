@@ -120,7 +120,8 @@ for(const node of document.querySelectorAll('[data-countdown]')){
     candidate = root / "earnings-calendar.json"
     calendar_feed = load_calendar(candidate if candidate.is_file() else CALENDAR)
     events = calendar_events(calendar_feed)
-    write_workspaces(root, report, calendar_feed=calendar_feed, micron_reference=ref if seal else None, festive=festive,
+    write_workspaces(root, report, calendar_feed=calendar_feed, micron_reference=ref if seal else None,
+                     micron_deadline=scheduled if seal else None, festive=festive,
                      nightly=nightly, observations_feed=observations_feed, nightly_state=nightly_state, night=latest)
     illustration = Path(__file__).resolve().parents[1] / "docs/img/hero.png"
     if illustration.is_file():

@@ -681,15 +681,21 @@ def personal_desk(events, *, heading, nightly_state=None, observations_feed=None
     )
 
 
-def event_card(event, micron_reference, metadata):
+def event_card(event, micron_reference, metadata, *, micron_deadline=None):
     ticker, name, quarter, when, note, url = event
     day = datetime.fromisoformat(when).date()
     extra = ""
     prepare = ""
+    release = "Release · " + note
     if ticker == "MU" and quarter == "Q1 FY2027" and micron_reference:
         prepare = '<a class="nd-outline" href="sealed.html#micron-lab">Prepare for Micron</a>'
+        release = "Release · Exact publication time unverified"
         extra = (f'<p>Sealed adjusted EPS reference: <strong>${escape(micron_reference)}</strong> per share. '
                  '<a href="sealed.html">Open the historical return range and its evidence</a>.</p>')
+        if micron_deadline:
+            extra += (f'<p>Seal deadline <time datetime="{escape(micron_deadline)}">{display_time(micron_deadline)}</time>. '
+                      'This cutoff fixes the scenario inputs.</p>'
+                      '<p>Return evaluation uses the next regular close after the verified release.</p>')
     if checked := metadata.get("checked_at"):
         extra += f'<p>Source checked <time datetime="{escape(checked)}">{display_time(checked)}</time>.</p>'
     if revisions := metadata.get("revisions"):
@@ -701,8 +707,8 @@ def event_card(event, micron_reference, metadata):
         f'<article class="nd-card nd-agenda-event" id="{calendar_anchor(ticker, quarter)}" '
         f'data-watch-row="{ticker}" data-release-window="{escape(metadata.get("release_window", ""))}">'
         f'<div><div class="nd-label">{ticker} · {quarter}</div><h3>{escape(name)}</h3></div>'
-        f'<div><time datetime="{escape(when)}">{display_time(when)}</time>'
-        f'<small data-device-time hidden></small><small>{escape(note)}</small></div>'
+        f'<div><strong>Earnings call</strong> <time datetime="{escape(when)}">{display_time(when)}</time>'
+        f'<small data-device-time hidden></small><small>{escape(release)}</small></div>'
         f'<div class="nd-agenda-actions"><button type="button" data-watch-toggle="{ticker}" hidden>Follow {ticker}</button>'
         f'<a class="nd-stamp" href="calendar-{ticker.lower()}-{day.isoformat()}.ics" download>Add to calendar</a>'
         + prepare + '</div>'
@@ -802,7 +808,7 @@ def fold_ical_line(line):
     return b"\r\n".join(segments)
 
 
-def write_workspaces(root, report, *, calendar_feed, micron_reference=None, festive=False, nightly="", observations_feed=None, nightly_state=None, night=None):
+def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micron_deadline=None, festive=False, nightly="", observations_feed=None, nightly_state=None, night=None):
     from scripts import review_polish as P
 
     def save_page(filename, title, label, body):
@@ -836,7 +842,7 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, fest
     for day, entries in groupby(events, key=lambda event: date.fromisoformat(event[3][:10])):
         monday = day - timedelta(days=day.weekday())
         days.append(f'<div class="nd-agenda-day" data-agenda-day data-week="{monday}"><h2>{day:%A %b} {day.day}</h2>'
-                    + "".join(event_card(entry, micron_reference, metadata[entry[0], entry[2]]) for entry in entries) + "</div>")
+                    + "".join(event_card(entry, micron_reference, metadata[entry[0], entry[2]], micron_deadline=micron_deadline) for entry in entries) + "</div>")
     archive_day = date.fromisoformat(events[-1][3][:10]) if events else None
     archive_week = archive_day - timedelta(days=archive_day.weekday()) if archive_day else ""
     navigation = (

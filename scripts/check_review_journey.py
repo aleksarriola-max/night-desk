@@ -120,6 +120,12 @@ def verify_journey(page, base_url):
     page.get_by_role("button", name="Undo unfollowing MU").click()
     expect(page.locator("[data-watch-row]:visible")).to_have_count(1)
 
+    event = page.locator("[data-agenda] [data-watch-row=MU]")
+    expect(event).to_contain_text("Earnings call")
+    expect(event).to_contain_text("Exact publication time unverified")
+    event.get_by_text("Release details", exact=True).click()
+    expect(event.get_by_text("Seal deadline", exact=False)).to_be_visible()
+    expect(event.get_by_text("Return evaluation uses the next regular close", exact=False)).to_be_visible()
     page.get_by_role("link", name="Prepare for Micron").click()
     expect(page).to_have_url(base_url + "sealed.html#micron-lab")
     check_contrast(page, "#micron-lab .nd-label, #micron-lab a, .nd-sealed-intro .nd-envelope i")
