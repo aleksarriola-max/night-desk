@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from nightdesk.review_theme import display_time, document
-from scripts.review_nightly import FRESHNESS_SCRIPT
+from scripts.review_nightly import FRESHNESS_SCRIPT, coverage_gaps
 
 
 CALENDAR = Path(__file__).resolve().parents[1] / "examples/earnings-calendar.json"
@@ -309,12 +309,32 @@ function renderDesk() {
   const entries = desk.querySelector('[data-desk-entries]');
   const summary = desk.querySelector('[data-desk-summary]');
   entries.replaceChildren();
+  const calls = [...desk.querySelectorAll('template[data-call]')]
+    .filter(call => Date.parse(call.dataset.call) >= Date.now());
+  const agenda = desk.querySelector('[data-desk-upcoming]');
+  if (agenda) {
+    const list = agenda.querySelector('ul');
+    list.replaceChildren();
+    const selected = calls.filter(call => !saved.size || saved.has(call.dataset.ticker)).slice(0, 3);
+    agenda.querySelector('[data-upcoming-status]').textContent = selected.length
+      ? (saved.size ? 'Confirmed calls for followed companies.' : 'Next confirmed calls in the feed.')
+      : (saved.size ? 'No upcoming calls confirmed for followed companies in this feed.' : 'No upcoming calls confirmed in this feed.');
+    for (const call of selected) {
+      const entry = document.createElement('li');
+      entry.append(call.dataset.ticker, call.content.cloneNode(true));
+      if (!saved.size) {
+        const link = entry.querySelector('a');
+        const url = new URL(link.href);
+        url.searchParams.delete('watch');
+        link.href = url;
+      }
+      list.append(entry);
+    }
+  }
   if (!saved.size) {
     summary.textContent = 'Follow companies to see their verified filings and confirmed calls here.';
     return;
   }
-  const calls = [...desk.querySelectorAll('template[data-call]')]
-    .filter(call => Date.parse(call.dataset.call) >= Date.now());
   const upcoming = new Map();
   for (const call of calls) {
     if (saved.has(call.dataset.ticker) && !upcoming.has(call.dataset.ticker)) {
@@ -613,7 +633,7 @@ def calendar_anchor(ticker, period):
     return "event-" + ticker.lower() + "-" + period.lower().replace(" ", "-")
 
 
-def personal_desk(events, *, heading, nightly_state=None, observations_feed=None):
+def personal_desk(events, *, heading, nightly_state=None, observations_feed=None, show_upcoming=False):
     templates = []
     for ticker, _, period, when, _, _ in events:
         date_of_call = datetime.fromisoformat(when).date()
@@ -633,9 +653,12 @@ def personal_desk(events, *, heading, nightly_state=None, observations_feed=None
             f'<template data-desk-filing="{filing_version(row)}" data-ticker="{escape(row["ticker"])}"></template>'
         )
     filing_brief = ' data-has-filing-brief' if last_brief else ''
+    upcoming = ('<section data-desk-upcoming><h3>Upcoming</h3>'
+                '<p data-upcoming-status><a href="earnings-week.html">Open the confirmed earnings calendar</a></p>'
+                '<ul></ul></section>' if show_upcoming else '')
     return (
         f'<section class="nd-card" data-personal-desk{filing_brief}><h2>{escape(heading)}</h2>'
-        '<p data-desk-summary>Open Earnings Week to browse the calendar.</p>'
+        + upcoming + '<p data-desk-summary>Open Earnings Week to browse the calendar.</p>'
         '<ul data-desk-entries></ul>'
         '<p class="nd-muted">Following changes this view on this device. The calendar and verified filing '
         'snapshot cover different sets of companies.</p>' + "".join(templates) + '</section>'
@@ -767,8 +790,9 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, fest
     from scripts import review_polish as P
 
     def save_page(filename, title, label, body):
+        reset_label = "Show all covered companies" if filename == "morning-brief.html" else "Show all"
         empty = ('<div class="nd-empty" data-watch-empty hidden><p>No entries match your current filters.</p>'
-                 '<button type="button" data-clear-filter>Show all</button></div>')
+                 f'<button type="button" data-clear-filter>{reset_label}</button></div>')
         content = (f'<header class="nd-hero"><div><div class="nd-label">{label}</div><h1>{title}</h1></div></header>'
                    f'<div class="nd-workspace">{watch_controls()}{body}{empty}</div>')
         page = document(title, content, filename, festive=festive, script=SCRIPT + P.DRAWER + FRESHNESS_SCRIPT)
@@ -846,5 +870,8 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, fest
                  '<p role="status" data-eps-visit-status>Open the historical evidence below.</p></section>'
                  if observations_feed and observations_feed["observations"] else "")
     save_page("morning-brief.html", "Morning brief", "Verified overnight research",
-              brief_visit_section(nightly_state) + eps_visit + personal_desk(events, heading="Your watchlist brief", nightly_state=nightly_state, observations_feed=observations_feed) + nightly + brief_filters + nightly_filing_section(nightly_state)
+              brief_visit_section(nightly_state)
+              + personal_desk(events, heading="Your watchlist brief", nightly_state=nightly_state,
+                              observations_feed=observations_feed, show_upcoming=True)
+              + coverage_gaps(nightly_state) + eps_visit + nightly + brief_filters + nightly_filing_section(nightly_state)
               + ((P.brief_paper(night) if night else brief) if not nightly else "") + (observation_section(observations_feed) if observations_feed else "") + '<p><a href="earnings-week.html?watch=1">See upcoming calls for your watchlist</a></p>')

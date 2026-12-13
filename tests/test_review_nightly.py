@@ -1,4 +1,4 @@
-from scripts.review_nightly import nightly_status
+from scripts.review_nightly import coverage_gaps, nightly_status
 
 
 def test_status_reports_partial_run_and_previous_complete_brief():
@@ -33,3 +33,20 @@ def test_cover_uses_promoted_run_and_keeps_snapshot_fallback():
     assert "nightly-state.json" in html and "sec-night-shift-receipt.json" not in html
     assert "No new brief recorded" in html
     assert "Replay" in cover_markup(report) and "Dec 12" in cover_markup(report)
+
+
+
+def test_coverage_gaps_preserve_skipped_and_incomplete_sources():
+    from nightdesk.run_report import SOURCE_LABELS
+
+    filing, consensus, *_ = SOURCE_LABELS
+    state = {"latest_run": {"coverage": {
+        "status": "partial", "expected_tickers": 3, "sources": {
+            filing: {"status": "attempted", "incomplete_ticker_count": 1},
+            consensus: {"status": "skipped", "incomplete_ticker_count": 0},
+        },
+    }}}
+    html = coverage_gaps(state)
+    assert f"{SOURCE_LABELS[filing]} incomplete for 1 of 3 companies" in html
+    assert f"{SOURCE_LABELS[consensus]} was skipped" in html
+    assert "No promoted night shift" in coverage_gaps({})

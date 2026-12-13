@@ -84,3 +84,26 @@ def nightly_status(state):
         f'<dt>Last complete brief recorded</dt><dd>{latest_brief}</dd></dl>'
         + sources + timing_details + '<a href="nightly-state.json">Open run metadata</a></section>'
     )
+
+
+
+def coverage_gaps(state):
+    run = (state or {}).get("latest_run")
+    if not run:
+        details = "<p>No promoted night shift is included. The calendar and replay archive have their own coverage.</p>"
+    else:
+        coverage = run["coverage"]
+        gaps = []
+        for key, source in coverage.get("sources", {}).items():
+            label = escape(SOURCE_LABELS[key])
+            if source["status"] == "skipped":
+                gaps.append(f"<li>{label} was skipped.</li>")
+            elif count := source["incomplete_ticker_count"]:
+                gaps.append(f"<li>{label} incomplete for {count} of {coverage['expected_tickers']} companies.</li>")
+        if gaps:
+            details = "<ul>" + "".join(gaps) + "</ul>"
+        elif coverage["status"] == "complete":
+            details = "<p>All expected companies were confirmed for the sources in the latest verified run.</p>"
+        else:
+            details = "<p>The latest verified run does not establish complete coverage.</p>"
+    return '<section class="nd-card" aria-labelledby="nd-gap-heading"><h2 id="nd-gap-heading">Coverage gaps</h2>' + details + '</section>'
