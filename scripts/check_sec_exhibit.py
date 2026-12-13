@@ -327,16 +327,26 @@ with TemporaryDirectory() as root:
         raise RuntimeError('Archive retry unexpectedly fetched an already committed exhibit')
     nd_filings.get = unexpected_request
     nd_filings.archive_earnings_exhibits(ticker, entry)
-    bridge = {}
+    extra = {}
+    if period == 'fy25q2':
+        split = (r'On ([A-Za-z]+ [0-9]+, [0-9]{4}), NVIDIA completed a (ten)-for-one forward stock split\. '
+                 r'All share and per-share amounts presented have been retroactively adjusted to reflect the stock split\.')
+        [(number, line, match)] = [(number, line, match)
+                                  for number, line in enumerate(text.decode('utf-8').splitlines(), 1)
+                                  if (match := re.fullmatch(split, line))]
+        effective = datetime.strptime(match.group(1), '%B %d, %Y').date().isoformat()
+        extra["stock_split"] = {"effective_date": effective, "new_shares_per_old_share": 10,
+                                "post_split_figures_retroactively_adjusted": True,
+                                "line": number, "line_sha256": nd_common.sha(line)}
     if period == 'mu-fy26q4':
         from revenue_bridge import micron_revenue_bridge
-        bridge["revenue_bridge"] = micron_revenue_bridge(text)
+        extra["revenue_bridge"] = micron_revenue_bridge(text)
     print(json.dumps({'accession': accession, 'url': release['url'],
                       'accepted_at': acceptance(manifest), 'sec_index_url': manifest['index_url'],
                       'sec_index_sha256': manifest['index_sha256'],
                       'sha256': release['sha256'], 'lines': release['lines'],
                       'archived_exhibits': len(manifest['exhibits']), 'retry_used_network': False,
-                      'observations': observations, 'guidance': guidance, **bridge}))
+                      'observations': observations, 'guidance': guidance, **extra}))
 """
 
 

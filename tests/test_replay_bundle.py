@@ -479,3 +479,20 @@ def test_micron_revenue_bridge_reconciles_units_with_consolidated_total(tmp_path
     assert "The guidance ceiling is a company-wide figure." in html
     assert "Read the retained SEC revenue lines" in html
     assert "$ 18,002 $ 11,524 $ 1" in html
+
+def test_nvidia_split_receipt_cross_checks_original_share_basis():
+    from pathlib import Path
+
+    from nightdesk.replay import replay
+    from scripts.replay_bundle import verify_nvidia_split
+
+    example = Path(__file__).resolve().parents[1] / "examples" / "nvda-fy25q1.json"
+    case = replay(example)
+    receipts = {"fy25q2": {"accepted_at": "2024-08-28T16:20:00-04:00", "lines": 100,
+                           "stock_split": {"effective_date": "2024-06-07", "new_shares_per_old_share": 10,
+                                           "post_split_figures_retroactively_adjusted": True,
+                                           "line": 28, "line_sha256": "a" * 64}}}
+    verify_nvidia_split(receipts, {example.stem: case})
+    case["observations"]["adjusted_eps_reference"]["share_basis"] = "Post-split shares"
+    with pytest.raises(ValueError, match="share basis disagrees"):
+        verify_nvidia_split(receipts, {example.stem: case})

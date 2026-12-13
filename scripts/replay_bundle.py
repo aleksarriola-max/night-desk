@@ -193,6 +193,28 @@ def verify_sec_receipt(row, replay):
             raise ValueError(f"sec: captured issuer guidance differs from replay for {row['case']}")
 
 
+def verify_nvidia_split(receipts, replays):
+    report = receipts.get("fy25q2", {})
+    if not (split := report.get("stock_split")):
+        return
+    effective_date = split["effective_date"]
+    if (effective_date != "2024-06-07" or split["new_shares_per_old_share"] != 10
+            or split["post_split_figures_retroactively_adjusted"] is not True
+            or report["accepted_at"][:10] <= effective_date
+            or not 1 <= split["line"] <= report["lines"]
+            or len(split["line_sha256"]) != 64
+            or any(char not in "0123456789abcdef" for char in split["line_sha256"])):
+        raise ValueError("NVIDIA split evidence is inconsistent with the issuer filing")
+    for case in ("nvda-fy24q3", "nvda-fy24q4", "nvda-fy25q1"):
+        if case not in replays:
+            continue
+        rows = replays[case]["observations"]
+        for field in ("gaap_eps", "adjusted_eps", "adjusted_eps_reference"):
+            row = rows[field]
+            if row["available"][:10] >= effective_date or row.get("share_basis") != "Pre-split shares":
+                raise ValueError(f"{case}: EPS share basis disagrees with the issuer split date")
+
+
 def verify_evidence_coverage(root, *, include_transcript=True):
     index = json.loads((root / "replay-cases.json").read_text(encoding="utf-8"))
     expected = {case["case"]: case["input_sha256"] for case in index}
@@ -232,6 +254,8 @@ def verify_evidence_coverage(root, *, include_transcript=True):
                             "consensus": verify_consensus_receipt}[name]
         for row in rows:
             validate_receipt(row, last_phase[row["case"]])
+        if name == "sec":
+            verify_nvidia_split(document, last_phase)
         coverage[name] = {"verified": len(captured), "status": "complete"}
         if name == "consensus" and (unavailable := sorted(row["case"] for row in rows if row.get("status") == "unavailable")):
             coverage[name] = {"verified": len(captured) - len(unavailable), "status": "partial", "unavailable": unavailable}
@@ -404,6 +428,26 @@ def sealed_scenarios_section(root):
     return ('<section aria-labelledby="pre-release-captures">'
             '<h2 id="pre-release-captures" tabindex="-1">Pre-release captures</h2>'
             '<ul class="sealed-scenarios">' + "".join(rows) + "</ul></section>") if rows else ""
+
+
+def nvidia_split_section(root):
+    path = root / "sec-exhibit-receipt.json"
+    if not path.is_file():
+        return ""
+    report = json.loads(path.read_bytes()).get("fy25q2", {})
+    if not (split := report.get("stock_split")):
+        return ""
+    url = urlsplit(report["url"])
+    if url.scheme != "https" or url.hostname != "www.sec.gov":
+        raise ValueError("NVIDIA split requires its SEC exhibit link")
+    return f"""<details><summary>NVIDIA EPS and the June 2024 stock split</summary>
+<p>NVIDIA completed a {int(split["new_shares_per_old_share"])}-for-one split on
+{escape(split["effective_date"])}. Its Q2 FY2025 release presents retroactively adjusted EPS.
+The Q3 FY2024, Q4 FY2024 and Q1 FY2025 replays preserve the original pre-split EPS and pre-split
+consensus for each release.</p>
+<p>Use the percentage surprise to compare these EPS surprises across the split.
+<a href="{escape(report["url"])}">SEC exhibit, normalized line {int(split["line"])}</a> ·
+<a href="sec-exhibit-receipt.json">Verification receipt</a>.</p></details>"""
 
 
 def micron_revenue_section(root):
@@ -937,6 +981,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 {audit_nav}
 {sealed}
 {core_coverage_section(root, case_pages)}
+{nvidia_split_section(root)}
 <h2>Scenario evaluation</h2>
 <p>{result} <a href="return-study.json">See the walk-forward study</a>.</p>
 {study_score_section(study)}
