@@ -10,7 +10,7 @@ def publication_status(report):
     if report["published"] is True:
         return "Brief published"
     if report["publication_withheld"]:
-        return "Publication held because coverage exceeded the failure budget"
+        return "Publication held because source failures exceeded the coverage budget"
     if report["dry_run"]:
         return "Preview"
     if report["published"] is None:

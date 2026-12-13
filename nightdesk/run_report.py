@@ -24,6 +24,11 @@ def run_stage_rows(report):
         if stage == "publish":
             status = {"confirmed": "Completed", "confirmed_from_archil": "Confirmed from Archil"}.get(
                 details.get("status"), "Unconfirmed")
+            if details.get("status") == "confirmed":
+                if report.get("publication_withheld"):
+                    status = "Preview verified · publication held"
+                elif report.get("dry_run"):
+                    status = "Preview verified"
         elif stage == "transcript_discovery":
             status = {"completed": "AMD index checked", "skipped": "AMD outside watchlist",
                       "failed": "Index unavailable"}.get(details.get("status"), "Unconfirmed")

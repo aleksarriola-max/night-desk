@@ -72,7 +72,7 @@ def test_run_diagnostics_distinguishes_skipped_partial_and_withheld_stages():
     unconfirmed = {**report, "publication_withheld": False, "published": None}
     assert "Publication unconfirmed." in site.build_html(result, run_report=unconfirmed)
     assert "Earnings data</th><td>Skipped</td><td>—</td>" in html
-    assert "Verification and publication</th><td>Completed</td><td>0.500 s</td>" in html
+    assert "Verification and publication</th><td>Preview verified · publication held</td><td>0.500 s</td>" in html
     assert 'href="../run-report.json"' not in site.build_html(result)
 
 

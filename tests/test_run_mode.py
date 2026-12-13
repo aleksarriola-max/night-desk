@@ -412,9 +412,12 @@ def test_nightly_summary_distinguishes_no_changes_partial_coverage_and_failed_ex
     assert "**Publication unconfirmed**" in failed
     assert "| Verified changes | Unconfirmed |" in failed
     assert "Run report unavailable" in render_summary(None, None, "failure")
-    held = render_summary({**report, "publication_withheld": True}, "Unpublished preview", "failure",
+    preview_stages = {**report["stages"], "publish": {"status": "confirmed", "seconds": 1.8}}
+    held = render_summary({**report, "publication_withheld": True, "stages": preview_stages},
+                          "Unpublished preview", "failure",
                           archived_brief="Published brief from the prior run")
     assert "Publication held" in held
+    assert "| Verification and publication | Preview verified · publication held | 1.800 s |" in held
     assert "<summary>Open the unpublished preview</summary>" in held
     assert held.index("Unpublished preview") < held.index("Open the last published brief with changes")
     assert "Published brief from the prior run" in held

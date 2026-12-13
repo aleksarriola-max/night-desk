@@ -181,6 +181,8 @@ def run_partial_shift(disk, destination, options, *, missing=1):
         assert archive_path.is_file()
         assert "<summary>Open the last published brief with changes</summary>" in summary
         assert archived.strip() in summary
+        assert "| Verification and publication | Preview verified · publication held |" in summary
+        assert "Verification and publication</th><td>Preview verified · publication held</td>" in html
     assert f"| Earnings data | {tickers} |" in summary
     (destination / "actions-summary.md").write_text(summary, encoding="utf-8")
     if missing == 1:
