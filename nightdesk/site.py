@@ -157,26 +157,29 @@ def transcript_evidence(report):
             rows.append(f'<li><strong>{title}</strong> · {reason} ({stage})</li>')
     verified = ('<details class="coverage"><summary>Publisher call evidence checked in this run</summary>'
                 '<ul>' + "".join(rows) + '</ul></details>') if rows else ""
-    discovery = report.get("transcript_discovery") or {}
-    if discovery.get("status") != "completed":
-        return verified
-    ticker = discovery["ticker"]
     examined = {(result["ticker"], result.get("source")) for result in results}
     pending = []
-    for document in discovery.get("documents", []):
-        url = document.get("source")
-        if not url or document.get("status") != "listed" or (ticker, url) in examined:
+    for key in ("transcript_discovery", "nvidia_transcript_discovery"):
+        discovery = report.get(key) or {}
+        if discovery.get("status") != "completed":
             continue
-        try:
-            publisher_target(ticker, url)
-        except ValueError:
-            continue
-        title = esc(f'{ticker} {document["fiscal_quarter"]}')
-        pending.append(f'<li><a href="{esc(url)}">{title} publisher transcript</a></li>')
+        ticker = discovery["ticker"]
+        links = []
+        for document in discovery.get("documents", []):
+            url = document.get("source")
+            if not url or document.get("status") != "listed" or (ticker, url) in examined:
+                continue
+            try:
+                publisher_target(ticker, url)
+            except ValueError:
+                continue
+            title = esc(f'{ticker} {document["fiscal_quarter"]}')
+            links.append(f'<li><a href="{esc(url)}">{title} publisher transcript</a></li>')
+        pending.extend(links[:6])
     if pending:
         verified += ('<details class="coverage"><summary>Publisher transcripts awaiting excerpt review</summary>'
                      '<p>The issuer listed these PDFs. Their excerpts are pending verification.</p>'
-                     '<ul>' + "".join(pending[:6]) + '</ul></details>')
+                     '<ul>' + "".join(pending) + '</ul></details>')
     return verified
 
 

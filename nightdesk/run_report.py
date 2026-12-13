@@ -14,6 +14,7 @@ def run_stage_rows(report):
     rows = []
     labels = {**SOURCE_LABELS,
               "transcript_discovery": "Publisher transcript discovery",
+              "nvidia_transcript_discovery": "NVIDIA transcript discovery",
               "transcripts": "Publisher transcript locators", "publish": "Verification and publication"}
     for stage, label in labels.items():
         details = report.get("stages", {}).get(stage)
@@ -35,10 +36,11 @@ def run_stage_rows(report):
                 status += f" · {failure}"
             if (recovery := details.get("recovery_seconds")) is not None:
                 duration += f" · {recovery:.3f} s archive lookup"
-        elif stage == "transcript_discovery":
-            status = {"completed": "AMD index checked", "skipped": "AMD outside watchlist",
+        elif stage in ("transcript_discovery", "nvidia_transcript_discovery"):
+            issuer = "NVIDIA" if stage == "nvidia_transcript_discovery" else "AMD"
+            status = {"completed": f"{issuer} index checked", "skipped": f"{issuer} outside watchlist",
                       "failed": "Index unavailable"}.get(details.get("status"), "Unconfirmed")
-            attempts = (report.get("transcript_discovery") or {}).get("http_attempts", 1)
+            attempts = (report.get(stage) or {}).get("http_attempts", 1)
             if attempts > 1:
                 status += f" · {attempts} HTTP attempts"
         elif stage == "transcripts":

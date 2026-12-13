@@ -225,19 +225,24 @@ def cmd_run(a):
         source_failures[source] = {} if skipped else stage_coverage(expected, outcomes[source])
 
     transcript_discovery = None
+    nvidia_transcript_discovery = None
     if discover_transcripts:
-        from .transcript import discover_amd_transcripts
+        from .transcript import discover_amd_transcripts, discover_nvidia_transcripts
 
-        start = time.monotonic()
-        if "AMD" not in expected:
-            transcript_discovery = {"ticker": "AMD", "status": "skipped"}
-        else:
-            try:
-                transcript_discovery = {**discover_amd_transcripts(), "status": "completed"}
-            except (OSError, ValueError) as exc:
-                transcript_discovery = {"ticker": "AMD", "status": "failed", "error": str(exc)}
-        timings["transcript_discovery"] = {"seconds": round(time.monotonic() - start, 3),
-                                           "status": transcript_discovery["status"]}
+        def check_transcript_index(ticker, discover, stage):
+            start = time.monotonic()
+            report = {"ticker": ticker, "status": "skipped"}
+            if ticker in expected:
+                try:
+                    report = {**discover(), "status": "completed"}
+                except (OSError, ValueError) as exc:
+                    report = {"ticker": ticker, "status": "failed", "error": str(exc)}
+            timings[stage] = {"seconds": round(time.monotonic() - start, 3), "status": report["status"]}
+            return report
+
+        transcript_discovery = check_transcript_index("AMD", discover_amd_transcripts, "transcript_discovery")
+        nvidia_transcript_discovery = check_transcript_index("NVDA", discover_nvidia_transcripts,
+                                                             "nvidia_transcript_discovery")
 
     transcript_results = None
     if transcript_rows is not None:
@@ -302,6 +307,8 @@ def cmd_run(a):
 
     if transcript_discovery is not None:
         report["transcript_discovery"] = transcript_discovery
+    if nvidia_transcript_discovery is not None:
+        report["nvidia_transcript_discovery"] = nvidia_transcript_discovery
     if transcript_results is not None:
         report["transcript_results"] = transcript_results
 

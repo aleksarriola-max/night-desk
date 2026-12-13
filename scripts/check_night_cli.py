@@ -552,11 +552,16 @@ def main():
     ])
     assert live["stages"]["transcript_discovery"]["status"] == "completed", live["transcript_discovery"]
     assert live["transcript_discovery"]["ticker"] == "AMD"
+    nvidia_discovery = live["nvidia_transcript_discovery"]
+    assert nvidia_discovery["status"] == "completed", nvidia_discovery
+    nvidia_q3, = [row for row in nvidia_discovery["documents"] if row["fiscal_quarter"] == "2027Q3"]
+    assert nvidia_q3["source"] == expected_receipts[("NVDA", "2027Q3", 8)]["source"]
     transcript_roundtrip = verify_transcript_shift(disk, live, expected_receipts)
     assert not live["skipped_sources"] and live["tickers_confirmed_for_attempted_sources"] == len(WATCHLIST)
     live_html = (destination / "live/site/index.html").read_text(encoding="utf-8")
     assert "Coverage by source" in live_html
     assert "Publisher transcript discovery</th><td>AMD index checked</td>" in live_html
+    assert "NVIDIA transcript discovery</th><td>NVIDIA index checked</td>" in live_html
     assert live_html.count(">Prepared remarks</a>") == 2
     reviewed = len(expected_receipts)
     verified_locators = f"{reviewed} of {reviewed} locators verified"
