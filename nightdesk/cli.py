@@ -241,6 +241,7 @@ def cmd_run(a):
     workflow_run = os.environ.get("GITHUB_RUN_ID")
     workflow = {
         "event": os.environ.get("GITHUB_EVENT_NAME"),
+        "attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
         "commit": os.environ.get("GITHUB_SHA"),
         "run": f"https://github.com/{repo}/actions/runs/{workflow_run}" if repo and workflow_run else None,
     }

@@ -442,3 +442,17 @@ haya ocurrido antes. Los registros de insiders sin hora de aceptación quedan
 fuera de la vista histórica. El dossier y las conclusiones archivadas se
 consultan en la vista actual. El paquete reconstruye una vista del archivo
 disponible hoy y conserva los relojes de cada fuente.
+
+### Comprobar el primer turno programado
+
+```sh
+python scripts/check_nightly_schedule.py
+python scripts/check_nightly_schedule.py --report out/scheduled/run-report.json
+nightdesk --disk NOMBRE check-run out/scheduled/run-report.json
+```
+
+La primera consulta lee el historial público de GitHub Actions. La segunda
+cruza el informe descargado con el evento `schedule`, el commit y el intento.
+La tercera consulta Archil para confirmar la evidencia de la misma corrida.
+Si GitHub aún carece de una corrida programada en `main`, el estado es
+`awaiting_first_scheduled_run`.

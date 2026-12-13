@@ -69,6 +69,7 @@ def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch
     monkeypatch.setenv("GITHUB_EVENT_NAME", "schedule")
     monkeypatch.setenv("GITHUB_REPOSITORY", "example/night-desk")
     monkeypatch.setenv("GITHUB_RUN_ID", "12")
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "1")
     monkeypatch.setenv("GITHUB_SHA", "revision")
     monkeypatch.setattr(cli.A, "load_env", lambda: None)
     monkeypatch.setattr(cli.A, "connect", lambda _: disk)
@@ -94,7 +95,7 @@ def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch
     report = json.loads((tmp_path / "run-report.json").read_text(encoding="utf-8"))
     assert report["stages"]["earnings"]["skipped"]
     assert report["workflow"] == {
-        "event": "schedule", "commit": "revision",
+        "event": "schedule", "attempt": "1", "commit": "revision",
         "run": "https://github.com/example/night-desk/actions/runs/12",
     }
     assert report["skipped_sources"] == ["earnings", "insiders"]
@@ -281,3 +282,21 @@ def test_nightly_summary_distinguishes_no_changes_partial_coverage_and_failed_ex
     assert "**Publication unconfirmed**" in failed
     assert "| Verified changes | Unconfirmed |" in failed
     assert "Run report unavailable" in render_summary(None, None, "failure")
+
+def test_schedule_check_requires_schedule_identity_and_matches_the_report_attempt():
+    from scripts.check_nightly_schedule import scheduled_status
+
+    assert scheduled_status([])["status"] == "awaiting_first_scheduled_run"
+    url = "https://github.com/aleksarriola-max/night-desk/actions/runs/12"
+    run = {"id": 12, "event": "schedule", "head_branch": "main", "path": ".github/workflows/nightly.yml",
+           "head_sha": "a" * 40, "html_url": url, "run_attempt": 2, "status": "completed",
+           "conclusion": "success", "created_at": "2026-12-13T10:30:00Z"}
+    report = {"workflow": {"event": "schedule", "commit": run["head_sha"], "run": url, "attempt": "2"},
+              "attempt_id": "b" * 32, "coverage_sha256": "c" * 64,
+              "stages": {"publish": {"status": "confirmed"}}, "verified_changes": 0}
+    assert scheduled_status([run], report)["report_verified"] is True
+    assert scheduled_status([run])["report_verified"] is False
+    with pytest.raises(ValueError, match="outside the scheduled workflow"):
+        scheduled_status([{**run, "event": "workflow_dispatch"}])
+    with pytest.raises(ValueError, match="differs from the scheduled run"):
+        scheduled_status([{**run, "run_attempt": 1}], report)
