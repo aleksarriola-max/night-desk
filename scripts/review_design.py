@@ -1,11 +1,14 @@
 """Build the public dashboard from the verified review inputs."""
 import json
+from datetime import date
 from decimal import Decimal
 from html import escape
 from pathlib import Path
 from shutil import copyfile
+from statistics import median
 
-from nightdesk.review_theme import STYLE, display_time, document, sidebar
+from nightdesk.return_study import scenario_bucket
+from nightdesk.review_theme import STYLE, display_time, document, festive_decoration, sidebar
 
 
 def read(root, name, default):
@@ -37,7 +40,38 @@ def range_track(low, high, marker, label):
             f'width:{right-left:.1f}%"></i><b style="left:{dot:.1f}%"></b></span>')
 
 
-def write_dashboard(root, study, sealed, proof, *, festive=False):
+def sealed_strip(scenario, training, low, high, median):
+    dots = []
+    threshold = scenario.get("surprise_threshold_pct")
+    threshold = Decimal(threshold) if threshold is not None else None
+    for digest in scenario["training_inputs"]:
+        if digest not in training:
+            continue
+        event = training[digest]
+        facts = event["observations"]
+        reference = facts.get("study_eps_reference") or facts["adjusted_eps_reference"]
+        if scenario_bucket(Decimal(facts["adjusted_eps"]["value"]), Decimal(reference["value"]), threshold) != "beat":
+            continue
+        value = event["metrics"].get("stock_return_unrounded_pct", event["metrics"].get("close_to_close_return_pct"))
+        if value is not None:
+            dots.append((event["quarter"], Decimal(value)))
+    if len(dots) != scenario["scenarios"]["beat"]["stock_n"]:
+        return range_track(low, high, median, "Middle half and median of historical returns")
+    edge = max(Decimal(5), max(abs(value) for _, value in dots), abs(low), abs(high)) * Decimal("1.05")
+    def place(value):
+        return 50 + 48 * float(value / edge)
+    marks = "".join(
+        f'<b class="{"up" if value > 0 else "down"}" style="left:{place(value):.2f}%;top:{index % 3 * 8 - 5}px" '
+        f'title="{escape(quarter)}: {value:+.2f}%"></b>'
+        for index, (quarter, value) in enumerate(dots)
+    )
+    return (f'<div class="nd-range nd-dot-range" role="img" aria-label="{len(dots)} historical returns. '
+            f'Median {median:+.2f}%. Expand Historical inputs for individual returns.">'
+            f'<i style="left:{place(low):.2f}%;width:{place(high)-place(low):.2f}%"></i>'
+            f'<span style="left:{place(median):.2f}%"></span>{marks}</div>')
+
+
+def write_dashboard(root, study, sealed, proof, *, training, festive=False):
     cases = read(root, "replay-cases.json", [])
     replay = read(root, "replay.json", [])
     if not cases or len(replay) != 4 or replay[0].get("ticker") != "NVDA":
@@ -49,7 +83,6 @@ def write_dashboard(root, study, sealed, proof, *, festive=False):
     seal = next((read(root, path.name, {}) for path in seal_paths if path.name == "micron-any-beat-pre-release-seal.json"), {})
     night = read(root, "sec-night-shift-receipt.json", {})
     recovery = read(root, "publication-recovery-receipt.json", {})
-    transcripts = read(root, "transcript-archive-receipt.json", {})
     days = ""
     seal_range = ""
     seal_summary = "<p>Open the verified scenarios and their receipts.</p>"
@@ -63,78 +96,119 @@ def write_dashboard(root, study, sealed, proof, *, festive=False):
                         f'After {beat["stock_n"]} earlier beats, the middle half of next-close returns ran '
                         f'from <strong>{lo:+.2f}% to {hi:+.2f}%</strong>.</p>')
         median = Decimal(beat["stock_median_pct"])
-        seal_range = (range_track(lo, hi, median, f"Middle half of historical stock returns {lo:+.2f}% to {hi:+.2f}%, median {median:+.2f}%")
+        seal_range = (sealed_strip(scenario, training, lo, hi, median)
                       + f'<p class="nd-muted">{lo:+.2f}% · median {median:+.2f}% · {hi:+.2f}%</p>')
-        days = (f'<p><time datetime="{escape(scheduled)}">{display_time(scheduled)}</time> · seal deadline</p>'
-                f'<p data-countdown="{escape(scheduled)}" class="nd-label"></p>')
+        days = (f'<div data-countdown="{escape(scheduled)}" class="nd-countdown" role="group" '
+                'aria-label="Time until the seal deadline">'
+                + "".join(f'<span><b data-unit="{unit}">—</b><small>{unit}</small></span>'
+                          for unit in ("days", "hours", "min")) + '</div>'
+                f'<p class="nd-muted"><time datetime="{escape(scheduled)}">{display_time(scheduled)}</time> · seal deadline</p>')
     countdown = """<script>
 for(const node of document.querySelectorAll('[data-countdown]')){
-  function tick(){const minutes=Math.max(0,Math.floor((Date.parse(node.dataset.countdown)-Date.now())/60000));
-  node.textContent=minutes?`${Math.floor(minutes/1440)} days · ${Math.floor(minutes/60)%24} hours · ${minutes%60} min`:'Seal deadline passed';}
-  tick();setInterval(tick,60000);
+  function tick(){
+    const minutes=Math.max(0,Math.ceil((Date.parse(node.dataset.countdown)-Date.now())/60000));
+    const values={days:Math.floor(minutes/1440),hours:Math.floor(minutes/60)%24,min:minutes%60};
+    for(const field of node.querySelectorAll('[data-unit]')){
+      const unit=field.dataset.unit;
+      field.textContent=String(values[unit]).padStart(unit==='days'?1:2,'0');
+    }
+    if(!minutes)node.setAttribute('aria-label','Seal deadline passed');
+  }
+  tick();setInterval(tick,15000);
 }
 </script>"""
     old_review = """<script>
 const oldSections={'#pre-release-captures':'sealed.html#pre-release-captures','#verification-receipts':'proof.html#verification-receipts','#research-checkpoints':'research.html#research-checkpoints','#scenario-evaluation':'research.html#scenario-evaluation'};
 if(oldSections[location.hash])location.replace(oldSections[location.hash]);
 </script>"""
+    envelope = '<div class="nd-envelope" aria-hidden="true"><i>ND</i></div>'
     metrics = close["metrics"]
-    pitch = (f'<p>Reported ${observations["revenue"]["value"]}B in revenue. The stock moved '
-             f'<strong>{Decimal(metrics["close_to_close_return_pct"]):+.2f}%</strong> to the next regular close, '
-             f'{Decimal(metrics["return_vs_benchmark_pp"]):+.2f} percentage points versus the Nasdaq Composite.</p>')
+    revenue = Decimal(observations["revenue"]["value"])
+    midpoint = Decimal(observations["revenue_guidance"]["value"])
+    band = Decimal(observations["guidance_band_pct"]["value"]) / 100
+    stock = Decimal(metrics["close_to_close_return_pct"])
+    direction = "fell" if stock < 0 else "rose" if stock > 0 else "was flat"
+    stock_narration = f"{direction} {abs(stock):.1f}%." if stock else "was flat."
+    news = f"Beat the top of its guidance by ${revenue - midpoint * (1 + band):.1f}B. The stock {stock_narration}"
+    mini = '<ol class="nd-mini-time">' + "".join(
+        f'<li><a href="earnings.html#{key}"><strong>{label}</strong><small>{value}</small></a></li>'
+        for key, label, value in (
+            ("before", "cutoff", "consensus " + observations["study_eps_reference"]["value"]),
+            ("release", "release", f"${revenue:.1f}B"),
+            ("close", "next close", f"{stock:+.2f}%"),
+            ("call", "call", "review"),
+        )) + '</ol>'
     report = night.get("report", {})
-    report_state = "Verified isolated Archil run" if report else "Historical review bundle"
-    highlights = tile("Replays", len(cases), "Earnings chronology") + tile("Market study", study["eligible_cases"], "Eligible events")
-    highlights += tile("Pre-release seals", len(seal_paths), "Archived Micron scenarios")
-    highlights += tile("Archived excerpts", transcripts.get("verified_receipts", "—"), "Verified in this bundle")
-    brief = (f'<p>Isolated EDGAR run through <strong>{escape(report["cutoff"])}</strong>. '
-             f'{report["verified_claims"]} verified claim and {report["verified_exhibits"]} verified exhibits. '
-             '<a class="nd-stamp" href="sec-night-shift-receipt.json">Run receipt</a></p>' if report
-             else '<p>The local build includes historical replays and the pinned scenarios. See the public proof page for run evidence.</p>')
-    status_card = (
-        '<div class="nd-card"><div class="nd-label">Coverage states</div><dl>'
-        '<dt>Complete</dt><dd>All attempted sources confirmed.</dd>'
-        '<dt>Partial</dt><dd>The brief names the source and company with incomplete evidence.</dd>'
-        '<dt>Quiet</dt><dd>No verified changes to publish.</dd></dl></div>'
+    report_state = "Verified night shift" if report else "Historical review bundle"
+    report_date = date.fromisoformat(report["cutoff"]) if report else None
+    report_label = (f'<time datetime="{report_date.isoformat()}">{report_date:%a %b} {report_date.day}</time>'
+                    if report_date else "Earnings archive")
+    coverage = (
+        tile("Coverage", report.get("verified_exhibits", len(cases)), "verified SEC exhibits" if report else "earnings replays")
+        + tile("Changed", report.get("changes", study["eligible_cases"]), "filing changes" if report else "comparable events")
+        + tile("Verifier", report.get("verified_claims", len(seal_paths)), "verified claims" if report else "archived seals")
+        + '<div class="nd-card nd-status-key"><div class="nd-label">Run states</div>'
+          '<div><b>Complete</b> · sources confirmed</div><div><b>Partial</b> · coverage gap named</div>'
+          '<div><b>Quiet</b> · no verified changes</div></div>'
     )
-    dashboard = (hero("Overnight earnings research", "Tonight<em>.</em>", f'<span class="nd-status">{report_state}</span>')
-                 + f'<section class="nd-grid" aria-label="Review coverage">{highlights}</section><div class="nd-grid nd-two">'
-                 + card("Sealed before release", "Micron’s range is already <em>sealed.</em>", seal_summary + days
-                        + '<a class="nd-button" href="sealed.html">Open the seals</a>')
-                 + card("Featured replay · NVDA", "Q3 FY2027, <em>replayed.</em>", pitch
-                        + '<a class="nd-button" href="earnings.html#before">Replay it</a> '
-                          '<a href="compare.html">Compare market reactions</a>')
-                 + '</div><section id="morning-brief"><h2>Morning brief</h2><div class="nd-grid nd-two">'
-                 + card("Verification", "The last run in this bundle", brief + '<p><a href="proof.html">Proof on Archil</a></p>')
-                 + status_card + '</div></section><section id="earnings-week"><h2>Earnings week</h2>'
-                 + card("Tracked event", "Micron · Q1 FY2027", days + '<a href="sealed.html">Open the event schedule</a>')
-                 + '</section><p><a href="research.html">Open the full research and evaluation</a></p>')
+    brief = ('<div class="nd-shift-row"><strong>NVDA</strong><span>SEC filing evidence</span>'
+             f'<strong>{report["changes"]} verified change</strong>'
+             '<a class="nd-stamp" href="sec-night-shift-receipt.json">Run receipt</a></div>' if report
+             else '<p>Open the public proof page to inspect the verified night shift.</p>')
+    dashboard = (hero("Night Desk · Overnight research", "Tonight<em>.</em>",
+                      f'<a class="nd-status" href="proof.html"><span aria-hidden="true">●</span> {report_state}'
+                      f'<small>{report_label} · Archil</small></a>')
+                 + f'<section class="nd-grid nd-coverage" aria-label="Review coverage">{coverage}</section>'
+                 + '<div class="nd-grid nd-two nd-featured">'
+                 + card("Sealed before release", "Micron’s range is already <em>sealed.</em>", envelope + seal_summary
+                        + '<div class="nd-seal-action">' + days
+                        + '<a class="nd-button" href="sealed.html">Open the seal</a></div>')
+                 + card("Latest replay · NVDA Q3 FY2027", news, mini
+                        + '<a class="nd-outline" href="earnings.html#call">Replay it</a> '
+                          f'<a href="compare.html">Compare all {study["eligible_cases"]} events</a>')
+                 + '</div><section id="morning-brief" class="nd-card nd-brief"><header>'
+                   '<h2>What changed overnight</h2><a href="proof.html">Proof on Archil</a></header>'
+                 + brief + '</section><section id="earnings-week"><h2>Earnings week</h2>'
+                 + '<a class="nd-advent" href="sealed.html"><b>17</b><span>December · Micron</span></a>'
+                 + '</section>')
     illustration = Path(__file__).resolve().parents[1] / "docs/img/hero.png"
     if illustration.is_file():
         copyfile(illustration, root / "night-desk-hero.png")
-        intro = (hero("Overnight analyst · Archil disk", "Night <em>Desk</em>")
-                 + '<img class="nd-hero-image" src="night-desk-hero.png" width="1440" height="900" '
-                 'alt="Illustration of a computer doing overnight research beside a sleeping analyst and a holiday tree">'
-                 '<p class="nd-muted">Design illustration. Open Tonight for the verified run evidence.</p>'
-                 '<a class="nd-button" href="review.html">Open Tonight</a> '
-                 '<a href="earnings.html#before">Replay an earnings night</a>')
+        intro = ('<figure class="nd-landing"><img src="night-desk-hero.png" width="1440" height="900" '
+                 'alt="Night Desk. The lamp stays on. The disk remembers.">'
+                 '<nav aria-label="Enter Night Desk"><a href="earnings.html#call">Replay an earnings night</a>'
+                 '<a href="sealed.html">See what is sealed for Dec 17</a></nav></figure>'
+                 '<a class="nd-landing-back" href="review.html">Open Tonight</a>')
         (root / "hero.html").write_text(document("Night Desk", intro, "", festive=festive), encoding="utf-8")
         dashboard += '<p><a href="hero.html">About Night Desk</a></p>'
     (root / "review.html").write_text(document("Tonight", dashboard, "review.html", festive=festive, script=countdown + old_review), encoding="utf-8")
-    sealed_screen = (hero("Micron · Q1 FY2027", "Sealed <em>before</em> the release")
-                     + f'<div class="nd-grid nd-two">{card("Archil clock receipt", "Before the announcement", seal_summary + seal_range + days)}'
-                     + '<div class="nd-card"><div class="nd-envelope" aria-hidden="true"></div><h2>Hashed and archived</h2>'
-                     '<p>Open a receipt to see when Archil observed it and to inspect the training inputs.</p></div></div>'
-                     + (sealed or '<p>No pre-release seals are included in this bundle.</p>'))
+    sealed_screen = ('<div class="nd-sealed-intro">'
+                     + hero("MU · Q1 FY2027 · After the close", "Sealed <em>before</em> Micron reports.",
+                            seal_summary + days)
+                     + envelope + '</div><div class="nd-seal-chart">'
+                     + card("Seal 1 · Historical next-close return", "If Micron beats its own guidance", seal_range)
+                     + '</div>' + (sealed or '<p>No pre-release seals are included in this bundle.</p>'))
     (root / "sealed.html").write_text(document("Sealed before release", sealed_screen, "sealed.html", festive=festive, script=countdown), encoding="utf-8")
-    proof_intro = hero("Trust · Archil", "The disk <em>remembers.</em>",
-                       "<p>Fresh executions recover the archived state and recheck the evidence on the same disk.</p>")
-    recovery_note = ('<p>The retry confirmed the committed result from Archil. The next attempt did not republish it.</p>'
-                     '<a class="nd-stamp" href="publication-recovery-receipt.json">Recovery and repeat receipt</a>') if recovery else '<p>Open the CI evidence for the archival and recovery checks.</p>'
-    proof_body = (proof_intro + '<div class="nd-grid nd-two">'
-                  + card("Two runs · one disk", "Interrupted publication and retry", recovery_note)
-                  + card("Integrity check", "A changed source fails verification",
-                         '<p>The verifier checks evidence against the archived bytes and drops claims with a mismatched source.</p>'
+    proof_intro = hero("Trust · Proof on Archil", "The machine forgets.<br><em>The disk doesn’t.</em>",
+                       "<p>Fresh executions recover archived state and recheck the evidence on the same disk.</p>")
+    diagram = ""
+    if recovery:
+        verified = "Confirmed from Archil" if recovery["confirmed_from_archil"] else "Confirmation pending"
+        repeated = "No new publish" if not recovery["repeat_published"] else "Published again"
+        diagram = ('<section class="nd-card nd-proof"><div class="nd-label">Two runs, one disk · CI verification</div>'
+                   '<div class="nd-proof-flow"><div class="nd-process"><div><small>RUN 1 · recovery</small>'
+                   f'<strong>{recovery["recovered_claims"]} recovered claims</strong></div>'
+                   f'<div><small>RUN 2 · repeat</small><strong>{repeated}</strong></div></div>'
+                   '<div class="nd-disk"><span>/mnt/archil</span></div>'
+                   f'<div class="nd-verified"><small>ARCHIVED STATE</small><strong>{verified}</strong>'
+                   '<a class="nd-stamp" href="publication-recovery-receipt.json">Open recovery receipt</a>'
+                   '</div></div></section>')
+    proof_body = (proof_intro + diagram + '<div class="nd-grid nd-two">'
+                  + card("Durable workspace", "What the disk keeps",
+                         '<ul><li>Earlier filings for paragraph-level diffs</li><li>Dated research snapshots</li>'
+                         '<li>Pre-release seals and their archived inputs</li></ul>')
+                  + card("The tamper test", "Change one character and the claim is dropped.",
+                         '<p>The verifier checks the archived bytes before accepting the claim.</p>'
                          '<a class="nd-stamp" href="bundle-manifest.json">Bundle hashes</a>')
                   + '</div>' + proof + '<p><a href="research.html#research-checkpoints">Research checkpoints</a></p>')
     (root / "proof.html").write_text(document("Proof on Archil", proof_body, "proof.html", festive=festive), encoding="utf-8")
@@ -169,10 +243,21 @@ def write_timeline(root, replay, *, festive):
             article = article.replace('percentage points.</p></section>', 'percentage points.</p></details>', 1)
         if key in ("close", "call"):
             article = replay_highlight(stage) + article
-        tabs.append(f'<a href="#{key}" data-stage="{key}"><small><time datetime="{when}">{display_time(stage["as_of"])}</time></small>{label}</a>')
+        facts = stage["observations"]
+        stage_metrics = stage["metrics"]
+        preview = {
+            "before": lambda: f'Consensus EPS {facts["study_eps_reference"]["value"]}',
+            "release": lambda: f'Revenue ${facts["revenue"]["value"]}B · EPS {facts["adjusted_eps"]["value"]}',
+            "close": lambda: f'NVDA {Decimal(stage_metrics["close_to_close_return_pct"]):+.2f}%',
+            "call": lambda: "Call evidence and analyst notes",
+        }[key]()
+        tabs.append(f'<a href="#{key}" data-stage="{key}"><span class="nd-stop" aria-hidden="true"></span>'
+                    f'<small><time datetime="{when}">{display_time(stage["as_of"])}</time></small>'
+                    f'{label}<span class="nd-stop-preview" hidden>{escape(preview)}</span></a>')
         panels.append((key, article))
     templates = "".join(f'<template id="nd-stage-{key}">{panel}</template>' for key, panel in panels)
-    timeline = f'<nav class="nd-stepper" aria-label="Replay stages">{"".join(tabs)}</nav>'
+    timeline = ('<section class="nd-card nd-time-machine"><div class="nd-label">Time machine · What Night Desk knew, and when</div>'
+                f'<nav class="nd-stepper" aria-label="Replay stages">{"".join(tabs)}</nav></section>')
     anchors = "".join(f'<span id="{key}" hidden></span>' for key, _ in panels)
     links = ('<p><a class="nd-stamp" href="input.json" download>Export case input</a> '
              '<a class="nd-stamp" href="proof.html#verification-receipts">Verify the evidence</a></p>')
@@ -188,7 +273,10 @@ function showStage(){
   const selected=active||tabs[0], content=document.getElementById('nd-stage-'+selected.dataset.stage);
   stage.replaceChildren(content.content.cloneNode(true));
   for(const link of stage.querySelectorAll('a.next'))if(stageFiles[link.getAttribute('href')])link.href='#'+stageFiles[link.getAttribute('href')];
-  for(const tab of tabs){if(tab===selected)tab.setAttribute('aria-current','step');else tab.removeAttribute('aria-current');}
+  for(const [index, tab] of tabs.entries()){
+    if(tab===selected)tab.setAttribute('aria-current','step');else tab.removeAttribute('aria-current');
+    tab.querySelector('.nd-stop-preview').hidden=index>tabs.indexOf(selected);
+  }
 }
 document.addEventListener('click',event=>{
   const link=event.target.closest('a');
@@ -221,8 +309,8 @@ def replay_highlight(stage):
     movement = "fell" if stock < 0 else "rose" if stock > 0 else "was flat"
     excess = revenue - upper
     language = f'{movement} {abs(stock):.2f}%' if stock else movement
-    headline = (f'Revenue exceeded the top of guidance by ${excess:.2f}B. '
-                f'The stock {language} by the next regular close.')
+    headline = (f'Revenue exceeded the top of guidance by <mark>${excess:.2f}B</mark>. '
+                f'The stock <em>{language}</em> by the next regular close.')
     return ('<section class="nd-card nd-light"><div class="nd-label">Results and next close</div>'
             f'<h2>{headline}</h2><a class="nd-stamp" href="#obs-revenue">Reported revenue</a> '
             '<a class="nd-stamp" href="#obs-revenue_guidance">Prior outlook</a> '
@@ -230,7 +318,7 @@ def replay_highlight(stage):
             '<div class="nd-grid">'
             + tile("Revenue vs. guidance", f"${revenue:.1f}B", f"Guidance ${lower:.2f}B to ${upper:.2f}B"
                    + range_track(lower, upper, revenue, f"Guidance {lower:.2f} to {upper:.2f} billion dollars, actual {revenue:.1f} billion dollars"))
-            + tile("Adjusted EPS", f"${eps:.2f}", f"Newsquawk reference ${expected:.2f}")
+            + tile("Adjusted EPS", f"${eps:.2f}", f"Newsquawk reference ${expected:.2f}" + range_track(expected, expected + (eps-expected)/2, eps, f"Reference {expected:.2f}; actual {eps:.2f}"))
             + tile("Next regular close", f"{stock:+.2f}%", f"{relative:+.2f} pp versus the Nasdaq Composite")
             + '</div>')
 
@@ -243,15 +331,23 @@ def restyle_comparison(root, study, *, festive):
         return
     folds = study.get("folds", [])
     beats = [fold for fold in folds if fold["realized_scenario"] == "beat" and fold["observed_stock_return_pct"] is not None]
-    fell = sum(Decimal(fold["observed_stock_return_pct"]) < 0 for fold in beats)
-    rose = sum(Decimal(fold["observed_stock_return_pct"]) > 0 for fold in beats)
-    other = sum(fold["realized_scenario"] == "meet_or_miss" for fold in folds)
-    overview = (hero("Earnings event study", "EPS surprise and <em>market reaction</em>")
-                + '<div class="nd-grid">' + tile("Beat, then fell", fell, f"of {len(beats)} beats")
-                + tile("Beat, then rose", rose, f"of {len(beats)} beats")
-                + tile("Met or missed", other, "Eligible events") + '</div>')
+    fell = [Decimal(fold["observed_stock_return_pct"]) for fold in beats if Decimal(fold["observed_stock_return_pct"]) < 0]
+    rose = [Decimal(fold["observed_stock_return_pct"]) for fold in beats if Decimal(fold["observed_stock_return_pct"]) > 0]
+    other = [fold for fold in folds if fold["realized_scenario"] == "meet_or_miss"]
+    other_fell = sum(Decimal(fold["observed_stock_return_pct"]) < 0 for fold in other
+                     if fold["observed_stock_return_pct"] is not None)
+    issuers = ", ".join(sorted({fold["ticker"] for fold in folds}))
+    down_label = f"Median next-close move {median(fell):+.2f}%" if fell else "No declines"
+    up_label = f"Largest next-close gain {max(rose):+.2f}%" if rose else "No gains"
+    overview = (hero(f"{study['eligible_cases']} earnings events · {issuers}", "A beat is not <em>a rally.</em>",
+                     "<p>Each dot shows the EPS surprise against a pre-release reference and the return by the next regular close.</p>")
+                + '<div class="nd-grid nd-event-stats">'
+                + tile("Beat, then fell", f'{len(fell)} <small>of {len(beats)} beats</small>', down_label)
+                + tile("Beat, then rose", f'{len(rose)} <small>of {len(beats)}</small>', up_label)
+                + tile("Met or missed", f'{len(other)} <small>· {other_fell} fell</small>', "Eligible events")
+                + '</div>')
     festive_class = ' class="nd-festive"' if festive else ""
-    garland = '<div class="nd-garland" aria-hidden="true"></div>' if festive else ""
+    garland = festive_decoration(festive)
     wrapper = f'<style>{STYLE}</style></head><body class="nd-review"><div{festive_class}>{garland}'
     wrapper += sidebar("compare.html") + f'<main id="nd-main" tabindex="-1">{overview}'
     source = source.replace(head + '<small>NIGHT DESK</small><h1>Compare earnings replays</h1>', wrapper, 1)

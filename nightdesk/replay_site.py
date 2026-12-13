@@ -575,26 +575,33 @@ def surprise_scatter(points, *, benchmark=None):
     def limits(values):
         return min(-5, 5 * math.floor(min(values) / 5)), max(5, 5 * math.ceil(max(values) / 5))
 
-    x_low, x_high = limits([point[0] for point in points])
+    lane = any(point[0] is None for point in points)
+    offset = 8 if lane else 0
+    x_low, x_high = limits([point[0] for point in points if point[0] is not None] or [0])
+    x_low, x_high = max(-15, x_low), min(50, x_high)
     y_low, y_high = limits([point[1] for point in points])
-    x_zero = 100 * -x_low / (x_high - x_low)
+    x_zero = offset + (100 - offset) * -x_low / (x_high - x_low)
     y_zero = 100 * y_high / (y_high - y_low)
     kind = "relative" if benchmark else "stock"
     label_prefix = f"Return vs. {escape(benchmark)}" if benchmark else "Stock return"
     unit = " pp" if benchmark else "%"
     markers = []
     for surprise, move, name, href, attributes in points:
-        x = 100 * (surprise - x_low) / (x_high - x_low)
+        x = 3 if surprise is None else offset + (100 - offset) * (min(x_high, max(x_low, surprise)) - x_low) / (x_high - x_low)
         y = 100 * (y_high - move) / (y_high - y_low)
-        label = f"{name}, EPS surprise {surprise:+.2f}%, {label_prefix.lower()} {move:+.2f}{unit}"
+        eps_label = "EPS surprise percentage unavailable" if surprise is None else f"EPS surprise {surprise:+.2f}%"
+        label = f"{name}, {eps_label}, {label_prefix.lower()} {move:+.2f}{unit}"
+        featured = ' data-featured' if name.startswith("NVDA") and "Q3 FY2027" in name else ""
+        outside = ' data-outside-axis' if surprise is not None and not x_low <= surprise <= x_high else ""
         marker_direction = "up" if move > 0 else "down" if move < 0 else "flat"
-        markers.append(f'<a class="plot-point" data-eps-point data-chart-direction="{marker_direction}" {attributes} href="{href}" '
+        markers.append(f'<a class="plot-point" data-eps-point data-chart-direction="{marker_direction}"{featured}{outside} {attributes} href="{href}" '
                        f'aria-label="{label}" title="{label}" style="--x:{x:.4f}%;--y:{y:.4f}%"></a>')
     hidden = " hidden" if benchmark else ""
+    lane_label = '<span class="eps-missing-lane" aria-hidden="true">no %</span>' if lane else ""
     return f'''<figure class="surprise-chart" data-return-chart="{kind}" aria-label="EPS surprise and {label_prefix.lower()} chart"{hidden}>
 <figcaption>{label_prefix} by EPS surprise</figcaption>
 <div class="plot-label">{label_prefix} ({unit.strip()})</div>
-<div class="plot" style="--zero-x:{x_zero:.4f}%;--zero-y:{y_zero:.4f}%">
+<div class="plot" style="--zero-x:{x_zero:.4f}%;--zero-y:{y_zero:.4f}%">{lane_label}
 <span class="plot-y-high" aria-hidden="true">{y_high:+d}{unit}</span><span class="plot-y-low" aria-hidden="true">{y_low:+d}{unit}</span>
 <span class="plot-x-low" aria-hidden="true">{x_low:+d}%</span><span class="plot-x-high" aria-hidden="true">{x_high:+d}%</span>
 {"".join(markers)}</div>
@@ -709,12 +716,12 @@ def write_replay_comparison(bundles, destination):
                 raw_return = Decimal(raw_return)
                 reaction = "up" if raw_return > 0 else "down" if raw_return < 0 else "flat"
                 price_move = f'<a aria-label="{name} market evidence, {price_move}%" href="{market_link}">{price_move}%</a>'
-                if eps_percent is not None:
-                    point_filters = (f'data-eps="{direction.lower()}" data-move="{reaction}" '
-                                     f'{relative_filter} {reference_filter} {threshold_filter} {filters}')
-                    eps_points.append((float(eps_percent), float(raw_return), name, market_link, point_filters))
-                    if raw_relative is not None:
-                        relative_points.append((float(eps_percent), float(raw_relative), name, market_link, point_filters))
+                point_filters = (f'data-eps="{direction.lower()}" data-move="{reaction}" '
+                                 f'{relative_filter} {reference_filter} {threshold_filter} {filters}')
+                x = float(eps_percent) if eps_percent is not None else None
+                eps_points.append((x, float(raw_return), name, market_link, point_filters))
+                if raw_relative is not None:
+                    relative_points.append((x, float(raw_relative), name, market_link, point_filters))
             window = data.get("market_window") or {}
             closes = {
                 "stock_before_close": observations.get("before_close", {}),
@@ -764,6 +771,7 @@ def write_replay_comparison(bundles, destination):
             ]
             hyperscale_rows.append(f'<tr {filters}><th scope="row">{name}</th>{"".join(cells)}</tr>')
     eps = ""
+    charts_markup = ""
     if eps_rows:
         reference_options = "".join(f"<option>{escape(label)}</option>" for label in sorted(references))
         threshold_options = "".join(f'<option value="{value}">+{value}% or more</option>'
@@ -772,8 +780,19 @@ def write_replay_comparison(bundles, destination):
         if relative_points:
             chart_picker = (f'<label>Chart return <select name="chart"><option value="stock">Stock return</option>'
                             f'<option value="relative">Vs. {escape(benchmark)}</option></select></label>')
-        eps = f"""<h2 id="eps-beats-stock-down" tabindex="-1">EPS surprise and stock reaction</h2>
-<form id="eps-filters" hidden>
+        issuer_counts = {issuer: sum(f'data-issuer="{issuer}"' in point[4] for point in eps_points)
+                         for issuer in sorted(issuers)}
+        pills = "".join(f'<button type="button" data-issuer-choice="{escape(issuer)}">{escape(issuer or "All")}'
+                        f'{f" <small>{issuer_counts[issuer]}</small>" if issuer else ""}</button>'
+                        for issuer in ("", *issuer_counts))
+        chart_pills = ('<button type="button" data-chart-choice="stock">Stock</button>'
+                       '<button type="button" data-chart-choice="relative">Vs Nasdaq</button>') if relative_points else ""
+        charts_markup = f"""<div class="nd-plot-header"><h2 id="eps-beats-stock-down" tabindex="-1">EPS surprise vs. next-close return</h2>
+<div aria-label="Filter by issuer" role="group">{pills}</div>
+<div aria-label="Return basis" role="group">{chart_pills}</div></div>
+{surprise_scatter(eps_points)}
+{surprise_scatter(relative_points, benchmark=benchmark)}"""
+        eps = f"""<form id="eps-filters" hidden>
 <label>EPS outcome <select name="eps"><option value="">All EPS outcomes</option>
 <option value="beat">Beat</option><option value="met">Met</option><option value="miss">Miss</option></select></label>
 <label id="eps-surprise-threshold">Minimum EPS surprise <select name="minimumSurprise"><option value="">Any size</option>
@@ -791,8 +810,6 @@ def write_replay_comparison(bundles, destination):
 <p role="status" id="eps-matches"></p>
 <p id="eps-observed-returns" hidden></p></form>
 {eps_direction_table(directions)}
-{surprise_scatter(eps_points)}
-{surprise_scatter(relative_points, benchmark=benchmark)}
 <table id="eps-comparison">
 <caption>Adjusted diluted EPS in USD per share and returns over the event window. Relative returns compare with {escape(benchmark)}.</caption>
 <thead><tr><th scope="col">Event</th><th scope="col">Pre-release estimate</th>
@@ -997,8 +1014,26 @@ for (const form of [caseFilters, epsFilters]) {
     form.hidden = false;
 }
 addEventListener("hashchange", () => { restoreFilters(); showMatches(); });
+function syncPills() {
+    for (const button of document.querySelectorAll("[data-issuer-choice], [data-chart-choice]")) {
+        const selected = button.hasAttribute("data-issuer-choice")
+            ? caseFilters.elements.issuer.value === button.dataset.issuerChoice
+            : epsFilters.elements.chart.value === button.dataset.chartChoice;
+        button.setAttribute("aria-pressed", String(selected));
+    }
+}
+for (const button of document.querySelectorAll("[data-issuer-choice], [data-chart-choice]")) {
+    button.addEventListener("click", () => {
+        const control = button.hasAttribute("data-issuer-choice") ? caseFilters.elements.issuer : epsFilters.elements.chart;
+        control.value = button.dataset.issuerChoice ?? button.dataset.chartChoice;
+        control.dispatchEvent(new Event("change", {bubbles: true}));
+    });
+}
+for (const form of [caseFilters, epsFilters]) form?.addEventListener("change", syncPills);
+addEventListener("hashchange", syncPills);
 restoreFilters();
 showMatches();
+syncPills();
 </script>"""
     issuer_options = "".join(f'<option>{escape(issuer)}</option>' for issuer in sorted(issuers))
     year_options = "".join(f'<option>{escape(year)}</option>' for year in sorted(years, reverse=True))
@@ -1048,10 +1083,12 @@ summary:focus-visible {{outline:3px solid #98562c;outline-offset:3px}}
 .plot-x-low,.plot-x-high {{top:calc(100% + .2rem)}} .plot-x-low {{left:0}} .plot-x-high {{right:0}}
 .plot-point {{position:absolute;z-index:1;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:.9rem;height:.9rem;border-radius:50%;background:#673620;border:2px solid #fcf5ea;box-shadow:0 0 0 1px #673620}}
 .plot-point[data-chart-direction="up"] {{background:#24624b;box-shadow:0 0 0 1px #24624b}}
+.eps-missing-lane {{position:absolute;left:0;top:0;bottom:0;width:6%;background:#a9988115;border-right:1px dashed #a9988160;text-align:center;font: .65rem monospace;white-space:nowrap}}
 .plot-point:focus-visible,.plot-point:hover {{z-index:2}}
 @media(max-width:450px) {{table {{font-size:.83rem}}}}
 </style></head><body><main><small>NIGHT DESK</small><h1>Compare earnings replays</h1>
-<section><form id="case-filters" hidden>
+<section class="nd-chart-panel">{charts_markup}</section>
+<section class="nd-chart-data"><h2>Explore the event data</h2><form id="case-filters" hidden>
 <label>Issuer <select name="issuer"><option value="">All issuers</option>{issuer_options}</select></label>
 <label>Release year <select name="year"><option value="">All years</option>{year_options}</select></label>
 <label>Fiscal quarter <select name="quarter"><option value="">All fiscal quarters</option>{quarter_options}</select></label>

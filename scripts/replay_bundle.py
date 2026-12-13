@@ -1806,7 +1806,8 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
     replay_path = root / "replay.json"
     if replay_path.is_file() and len(json.loads(replay_path.read_bytes())) == 4 and len(case_pages) > 1:
         (root / "review.html").replace(root / "research.html")
-        write_dashboard(root, study, sealed, proof, festive=os.environ.get("NIGHTDESK_FESTIVE") == "1")
+        write_dashboard(root, study, sealed, proof, training={**archived_training, **market_replays},
+                        festive=os.environ.get("NIGHTDESK_FESTIVE") == "1")
 
 
 def create_manifest(root):
