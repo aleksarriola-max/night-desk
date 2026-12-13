@@ -46,9 +46,10 @@ def stage_coverage(expected, outcomes):
     return failures
 
 
-def pexec_retry(d, stage, extra, n, today=None, rounds=12):
+def pexec_retry(d, stage, extra, n, expected, today=None, rounds=12):
     """Run a stage across n parallel microVMs. A shard that runs out of its time budget defers the rest of its tickers;
     deferred tickers are re-sharded and run again (so any watchlist size finishes), then failures get one patient retry."""
+    attempts = {"deferred_rounds": 0, "deferred_ticker_attempts": 0, "retried_tickers": 0, "recovered_tickers": 0}
     outs = pexec(d, stage + " --shard {i}/{n}" + extra, n, today)
     for _ in range(rounds):
         pending = sorted({t for o in outs for t in o.get("deferred", [])} - {t for o in outs for t in [e.get("ticker") for e in o.get("errors", [])]})
@@ -56,6 +57,8 @@ def pexec_retry(d, stage, extra, n, today=None, rounds=12):
         pending = [t for t in pending if t not in done_now]
         if not pending:
             break
+        attempts["deferred_rounds"] += 1
+        attempts["deferred_ticker_attempts"] += len(pending)
         for o in outs:
             o["deferred"] = []
         groups = [pending[i::n] for i in range(min(n, len(pending)))]
@@ -63,17 +66,22 @@ def pexec_retry(d, stage, extra, n, today=None, rounds=12):
     left = sorted({t for o in outs for t in o.get("deferred", [])})
     if left:
         outs.append({"ok": False, "errors": [{"ticker": t, "error": "out of time budget after all rounds"} for t in left]})
-    bad = failed_tickers(outs)
+    bad = stage_coverage(expected, outs)
     if bad:
+        attempts["retried_tickers"] = len(bad)
         time.sleep(20)
         retry = A.run_remote(d, f"{stage} --shard 0/1 --tickers {','.join(sorted(bad))}{extra}", today=today)
+        still = stage_coverage(bad, [retry])
+        recovered = bad.keys() - still.keys()
+        attempts["recovered_tickers"] = len(recovered)
+        for outcome in outs:
+            outcome["errors"] = [error for error in outcome.get("errors", []) if error.get("ticker") not in recovered]
+        retry["errors"] = [
+            *[error for error in retry.get("errors", []) if not error.get("ticker")],
+            *[{"ticker": ticker, "error": reason} for ticker, reason in still.items()],
+        ]
         outs.append(retry)
-        still = failed_tickers([retry])
-        for o in outs[:-1]:  # drop errors that the retry resolved
-            o["errors"] = [e for e in o.get("errors", []) if e.get("ticker") in still or not e.get("ticker")]
-        if not retry.get("ok", True) and not retry.get("errors"):
-            retry["errors"] = [{"ticker": t, "error": "retry failed"} for t in bad]
-    return outs
+    return outs, attempts
 
 
 def prepare(d, watchlist=None, today=None):
@@ -177,8 +185,10 @@ def cmd_run(a):
         ("insiders", extra, a.no_insiders),
     ):
         start = time.monotonic()
-        outcomes[source] = [] if skipped else pexec_retry(d, f"fetch-{source}", args, a.shards, a.as_of)
-        timings[source] = {"skipped": bool(skipped), "seconds": round(time.monotonic() - start, 3)}
+        outcomes[source], attempts = ([], {}) if skipped else pexec_retry(
+            d, f"fetch-{source}", args, a.shards, expected, a.as_of,
+        )
+        timings[source] = {"skipped": bool(skipped), "seconds": round(time.monotonic() - start, 3), **attempts}
         source_failures[source] = {} if skipped else stage_coverage(expected, outcomes[source])
 
     transcript_discovery = None

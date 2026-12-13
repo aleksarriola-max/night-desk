@@ -58,6 +58,30 @@ def test_stage_coverage_marks_missing_and_partial_shard_results():
     }
 
 
+def test_retry_recovers_only_issuers_with_confirmed_results(monkeypatch):
+    from nightdesk import cli
+
+    monkeypatch.setattr(cli.time, "sleep", lambda _: None)
+    monkeypatch.setattr(cli, "pexec", lambda *_: [
+        {"ok": False, "results": [{"ticker": "AAA"}], "deferred": ["DDD"],
+         "errors": [{"ticker": "AAA", "error": "partial response"}]},
+    ])
+
+    def retry(_, command, **kwargs):
+        if command.endswith("--tickers DDD"):
+            return {"ok": True, "results": [{"ticker": "DDD"}]}
+        assert command.endswith("--tickers AAA,BBB,CCC")
+        return {"ok": True, "results": [{"ticker": "BBB"}, {"ticker": "CCC", "partial": "TimeoutError"}]}
+
+    monkeypatch.setattr(cli.A, "run_remote", retry)
+    expected = ("AAA", "BBB", "CCC", "DDD")
+    outcomes, attempts = cli.pexec_retry(object(), "fetch-filings", "", 1, expected)
+    assert attempts == {"deferred_rounds": 1, "deferred_ticker_attempts": 1, "retried_tickers": 3, "recovered_tickers": 1}
+    assert cli.stage_coverage(expected, outcomes) == {
+        "AAA": "no confirmed result from this source", "CCC": "partial result (TimeoutError)",
+    }
+
+
 def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch, tmp_path):
     import json
 
@@ -77,10 +101,10 @@ def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch
     monkeypatch.setattr(cli, "prepare", lambda *_: None)
     monkeypatch.setattr(transcript, "read_plan", lambda _: [{"ticker": "AAA"}])
     monkeypatch.setattr(transcript, "refresh_transcripts", lambda *_, **__: [{"status": "verified"}])
-    monkeypatch.setattr(cli, "pexec_retry", lambda *args: [
+    monkeypatch.setattr(cli, "pexec_retry", lambda *args: ([
         {"ok": True, "results": [{"ticker": "AAA", "new": []}]},
         {"ok": False, "error": "exec disappeared"},
-    ])
+    ], {}))
     def preview_with_changes(_, command, **kwargs):
         assert "--no-write" in command
         return {"ok": True, "brief": "Partial brief", "changes": 1, "wrote": False,
@@ -223,7 +247,7 @@ def test_ambiguous_earnings_dates_are_pinned_without_counting_as_source_failure(
         row = {"ticker": "AAA", "status": "ok", "new": []}
         if command == "fetch-earnings":
             row["ambiguous_history_dates"] = expected["AAA"]
-        return [{"ok": True, "results": [row]}]
+        return [{"ok": True, "results": [row]}], {}
 
     def preview(_, command, **kwargs):
         assert "--no-write" in command
@@ -271,7 +295,7 @@ def test_nightly_summary_distinguishes_no_changes_partial_coverage_and_failed_ex
         "published": False, "publication_withheld": False, "dry_run": False, "verified_changes": 0,
         "ticker_count": 3, "tickers_confirmed_for_attempted_sources": 2, "seconds": 8.123,
         "stages": {
-            "filings": {"skipped": False, "seconds": 4.125},
+            "filings": {"skipped": False, "seconds": 4.125, "retried_tickers": 2, "recovered_tickers": 1},
             "insiders": {"skipped": True, "seconds": 0},
             "transcripts": {"attempted": 2, "confirmed": 1, "seconds": 0.25},
             "publish": {"status": "confirmed_from_archil", "seconds": 1.8},
@@ -287,7 +311,7 @@ def test_nightly_summary_distinguishes_no_changes_partial_coverage_and_failed_ex
     assert "**No verified changes**" in summary
     assert "| SEC filings | 2 / 3 |" in summary
     assert "| SEC insider filings | Skipped |" in summary
-    assert "| SEC filings | 1 company incomplete | 4.125 s |" in summary
+    assert "| SEC filings | 1 company incomplete · 1 of 2 recovered on retry | 4.125 s |" in summary
     assert "| Publisher transcript locators | 1 of 2 locators verified | 0.250 s |" in summary
     assert "| Verification and publication | Confirmed from Archil | 1.800 s |" in summary
     assert "Sample brief" in summary

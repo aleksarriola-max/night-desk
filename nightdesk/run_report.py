@@ -25,5 +25,9 @@ def run_stage_rows(report):
         else:
             failures = len(report.get("source_failures", {}).get(stage, {}))
             status = f'{failures} {"company" if failures == 1 else "companies"} incomplete' if failures else "Completed"
+            if retried := details.get("retried_tickers"):
+                status += f' · {details["recovered_tickers"]} of {retried} recovered on retry'
+            if deferred := details.get("deferred_ticker_attempts"):
+                status += f' · {deferred} deferred ticker attempts'
         rows.append((label, status, duration))
     return rows

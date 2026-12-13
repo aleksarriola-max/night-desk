@@ -102,6 +102,8 @@ def run_partial_shift(disk, destination, options, *, missing=1):
         report = run_shift(disk, destination, options, expected_exit=3 if held else 0)
     assert len(attempts) == missing + 1
     assert report["publication_withheld"] is held
+    assert report["stages"]["earnings"]["retried_tickers"] == missing
+    assert report["stages"]["earnings"]["recovered_tickers"] == 0
     assert report["source_failures"]["earnings"] == {ticker: "simulated source timeout" for ticker in unavailable}
     assert report["source_coverage"]["earnings"] == {
         "attempted": len(WATCHLIST), "confirmed": len(WATCHLIST) - missing, "skipped": False,
