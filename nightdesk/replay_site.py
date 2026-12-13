@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import quote, urlsplit
 
 from .replay import phases, replay
-from .return_study import event, scenario_bucket, scenario_preview_with_thresholds, surprise_threshold
+from .return_study import SURPRISE_THRESHOLDS, event, scenario_bucket, scenario_preview_with_thresholds, surprise_threshold
 
 PHASES = (
     ("index.html", "Before the release"),
@@ -631,13 +631,18 @@ def write_replay_comparison(bundles, destination):
             actual = comparison_value(reported_eps, "USD/share")
             share_basis = reported_eps.get("share_basis")
             basis_note = f"<br>{escape(share_basis)}" if share_basis else ""
-            difference = Decimal(reported_eps["value"]) - Decimal(reference["value"])
+            reference_value = Decimal(reference["value"])
+            difference = Decimal(reported_eps["value"]) - reference_value
             direction = "Beat" if difference > 0 else "Miss" if difference < 0 else "Met"
             surprise = f'{direction}<br>{difference:+.2f} USD/share'
             eps_percent = None
             if eps_key in metrics:
                 surprise += f'<br>{Decimal(metrics[eps_key]):+.2f}%'
-                eps_percent = difference / Decimal(reference["value"]) * 100
+                eps_percent = difference / reference_value * 100
+            highest_threshold = max((threshold for threshold in SURPRISE_THRESHOLDS
+                                     if reference_value > 0 and difference * 100 >= reference_value * threshold),
+                                    default=0)
+            threshold_filter = f'data-surprise-threshold="{highest_threshold}"'
             price_move = values[1]
             reaction = "unavailable"
             raw_return = metrics.get("stock_return_unrounded_pct", metrics.get("close_to_close_return_pct"))
@@ -653,7 +658,8 @@ def write_replay_comparison(bundles, destination):
                 reaction = "up" if raw_return > 0 else "down" if raw_return < 0 else "flat"
                 price_move = f'<a aria-label="{name} market evidence, {price_move}%" href="{market_link}">{price_move}%</a>'
                 if eps_percent is not None:
-                    point_filters = f'data-eps="{direction.lower()}" data-move="{reaction}" {relative_filter} {reference_filter} {filters}'
+                    point_filters = (f'data-eps="{direction.lower()}" data-move="{reaction}" '
+                                     f'{relative_filter} {reference_filter} {threshold_filter} {filters}')
                     eps_points.append((float(eps_percent), float(raw_return), name, market_link, point_filters))
                     if raw_relative is not None:
                         relative_points.append((float(eps_percent), float(raw_relative), name, market_link, point_filters))
@@ -693,7 +699,7 @@ def write_replay_comparison(bundles, destination):
                 **market_sources,
             }))
             relative_move = f'{Decimal(raw_relative):+.2f} pp' if raw_relative is not None else "Unavailable"
-            eps_rows.append(f'<tr data-eps="{direction.lower()}" data-move="{reaction}" {relative_filter} {reference_filter} {filters} '
+            eps_rows.append(f'<tr data-eps="{direction.lower()}" data-move="{reaction}" {relative_filter} {reference_filter} {threshold_filter} {filters} '
                             f'data-export="{export}"><th scope="row"><a href="{escape(link)}">{name}</a></th>'
                             f'<td>{estimate}<br>{reference_link}</td>'
                             f'<td>{actual}{basis_note}</td><td>{surprise}</td>'
@@ -708,6 +714,8 @@ def write_replay_comparison(bundles, destination):
     eps = ""
     if eps_rows:
         reference_options = "".join(f"<option>{escape(label)}</option>" for label in sorted(references))
+        threshold_options = "".join(f'<option value="{value}">+{value}% or more</option>'
+                                    for value in SURPRISE_THRESHOLDS)
         chart_picker = ""
         if relative_points:
             chart_picker = (f'<label>Chart return <select name="chart"><option value="stock">Stock return</option>'
@@ -716,6 +724,8 @@ def write_replay_comparison(bundles, destination):
 <form id="eps-filters" hidden>
 <label>EPS outcome <select name="eps"><option value="">All EPS outcomes</option>
 <option value="beat">Beat</option><option value="met">Met</option><option value="miss">Miss</option></select></label>
+<label>Minimum EPS surprise <select name="minimumSurprise"><option value="">Any size</option>
+{threshold_options}</select></label>
 <label>Stock move <select name="move"><option value="">All stock moves</option>
 <option value="up">Up</option><option value="flat">Flat</option><option value="down">Down</option>
 <option value="unavailable">Unavailable</option></select></label>
@@ -814,6 +824,7 @@ function match(value, expected) {
 function showMatches() {
     const {issuer, year, quarter} = caseFilters.elements;
     const eps = epsFilters?.elements.eps.value ?? "";
+    const threshold = Number(epsFilters?.elements.minimumSurprise.value ?? "");
     const move = epsFilters?.elements.move.value ?? "";
     const relative = epsFilters?.elements.relative.value ?? "";
     const reference = epsFilters?.elements.reference.value ?? "";
@@ -826,7 +837,8 @@ function showMatches() {
         const isEps = "eps" in row.dataset;
         row.hidden = !match(issuer.value, row.dataset.issuer) || !match(year.value, row.dataset.year)
             || !match(quarter.value, row.dataset.quarter)
-            || (isEps && (!match(eps, row.dataset.eps) || !match(move, row.dataset.move)
+            || (isEps && (!match(eps, row.dataset.eps) || Number(row.dataset.surpriseThreshold) < threshold
+                || !match(move, row.dataset.move)
                 || !match(relative, row.dataset.relativeMove) || !match(reference, row.dataset.reference)));
         if (!row.hidden && row.closest("#event-comparison")) events += 1;
         if (!row.hidden && row.closest("#eps-comparison")) {

@@ -506,13 +506,16 @@ def test_eps_comparison_pairs_stock_reaction_with_both_kinds_of_beat(tmp_path):
     assert 'aria-label="AVGO Q4 FY2025, EPS surprise +4.28%, stock return -11.43%"' in output
     assert 'aria-label="EPS surprise and return vs. nasdaq composite chart" hidden' in output
     assert '<option value="relative">Vs. Nasdaq Composite</option>' in output
+    assert '<option value="10">+10% or more</option>' in output
     assert 'The chart includes only events with a positive EPS reference' in output
     assert 'data-outcome="beat" data-direction="up"><span>1</span>' in output
     assert 'data-outcome="beat" data-direction="down"><span>1</span>' in output
     assert 'data-outcome="beat" data-direction="flat"><span>0</span>' in output
     from bs4 import BeautifulSoup
 
-    exported = [json.loads(row["data-export"]) for row in BeautifulSoup(output, "html.parser").select("tr[data-export]")]
+    rows = BeautifulSoup(output, "html.parser").select("tr[data-export]")
+    assert [row["data-surprise-threshold"] for row in rows] == ["0", "0"]
+    exported = [json.loads(row["data-export"]) for row in rows]
     assert exported[0]["market_replay_path"] == "avgo-fy25q4/market.html"
     assert exported[0]["case_replay_path"] == "avgo-fy25q4/index.html"
     assert exported[0]["reference_available_at"] < exported[0]["release_available_at"]
