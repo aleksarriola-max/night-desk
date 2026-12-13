@@ -8,8 +8,13 @@ from shutil import copyfile
 from statistics import median
 
 from nightdesk.return_study import scenario_bucket
+from nightdesk.public_observations import replay_observations
+from nightdesk.micron_forks import RECEIPT_FILE, SEAL_FILE, verify_fork_receipt
+from scripts.review_ask import write_ask_page
+from scripts.review_nightly import nightly_status
+from scripts.review_micron import EXPLORER_SCRIPT, micron_lab
 from scripts.review_archil_experiment import experiment, micron_fork_comparison
-from scripts.review_workspaces import write_workspaces
+from scripts.review_workspaces import SCRIPT as WATCH_SCRIPT, STYLE as WATCH_STYLE, CALENDAR, calendar_events, load_calendar, personal_desk, watch_controls, write_workspaces
 from scripts.review_cover import STYLE as COVER_STYLE, SCRIPT as COVER_SCRIPT, cover_markup
 from nightdesk.review_theme import STYLE, display_time, document, festive_decoration, sidebar
 
@@ -142,8 +147,16 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
             ("call", "call", "review"),
         )) + '</ol>'
     report = night.get("report", {})
-    write_workspaces(root, report, micron_reference=ref if seal else None, festive=festive)
-    report_state = "Verified night shift" if report else "Historical review bundle"
+    nightly_state = read(root, "nightly-state.json", {})
+    nightly = nightly_status(nightly_state)
+    observations_feed = replay_observations(root)
+    (root / "replay-observations.json").write_text(json.dumps(observations_feed, indent=2) + "\n", encoding="utf-8")
+    candidate = root / "earnings-calendar.json"
+    calendar_feed = load_calendar(candidate if candidate.is_file() else CALENDAR)
+    events = calendar_events(calendar_feed)
+    write_workspaces(root, report, calendar_feed=calendar_feed, micron_reference=ref if seal else None, festive=festive,
+                     nightly=nightly, observations_feed=observations_feed, nightly_state=nightly_state)
+    report_state = "Verified snapshot" if report else "Historical review bundle"
     report_date = date.fromisoformat(report["cutoff"]) if report else None
     report_label = (f'<time datetime="{report_date.isoformat()}">{report_date:%a %b} {report_date.day}</time>'
                     if report_date else "Earnings archive")
@@ -155,19 +168,22 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
           '<div><b>Complete</b> · sources confirmed</div><div><b>Partial</b> · coverage gap named</div>'
           '<div><b>Quiet</b> · no verified changes</div></div>'
     )
-    brief = ('<div class="nd-shift-row"><strong>NVDA</strong><span>SEC filing evidence</span>'
-             f'<strong>{report["changes"]} verified change</strong>'
+    brief = ('<div class="nd-shift-row"><strong>Batch total</strong><span>SEC filing evidence</span>'
+             f'<strong>{report["changes"]} verified filing changes</strong>'
              '<a class="nd-stamp" href="sec-night-shift-receipt.json">Run receipt</a></div>' if report
              else '<p>Open the public proof page to inspect the verified night shift.</p>')
     dashboard = (hero("Night Desk · Overnight research", "Tonight<em>.</em>",
                       f'<a class="nd-status" href="proof.html"><span aria-hidden="true">●</span> {report_state}'
                       f'<small>{report_label} · Archil</small></a>')
+                 + '<div class="nd-workspace" id="your-desk">' + personal_desk(events, heading="Your desk")
+                 + watch_controls(filterable=False) + '</div>' + nightly
+                 + '<p><a class="nd-outline" href="ask.html">Ask Night Desk</a></p>'
                  + f'<section class="nd-grid nd-coverage" aria-label="Review coverage">{coverage}</section>'
                  + '<div class="nd-grid nd-two nd-featured">'
                  + card("Sealed before release", "Micron’s range is already <em>sealed.</em>", envelope + seal_summary
                         + '<div class="nd-seal-action">' + days
                         + '<a class="nd-button" href="sealed.html">Open the seal</a></div>')
-                 + card("Latest replay · NVDA Q3 FY2027", news, mini
+                 + card("Featured replay · NVDA Q3 FY2027", news, mini
                         + '<a class="nd-outline" href="earnings.html#call">Replay it</a> '
                           f'<a href="compare.html">Compare all {study["eligible_cases"]} events</a>')
                  + '</div><section id="morning-brief" class="nd-card nd-brief"><header>'
@@ -178,17 +194,24 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
     illustration = Path(__file__).resolve().parents[1] / "docs/img/hero.png"
     if illustration.is_file():
         copyfile(illustration, root / "night-desk-hero.png")
-        page = document("Night Desk", cover_markup(report), "", festive=festive, script=COVER_SCRIPT)
+        page = document("Night Desk", cover_markup(report, nightly_run=nightly_state.get("latest_run")), "", festive=festive, script=COVER_SCRIPT)
         (root / "hero.html").write_text(page.replace("</style>", COVER_STYLE + "</style>", 1), encoding="utf-8")
         dashboard += '<p><a href="hero.html">About Night Desk</a></p>'
-    (root / "review.html").write_text(document("Tonight", dashboard, "review.html", festive=festive, script=countdown + old_review), encoding="utf-8")
+    tonight = document("Tonight", dashboard, "review.html", festive=festive, script=countdown + old_review + WATCH_SCRIPT)
+    (root / "review.html").write_text(tonight.replace("</style>", WATCH_STYLE + "</style>", 1), encoding="utf-8")
+    micron_path = Path(__file__).resolve().parents[1] / "docs/evidence" / RECEIPT_FILE
+    micron_receipt = None
+    if micron_path.is_file() and seal:
+        micron_receipt = json.loads(micron_path.read_bytes())
+        verify_fork_receipt(micron_receipt, (root / SEAL_FILE).read_bytes())
+        copyfile(micron_path, root / RECEIPT_FILE)
     sealed_screen = ('<div class="nd-sealed-intro">'
                      + hero("MU · Q1 FY2027 · After the close", "Sealed <em>before</em> Micron reports.",
                             seal_summary + days)
-                     + envelope + '</div><div class="nd-seal-chart">'
+                     + envelope + '</div>' + (micron_lab(micron_receipt) if micron_receipt else '') + '<div class="nd-seal-chart">'
                      + card("Seal 1 · Historical next-close return", "If Micron beats its own guidance", seal_range)
                      + '</div>' + (sealed or '<p>No pre-release seals are included in this bundle.</p>'))
-    (root / "sealed.html").write_text(document("Sealed before release", sealed_screen, "sealed.html", festive=festive, script=countdown), encoding="utf-8")
+    (root / "sealed.html").write_text(document("Sealed before release", sealed_screen, "sealed.html", festive=festive, script=countdown + EXPLORER_SCRIPT), encoding="utf-8")
     proof_intro = hero("Trust · Proof on Archil", "The machine forgets.<br><em>The disk doesn’t.</em>",
                        "<p>Fresh executions recover archived state and recheck the evidence on the same disk.</p>")
     diagram = ""
@@ -203,19 +226,19 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
                    f'<div class="nd-verified"><small>ARCHIVED STATE</small><strong>{verified}</strong>'
                    '<a class="nd-stamp" href="publication-recovery-receipt.json">Open recovery receipt</a>'
                    '</div></div></section>')
-    benchmark = read(root, "archil-replay-benchmark.json", {})
     checkpoint_path = Path(__file__).resolve().parents[1] / "docs/evidence/archil-checkpoint-forks.json"
     checkpoint = {}
     if checkpoint_path.is_file():
         checkpoint = json.loads(checkpoint_path.read_bytes())
         copyfile(checkpoint_path, root / checkpoint_path.name)
+    for name in ("brief-reader-visibility.json", "archil-incremental-replay.json", "archil-replay-benchmark.json"):
+        archived = Path(__file__).resolve().parents[1] / "docs" / "evidence" / name
+        if not (root / name).is_file() and archived.is_file():
+            copyfile(archived, root / name)
+    benchmark = read(root, "archil-replay-benchmark.json", {})
     visibility = read(root, "brief-reader-visibility.json", {})
     incremental = read(root, "archil-incremental-replay.json", {})
-    micron_path = Path(__file__).resolve().parents[1] / "docs/evidence/micron-scenario-forks.json"
-    micron_forks = ""
-    if micron_path.is_file() and seal:
-        micron_forks = micron_fork_comparison(json.loads(micron_path.read_bytes()))
-        copyfile(micron_path, root / micron_path.name)
+    micron_forks = micron_fork_comparison(micron_receipt) if micron_receipt else ""
     proof_body = (proof_intro + micron_forks + experiment(recovery, benchmark, checkpoint, visibility, incremental) + diagram + '<div class="nd-grid nd-two">'
                   + card("Durable workspace", "What the disk keeps",
                          '<ul><li>Earlier filings for paragraph-level diffs</li><li>Dated research snapshots</li>'
@@ -233,6 +256,8 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
         listing.append(f'<li><a href="{escape(link)}">{escape(data["ticker"])} · {escape(data["quarter"])}</a></li>')
     catalog = hero("Research", "Earnings <em>replays</em>") + f'<div class="nd-card"><ul>{"".join(listing)}</ul></div>'
     (root / "replays.html").write_text(document("Earnings replays", catalog, "replays.html", festive=festive), encoding="utf-8")
+    write_ask_page(root, events=events, nightly_state=nightly_state,
+                   micron_receipt=micron_receipt, festive=festive)
     write_timeline(root, replay, festive=festive)
     restyle_comparison(root, study, festive=festive)
 
@@ -271,24 +296,86 @@ def write_timeline(root, replay, *, festive):
     templates = "".join(f'<template id="nd-stage-{key}">{panel}</template>' for key, panel in panels)
     timeline = ('<section class="nd-card nd-time-machine"><div class="nd-label">Time machine · What Night Desk knew, and when</div>'
                 f'<nav class="nd-stepper" aria-label="Replay stages">{"".join(tabs)}</nav></section>')
+    practice = (
+        '<section id="nd-practice" class="nd-card" hidden><h2>Replay practice</h2>'
+        '<p>Write a hypothesis using the evidence available at this stage. '
+        'This archived case is preloaded for practice.</p>'
+        '<label for="nd-hypothesis">Your hypothesis for this stage</label>'
+        '<textarea id="nd-hypothesis" rows="3" maxlength="2000"></textarea>'
+        '<p><button type="button" data-practice-save>Save hypothesis</button> '
+        '<button type="button" data-practice-reveal>Reveal next stage</button> '
+        '<a href="earnings.html#before">Exit practice</a></p>'
+        '<p role="status" data-practice-status></p></section>'
+    )
     anchors = "".join(f'<span id="{key}" hidden></span>' for key, _ in panels)
     links = ('<p><a class="nd-stamp" href="input.json" download>Export case input</a> '
-             '<a class="nd-stamp" href="proof.html#verification-receipts">Verify the evidence</a></p>')
-    content = (hero("Featured replay · NVIDIA", "Q3 FY2027, <em>replayed.</em>", links) + timeline
+             '<a class="nd-stamp" href="proof.html#verification-receipts">Verify the evidence</a> '
+             '<a class="nd-stamp" href="earnings.html?practice=1#before">Practice this replay</a></p>')
+    content = (hero("Featured replay · NVIDIA", "Q3 FY2027, <em>replayed.</em>", links) + practice + timeline
                + f'{anchors}<div class="nd-replay-view" id="nd-stage">{panels[0][1]}</div>{templates}'
                + '<p><a class="nd-stamp" href="proof.html">Proof on Archil</a></p>')
     script = """<script>
 const stage=document.getElementById('nd-stage'), tabs=[...document.querySelectorAll('[data-stage]')];
 const stageFiles={ 'index.html':'before','release.html':'release','market.html':'close','call.html':'call' };
+const practice=new URL(location.href).searchParams.get('practice')==='1';
+const exercise=document.getElementById('nd-practice');
+const hypothesis=exercise.querySelector('textarea');
+const practiceStatus=exercise.querySelector('[data-practice-status]');
+const reveal=exercise.querySelector('[data-practice-reveal]');
+const practiceNotes=new Map();
+let unlocked=0;
+let selectedIndex=0;
+function noteKey(){return 'night-desk.replay-practice.nvda-fy27q3.'+tabs[selectedIndex].dataset.stage;}
+function loadNote(){
+  const key=noteKey();
+  try{return practiceNotes.get(key)??localStorage.getItem(key)??'';}
+  catch{return practiceNotes.get(key)??'';}
+}
+function saveNote(){
+  const key=noteKey();
+  const note=hypothesis.value.trim();
+  if(!note){practiceStatus.textContent='Enter a hypothesis before saving.';hypothesis.focus();return false;}
+  practiceNotes.set(key,note);
+  try{localStorage.setItem(key,note);practiceStatus.textContent='Hypothesis saved on this device.';}
+  catch{practiceStatus.textContent='Hypothesis saved for this page only.';}
+  return true;
+}
+if(practice){
+  exercise.hidden=false;
+  exercise.querySelector('[data-practice-save]').addEventListener('click',saveNote);
+  reveal.addEventListener('click',()=>{
+    if(!saveNote())return;
+    unlocked=Math.max(unlocked, selectedIndex+1);
+    location.hash=tabs[selectedIndex+1].dataset.stage;
+    tabs[selectedIndex+1].hidden=false;
+    tabs[selectedIndex+1].focus();
+  });
+}
 function showStage(){
   const key=location.hash.slice(1), active=tabs.find(tab=>tab.dataset.stage===key);
-  if(!active&&key)return;
-  const selected=active||tabs[0], content=document.getElementById('nd-stage-'+selected.dataset.stage);
+  if(!active&&key&&!practice)return;
+  let selected=active||tabs[0];
+  if(practice&&tabs.indexOf(selected)>unlocked){
+    selected=tabs[unlocked];
+    history.replaceState(history.state,'','#'+selected.dataset.stage);
+  }
+  selectedIndex=tabs.indexOf(selected);
+  const content=document.getElementById('nd-stage-'+selected.dataset.stage);
   stage.replaceChildren(content.content.cloneNode(true));
   for(const link of stage.querySelectorAll('a.next'))if(stageFiles[link.getAttribute('href')])link.href='#'+stageFiles[link.getAttribute('href')];
   for(const [index, tab] of tabs.entries()){
     if(tab===selected)tab.setAttribute('aria-current','step');else tab.removeAttribute('aria-current');
-    tab.querySelector('.nd-stop-preview').hidden=index>tabs.indexOf(selected);
+    tab.hidden=practice&&index>unlocked;
+    tab.querySelector('.nd-stop-preview').hidden=index>selectedIndex;
+  }
+  if(practice){
+    for(const link of stage.querySelectorAll('a.next')){
+      const destination=tabs.findIndex(tab=>tab.hash===link.hash);
+      if(destination>unlocked)link.hidden=true;
+    }
+    hypothesis.value=loadNote();
+    reveal.hidden=selectedIndex===tabs.length-1;
+    practiceStatus.textContent=selectedIndex===tabs.length-1?'Final stage revealed.':'';
   }
 }
 document.addEventListener('click',event=>{
@@ -305,7 +392,7 @@ document.addEventListener('click',event=>{
 addEventListener('hashchange',showStage);showStage();
 </script>"""
     page = document("NVIDIA earnings replay", content, "replays.html", festive=festive, script=script)
-    (root / "earnings.html").write_text(page.replace("<style>", f"<style>{original_style}", 1), encoding="utf-8")
+    (root / "earnings.html").write_text(page.replace("<style>", f"<style>{original_style} [hidden]{{display:none!important}} #nd-hypothesis{{display:block;width:100%;box-sizing:border-box;margin:.5rem 0}}", 1), encoding="utf-8")
 
 
 def replay_highlight(stage):

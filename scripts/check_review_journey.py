@@ -1,0 +1,86 @@
+"""Check the account-free journey against the generated review on a local HTTP origin."""
+import argparse
+from datetime import UTC, datetime
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+
+
+def verify_journey(page, base_url):
+    page.clock.set_fixed_time(datetime(2026, 12, 13, 15, tzinfo=UTC))
+    page.goto(base_url + "review.html")
+    if page.viewport_size["width"] < 760:
+        mobile = page.locator(".nd-mobile-nav")
+        more = mobile.locator("summary")
+        proof = mobile.get_by_role("link", name="Proof on Archil")
+        expect(proof).to_be_hidden()
+        more.focus()
+        more.press("Enter")
+        expect(proof).to_be_visible()
+        proof.focus()
+        proof.press("Enter")
+        expect(page).to_have_url(base_url + "proof.html")
+    else:
+        expect(page.locator(".nd-desktop-nav").get_by_role("link", name="Proof on Archil")).to_be_visible()
+    page.goto(base_url + "earnings-week.html")
+    page.get_by_role("link", name="Next week").click()
+    expect(page.locator("[data-week-status]")).to_contain_text("No confirmed calls")
+    page.get_by_role("link", name="Latest archived week").click()
+    page.get_by_role("button", name="Follow MU", exact=True).click()
+    for route in ("review.html", "morning-brief.html"):
+        page.goto(base_url + route)
+        desk = page.locator("[data-personal-desk]")
+        expect(desk.locator("li")).to_contain_text("MU")
+        expect(desk).to_contain_text("1 with a confirmed upcoming call")
+    page.get_by_role("link", name="Open confirmed call").click()
+    expect(page.locator("[data-watch-row]:visible")).to_have_count(1)
+    page.get_by_role("button", name="Unfollow MU").click()
+    expect(page.locator("[data-watch-row]:visible")).to_have_count(0)
+    page.get_by_role("button", name="Undo unfollowing MU").click()
+    expect(page.locator("[data-watch-row]:visible")).to_have_count(1)
+
+    page.goto(base_url + "sealed.html#micron-lab")
+    input_field = page.get_by_label("Hypothetical EPS (USD/share)")
+    result = page.locator("#micron-explorer-result")
+    for value, label in (("38.14", "(below)"), ("38.15", "(at)"), ("38,16", "(above)"),
+                         ("Infinity", "Enter an EPS"), ("", "Enter an EPS")):
+        input_field.fill(value)
+        expect(result).to_contain_text(label)
+    page.get_by_role("button", name="Use recorded below scenario").click()
+    expect(result).to_contain_text("insufficient history")
+    page.get_by_role("button", name="Use recorded above scenario").click()
+    expect(result).to_contain_text("2.62%")
+    page.get_by_role("button", name="Restore reference").click()
+    expect(input_field).to_have_value("38.15")
+    page.get_by_role("link", name="Inspect checkpoint evidence").click()
+    expect(page.locator("#micron-checkpoint-forks")).to_be_visible()
+    assert page.locator("html").evaluate("root => root.scrollWidth === root.clientWidth")
+
+
+def check_review_journey(root, *, chromium=None):
+    handler = partial(SimpleHTTPRequestHandler, directory=root)
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with sync_playwright() as playwright:
+                browser = playwright.chromium.launch(executable_path=chromium)
+                for width in (390, 1440):
+                    page = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce")
+                    verify_journey(page, f"http://127.0.0.1:{server.server_port}/")
+                    page.context.close()
+        finally:
+            server.shutdown()
+            thread.join()
+    print("Verified the personalized calendar and Micron lab at 390 and 1440 CSS pixels.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path)
+    parser.add_argument("--chromium")
+    args = parser.parse_args()
+    check_review_journey(args.root, chromium=args.chromium)

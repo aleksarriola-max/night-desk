@@ -1,0 +1,50 @@
+name: Source integration
+on:
+  schedule:
+    - cron: "25 12 * * 2"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  nvidia-transcript:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt playwright==1.66.0
+      - run: python -m playwright install --with-deps chromium
+      - name: Discover the featured transcript on NVIDIA's financial reports page
+        run: |
+          mkdir -p out
+          python -m nightdesk.cli transcript-discover --ticker NVDA --fiscal-quarter 2027Q3 > out/nvidia-transcript-index.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          result = json.loads(Path("out/nvidia-transcript-index.json").read_bytes())
+          case = json.loads(Path("examples/nvda-fy27q3.json").read_bytes())
+          assert result["status"] == "listed", result
+          assert result["documents"][0]["source"] == case["sources"]["current_call"]["receipt"]["source"], result
+          print(result["publisher_index"], result["index_representation"], result["index_sha256"])
+          PY
+  earnings-calendar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install beautifulsoup4
+      - name: Refresh the confirmed announcements and retain the candidate
+        run: |
+          mkdir -p out/calendar
+          python -m scripts.refresh_earnings_calendar examples/earnings-calendar.json out/calendar/earnings-calendar.json > out/calendar/checks.json
+          cat out/calendar/checks.json
+      - uses: actions/upload-artifact@v5
+        with:
+          name: night-desk-calendar-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/calendar
+          if-no-files-found: error

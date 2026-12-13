@@ -1,0 +1,72 @@
+name: Stage the nightly review
+on:
+  workflow_dispatch:
+    inputs:
+      baseline_run_id:
+        description: Successful CI run with the baseline verified review artifact
+        required: true
+        type: string
+      run_id:
+        description: Successful Night Shift workflow run ID
+        required: true
+        type: string
+      run_attempt:
+        description: Night Shift workflow run attempt
+        required: true
+        type: string
+      manifest_sha256:
+        description: SHA-256 printed in the Night Shift summary
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Verify the producer and promote its artifact into staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASELINE_RUN_ID: ${{ inputs.baseline_run_id }}
+          NIGHT_RUN_ID: ${{ inputs.run_id }}
+          NIGHT_RUN_ATTEMPT: ${{ inputs.run_attempt }}
+          NIGHT_MANIFEST_SHA256: ${{ inputs.manifest_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$BASELINE_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$NIGHT_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$NIGHT_RUN_ATTEMPT" =~ ^[1-9][0-9]*$ ]]
+          [[ "$NIGHT_MANIFEST_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$NIGHT_RUN_ID/attempts/$NIGHT_RUN_ATTEMPT" > night-run.json
+          commit="$(python -m scripts.verify_nightly_producer night-run.json --repo "$GITHUB_REPOSITORY" --run-id "$NIGHT_RUN_ID" --attempt "$NIGHT_RUN_ATTEMPT")"
+          gh run download "$NIGHT_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "night-desk-public-$NIGHT_RUN_ID-$NIGHT_RUN_ATTEMPT" --dir out/verified-nightly
+          gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$BASELINE_RUN_ID" > baseline-run.json
+          jq -e --arg repo "$GITHUB_REPOSITORY" '
+            .path == ".github/workflows/ci.yml" and .head_branch == "main" and
+            .head_repository.full_name == $repo and .repository.full_name == $repo and
+            .status == "completed" and .conclusion == "success"
+          ' baseline-run.json > /dev/null
+          gh run download "$BASELINE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name night-desk-verified-archil-replay --dir out/verified-baseline
+          if [[ "$GITHUB_REPOSITORY" == aleksarriola-max/night-desk ]]; then
+            NIGHTDESK_FESTIVE=1 python -m scripts.carry_pages_nightly_state out/verified-baseline --seal-registry examples/upcoming/verified-seals.json
+          fi
+          NIGHTDESK_FESTIVE=1 python -m scripts.stage_nightly_review out/verified-baseline out/verified-nightly out/staged-review \
+            --seal-registry examples/upcoming/verified-seals.json \
+            --manifest-sha256 "$NIGHT_MANIFEST_SHA256" --commit "$commit" \
+            --run-id "$NIGHT_RUN_ID" --run-attempt "$NIGHT_RUN_ATTEMPT"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: night-desk-staged-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/staged-review
+          if-no-files-found: error

@@ -52,8 +52,8 @@ def check_review(root, *, chromium=None):
                 if width == 390:
                     page.goto("about:blank")
                     page.set_content((root / "compare.html").read_text(encoding="utf-8"))
-                    page.get_by_role("button", name="NVDA").click()
-                    expect(page.get_by_role("button", name="NVDA")).to_have_attribute("aria-pressed", "true")
+                    page.locator('[data-issuer-choice="NVDA"]').click()
+                    expect(page.locator('[data-issuer-choice="NVDA"]')).to_have_attribute("aria-pressed", "true")
                     expect(page.locator('.plot [data-issuer="AMD"]:visible')).to_have_count(0)
                     page.get_by_role("button", name="Vs Nasdaq").click()
                     expect(page.locator('[data-return-chart="relative"]')).to_be_visible()

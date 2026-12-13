@@ -1,6 +1,6 @@
 """Render the illustrated cover and its evidence-backed run terminal."""
 
-from datetime import date
+from datetime import date, datetime
 from html import escape
 
 
@@ -73,27 +73,71 @@ SCRIPT = """
 const cover = document.querySelector('.nd-living-cover');
 const motion = document.querySelector('[data-cover-motion]');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const skip = document.querySelector('[data-cover-skip]');
+const primary = document.querySelector('[data-cover-primary]');
+let userPaused = false;
+let skipped = false;
+
 function syncCoverMotion() {
+  const paused = userPaused || document.hidden || reduced.matches;
+  cover.toggleAttribute('data-paused', paused);
+  cover.toggleAttribute('data-typing', !paused && !skipped);
   motion.hidden = reduced.matches;
-  if (!reduced.matches && !cover.hasAttribute('data-paused')) cover.setAttribute('data-typing', '');
+  skip.hidden = reduced.matches || skipped;
+  motion.textContent = userPaused ? 'Resume animation' : 'Pause animation';
 }
 motion.addEventListener('click', () => {
-  const paused = cover.toggleAttribute('data-paused');
-  cover.removeAttribute('data-typing');
-  motion.textContent = paused ? 'Resume animation' : 'Pause animation';
+  userPaused = !userPaused;
+  syncCoverMotion();
 });
+skip.addEventListener('click', () => {
+  skipped = true;
+  syncCoverMotion();
+  cover.querySelector('.nd-terminal a').focus();
+});
+function syncPrimaryAction() {
+  let saved;
+  try {
+    const current = JSON.parse(localStorage.getItem('night-desk.watchlist.v2') || 'null');
+    saved = current?.version === 2 && Array.isArray(current.tickers)
+      ? current.tickers : JSON.parse(localStorage.getItem('night-desk.watchlist.v1') || '[]');
+  } catch {
+    saved = [];
+  }
+  const following = Array.isArray(saved) && saved.some(ticker =>
+    typeof ticker === 'string' && /^[A-Z][A-Z0-9.-]{0,11}$/.test(ticker));
+  primary.textContent = following ? 'Open my brief' : 'Set up my desk';
+  primary.href = following ? 'morning-brief.html' : 'review.html#your-desk';
+}
+document.addEventListener('visibilitychange', syncCoverMotion);
+window.addEventListener('storage', syncPrimaryAction);
 reduced.addEventListener('change', syncCoverMotion);
 syncCoverMotion();
+syncPrimaryAction();
 </script>
 """
 
 
-def cover_markup(report):
+def cover_markup(report, *, nightly_run=None):
     def amount(key, noun):
         value = report[key]
         return f"{value} {noun}{'' if value == 1 else 's'}"
 
-    if report:
+    if nightly_run:
+        as_of = datetime.fromisoformat(nightly_run["as_of"])
+        coverage = nightly_run["coverage"]
+        coverage_label = {"complete": "Complete", "partial": "Partial", "unavailable": "Unavailable"}[coverage["status"]]
+        context = f'<time datetime="{escape(as_of.isoformat())}">{as_of:%b} {as_of.day} UTC</time>'
+        changes = nightly_run["changes"]
+        diff = f'{changes["verified_count"]} verified changes' if changes["status"] != "unknown" else "Inconclusive"
+        rows = (
+            ("coverage", f'{coverage["confirmed_tickers"]}/{coverage["expected_tickers"]} confirmed'),
+            ("status", coverage_label),
+            ("diff", diff),
+            ("archive", "New brief recorded" if nightly_run["brief_written"] else "No new brief recorded"),
+        )
+        footer = '<a href="nightly-state.json">Verified run metadata</a>'
+    elif report:
         cutoff = date.fromisoformat(report["cutoff"])
         context = f'<time datetime="{cutoff.isoformat()}">{cutoff:%b} {cutoff.day}</time>'
         rows = (
@@ -102,7 +146,7 @@ def cover_markup(report):
             ("verify", f'{amount("verified_claims", "claim")} · {amount("verified_exhibits", "exhibit")}'),
             ("archive", "Published on Archil" if report["published"] else "No new publication"),
         )
-        footer = '<a href="sec-night-shift-receipt.json">Latest verified run receipt</a>'
+        footer = '<a href="sec-night-shift-receipt.json">Verified snapshot receipt</a>'
     else:
         context = "Offline review"
         rows = (("replay", "Earnings archive loaded"), ("status", "Live run receipt unavailable"))
@@ -114,11 +158,13 @@ def cover_markup(report):
         '<figure class="nd-landing nd-living-cover"><img src="night-desk-hero.png" width="1440" height="900" '
         'alt="Night Desk. A sleeping analyst and cat beside a lit desk and holiday tree.">'
         + SCENE
-        + '<section class="nd-terminal" aria-label="Latest verified night shift">'
-        f'<header><strong>● Night shift</strong><small>{context}</small></header>'
+        + '<section class="nd-terminal" aria-label="Night shift snapshot">'
+        f'<header><strong>{"Night shift" if nightly_run or not report else "Replay"}</strong><small>{context}</small></header>'
         f'<ol>{lines}</ol><footer>{footer} <span class="nd-terminal-cursor" aria-hidden="true"></span></footer></section>'
-        '<nav aria-label="Enter Night Desk"><a href="earnings.html#call">Replay an earnings night</a>'
-        '<a href="sealed.html">See what is sealed for Dec 17</a></nav></figure>'
-        '<div class="nd-scene-tools"><a class="nd-landing-back" href="review.html">Open Tonight</a>'
-        '<button type="button" data-cover-motion hidden>Pause animation</button></div>'
+        '<nav aria-label="Enter Night Desk"><a href="review.html#your-desk" data-cover-primary>Set up my desk</a>'
+        '<a href="earnings.html#call">Explore NVDA replay</a></nav></figure>'
+        '<div class="nd-scene-tools"><p>See what changed in your companies overnight.</p>'
+        '<a class="nd-landing-back" href="sealed.html">Explore sealed scenarios</a>'
+        '<button type="button" data-cover-motion hidden>Pause animation</button>'
+        '<button type="button" data-cover-skip hidden>Skip terminal animation</button></div>'
     )

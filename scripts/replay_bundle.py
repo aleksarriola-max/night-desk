@@ -2161,6 +2161,11 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
 
         verify_fork_receipt(json.loads((root / RECEIPT_FILE).read_bytes()), (root / SEAL_FILE).read_bytes())
     verify_bundle_replays(root, actual, require_training=require_training)
+    if "replay-observations.json" in actual:
+        from nightdesk.public_observations import replay_observations
+
+        if json.loads((root / "replay-observations.json").read_bytes()) != replay_observations(root):
+            raise ValueError("Public observations differ from the verified replay phases")
     verify_offline_links(root, actual)
     return manifest
 

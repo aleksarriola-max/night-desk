@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "timezone": "America/New_York",
+  "events": [
+    {
+      "ticker": "ORCL",
+      "issuer": "Oracle",
+      "period": "Q2 FY2027",
+      "call_at": "2026-12-14T17:00:00-05:00",
+      "release_note": "Results after market close",
+      "source_url": "https://investor.oracle.com/investor-news/news-details/2026/Oracle-Sets-the-Date-for-its-Second-Quarter-Fiscal-Year-2027-Earnings-Announcement/"
+    },
+    {
+      "ticker": "ACN",
+      "issuer": "Accenture",
+      "period": "Q1 FY2027",
+      "call_at": "2026-12-17T08:00:00-05:00",
+      "release_note": "Results before the call",
+      "source_url": "https://newsroom.accenture.com/news/2026/accenture-to-announce-first-quarter-fiscal-2027-results"
+    },
+    {
+      "ticker": "MU",
+      "issuer": "Micron Technology",
+      "period": "Q1 FY2027",
+      "call_at": "2026-12-17T16:30:00-05:00",
+      "release_note": "Historical EPS scenarios available",
+      "source_url": "https://investors.micron.com/news/press-release/2026/Micron-Technology-to-Report-Fiscal-First-Quarter-Results-on-December-17-2026/"
+    },
+    {
+      "ticker": "NKE",
+      "issuer": "Nike",
+      "period": "Q2 FY2027",
+      "call_at": "2026-12-17T17:00:00-05:00",
+      "release_note": "Results scheduled around 4:15 PM ET",
+      "source_url": "https://investors.nikeinc.com/investors/news-events-and-reports/investor-news/investor-news-details/2026/NIKE-Inc--Announces-Second-Quarter-Fiscal-2027-Earnings-and-Conference-Call/default.aspx"
+    }
+  ]
+}

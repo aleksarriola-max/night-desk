@@ -1,0 +1,172 @@
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+from urllib.request import urlopen
+
+import pytest
+
+from nightdesk.public_nightly import json_bytes, public_snapshot
+
+
+@pytest.fixture
+def report():
+    return {
+        "workflow": {"commit": "a" * 40, "attempt": "2", "run": "https://github.com/team/project/actions/runs/123"},
+        "dry_run": False,
+        "publication_withheld": False,
+        "published": False,
+        "run": "2026-12-13T05:30:10-05:00",
+        "stages": {"publish": {"status": "confirmed_from_archil"}},
+        "ticker_count": 2,
+        "tickers_confirmed_for_attempted_sources": 2,
+        "verified_changes": 0,
+        "source_failures": {"filings": {}, "earnings": {}, "insiders": {}},
+        "skipped_sources": [],
+        "attempt_id": "b" * 32,
+        "coverage_sha256": "c" * 64,
+        "contact": "PRIVATE_SENTINEL",
+    }
+
+
+def export(report):
+    return public_snapshot(report, repository="team/project", commit="a" * 40, run_id="123", run_attempt="2")
+
+
+def test_complete_quiet_run_does_not_claim_a_new_brief(report):
+    result = export(report)
+    assert result["as_of"] == "2026-12-13T10:30:10+00:00"
+    assert result["coverage"]["status"] == "complete"
+    assert result["changes"] == {"status": "none", "verified_count": 0}
+    assert result["brief_written"] is False
+    assert b"PRIVATE_SENTINEL" not in json_bytes(result)
+
+
+def test_partial_run_omits_failure_messages_and_zero_is_unknown(report):
+    report["source_failures"]["filings"] = {"MU": "PRIVATE_SENTINEL"}
+    report["tickers_confirmed_for_attempted_sources"] = 1
+    result = export(report)
+    assert result["coverage"]["status"] == "partial"
+    assert result["coverage"]["sources"]["filings"]["incomplete_ticker_count"] == 1
+    assert result["changes"]["status"] == "unknown"
+    assert b"PRIVATE_SENTINEL" not in json_bytes(result)
+
+
+@pytest.mark.parametrize("field", ["dry_run", "publication_withheld"])
+def test_previews_cannot_be_exported(report, field):
+    report[field] = True
+    with pytest.raises(ValueError, match="no confirmed production result"):
+        export(report)
+
+
+def test_wrong_workflow_or_unconfirmed_run_cannot_be_exported(report):
+    report["workflow"]["attempt"] = "1"
+    with pytest.raises(ValueError, match="provenance"):
+        export(report)
+    report["workflow"]["attempt"] = "2"
+    report["stages"]["publish"]["status"] = "unconfirmed"
+    with pytest.raises(ValueError, match="no confirmed production result"):
+        export(report)
+
+
+def test_stage_rejects_truncation_and_late_arrival_without_replacing_valid_brief(tmp_path, report):
+    from hashlib import sha256
+    import json
+
+    from nightdesk.promote_nightly import promote
+
+    state = tmp_path / "public" / "nightly-state.json"
+
+    def make_artifact(run_id, timestamp, *, partial=False):
+        artifact = tmp_path / run_id
+        artifact.mkdir()
+        report["workflow"]["run"] = f"https://github.com/team/project/actions/runs/{run_id}"
+        report["run"] = timestamp
+        report["published"] = True
+        report["source_failures"]["filings"] = {"MU": "PRIVATE_SENTINEL"} if partial else {}
+        report["tickers_confirmed_for_attempted_sources"] = 1 if partial else 2
+        identity = {"commit": "a" * 40, "run_id": run_id, "run_attempt": "2"}
+        raw = json_bytes(public_snapshot(report, repository="team/project", **identity))
+        (artifact / "nightly-public.json").write_bytes(raw)
+        manifest = json_bytes({"schema_version": 1, **identity, "files": {
+            "nightly-public.json": {"sha256": sha256(raw).hexdigest(), "bytes": len(raw)},
+        }})
+        (artifact / "manifest.json").write_bytes(manifest)
+        return artifact, raw, {"manifest_sha256": sha256(manifest).hexdigest(), **identity}
+
+    state.parent.mkdir()
+    handler = partial(SimpleHTTPRequestHandler, directory=state.parent)
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        server_thread = Thread(target=server.serve_forever, daemon=True)
+        server_thread.start()
+
+        def read_public():
+            url = f"http://127.0.0.1:{server.server_port}/nightly-state.json"
+            with urlopen(url, timeout=5) as response:
+                return response.read()
+
+        try:
+            first, _, first_identity = make_artifact("123", "2026-12-13T10:30:00Z")
+            second, raw, second_identity = make_artifact("124", "2026-12-14T10:30:00Z")
+            assert promote(first, state, **first_identity) == "promoted"
+            original = read_public()
+            (second / "nightly-public.json").write_bytes(raw[:30])
+            with pytest.raises(ValueError, match="digest or size mismatch"):
+                promote(second, state, **second_identity)
+            assert read_public() == original
+            (second / "nightly-public.json").write_bytes(raw)
+            assert promote(second, state, **second_identity) == "promoted"
+            published = read_public()
+            assert json.loads(published)["latest_brief_run"]["run_id"] == "124"
+            assert promote(second, state, **second_identity) == "unchanged"
+            assert promote(first, state, **first_identity) == "stale"
+            assert read_public() == published
+
+        finally:
+            server.shutdown()
+            server_thread.join()
+
+    partial_artifact, _, partial_identity = make_artifact("125", "2026-12-15T10:30:00Z", partial=True)
+    assert promote(partial_artifact, state, **partial_identity) == "promoted"
+    result = json.loads(state.read_bytes())
+    assert result["latest_run"]["run_id"] == "125"
+    assert result["latest_brief_run"]["run_id"] == "124"
+
+
+@pytest.mark.parametrize("field,value", [
+    ("path", ".github/workflows/ci.yml"), ("head_branch", "other"),
+    ("run_attempt", 1), ("conclusion", "failure"),
+    ("event", "pull_request"), ("head_repository", {"full_name": "other/project"}),
+])
+def test_staging_checks_github_producer_before_accepting_artifact(field, value):
+    from scripts.verify_nightly_producer import verified_commit
+
+    good = {
+        "path": ".github/workflows/nightly.yml", "id": 123, "run_attempt": 2, "head_branch": "main",
+        "status": "completed", "conclusion": "success", "event": "schedule", "head_sha": "a" * 40,
+        "head_repository": {"full_name": "team/project"}, "repository": {"full_name": "team/project"},
+    }
+    identity = {"repository": "team/project", "run_id": "123", "run_attempt": "2"}
+    assert verified_commit(good, **identity) == "a" * 40
+    with pytest.raises(ValueError, match="successful Night Shift"):
+        verified_commit({**good, field: value}, **identity)
+
+
+def test_nightly_sec_filing_rows_are_public_evidence_only(report):
+    from scripts.review_workspaces import nightly_filing_section
+
+    filing = {
+        "ticker": "MU", "kind": "filing_high", "accession": "0000123456-26-000001",
+        "form": "8-K", "filed": "2026-12-12",
+        "source_url": "https://www.sec.gov/Archives/edgar/data/123456/000012345626000001/form8k.htm",
+        "line": 3, "filing_sha256": "d" * 64, "line_sha256": "e" * 64,
+        "private_preview": "PRIVATE_SENTINEL",
+    }
+    report.update(verified_changes=1, published=True, public_filing_changes=[filing, filing])
+    result = export(report)
+    assert len(result["filing_observations"]) == 1
+    assert b"PRIVATE_SENTINEL" not in json_bytes(result)
+    html = nightly_filing_section({"latest_brief_run": result})
+    assert "New 8-K filing" in html and filing["source_url"] in html
+    report["public_filing_changes"] = [{**filing, "source_url": "https://www.sec.gov.example.com/filing.htm"}]
+    with pytest.raises(ValueError, match="SEC filing URL"):
+        export(report)

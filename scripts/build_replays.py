@@ -95,7 +95,14 @@ if __name__ == "__main__":
     parser.add_argument("--local", action="store_true", help="compute the same replays locally")
     parser.add_argument("--with-pinned-seals", action="store_true",
                         help="include the public Micron receipts and verify the local review bundle")
+    parser.add_argument("--nightly-state", type=Path,
+                        help="include an already promoted public nightly state in the local review")
+    parser.add_argument("--earnings-calendar", type=Path, help="include a reviewed calendar candidate")
     args = parser.parse_args()
+    if args.earnings_calendar and not args.with_pinned_seals:
+        parser.error("--earnings-calendar requires --with-pinned-seals")
+    if args.nightly_state and not args.with_pinned_seals:
+        parser.error("--nightly-state requires --with-pinned-seals")
     if args.with_pinned_seals and not args.local:
         parser.error("--with-pinned-seals requires --local")
     examples = ROOT / "examples"
@@ -111,6 +118,13 @@ if __name__ == "__main__":
             (args.destination / name).write_bytes((receipt_directory / name).read_bytes())
         market_receipt = examples / "nvda-market-close-receipt.json"
         (args.destination / "market-close-receipt.json").write_bytes(market_receipt.read_bytes())
+        if args.nightly_state:
+            (args.destination / "nightly-state.json").write_bytes(args.nightly_state.read_bytes())
+        if args.earnings_calendar:
+            from scripts.review_workspaces import load_calendar
+
+            load_calendar(args.earnings_calendar)
+            (args.destination / "earnings-calendar.json").write_bytes(args.earnings_calendar.read_bytes())
         write_review_page(args.destination)
         create_manifest(args.destination)
         manifest = verify_manifest(args.destination, seal_registry=registry, require_training=True)

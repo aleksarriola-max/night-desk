@@ -356,6 +356,8 @@ def cmd_run(a):
         n_out["publication_withheld"] = True
         n_out["brief"] = "> Preview. Publication held because the coverage failure budget was exceeded.\n\n" + n_out["brief"]
     report.update(run=n_out["run_ts"], verified_changes=n_out["changes"], published=n_out["wrote"])
+    if n_out["wrote"] and n_out.get("public_filing_changes"):
+        report["public_filing_changes"] = n_out["public_filing_changes"]
     if over_budget and not n_out["wrote"]:
         held = {
             "attempt_id": attempt_id, "coverage_sha256": coverage_id, "run": n_out["run_ts"],

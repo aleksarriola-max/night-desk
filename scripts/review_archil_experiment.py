@@ -22,7 +22,7 @@ def reader_visibility(receipt):
                            ("recovered", "Open the recovered brief"))
     )
     return (
-        '<section class="nd-card nd-proof"><div class="nd-label">Publication visibility · controlled experiment</div>'
+        '<section class="nd-card nd-proof" id="reader-visibility"><div class="nd-label">Publication visibility · controlled experiment</div>'
         '<h2>What did the reader see?</h2>'
         '<p>Both readers showed the previous committed brief while the interrupted version was staged. '
         'They each saw one new complete brief after recovery, and it stayed unchanged after a repeat.</p>'
@@ -40,20 +40,37 @@ def reader_visibility(receipt):
 
 def incremental_replay(receipt):
     rows = []
+    partial_totals = {}
+    case_count = len(receipt["inputs"]["unchanged"])
     for scenario, label in (("unchanged", "No changes"), ("partial", "Partial update")):
         for workers in (1, 4):
             samples = [row for row in receipt["samples"]
                        if row["scenario"] == scenario and row["configured_workers"] == workers]
             first = samples[0]
+            if scenario == "partial":
+                partial_totals[workers] = median(row["total_seconds"] for row in samples)
+                reused = first["reused"]
+                reprocessed = first["reprocessed"]
             timings = "".join(f'<td>{median(row[key] for row in samples):.3f} s</td>'
                               for key in ("detect_seconds", "replay_seconds", "verify_seconds", "total_seconds"))
             rows.append(f'<tr><th scope="row">{label} · {workers}</th><td>{first["active_workers"]}</td>'
                         f'<td>{first["reused"]}</td><td>{first["reprocessed"]}</td>{timings}</tr>')
+    gain = (
+        "Four workers did not reduce median total time in this sample."
+        if partial_totals[4] >= partial_totals[1] else
+        "Four workers reduced median total time in this sample."
+    )
     return (
-        '<section class="nd-card nd-proof"><div class="nd-label">Incremental Night Desk replay · Archil</div>'
+        '<section class="nd-card nd-proof" id="incremental-replay"><div class="nd-label">Incremental Night Desk replay · Archil</div>'
         '<h2>What work did Night Desk skip?</h2>'
-        f'<p>{len(receipt["inputs"]["unchanged"])} cases on a prewarmed cache. For the partial update, '
+        f'<p><strong>{reused} reused · {reprocessed} reprocessed</strong> in the partial update.</p>'
+        f'<meter min="0" max="{case_count}" value="{reused}" aria-label="Cases reused in partial update">'
+        f'{reused} of {case_count}</meter>'
+        f'<p>{gain} Median totals were {partial_totals[1]:.3f} s with one worker '
+        f'and {partial_totals[4]:.3f} s with four.</p>'
+        f'<p>{case_count} cases on a prewarmed cache. For the partial update, '
         f'{len(receipt["changed_cases"])} closing-price inputs change by a synthetic $0.01 in the test corpus.</p>'
+        '<details><summary>Compare all worker configurations and phases</summary>'
         '<div class="nd-table"><table><caption>Median wall time by phase, including fresh exec overhead</caption>'
         '<thead><tr><th scope="col">Scenario · configured workers</th><th scope="col">Started</th>'
         '<th scope="col">Reused</th><th scope="col">Reprocessed</th><th scope="col">Detect</th>'
@@ -61,7 +78,7 @@ def incremental_replay(receipt):
         f'</tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
         '<p>Detection rehashes all inputs. Reused results are reread and checked without running their replay again. '
         'Every complete result matches a separate full recomputation. Corpus upload and cache seeding are outside '
-        'the timed phases. Phase medians are measured separately.</p>'
+        'the timed phases. Phase medians are measured separately.</p></details>'
         '<p><a class="nd-stamp" href="archil-incremental-replay.json" download>Download trials and hashes</a></p></section>'
     )
 

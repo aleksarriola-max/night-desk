@@ -607,7 +607,7 @@ def surprise_scatter(points, *, benchmark=None):
 {"".join(markers)}</div>
 <div class="plot-label plot-x-label">EPS surprise (%)</div>
 <p>Dashed lines mark zero. The “no %” lane shows events with an observed return and no percentage surprise. Edge markers identify events beyond the displayed EPS scale.
-Each point links to the market window. The table identifies the EPS reference sources.</p>
+Choose a point to add or remove it from the comparison. The comparison links to replay evidence.</p>
 <p class="eps-point-detail" hidden></p>
 <p class="eps-plot-empty" hidden>No matching events can be plotted.</p></figure>'''
 
@@ -717,7 +717,8 @@ def write_replay_comparison(bundles, destination):
                 reaction = "up" if raw_return > 0 else "down" if raw_return < 0 else "flat"
                 price_move = f'<a aria-label="{name} market evidence, {price_move}%" href="{market_link}">{price_move}%</a>'
                 point_filters = (f'data-eps="{direction.lower()}" data-move="{reaction}" '
-                                 f'{relative_filter} {reference_filter} {threshold_filter} {filters}')
+                                 f'{relative_filter} {reference_filter} {threshold_filter} {filters} '
+                                 f'data-compare-id="{escape(data["input_sha256"])}"')
                 x = float(eps_percent) if eps_percent is not None else None
                 eps_points.append((x, float(raw_return), name, market_link, point_filters))
                 if raw_relative is not None:
@@ -810,6 +811,20 @@ def write_replay_comparison(bundles, destination):
 <p role="status" id="eps-matches"></p>
 <p id="eps-observed-returns" hidden></p></form>
 {eps_direction_table(directions)}
+<section id="eps-side-by-side" hidden>
+<h2>Compare two events</h2>
+<p>Choose from the EPS events matching your filters.</p>
+<label>First event <select data-compare-choice></select></label>
+<label>Second event <select data-compare-choice></select></label>
+<button type="button" data-clear-comparison>Clear selection</button>
+<a data-comparison-link hidden>Link to this comparison</a>
+<div class="nd-table"><table hidden>
+<caption>Selected earnings events</caption>
+<thead><tr><th scope="col">Metric</th><th scope="col" data-compare-heading></th>
+<th scope="col" data-compare-heading></th></tr></thead>
+<tbody></tbody></table></div>
+<p role="status" data-compare-status></p>
+</section>
 <table id="eps-comparison">
 <caption>Adjusted diluted EPS in USD per share and returns over the event window. Relative returns compare with {escape(benchmark)}.</caption>
 <thead><tr><th scope="col">Event</th><th scope="col">Pre-release estimate</th>
@@ -856,8 +871,13 @@ function saveFilters() {
     for (const field of filterFields) {
         if (field.value !== filterDefaults.get(field.name)) saved.set(field.name, field.value);
     }
+    for (const [index, choice] of comparisonChoices.entries()) {
+        if (choice.value) saved.set("event" + (index + 1), choice.value);
+    }
     const hash = saved.size ? filterPrefix + saved.toString() : "";
     if (hash !== location.hash) history.replaceState(null, "", location.href.split("#")[0] + hash);
+    const comparisonLink = comparison?.querySelector("[data-comparison-link]");
+    if (comparisonLink) comparisonLink.href = location.href;
 }
 function csvCell(value, column) {
     let text = String(value ?? "");
@@ -914,6 +934,116 @@ function describeIssuerReturns(issuers, relative) {
     return ` By issuer (${direction}/observed): `
         + groups.map(([issuer, counts]) => `${issuer} ${counts.negative}/${counts.observed}`).join(" · ") + ".";
 }
+const comparison = document.getElementById("eps-side-by-side");
+const comparisonChoices = [...(comparison?.querySelectorAll("[data-compare-choice]") ?? [])];
+const comparisonPoints = document.querySelectorAll("[data-compare-id]");
+const eventRecords = new Map(Array.from(document.querySelectorAll("#eps-comparison tr[data-export]"), row => {
+    const data = JSON.parse(row.dataset.export);
+    return [data.replay_sha256, {row, data}];
+}));
+function eventLabel(data) {
+    return `${data.ticker} ${data.quarter} · ${data.release_available_at.slice(0, 10)}`;
+}
+function drawComparison() {
+    const table = comparison.querySelector("table");
+    const status = comparison.querySelector("[data-compare-status]");
+    const records = comparisonChoices.map(choice => eventRecords.get(choice.value)?.data);
+    table.hidden = records.some(record => !record) || records[0] === records[1];
+    status.textContent = table.hidden
+        ? (records[0] && records[0] === records[1] ? "Choose two different events." : "Select two events to compare.")
+        : "Comparison ready.";
+    comparison.querySelector("[data-comparison-link]").hidden = table.hidden;
+    const selected = new Set(comparisonChoices.map(choice => choice.value).filter(Boolean));
+    for (const point of comparisonPoints) {
+        point.toggleAttribute("data-compared", selected.has(point.dataset.compareId));
+        point.setAttribute("role", "button");
+        point.setAttribute("aria-pressed", String(selected.has(point.dataset.compareId)));
+    }
+    const body = table.tBodies[0];
+    body.replaceChildren();
+    if (table.hidden) return;
+    const headers = table.querySelectorAll("[data-compare-heading]");
+    records.forEach((record, index) => {
+        const link = document.createElement("a");
+        link.href = record.case_replay_path;
+        link.textContent = eventLabel(record);
+        headers[index].replaceChildren(link);
+    });
+    const number = new Intl.NumberFormat("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    const metric = (value, unit) => value === null || value === undefined ? "Unavailable" : number.format(value) + unit;
+    const fields = [
+        ["EPS reference", data => data.reference_label],
+        ["Reported EPS basis", data => data.reported_eps_basis || data.eps_share_basis || "Unspecified"],
+        ["Reference EPS", data => metric(data.reference_eps_usd_per_share, " USD/share")],
+        ["Reported EPS", data => metric(data.reported_eps_usd_per_share, " USD/share")],
+        ["EPS surprise", data => metric(data.eps_surprise_pct, "%")],
+        ["Next-close stock return", data => metric(data.stock_return_pct, "%")],
+        ["Return relative to benchmark", data => metric(data.benchmark_relative_pp, " pp") + " · " + data.benchmark],
+    ];
+    for (const [label, getValue] of fields) {
+        const row = body.insertRow();
+        const heading = document.createElement("th");
+        heading.scope = "row";
+        heading.textContent = label;
+        row.append(heading);
+        for (const record of records) row.insertCell().textContent = getValue(record);
+    }
+}
+function updateComparisonChoices() {
+    if (!comparison) return;
+    for (const choice of comparisonChoices) {
+        const selected = choice.value;
+        choice.replaceChildren(new Option("Select an event", ""));
+        for (const [id, {row, data}] of eventRecords) {
+            if (!row.hidden) choice.append(new Option(eventLabel(data), id));
+        }
+        if ([...choice.options].some(option => option.value === selected)) choice.value = selected;
+        choice.disabled = choice.options.length === 1;
+    }
+    comparison.hidden = false;
+    drawComparison();
+}
+function syncComparison() {
+    drawComparison();
+    saveFilters();
+}
+function restoreComparison() {
+    const hash = location.hash;
+    const params = new URLSearchParams(hash.startsWith(filterPrefix) ? hash.slice(filterPrefix.length) : "");
+    for (const [index, choice] of comparisonChoices.entries()) {
+        const id = params.get("event" + (index + 1));
+        choice.value = [...choice.options].some(option => option.value === id) ? id : "";
+    }
+    drawComparison();
+    const link = comparison?.querySelector("[data-comparison-link]");
+    if (link) link.href = location.href;
+}
+for (const choice of comparisonChoices) choice.addEventListener("change", syncComparison);
+for (const point of comparisonPoints) {
+    point.addEventListener("click", event => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        const id = point.dataset.compareId;
+        const chosen = comparisonChoices.find(choice => choice.value === id);
+        if (chosen) chosen.value = "";
+        else (comparisonChoices.find(choice => !choice.value) ?? comparisonChoices[1]).value = id;
+        syncComparison();
+        const detail = point.closest("figure").querySelector(".eps-point-detail");
+        describePoint(event);
+        detail.textContent += chosen ? " · Removed from comparison." : " · Added to comparison.";
+    });
+    point.addEventListener("keydown", event => {
+        if (event.key === " ") {
+            event.preventDefault();
+            point.click();
+        }
+    });
+}
+comparison?.querySelector("[data-clear-comparison]").addEventListener("click", () => {
+    for (const choice of comparisonChoices) choice.value = "";
+    syncComparison();
+    comparisonChoices[0].focus();
+});
 function showMatches() {
     const {issuer, year, quarter} = caseFilters.elements;
     const eps = epsFilters?.elements.eps.value ?? "";
@@ -967,6 +1097,7 @@ function showMatches() {
         }
     }
     if (exportButton) exportButton.disabled = epsEvents === 0;
+    updateComparisonChoices();
     for (const chart of charts) {
         chart.hidden = chart.dataset.returnChart !== returnMetric;
         chart.querySelector(".eps-plot-empty").hidden = chart.querySelector("[data-eps-point]:not([hidden])") !== null;
@@ -1013,7 +1144,7 @@ for (const form of [caseFilters, epsFilters]) {
     form.addEventListener("change", () => { showMatches(); saveFilters(); });
     form.hidden = false;
 }
-addEventListener("hashchange", () => { restoreFilters(); showMatches(); });
+addEventListener("hashchange", () => { restoreFilters(); showMatches(); restoreComparison(); });
 function syncPills() {
     for (const button of document.querySelectorAll("[data-issuer-choice], [data-chart-choice]")) {
         const selected = button.hasAttribute("data-issuer-choice")
@@ -1033,6 +1164,7 @@ for (const form of [caseFilters, epsFilters]) form?.addEventListener("change", s
 addEventListener("hashchange", syncPills);
 restoreFilters();
 showMatches();
+restoreComparison();
 syncPills();
 </script>"""
     issuer_options = "".join(f'<option>{escape(issuer)}</option>' for issuer in sorted(issuers))

@@ -1,23 +1,50 @@
 """Build the sourced earnings calendar and browser-local watchlist views."""
 
-from datetime import UTC, date, datetime
+import json
+from hashlib import sha256
+from datetime import UTC, date, datetime, timedelta
 from html import escape
 from itertools import groupby
+from pathlib import Path
+from re import fullmatch
+from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 from nightdesk.review_theme import display_time, document
 
 
-# Times are the publisher-announced conference calls, in New York time.
-EVENTS = (
-    ("ORCL", "Oracle", "Q2 FY2027", "2026-12-14T17:00:00-05:00", "Results after market close",
-     "https://investor.oracle.com/investor-news/news-details/2026/Oracle-Sets-the-Date-for-its-Second-Quarter-Fiscal-Year-2027-Earnings-Announcement/"),
-    ("ACN", "Accenture", "Q1 FY2027", "2026-12-17T08:00:00-05:00", "Results before the call",
-     "https://newsroom.accenture.com/news/2026/accenture-to-announce-first-quarter-fiscal-2027-results"),
-    ("MU", "Micron Technology", "Q1 FY2027", "2026-12-17T16:30:00-05:00", "Historical EPS scenarios available",
-     "https://investors.micron.com/news/press-release/2026/Micron-Technology-to-Report-Fiscal-First-Quarter-Results-on-December-17-2026/"),
-    ("NKE", "Nike", "Q2 FY2027", "2026-12-17T17:00:00-05:00", "Results scheduled around 4:15 PM ET",
-     "https://investors.nikeinc.com/investors/news-events-and-reports/investor-news/investor-news-details/2026/NIKE-Inc--Announces-Second-Quarter-Fiscal-2027-Earnings-and-Conference-Call/default.aspx"),
-)
+CALENDAR = Path(__file__).resolve().parents[1] / "examples/earnings-calendar.json"
+
+
+def load_calendar(path=CALENDAR):
+    feed = json.loads(path.read_bytes())
+    calendar_events(feed)
+    return feed
+
+
+def calendar_events(feed):
+    if feed["schema"] != 1 or feed["timezone"] != "America/New_York":
+        raise ValueError("Unsupported earnings calendar schema or timezone")
+    seen = set()
+    events = []
+    zone = ZoneInfo(feed["timezone"])
+    for row in feed["events"]:
+        ticker, issuer, period, when, note, url = (
+            row[key] for key in ("ticker", "issuer", "period", "call_at", "release_note", "source_url")
+        )
+        call = datetime.fromisoformat(when)
+        source = urlsplit(url)
+        identity = ticker, period
+        if (not fullmatch(r"[A-Z][A-Z0-9.\-]{0,11}", ticker)
+                or not fullmatch(r"Q[1-4] FY[0-9]{4}", period) or not issuer.strip()
+                or call.utcoffset() is None or call.astimezone(zone).isoformat() != call.isoformat()
+                or source.scheme != "https" or not source.hostname or source.username
+                or identity in seen):
+            raise ValueError(f"Invalid or duplicate earnings call for {identity}")
+        seen.add(identity)
+        events.append((ticker, issuer, period, when, note, url))
+    return sorted(events, key=lambda event: event[3])
+
 
 STYLE = """
 .nd-review [hidden]{display:none!important}
@@ -30,6 +57,7 @@ STYLE = """
 .nd-workspace button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
 .nd-workspace button:focus-visible,.nd-watch-panel input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .nd-watch-list{display:flex;gap:.45rem;flex-wrap:wrap;width:100%}.nd-watch-list button{border-radius:2rem}
+.nd-watch-panel [data-watch-backup]{width:100%}.nd-watch-panel [data-watch-backup] input{width:min(100%,16rem)}
 .nd-watch-feedback{flex-basis:100%;margin:0;font-size:.87rem;color:var(--muted)}
 .nd-agenda-day{margin:1.4rem 0}.nd-agenda-day h2{font-size:2rem}
 .nd-workspace .nd-agenda-event{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;align-items:center;gap:1rem;margin:.65rem 0;background:var(--card)}
@@ -44,7 +72,8 @@ STYLE = """
 SCRIPT = """
 <script>
 const workspace = document.querySelector('.nd-workspace');
-const storageKey = 'night-desk.watchlist.v1';
+const storageKey = 'night-desk.watchlist.v2';
+const legacyKey = 'night-desk.watchlist.v1';
 const panel = workspace.querySelector('[data-watch-panel]');
 const form = panel.querySelector('form');
 const filter = panel.querySelector('[data-filter-watch]');
@@ -53,16 +82,94 @@ const list = panel.querySelector('[data-watch-list]');
 const rows = [...workspace.querySelectorAll('[data-watch-row]')];
 const empty = workspace.querySelector('[data-watch-empty]');
 const pattern = /^[A-Z][A-Z0-9.-]{0,11}$/;
+const readKey = 'night-desk.read-observations.v1';
+let readObservations = new Set();
+function loadReadObservations() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(readKey) || '[]');
+    if (Array.isArray(stored)) readObservations = new Set(stored);
+  } catch {}
+}
+loadReadObservations();
 let saved = new Set();
 let canSave = true;
-try {
-  const parsed = JSON.parse(localStorage.getItem(storageKey) || '[]');
-  if (Array.isArray(parsed)) saved = new Set(parsed.filter(value => typeof value === 'string' && pattern.test(value)));
-} catch (error) { canSave = false; }
+function loadPreferences() {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    const legacy = localStorage.getItem(legacyKey);
+    let parsed;
+    try { parsed = JSON.parse(raw || 'null'); } catch { parsed = null; }
+    let tickers = parsed?.version === 2 ? parsed.tickers : undefined;
+    if (!Array.isArray(tickers)) {
+      try { tickers = JSON.parse(legacy || '[]'); } catch { tickers = []; }
+    }
+    saved = new Set(Array.isArray(tickers) ? tickers.filter(value =>
+      typeof value === 'string' && pattern.test(value)) : []);
+    canSave = true;
+  } catch { canSave = false; }
+}
+loadPreferences();
+const weekNav = workspace.querySelector('[data-week-nav]');
+const weekStatus = workspace.querySelector('[data-week-status]');
+const days = [...workspace.querySelectorAll('[data-agenda-day]')];
+const dayMs = 86400000;
+function monday(day) {
+  const date = new Date(day + 'T00:00:00Z');
+  if (!Number.isFinite(date.valueOf()) || date.toISOString().slice(0, 10) !== day) return '';
+  date.setUTCDate(date.getUTCDate() - (date.getUTCDay() + 6) % 7);
+  return date.toISOString().slice(0, 10);
+}
+function shiftWeek(day, offset) {
+  return new Date(Date.parse(day) + offset * 7 * dayMs).toISOString().slice(0, 10);
+}
+const archiveWeek = weekNav?.dataset.archiveWeek;
+const etToday = new Intl.DateTimeFormat('sv-SE', {timeZone: 'America/New_York'}).format(new Date());
+const thisWeek = monday(etToday);
+let week = monday(new URL(location.href).searchParams.get('week') || '') || archiveWeek || thisWeek;
+const desk = workspace.querySelector('[data-personal-desk]');
+const undo = panel.querySelector('[data-watch-undo]');
+let lastRemoved;
 let watchOnly = new URL(location.href).searchParams.get('watch') === '1';
+
+function renderDesk() {
+  if (!desk) return;
+  const entries = desk.querySelector('[data-desk-entries]');
+  const summary = desk.querySelector('[data-desk-summary]');
+  entries.replaceChildren();
+  if (!saved.size) {
+    summary.textContent = 'Follow companies to see their confirmed calls here.';
+    return;
+  }
+  const calls = [...desk.querySelectorAll('template[data-call]')]
+    .filter(call => Date.parse(call.dataset.call) >= Date.now());
+  const upcoming = new Map();
+  for (const call of calls) {
+    if (saved.has(call.dataset.ticker) && !upcoming.has(call.dataset.ticker)) {
+      upcoming.set(call.dataset.ticker, call);
+    }
+  }
+  summary.textContent = saved.size + ' followed · ' + upcoming.size + ' with a confirmed upcoming call in this feed';
+  const ordered = [...upcoming.keys(), ...[...saved].filter(ticker => !upcoming.has(ticker)).sort()];
+  for (const ticker of ordered) {
+    const item = document.createElement('li');
+    const heading = document.createElement('strong');
+    heading.textContent = ticker;
+    item.append(heading);
+    const call = upcoming.get(ticker);
+    if (call) {
+      item.append(call.content.cloneNode(true));
+    } else {
+      item.append(' · No upcoming call confirmed in this feed.');
+    }
+    entries.append(item);
+  }
+}
 
 function render(message = '') {
   list.replaceChildren();
+  renderDesk();
+  undo.hidden = !lastRemoved;
+  if (lastRemoved) undo.textContent = 'Undo unfollowing ' + lastRemoved;
   for (const ticker of [...saved].sort()) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -71,12 +178,20 @@ function render(message = '') {
     button.textContent = ticker + ' ×';
     list.append(button);
   }
-  filter.setAttribute('aria-pressed', String(watchOnly));
+  filter?.setAttribute('aria-pressed', String(watchOnly));
   let visible = 0;
   for (const row of rows) {
     const ticker = row.dataset.watchRow;
     const following = saved.has(ticker);
-    row.hidden = watchOnly && !following;
+    const agendaDay = row.closest('[data-agenda-day]');
+    const read = row.dataset.observation && readObservations.has(row.dataset.observation);
+    const mark = row.querySelector('[data-read-toggle]');
+    if (mark) {
+      mark.hidden = false;
+      mark.textContent = read ? 'Mark unread' : 'Mark read';
+    }
+    row.hidden = Boolean(read && workspace.querySelector('[data-unread-only]')?.checked)
+      || Boolean(agendaDay && agendaDay.dataset.week !== week) || (watchOnly && !following);
     if (!row.hidden) visible++;
     const toggle = row.querySelector('[data-watch-toggle]');
     toggle.setAttribute('aria-pressed', String(following));
@@ -85,16 +200,74 @@ function render(message = '') {
   for (const day of workspace.querySelectorAll('[data-agenda-day]')) {
     day.hidden = !day.querySelector('[data-watch-row]:not([hidden])');
   }
-  empty.hidden = !watchOnly || visible > 0;
+  const hasWeek = !weekNav || days.some(day => day.dataset.week === week);
+  if (empty) empty.hidden = !hasWeek || !watchOnly || visible > 0;
+  if (weekStatus) weekStatus.textContent = 'Week of ' + week + ' · Eastern time' +
+    (hasWeek ? '' : ' · No confirmed calls in this feed');
+  if (weekNav) {
+    for (const link of weekNav.querySelectorAll('[data-week]')) {
+      const destinations = {previous: shiftWeek(week, -1), next: shiftWeek(week, 1),
+        current: thisWeek, archive: archiveWeek};
+      const url = new URL(location.href);
+      url.searchParams.set('week', destinations[link.dataset.week]);
+      link.href = url;
+      link.hidden = link.dataset.week === 'archive' && !archiveWeek;
+    }
+  }
   status.textContent = [message, saved.size + ' followed', ...(canSave ? [] : ['Saved for this page only'])].filter(Boolean).join(' · ');
 }
 
-function change(ticker, following) {
-  following ? saved.add(ticker) : saved.delete(ticker);
-  try { localStorage.setItem(storageKey, JSON.stringify([...saved])); }
-  catch (error) { canSave = false; }
-  render(following ? 'Following ' + ticker : 'Unfollowed ' + ticker);
+function persist(message) {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({version: 2, tickers: [...saved]}));
+    canSave = true;
+  } catch { canSave = false; }
+  render(message);
 }
+function change(ticker, following) {
+  if (following) {
+    saved.add(ticker);
+    if (lastRemoved === ticker) lastRemoved = undefined;
+  } else {
+    saved.delete(ticker);
+    lastRemoved = ticker;
+  }
+  persist(following ? 'Following ' + ticker : 'Unfollowed ' + ticker);
+}
+undo.addEventListener('click', () => {
+  if (!lastRemoved) return;
+  change(lastRemoved, true);
+  form.querySelector('input').focus();
+});
+const backup = panel.querySelector('[data-watch-backup]');
+const backupFile = backup.querySelector('input[type=file]');
+backup.querySelector('[data-watch-export]').addEventListener('click', () => {
+  const data = JSON.stringify({version: 2, tickers: [...saved].sort()}, null, 2);
+  const url = URL.createObjectURL(new Blob([data], {type: 'application/json'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'night-desk-watchlist.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+backupFile.addEventListener('change', async () => {
+  const [file] = backupFile.files;
+  if (!file) return;
+  backupFile.value = '';
+  try {
+    if (file.size > 65536) throw new Error('Watchlist backup exceeds 64 KB.');
+    const data = JSON.parse(await file.text());
+    if (data?.version !== 2 || !Array.isArray(data.tickers)
+        || data.tickers.some(ticker => typeof ticker !== 'string' || !pattern.test(ticker))) {
+      throw new Error('Select a valid Night Desk watchlist backup.');
+    }
+    const before = saved.size;
+    saved = new Set([...saved, ...data.tickers]);
+    persist('Imported ' + (saved.size - before) + ' new tickers');
+  } catch {
+    render('Could not import. Select a valid Night Desk JSON backup under 64 KB.');
+  }
+});
 form.addEventListener('submit', event => {
   event.preventDefault();
   const input = form.querySelector('input');
@@ -105,6 +278,17 @@ form.addEventListener('submit', event => {
   input.focus();
 });
 workspace.addEventListener('click', event => {
+  const mark = event.target.closest('[data-read-toggle]');
+  if (mark) {
+    const key = mark.closest('[data-observation]').dataset.observation;
+    if (readObservations.has(key)) readObservations.delete(key); else readObservations.add(key);
+    let message = readObservations.has(key) ? 'Marked read' : 'Marked unread';
+    try { localStorage.setItem(readKey, JSON.stringify([...readObservations])); }
+    catch { message += ' for this page only'; }
+    render(message);
+    if (mark.closest('[hidden]')) workspace.querySelector('[data-unread-only]').focus();
+    return;
+  }
   const toggle = event.target.closest('[data-watch-toggle]');
   if (toggle) {
     const ticker = toggle.dataset.watchToggle;
@@ -113,14 +297,26 @@ workspace.addEventListener('click', event => {
     if (removedFromList || toggle.closest('[hidden]')) form.querySelector('input').focus();
   }
 });
-filter.addEventListener('click', () => {
+filter?.addEventListener('click', () => {
   watchOnly = !watchOnly;
   const url = new URL(location.href);
   if (watchOnly) url.searchParams.set('watch', '1'); else url.searchParams.delete('watch');
   history.replaceState(null, '', url);
   render();
 });
-workspace.querySelector('[data-clear-filter]').addEventListener('click', () => { filter.click(); filter.focus(); });
+workspace.querySelector('[data-clear-filter]')?.addEventListener('click', () => { filter.click(); filter.focus(); });
+window.addEventListener('storage', event => {
+  if (event.key === readKey || event.key === null) {
+    loadReadObservations();
+    render();
+  }
+  if (event.key === storageKey || event.key === legacyKey || event.key === null) {
+    lastRemoved = undefined;
+    loadPreferences();
+    render();
+  }
+});
+workspace.querySelector('[data-unread-only]')?.addEventListener('change', () => render());
 panel.hidden = false;
 for (const button of workspace.querySelectorAll('[data-watch-toggle]')) button.hidden = false;
 render();
@@ -128,28 +324,59 @@ render();
 """
 
 
-def watch_controls():
+def watch_controls(*, filterable=True):
     return (
         '<section class="nd-card nd-watch-panel" data-watch-panel hidden><div><h2>Your watchlist</h2>'
         '<small>Saved in this browser.</small></div><form><label for="watch-ticker">Ticker</label>'
         '<input id="watch-ticker" name="ticker" placeholder="e.g. MU" maxlength="12" required>'
         '<button type="submit">Follow ticker</button></form>'
-        '<button type="button" data-filter-watch aria-pressed="false">Following only</button>'
-        '<div class="nd-watch-list" data-watch-list></div><p class="nd-watch-feedback" role="status"></p></section>'
+        + ('<button type="button" data-filter-watch aria-pressed="false">Following only</button>' if filterable else '')
+        + '<button type="button" data-watch-undo hidden>Undo unfollow</button>'
+        '<details data-watch-backup><summary>Move watchlist between devices</summary>'
+        '<p>Import adds tickers to your current watchlist.</p>'
+        '<button type="button" data-watch-export>Export watchlist</button> '
+        '<label>Import watchlist <input type="file" accept=".json,application/json"></label></details>'
+        + '<div class="nd-watch-list" data-watch-list></div><p class="nd-watch-feedback" role="status"></p></section>'
     )
 
 
-def event_card(event, micron_reference):
+def personal_desk(events, *, heading):
+    templates = []
+    for ticker, _, _, when, _, _ in events:
+        date_of_call = datetime.fromisoformat(when).date()
+        week = date_of_call - timedelta(days=date_of_call.weekday())
+        templates.append(
+            f'<template data-ticker="{escape(ticker)}" data-call="{escape(when)}">'
+            f' · <time datetime="{escape(when)}">{display_time(when)}</time> · '
+            f'<a href="earnings-week.html?week={week}&amp;watch=1">Open confirmed call</a></template>'
+        )
+    return (
+        f'<section class="nd-card" data-personal-desk><h2>{escape(heading)}</h2>'
+        '<p data-desk-summary>Open Earnings Week to browse the calendar.</p>'
+        '<ul data-desk-entries></ul>'
+        '<p class="nd-muted">Following changes this view on this device. The calendar and verified filing '
+        'snapshot cover different sets of companies.</p>' + "".join(templates) + '</section>'
+    )
+
+
+def event_card(event, micron_reference, metadata):
     ticker, name, quarter, when, note, url = event
     day = datetime.fromisoformat(when).date()
     extra = ""
     if ticker == "MU" and micron_reference:
         extra = (f'<p>Sealed adjusted EPS reference: <strong>${escape(micron_reference)}</strong> per share. '
                  '<a href="sealed.html">Open the historical return range and its evidence</a>.</p>')
+    if checked := metadata.get("checked_at"):
+        extra += f'<p>Source checked <time datetime="{escape(checked)}">{display_time(checked)}</time>.</p>'
+    if revisions := metadata.get("revisions"):
+        extra += '<h4>Call time revisions</h4><ul>' + "".join(
+            f'<li>{display_time(revision["previous_call_at"])} → {display_time(revision["call_at"])} '
+            f'· checked {display_time(revision["checked_at"])}</li>' for revision in revisions
+        ) + '</ul>'
     return (
         f'<article class="nd-card nd-agenda-event" data-watch-row="{ticker}">'
-        f'<div><div class="nd-label">{ticker} · {quarter}</div><h3>{name}</h3></div>'
-        f'<div><time datetime="{when}">{display_time(when)}</time><small>{note}</small></div>'
+        f'<div><div class="nd-label">{ticker} · {quarter}</div><h3>{escape(name)}</h3></div>'
+        f'<div><time datetime="{escape(when)}">{display_time(when)}</time><small>{escape(note)}</small></div>'
         f'<div class="nd-agenda-actions"><button type="button" data-watch-toggle="{ticker}" hidden>Follow {ticker}</button>'
         f'<a class="nd-stamp" href="calendar-{ticker.lower()}-{day.isoformat()}.ics" download>Add to calendar</a></div>'
         f'<details><summary>Release details</summary><p>Publisher-confirmed earnings call. '
@@ -157,7 +384,83 @@ def event_card(event, micron_reference):
     )
 
 
-def write_workspaces(root, report, *, micron_reference=None, festive=False):
+def nightly_filing_section(state):
+    run = state.get("latest_brief_run") if state else None
+    if not run:
+        return ""
+    rows = []
+    for row in run.get("filing_observations", []):
+        ticker = escape(row["ticker"])
+        form = escape(row["form"])
+        filed = escape(row["filed"])
+        version = sha256(json.dumps(row, sort_keys=True).encode()).hexdigest()
+        rows.append(
+            f'<article class="nd-card nd-agenda-event" data-watch-row="{ticker}" data-observation="{version}">'
+            f'<div><div class="nd-label">{ticker} · SEC filing</div><h3>New {form} filing</h3></div>'
+            f'<div><time datetime="{filed}">{filed}</time><small>Archil verified the filing record</small></div>'
+            f'<div class="nd-agenda-actions"><button type="button" data-watch-toggle="{ticker}" hidden>Follow {ticker}</button>'
+            '<button type="button" data-read-toggle hidden>Mark read</button></div>'
+            f'<details><summary>Sources and evidence</summary><p><a href="{escape(row["source_url"])}">'
+            'Open the SEC filing</a> · <a href="nightly-state.json">Open observation metadata</a></p>'
+            f'<p>Archived filing SHA-256 <code>{escape(row["filing_sha256"][:12])}…</code> '
+            f'· verified text line {row["line"]}</p></details></article>'
+        )
+    return (
+        '<section><h2>Filings in the last complete brief</h2>'
+        '<p>This list covers individual SEC filings that have publishable evidence.</p>'
+        + ("".join(rows) or '<p>No individual filing observations are available for this brief.</p>')
+        + '</section>'
+    )
+
+
+def observation_section(feed):
+    rows = []
+    seen = set()
+    for row in feed["observations"]:
+        ticker = escape(row["ticker"])
+        if ticker in seen:
+            continue
+        seen.add(ticker)
+        reference, reported = row["reference"], row["reported"]
+        rows.append(
+            f'<article class="nd-card nd-agenda-event" data-watch-row="{ticker}" data-observation="{row["version"]}">'
+            f'<div><div class="nd-label">{ticker} · {escape(row["quarter"])}</div><h3>Adjusted diluted EPS</h3></div>'
+            f'<div><strong>{escape(reference["value"])} → {escape(reported["value"])} USD/share</strong>'
+            f'<small>{display_time(row["known_at"])} · Historical release</small></div>'
+            f'<div class="nd-agenda-actions"><button type="button" data-watch-toggle="{ticker}" hidden>Follow {ticker}</button>'
+            '<button type="button" data-read-toggle hidden>Mark read</button></div>'
+            f'<details><summary>Sources and evidence</summary><p><a href="{escape(reference["url"])}">Pre-release reference</a>'
+            f' · <a href="{escape(reported["url"])}">Reported EPS</a> · '
+            f'<a href="{escape(row["replay_path"])}">Open the release replay</a></p></details></article>'
+        )
+    if not rows:
+        return ""
+    return ('<section><h2>Latest EPS observations in the replay archive</h2>'
+            '<p>Historical releases from the review bundle.</p>'
+            '<label><input type="checkbox" data-unread-only>Unread only</label>'
+            '<p><a href="replay-observations.json">Download verified replay observations</a></p>'
+            + "".join(rows) + '</section>')
+
+
+def ical_text(value):
+    return value.replace("\\", "\\\\").replace("\r\n", "\n").replace("\r", "\n").replace(
+        "\n", "\\n").replace(",", "\\,").replace(";", "\\;")
+
+
+def fold_ical_line(line):
+    segments = []
+    current = bytearray()
+    for character in line:
+        encoded = character.encode("utf-8")
+        if len(current) + len(encoded) > 75:
+            segments.append(bytes(current))
+            current = bytearray(b" ")
+        current.extend(encoded)
+    segments.append(bytes(current))
+    return b"\r\n".join(segments)
+
+
+def write_workspaces(root, report, *, calendar_feed, micron_reference=None, festive=False, nightly="", observations_feed=None, nightly_state=None):
     def save_page(filename, title, label, body):
         empty = ('<div class="nd-empty" data-watch-empty hidden><p>No entries for your watchlist in this view.</p>'
                  '<button type="button" data-clear-filter>Show all</button></div>')
@@ -166,27 +469,40 @@ def write_workspaces(root, report, *, micron_reference=None, festive=False):
         page = document(title, content, filename, festive=festive, script=SCRIPT)
         (root / filename).write_text(page.replace("</style>", STYLE + "</style>", 1), encoding="utf-8")
 
-    for ticker, name, _, when, _, url in EVENTS:
+    events = calendar_events(calendar_feed)
+    metadata = {(row["ticker"], row["period"]): row for row in calendar_feed["events"]}
+    for ticker, name, period, when, _, url in events:
         start = datetime.fromisoformat(when)
         utc = start.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
         filename = f"calendar-{ticker.lower()}-{start.date().isoformat()}.ics"
+        event_metadata = metadata[ticker, period]
+        checked = datetime.fromisoformat(event_metadata.get("checked_at", "2026-12-13T00:00:00+00:00"))
+        stamp = checked.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
+        sequence = len(event_metadata.get("revisions", []))
         lines = [
             "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Night Desk//Earnings Calendar//EN",
-            "BEGIN:VEVENT", f"UID:{ticker}-{start.date()}@night-desk",
-            "DTSTAMP:20261213T000000Z", f"DTSTART:{utc}",
-            f"SUMMARY:{name} earnings call", f"URL:{url}", "END:VEVENT", "END:VCALENDAR", "",
+            "BEGIN:VEVENT", f"UID:{ticker}-{period.replace(' ', '-')}@night-desk",
+            f"DTSTAMP:{stamp}", f"DTSTART:{utc}", f"SEQUENCE:{sequence}",
+            f"SUMMARY:{ical_text(name)} earnings call", f"URL:{url}", "END:VEVENT", "END:VCALENDAR", "",
         ]
-        # The calendar format folds long UTF-8 content lines at 75 octets.
-        folded = ["\r\n ".join([line[:75], *(line[i:i+74] for i in range(75, len(line), 74))]) for line in lines]
-        (root / filename).write_bytes("\r\n".join(folded).encode("ascii"))
+        (root / filename).write_bytes(b"\r\n".join(map(fold_ical_line, lines)))
 
     days = []
-    for day, entries in groupby(EVENTS, key=lambda event: date.fromisoformat(event[3][:10])):
-        days.append(f'<div class="nd-agenda-day" data-agenda-day><h2>{day:%A %b} {day.day}</h2>'
-                    + "".join(event_card(entry, micron_reference) for entry in entries) + "</div>")
-    save_page("earnings-week.html", "Earnings week", "December 14–18, 2026 · Eastern time",
-              '<p class="nd-muted">Selected company-confirmed earnings calls. Follow a ticker to make this your agenda.</p>'
-              + "".join(days))
+    for day, entries in groupby(events, key=lambda event: date.fromisoformat(event[3][:10])):
+        monday = day - timedelta(days=day.weekday())
+        days.append(f'<div class="nd-agenda-day" data-agenda-day data-week="{monday}"><h2>{day:%A %b} {day.day}</h2>'
+                    + "".join(event_card(entry, micron_reference, metadata[entry[0], entry[2]]) for entry in entries) + "</div>")
+    archive_day = date.fromisoformat(events[-1][3][:10]) if events else None
+    archive_week = archive_day - timedelta(days=archive_day.weekday()) if archive_day else ""
+    navigation = (
+        f'<nav aria-label="Earnings calendar weeks" data-week-nav data-archive-week="{archive_week}">'
+        '<a data-week="previous">Previous week</a> · <a data-week="current">This week</a> · '
+        '<a data-week="next">Next week</a> · <a data-week="archive">Latest archived week</a></nav>'
+        '<p data-week-status role="status"></p>'
+    )
+    save_page("earnings-week.html", "Earnings week", "Company-confirmed calls · Eastern time",
+              navigation + '<p class="nd-muted">Selected company-confirmed earnings calls. '
+              'Follow a ticker to make this your agenda.</p>' + "".join(days))
 
     brief = '<p class="nd-muted">This bundle has no verified night shift receipt.</p>'
     if report:
@@ -196,15 +512,15 @@ def write_workspaces(root, report, *, micron_reference=None, festive=False):
         change_label = "verified change" if changes == 1 else "verified changes"
         exhibit_label = "exhibit" if exhibits == 1 else "exhibits"
         brief = (
-            '<p class="nd-muted">Latest verified EDGAR run included in this bundle.</p>'
-            '<article class="nd-card nd-agenda-event" data-watch-row="NVDA"><div>'
-            '<div class="nd-label">NVDA · SEC filing</div><h3>NVIDIA</h3></div>'
+            '<p class="nd-muted">Verified EDGAR snapshot included in this bundle.</p>'
+            '<article class="nd-card nd-agenda-event" ><div>'
+            '<div class="nd-label">SEC filings</div><h3>Batch total</h3></div>'
             f'<div><time datetime="{cutoff.isoformat()}">{cutoff:%a %b} {cutoff.day}</time>'
             f'<small>{changes} {change_label} · {exhibits} {exhibit_label}</small></div>'
-            '<div class="nd-agenda-actions"><button type="button" data-watch-toggle="NVDA" hidden>Follow NVDA</button>'
+            '<div class="nd-agenda-actions">'
             '<a class="nd-stamp" href="earnings.html#call">Open replay</a></div>'
             '<details><summary>Evidence from the run</summary><p><a href="sec-night-shift-receipt.json">Open run receipt</a> · '
             '<a href="proof.html">Proof on Archil</a></p></details></article>'
         )
     save_page("morning-brief.html", "Morning brief", "Verified overnight research",
-              brief + '<p><a href="earnings-week.html?watch=1">See upcoming calls for your watchlist</a></p>')
+              personal_desk(events, heading="Upcoming for your watchlist") + nightly + nightly_filing_section(nightly_state) + brief + (observation_section(observations_feed) if observations_feed else "") + '<p><a href="earnings-week.html?watch=1">See upcoming calls for your watchlist</a></p>')

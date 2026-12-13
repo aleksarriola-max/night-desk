@@ -55,6 +55,7 @@ body.nd-review{margin:0;background:radial-gradient(ellipse at 69% -20%,#2c2017,t
 .nd-review .plot-point[data-issuer=AMD]{background:#e59a94;box-shadow:0 0 0 1px #e59a94}
 .nd-review .plot-point[data-issuer=AVGO]{background:#a8bbd9;box-shadow:0 0 0 1px #a8bbd9}
 .nd-review .plot-point[data-issuer=MU]{background:#f7dc9a;box-shadow:0 0 0 1px #f7dc9a}
+.nd-review .plot .plot-point[data-compared]{outline:3px solid var(--paper);outline-offset:4px;z-index:2}
 .nd-review .plot-point[data-issuer=NVDA][data-year="2026"][data-quarter="Q3"]{outline:2px solid var(--paper);outline-offset:2px}
 .nd-review .nd-hero-image{display:block;width:100%;height:auto;border-radius:1rem;border:1px solid var(--line);margin:1rem 0}
 .nd-review .nd-card label,.nd-review .controls label{color:var(--paper)}
@@ -178,6 +179,20 @@ body:has(.nd-landing) .nd-snow{display:none}
 @media(prefers-reduced-motion:no-preference){.nd-snow{animation:nd-snow-drift 2s ease-out both}@keyframes nd-snow-drift{from{transform:translateY(-14px);opacity:.15}to{transform:none;opacity:.38}}}
 @media(prefers-reduced-motion:reduce){.nd-snow{display:none}}
 @media(max-width:760px){.nd-review .nd-sidebar nav{display:flex}.nd-review .nd-sidebar h2{display:none}.nd-review .nd-plot-header button{padding:.4rem .52rem}.nd-snow{display:none}}
+.nd-review .nd-sidebar .nd-mobile-nav{display:none}
+.nd-review :is(a,button,summary,input,select):focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media(max-width:760px){
+.nd-review .nd-sidebar .nd-desktop-nav{display:none}
+.nd-review .nd-sidebar .nd-mobile-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.25rem}
+.nd-mobile-nav details{display:contents}
+.nd-mobile-nav :is(a,summary){display:flex;align-items:center;justify-content:center;min-height:44px}
+.nd-mobile-nav summary{cursor:pointer;color:var(--paper);border-radius:.6rem}
+.nd-mobile-nav details[open] summary{background:#2d2421}
+.nd-mobile-nav summary[aria-current]{box-shadow:inset 0 -2px var(--gold)}
+.nd-mobile-nav .nd-mobile-extra{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.nd-mobile-nav details:not([open]) .nd-mobile-extra{display:none}
+.nd-mobile-nav .nd-mobile-extra a{text-align:left;justify-content:flex-start}
+}
 @media(max-width:980px){.nd-review .nd-coverage{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){
 .nd-review main{padding-top:1.35rem}
@@ -211,15 +226,28 @@ def sidebar(active="", *, sections=True):
               ("Research", (("replays.html", "Earnings replays"), ("sealed.html", "Sealed before release"),
                             ("compare.html", "Compare events"))),
               ("Trust", (("proof.html", "Proof on Archil"),))] if sections else []
+    def link(href, label):
+        current = ' aria-current="page"' if href == active else ""
+        return f'<a href="{href}"{current}>{label}</a>'
+
     links = []
     for title, pages in groups:
         links.append(f"<h2>{title}</h2>")
-        for href, label in pages:
-            current = ' aria-current="page"' if href == active else ""
-            links.append(f'<a href="{href}"{current}>{label}</a>')
+        links.extend(link(href, label) for href, label in pages)
+    mobile = ""
+    if sections:
+        more = (("morning-brief.html", "Morning brief"), ("sealed.html", "Sealed before release"),
+                ("compare.html", "Compare events"), ("proof.html", "Proof on Archil"))
+        current = ' aria-current="true"' if any(href == active for href, _ in more) else ""
+        mobile = (
+            '<nav class="nd-mobile-nav" aria-label="Night Desk navigation">'
+            + link("review.html", "Tonight") + link("earnings-week.html", "Week") + link("replays.html", "Replays")
+            + f'<details><summary{current}>More</summary><div class="nd-mobile-extra">'
+            + "".join(link(href, label) for href, label in more) + "</div></details></nav>"
+        )
     return ('<a class="nd-skip" href="#nd-main">Skip to content</a><aside class="nd-sidebar">'
             '<a class="nd-brand" href="hero.html">Night Desk</a>'
-            f'<nav aria-label="Night Desk navigation">{"".join(links)}</nav></aside>')
+            f'<nav class="nd-desktop-nav" aria-label="Night Desk navigation">{"".join(links)}</nav>{mobile}</aside>')
 
 
 def festive_decoration(festive):
