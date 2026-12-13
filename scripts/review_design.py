@@ -8,7 +8,7 @@ from shutil import copyfile
 from statistics import median
 
 from nightdesk.return_study import scenario_bucket
-from scripts.review_archil_experiment import experiment
+from scripts.review_archil_experiment import experiment, micron_fork_comparison
 from scripts.review_workspaces import write_workspaces
 from scripts.review_cover import STYLE as COVER_STYLE, SCRIPT as COVER_SCRIPT, cover_markup
 from nightdesk.review_theme import STYLE, display_time, document, festive_decoration, sidebar
@@ -211,7 +211,12 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
         copyfile(checkpoint_path, root / checkpoint_path.name)
     visibility = read(root, "brief-reader-visibility.json", {})
     incremental = read(root, "archil-incremental-replay.json", {})
-    proof_body = (proof_intro + experiment(recovery, benchmark, checkpoint, visibility, incremental) + diagram + '<div class="nd-grid nd-two">'
+    micron_path = Path(__file__).resolve().parents[1] / "docs/evidence/micron-scenario-forks.json"
+    micron_forks = ""
+    if micron_path.is_file() and seal:
+        micron_forks = micron_fork_comparison(json.loads(micron_path.read_bytes()))
+        copyfile(micron_path, root / micron_path.name)
+    proof_body = (proof_intro + micron_forks + experiment(recovery, benchmark, checkpoint, visibility, incremental) + diagram + '<div class="nd-grid nd-two">'
                   + card("Durable workspace", "What the disk keeps",
                          '<ul><li>Earlier filings for paragraph-level diffs</li><li>Dated research snapshots</li>'
                          '<li>Pre-release seals and their archived inputs</li></ul>')

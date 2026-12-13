@@ -256,6 +256,31 @@ jobs:
           path: out/archil-incremental-replay.json
           if-no-files-found: error
 
+  archil-micron-scenario-forks:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/micron-scenario-forks'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    env:
+      ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
+      ARCHIL_REGION: aws-us-east-1
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: python scripts/check_micron_scenario_forks.py out/micron-scenario-forks.json
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: night-desk-micron-scenario-forks
+          path: out/micron-scenario-forks.json
+          if-no-files-found: error
+
   deploy-review:
     if: github.ref == 'refs/heads/main'
     needs: [test, archil-replay]

@@ -66,6 +66,55 @@ def incremental_replay(receipt):
     )
 
 
+def micron_fork_comparison(receipt):
+    reference = receipt["eps_reference"]
+    rows = []
+    details = []
+    for fork in receipt["forks"]:
+        result = fork["result"]
+        name = "Above reference" if result["branch"] == "above" else "Below reference"
+        stock = result["historical_stock_range_pct"]
+        relative = result["historical_relative_range_pp"]
+        stock_label = "Insufficient history"
+        if stock:
+            low, high = map(Decimal, stock)
+            stock_label = f"{low:+.2f}% to {high:+.2f}%"
+        relative_label = "Insufficient history"
+        if relative:
+            low, high = map(Decimal, relative)
+            relative_label = f"{low:+.2f} to {high:+.2f} pp"
+        rows.append(
+            f'<tr><th scope="row">{name}</th><td>${escape(result["hypothetical_eps"])}</td>'
+            f'<td>{Decimal(result["surprise_pct"]):+.2f}%</td><td>{result["historical_observations"]}</td>'
+            f'<td>{stock_label}</td><td>{relative_label}</td></tr>'
+        )
+        directions = result["historical_stock_directions"]
+        context = (f'{directions["up"]} rose and {directions["down"]} fell at the next regular close.'
+                   if result["historical_observations"] else
+                   'The exact sealed cohort has no comparable meet-or-miss cases. No range is estimated.')
+        details.append(
+            f'<details><summary>{name} · evidence</summary><p>{context}</p>'
+            f'<p>Fork boot <strong>{fork["boot_wall_seconds"]:.3f} s</strong> · '
+            f'Scenario evaluation <strong>{fork["analysis_wall_seconds"]:.3f} s</strong> · '
+            f'Output SHA-256 <code>{escape(fork["output_sha256"][:12])}…</code></p></details>'
+        )
+    return (
+        '<section class="nd-card nd-proof" id="micron-checkpoint-forks"><div class="nd-label">Micron · Q1 FY2027 · Two hypothetical EPS inputs</div>'
+        '<h2>One Micron checkpoint, two scenarios</h2>'
+        f'<p>Both forks use the sealed <strong>${escape(reference["value"])} adjusted diluted EPS</strong> '
+        f'guidance midpoint. <a href="{escape(reference["url"], quote=True)}">Micron guidance</a></p>'
+        '<div class="nd-table"><table><caption>Historical middle 50% of next-close returns</caption>'
+        '<thead><tr><th scope="col">Fork</th><th scope="col">Hypothetical EPS</th><th scope="col">Vs. midpoint</th>'
+        '<th scope="col">Comparable cases</th><th scope="col">Stock</th><th scope="col">Vs. Nasdaq</th></tr></thead>'
+        f'<tbody>{"".join(rows)}</tbody></table></div>{"".join(details)}'
+        f'<p>Checkpoint fingerprint <code>{escape(receipt["checkpoint_sha256"][:12])}…</code>. '
+        'Both forks read the identical seal. Each kept its own output after the sibling ran. '
+        'The parent still had the original seal and no scenario output.</p>'
+        '<p><a class="nd-stamp" href="micron-scenario-forks.json" download>Download the fork receipt and full hashes</a> '
+        '<a class="nd-stamp" href="sealed.html">Open the pre-release seal</a></p></section>'
+    )
+
+
 def experiment(recovery, benchmark, checkpoint, visibility=None, incremental=None):
     sections = [reader_visibility(visibility)] if visibility and visibility.get("status") == "passed" else []
     if incremental and incremental.get("backend") == "archil":
