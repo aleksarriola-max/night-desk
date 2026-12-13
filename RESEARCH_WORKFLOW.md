@@ -196,7 +196,8 @@ pudo construirse y evaluarse. [Revisión reproducible](https://github.com/aleksa
 
 En Q4 FY2023, AMD elevó a más de USD 3.5 mil millones su perspectiva de
 ingresos de GPU para centros de datos en 2024. En Q1 FY2024 elevó esa
-perspectiva a más de USD 4 mil millones. En el cierre de Q4 FY2024,
+perspectiva a más de USD 4 mil millones. En julio la llevó a más de USD 4.5
+mil millones y en octubre a más de USD 5 mil millones. En el cierre de Q4 FY2024,
 la empresa declaró más de USD 5 mil millones de ingresos de IA para centros
 de datos. Los replays conservan la definición y el límite inferior de cada
 cifra. La comparación es una lectura retrospectiva de las llamadas. Usa
@@ -207,6 +208,8 @@ El anexo y la llamada sustentan límites inferiores, por lo que el caso
 no calcula una sorpresa porcentual entre ambas cifras.
 [Perspectiva de Q4 FY2023](https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8897/webcast_transcript/AMD+4Q23call.pdf#page=3) ·
 [Revisión de Q1 FY2024](https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8898/webcast_transcript/AMD+1Q24call.pdf#page=3) ·
+[Revisión de Q2 FY2024](https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8899/webcast_transcript/AMD+2Q24call.pdf#page=3) ·
+[Revisión de Q3 FY2024](https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8900/webcast_transcript/AMD+3Q24call.pdf#page=4) ·
 [Resultado de Q4 FY2024](https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9090/webcast_transcript/2025-02-04+AMD+4Q+Earnings+call.pdf#page=2) ·
 [Anexo de la SEC](https://www.sec.gov/Archives/edgar/data/2488/000000248825000009/q42024991.htm)
 

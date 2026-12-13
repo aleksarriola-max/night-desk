@@ -128,13 +128,15 @@
       "source": "current_call",
       "locator": "Page 4 \u00b7 Lisa Su, prepared remarks on 2024 data center GPU revenue",
       "value": "5.0",
-      "unit": "USD billions"
+      "unit": "USD billions",
+      "value_relation": "greater_than"
     },
     "amd_data_center_gpu_prior_outlook": {
       "source": "current_call",
       "locator": "Page 4 \u00b7 Lisa Su, recapping July guidance during Q3 prepared remarks",
       "value": "4.5",
-      "unit": "USD billions"
+      "unit": "USD billions",
+      "value_relation": "greater_than"
     },
     "amd_gpu_inference_emphasis": {
       "source": "call_qa",

@@ -461,6 +461,8 @@ def expected_transcript_receipts(plan):
         ("AMD", "2024Q1", 10): ("amd-fy24q1", "call_qa"),
         ("AMD", "2024Q4", 2): ("amd-fy24q4", "current_call"),
         ("AMD", "2024Q4", 8): ("amd-fy24q4", "call_qa"),
+        ("AMD", "2024Q2", 3): ("amd-fy24q2", "current_call"),
+        ("AMD", "2024Q2", 11): ("amd-fy24q2", "call_qa"),
         ("AMD", "2024Q3", 4): ("amd-fy24q3", "current_call"),
         ("AMD", "2024Q3", 13): ("amd-fy24q3", "call_qa"),
         ("MU", "2026Q3", 10): ("mu-fy26q3", "current_call"),

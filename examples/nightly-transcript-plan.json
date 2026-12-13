@@ -53,6 +53,32 @@
   },
   {
     "ticker": "AMD",
+    "fiscal_quarter": "2024Q2",
+    "available_at": "2026-12-13T10:39:33+00:00",
+    "page": 3,
+    "evidence": "expect data center GPU revenue to exceed 4.5 billion in 2024",
+    "verification": {
+      "timing_basis": "verified_at",
+      "pdf_sha256": "1651b47d772191ad7a8316a6e8c91150c06cd689fcc22a11baaa37f7719676b3",
+      "page_text_sha256": "ad02da934561349ac581940ede8b8d1ce24e4647817c71253a7d428deebd8177",
+      "matched_text_sha256": "31d9e69b70fd10b62d210222e5dbe167162ef3a8127d98bb09879aa7cdd623d5"
+    }
+  },
+  {
+    "ticker": "AMD",
+    "fiscal_quarter": "2024Q2",
+    "available_at": "2026-12-13T10:39:33+00:00",
+    "page": 11,
+    "evidence": "the overall supply chain is tight and will remain tight through 2025",
+    "verification": {
+      "timing_basis": "verified_at",
+      "pdf_sha256": "1651b47d772191ad7a8316a6e8c91150c06cd689fcc22a11baaa37f7719676b3",
+      "page_text_sha256": "bc0159261840ca8cf87694ab8dfe0cf1ef5d0790a6db7a02021e4a8090ac35b0",
+      "matched_text_sha256": "2451e2f7556eeb3b948fd9d269f852c5c447845920520cbaa9f2a66e22ed8b6e"
+    }
+  },
+  {
+    "ticker": "AMD",
     "fiscal_quarter": "2024Q4",
     "available_at": "2026-12-13T10:04:30+00:00",
     "page": 2,
