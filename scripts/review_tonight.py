@@ -71,7 +71,8 @@ def write_tonight(root, *, report, latest, nightly, nightly_state, events, obser
                  + '<div class="nd-workspace" id="your-desk">' + personal_desk(events, heading="Your desk", nightly_state=nightly_state, observations_feed=observations_feed)
                  + watch_controls(filterable=False) + '</div>' + nightly
                  + '<p><a class="nd-outline" href="ask.html">Ask Night Desk</a></p>'
-                 + f'<section class="nd-grid nd-coverage" aria-label="Review coverage">{coverage}</section>'
+                 + '<details class="nd-card"><summary>Review coverage</summary>'
+                 + f'<div class="nd-grid nd-coverage">{coverage}</div></details>'
                  + '<div class="nd-grid nd-two nd-featured">'
                  + card("Sealed before release", "Micron’s range is already <em>sealed.</em>", envelope + seal_summary
                         + '<div class="nd-seal-action">' + days
@@ -83,7 +84,7 @@ def write_tonight(root, *, report, latest, nightly, nightly_state, events, obser
                     '<h2>What changed overnight</h2><a href="morning-brief.html">Open Morning brief</a></header>'
                     + brief + '</section>')
                  + '<section id="earnings-week"><h2>Earnings week</h2>'
-                 + '<a class="nd-advent" href="earnings-week.html"><b>14–18</b><span>December · Earnings week</span></a>'
+                 + '<a class="nd-advent" href="earnings-week.html"><span>Open the earnings calendar</span></a>'
                  + '</section>')
     if has_cover:
         dashboard += '<p><a href="hero.html">About Night Desk</a></p>'

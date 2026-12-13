@@ -42,6 +42,11 @@ def check_contrast(page, selector, minimum=4.5):
 def verify_journey(page, base_url):
     page.clock.set_fixed_time(datetime(2026, 12, 13, 15, tzinfo=UTC))
     page.goto(base_url + "review.html")
+    coverage = page.get_by_text("Review coverage", exact=True)
+    coverage.press("Enter")
+    expect(page.locator(".nd-coverage")).to_be_visible()
+    coverage.press("Enter")
+    expect(page.locator(".nd-coverage")).to_be_hidden()
     if page.viewport_size["width"] < 760:
         mobile = page.locator(".nd-mobile-nav")
         more = mobile.locator("summary")
@@ -138,6 +143,8 @@ def verify_journey(page, base_url):
     page.goto(base_url + "hero.html")
     expect(page.get_by_role("link", name="Open my brief")).to_have_attribute("href", "morning-brief.html")
     expect(page.get_by_role("button", name="Pause animation")).to_be_hidden()
+    expect(page.get_by_role("region", name="Night shift snapshot")).to_contain_text("Replaying Dec 12")
+    expect(page.get_by_role("link", name="Archived Archil run metadata")).to_have_attribute("href", "latest-night.json")
 
     page.goto(base_url + "earnings.html?practice=1#call")
     expect(page.locator("[data-stage=call]")).to_be_hidden()

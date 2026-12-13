@@ -2,6 +2,7 @@
 
 from datetime import date, datetime
 from html import escape
+from zoneinfo import ZoneInfo
 
 
 STYLE = """
@@ -144,22 +145,20 @@ def cover_markup(report, night=None, *, nightly_run=None, featured_replay=True):
         )
         footer = '<a href="nightly-state.json">Verified run metadata</a>'
     elif night:
-        from nightdesk.review_theme import display_time
-        when = display_time(night["ts"])
-        context = f'<time datetime="{escape(night["ts"])}">{escape(when.split(" · ")[0])}</time>'
+        as_of = datetime.fromisoformat(night["ts"]).astimezone(ZoneInfo("America/New_York"))
+        context = f'<time datetime="{escape(night["ts"])}">Replaying {as_of:%b} {as_of.day}</time>'
         refreshed = night["tickers"] - len(night["failed"])
         rows = (
-            ("boot", "fresh microVM · disk mounted"),
+            ("status", night["state"].capitalize()),
             ("fetch", f"SEC + consensus · {refreshed}/{night['tickers']}"),
             ("diff", "nothing changed · said once" if night["changes"] == 0
              else f"{night['changes']} verified change{'s' if night['changes'] != 1 else ''}"),
             ("verify", f"{night['brief_claims']} re-derived · {night['dropped']} dropped"),
-            ("sleep", "the disk keeps the night"),
         )
-        footer = '<a href="latest-night.json">Latest run, read from the Archil disk</a>'
+        footer = '<a href="latest-night.json">Archived Archil run metadata</a>'
     elif report:
         cutoff = date.fromisoformat(report["cutoff"])
-        context = f'<time datetime="{cutoff.isoformat()}">{cutoff:%b} {cutoff.day}</time>'
+        context = f'<time datetime="{cutoff.isoformat()}">Replaying {cutoff:%b} {cutoff.day}</time>'
         rows = (
             ("fetch", f'SEC · {amount("filings_added", "new filing")}'),
             ("diff", amount("changes", "verified change")),
