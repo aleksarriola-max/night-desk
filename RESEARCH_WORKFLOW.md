@@ -5,6 +5,48 @@ comparación que cualquier analista puede abrir, volver a calcular y discutir
 con las mismas fuentes. Cada paso incluye qué evidencia se conserva y qué
 conclusión permite.
 
+## Prueba de uso con un segundo analista
+
+Usa la [revisión de 52 casos](https://github.com/aleksarriola-max/night-desk/tree/efd237a77a34ee1171316ea92a449cd0b5097f33).
+Para reconstruirla en una carpeta vacía, instala `requirements.txt` y
+ejecuta `python scripts/build_replays.py out/review-test --local --with-pinned-seals`.
+La prueba usa el brief de un turno aislado y el informe generado desde
+esa revisión. Conserva el ancho de pantalla y el método de navegación
+empleados para poder repetir la sesión en condiciones comparables.
+
+| Tarea para el participante | Punto de partida | Resultado que debe anotar |
+| --- | --- | --- |
+| Averigua si Night Desk publicó el turno retenido y qué datos quedaron incompletos. Abre la última publicación desde ese brief. | `withheld/site/index.html` del [artefacto de Archil](https://github.com/aleksarriola-max/night-desk/actions/runs/49078276865/artifacts/16660907089) | Decisión, fuente afectada, empresas y título del brief anterior. |
+| Comprueba con las fuentes cómo cambió la expectativa de NVIDIA para FY2028 y mide la reacción bursátil relativa. | `out/review-test/review.html` | Las dos cifras, sus páginas y el retorno relativo con su unidad. |
+| Reconstruye qué podía afirmar Night Desk antes del resultado de Micron y qué rango omitió. | `out/review-test/review.html` | Referencia de EPS, corte, umbrales, tamaños de muestra y disponibilidad de cada rango. |
+
+Lee una tarea a la vez y guarda la clave para el final. Anota por tarea
+el tiempo transcurrido, la primera ruta elegida, el punto donde pidió
+ayuda, las fuentes que abrió y la respuesta que entregó. Marca si la
+completó, si necesitó ayuda o si quedó sin resolver. Repite la misma
+tarea tras corregir el punto de fricción y registra el cambio observado.
+
+<details>
+<summary>Clave para la persona que observa</summary>
+
+- **Turno retenido.** La actualización de resultados quedó incompleta
+  para AMD y Broadcom. El aviso indica que se retuvo la publicación.
+  **Last brief with changes** abre la vista archivada. Verifica su nombre
+  contra el enlace del brief usado en esa sesión.
+- **NVIDIA.** La expectativa de crecimiento de ingresos de FY2028 pasó
+  de 70 % en la página 7 de la llamada anterior a 75 % en la página 8
+  de Q3. El retorno de NVDA fue −2,89 % y el Nasdaq Composite avanzó
+  0,42 % en la misma ventana regular. La diferencia fue −3,31 puntos
+  porcentuales.
+- **Micron.** La referencia era USD 38,15 por acción de EPS diluido
+  ajustado. El corte era el 17 de diciembre de 2026 a las 16:00 ET.
+  Para superar la referencia, había 11 casos comparables y un rango
+  relativo de −5,46 a +11,38 puntos porcentuales. Para superar la
+  referencia por al menos 10 %, había 6 casos y el rango quedó sin
+  estimar. Ambos recibos preceden al anuncio.
+
+</details>
+
 ## 1. Reconstruir el conocimiento disponible
 
 Instala las dependencias con `python -m pip install -r requirements.txt`.
