@@ -244,9 +244,10 @@ def validate(results, *, threshold_pct=None):
             "folds": folds}
 
 
-def threshold_sensitivity(results):
-    """Summarize fixed threshold coverage on the supplied walk-forward events."""
+def threshold_sensitivity(results, *, include_scores=True):
+    """Summarize prespecified threshold coverage and scores on matched historical events."""
     comparisons = []
+    paired_ids = {"stock": [], "benchmark_relative": []}
     for threshold in SURPRISE_THRESHOLDS:
         study = validate(results, threshold_pct=threshold)
         folds = study["folds"]
@@ -258,7 +259,7 @@ def threshold_sensitivity(results):
                 "paired_relative": sum(matched_intervals(fold) is not None for fold in events),
                 "paired_stock": sum(matched_intervals(fold, stock=True) is not None for fold in events),
             }
-        comparisons.append({
+        comparison = {
             "threshold_pct": threshold,
             "eligible_cases": study["eligible_cases"],
             "excluded_nonpositive_references": sum(
@@ -266,8 +267,22 @@ def threshold_sensitivity(results):
                 for row in study["excluded_input_cases"]
             ),
             "regimes": regimes,
-        })
-    return {"input_cases": len(results), "comparisons": comparisons}
+        }
+        if include_scores:
+            metrics = {"stock": (True, study["stock_return_comparison"]["scores"]),
+                       "benchmark_relative": (False, study["scores"])}
+            comparison["matched_scores"] = {}
+            for metric, (stock, scores) in metrics.items():
+                events = [{key: fold[key] for key in ("ticker", "quarter", "input_sha256")}
+                          for fold in folds if matched_intervals(fold, stock=stock) is not None]
+                paired_ids[metric].append({row["input_sha256"] for row in events})
+                comparison["matched_scores"][metric] = {"events": events, "scores": scores}
+        comparisons.append(comparison)
+    report = {"input_cases": len(results), "comparisons": comparisons}
+    if include_scores:
+        report["common_scored_events"] = {metric: len(set.intersection(*groups))
+                                          for metric, groups in paired_ids.items()}
+    return report
 
 
 def score_folds(paired, models, *, stock=False):

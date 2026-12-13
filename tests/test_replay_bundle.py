@@ -333,7 +333,14 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
         "events": 8, "paired_relative": 0, "paired_stock": 0,
     }
     assert sensitivity["comparisons"][0]["regimes"]["at_least_threshold"]["paired_stock"] == 1
-    assert "At or above +10%" in threshold_study_section(tmp_path)
+    html = threshold_study_section(tmp_path)
+    assert "At or above +10%" in html
+    assert "Interval scores against issuer history at each threshold" in html
+    assert sensitivity["common_scored_events"] == {"stock": 0, "benchmark_relative": 0}
+    assert at_ten["matched_scores"]["stock"]["events"] == []
+    events = sensitivity["comparisons"][0]["matched_scores"]["stock"]["events"]
+    assert [(row["ticker"], row["quarter"]) for row in events] == [("MU", "Q4 FY2026")]
+    assert "MU Q4 FY2026" in html
 
 
 def test_review_displays_unavailable_consensus_beside_verified_sec_and_market(tmp_path):

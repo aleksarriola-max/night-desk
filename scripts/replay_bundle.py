@@ -785,12 +785,35 @@ def threshold_study_section(root):
             row = comparison["regimes"][key]
             rows.append(f'<tr><th scope="row">{label} +{threshold}%</th><td>{int(row["events"])}</td>'
                         f'<td>{int(row["paired_stock"])}</td><td>{int(row["paired_relative"])}</td></tr>')
+    scores_section = ""
+    if common := study.get("common_scored_events"):
+        score_rows = []
+        for comparison in study["comparisons"]:
+            threshold = int(comparison["threshold_pct"])
+            for metric, label in (("stock", "Stock return (%)"), ("benchmark_relative", "Relative return (pp)")):
+                result = comparison["matched_scores"][metric]
+                events = result["events"]
+                event_labels = ", ".join(escape(f'{row["ticker"]} {row["quarter"]}') for row in events)
+                score_cells = "<td>Unavailable</td><td>Unavailable</td>"
+                if events:
+                    baseline, conditional = (Decimal(result["scores"][model]["mean_interval_score_pp"])
+                                             for model in ("baseline", "conditional"))
+                    score_cells = f"<td>{baseline:.2f}</td><td>{conditional:.2f}</td>"
+                score_rows.append(f'<tr><th scope="row">+{threshold}% · {label}</th>'
+                                  f'<td>{len(events)}{f"<br>{event_labels}" if events else ""}</td>{score_cells}</tr>')
+        scores_section = f"""<table><caption>Interval scores against issuer history at each threshold</caption>
+<thead><tr><th scope="col">Threshold and return</th><th scope="col">Scored events</th>
+<th scope="col">Issuer history</th><th scope="col">Conditional range</th></tr></thead>
+<tbody>{"".join(score_rows)}</tbody></table>
+<p>Lower scores are better on matched events. Across all three thresholds, {int(common["stock"])} stock events
+and {int(common["benchmark_relative"])} relative events have both intervals. Comparing thresholds requires a common set.</p>"""
     return f"""<h3>Percentage thresholds</h3>
 <p>Each row counts the historical events in that EPS category and how many had both intervals available.
 Percentage thresholds exclude zero and negative EPS references.</p>
 <table><caption>Walk-forward coverage by EPS surprise threshold</caption><thead>
 <tr><th scope="col">EPS outcome</th><th scope="col">Events</th><th scope="col">Paired stock</th>
 <th scope="col">Paired relative</th></tr></thead><tbody>{"".join(rows)}</tbody></table>
+{scores_section}
 <p><a href="return-threshold-study.json">Open threshold coverage data</a></p>"""
 
 
@@ -987,7 +1010,10 @@ def verify_bundle_replays(root, files):
         raise ValueError("The return study differs from the bundled replays")
     if "return-threshold-study.json" in files:
         threshold_study = json.loads((root / "return-threshold-study.json").read_bytes())
-        if threshold_study != threshold_sensitivity(list(completed.values())):
+        expected = threshold_sensitivity(
+            list(completed.values()), include_scores="common_scored_events" in threshold_study,
+        )
+        if threshold_study != expected:
             raise ValueError("The EPS threshold study differs from the bundled replays")
     if "research-checks.json" in files:
         specifications = json.loads((root / "research-checks-input.json").read_bytes())
