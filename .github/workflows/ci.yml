@@ -186,7 +186,14 @@ jobs:
           name: night-desk-verified-archil-replay
           path: out/public/review
       - name: Verify the exact site and set the public entry point
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          jq -e --arg commit "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" \
+            '.workflow.tested_commit == $commit and .workflow.repository == $repo' \
+            out/public/review/bundle-manifest.json > /dev/null
+          [[ "$(gh api "/repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]]
           pip install -r requirements.txt
           python scripts/replay_bundle.py verify out/public/review --seal-registry examples/upcoming/verified-seals.json --require-training
           if [[ "$GITHUB_REPOSITORY" == aleksarriola-max/night-desk ]]; then
@@ -197,10 +204,19 @@ jobs:
         with:
           name: night-desk-pages-${{ github.run_attempt }}
           path: out/public
+      - name: Recheck main before deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$(gh api "/repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]]
       - uses: actions/deploy-pages@v4
         id: deploy
         with:
           artifact_name: night-desk-pages-${{ github.run_attempt }}
+
+      - name: Verify the exact review served by Pages
+        if: github.repository == 'aleksarriola-max/night-desk'
+        run: python -m scripts.check_nightly_pages out/public/review
 
   archil-night-cli:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(fromJSON('["codex/nvidia-earnings-replay","codex/night-desk-visual-fidelity","codex/night-desk-living-cover"]'), github.head_ref)

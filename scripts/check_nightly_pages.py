@@ -1,4 +1,4 @@
-"""Poll the public Pages release until its two nightly views match the staged bundle."""
+"""Verify the published Pages files against the exact verified review bundle."""
 import argparse
 from pathlib import Path
 import time
@@ -8,7 +8,8 @@ from scripts.carry_pages_nightly_state import STATE_FILE, fetch_public
 
 
 def wait_for_release(root, *, attempts=12, interval=5, fetch=fetch_public, pause=time.sleep):
-    filenames = ("bundle-manifest.json", STATE_FILE, "morning-brief.html", "review.html")
+    filenames = ["bundle-manifest.json", "review.html", "morning-brief.html", "proof.html"]
+    filenames += [name for name in ("hero.html", STATE_FILE) if (root / name).is_file()]
     expected = {name: (root / name).read_bytes() for name in filenames}
     for attempt in range(attempts):
         try:
@@ -18,7 +19,7 @@ def wait_for_release(root, *, attempts=12, interval=5, fetch=fetch_public, pause
             pass
         if attempt + 1 < attempts:
             pause(interval)
-    raise RuntimeError("Public Pages did not return the exact staged nightly state and views")
+    raise RuntimeError("Public Pages did not return the exact staged review files")
 
 
 def main():
