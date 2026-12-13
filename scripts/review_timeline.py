@@ -1,40 +1,51 @@
 """Featured earnings replay, including the point-in-time practice flow."""
 
+import json
 from decimal import Decimal
+from pathlib import PurePosixPath
 from html import escape
 
+from nightdesk.replay_site import (
+    PHASE_STYLE,
+    render_phase_article,
+    render_scenario_history,
+    render_scenario_outcome,
+    render_scenarios,
+)
 from nightdesk.review_theme import display_time, document
 from scripts import review_polish as P
 from scripts.review_components import hero, range_track, tile
 
 
-def write_timeline(root, replay, *, festive):
+def write_timeline(root, replay, *, cases, training, festive):
     stages = (("before", "index.html", "Before the release"), ("release", "release.html", "Results published"),
               ("close", "market.html", "Next session closed"), ("call", "call.html", "Call review"))
     tabs, panels, maths = [], [], []
-    original_style = ""
-    for (key, filename, label), stage in zip(stages, replay, strict=True):
-        page = (root / filename).read_text(encoding="utf-8")
-        original_style = page.split("<style>", 1)[1].split("</style>", 1)[0]
-        article = page[page.index("<article><h2>"):page.rindex("</article>") + len("</article>")]
+    timeline = tuple((filename, label) for _, filename, label in stages)
+    preview_path = root / "pre-release-scenarios.json"
+    scenario_preview = json.loads(preview_path.read_bytes()) if preview_path.is_file() else None
+    scenario_panels = {}
+    if scenario_preview:
+        alternatives = scenario_preview["threshold_alternatives"]
+        links = {case["input_sha256"]: str(PurePosixPath(case["replay"]).with_name("market.html"))
+                 for case in cases}
+        scenario_panels["before"] = (
+            render_scenarios(scenario_preview, alternatives, abstention=P.abstention_card)
+            + render_scenario_history(scenario_preview, training.values(), links)
+        )
+        scenario_panels["close"] = render_scenario_outcome(replay[2], (scenario_preview, *alternatives))
+    for index, ((key, filename, label), stage) in enumerate(zip(stages, replay, strict=True)):
         when = escape(stage["as_of"])
-        article = article.replace(f'>{when}</time>', f'>{display_time(stage["as_of"])}</time>', 1)
-        article = article.replace('<table id="observations"', '<details data-evidence><summary>Evidence and sources</summary><table id="observations"', 1)
-        article = article.replace('</tbody></table>\n<footer>', '</tbody></table></details>\n<footer>', 1)
-        if '<section id="return-method"' in article:
-            article = article.replace('<section id="return-method" aria-labelledby="return-method-title"><h2 id="return-method-title">Return calculation</h2>',
-                                      '<details id="return-method"><summary>Show the math</summary>', 1)
-            article = article.replace('percentage points.</p></section>', 'percentage points.</p></details>', 1)
-        article = P.humanize_times(P.abstention_card(article))
+        article = render_phase_article(
+            stage, index, timeline, scenario_panels.get(key, ""), collapsible=True,
+            input_available=(root / "input.json").is_file(),
+            formatted_cutoff=display_time(stage["as_of"]),
+            notes_markup=P.analyst_notes(stage) if key == "call" else "",
+        )
+        article = P.humanize_times(article)
         if key in ("close", "call"):
             call_comparison = P.call_compare(stage) if key == "call" else ""
             article = replay_highlight(stage, call_comparison=call_comparison) + article
-        if key == "call":
-            notes = P.analyst_notes(stage)
-            if notes and '<section class="research">' in article:
-                start = article.index('<section class="research">')
-                end = article.index("</section>", start) + len("</section>")
-                article = article[:start] + notes + article[end:]
         if key == "close":
             math = P.math_template(stage)
             if math:
@@ -213,8 +224,12 @@ document.addEventListener('click',event=>{
 });
 addEventListener('hashchange',showStage);showStage();
 </script>"""
-    page = document("NVIDIA earnings replay", content, "replays.html", festive=festive, script=script + P.DRAWER)
-    (root / "earnings.html").write_text(page.replace("<style>", f"<style>{original_style} [hidden]{{display:none!important}} #nd-hypothesis{{display:block;width:100%;box-sizing:border-box;margin:.5rem 0}}", 1), encoding="utf-8")
+    stage_style = PHASE_STYLE + (
+        " [hidden]{display:none!important} #nd-hypothesis{display:block;width:100%;box-sizing:border-box;margin:.5rem 0}"
+    )
+    page = document("NVIDIA earnings replay", content, "replays.html", festive=festive,
+                    script=script + P.DRAWER, leading_style=stage_style)
+    (root / "earnings.html").write_text(page, encoding="utf-8")
 
 
 def replay_highlight(stage, *, call_comparison=""):

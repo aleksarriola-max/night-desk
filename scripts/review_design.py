@@ -218,7 +218,7 @@ for(const node of document.querySelectorAll('[data-countdown]')){
                    micron_receipt=micron_receipt, festive=festive, featured_replay=nvidia_featured,
                    observations_feed=observations_feed)
     if nvidia_featured:
-        write_timeline(root, replay, festive=festive)
+        write_timeline(root, replay, cases=cases, training=training, festive=festive)
     else:
         content = ('<section class="nd-card" id="before"><h1>Earnings replay</h1>'
                    '<p>The curated NVIDIA case is unavailable in this bundle.</p>'

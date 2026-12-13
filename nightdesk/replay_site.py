@@ -264,7 +264,7 @@ def scenario_table(samples, minimum):
             f'<tbody>{"".join(rows)}</tbody></table>')
 
 
-def render_scenarios(data, alternatives=()):
+def render_scenarios(data, alternatives=(), *, abstention=None):
     if data is None:
         return ""
     pooled = data["pooled_baseline"]
@@ -280,12 +280,11 @@ def render_scenarios(data, alternatives=()):
     any_range = any(sample.get("range_pp") is not None or sample.get("stock_range_pct") is not None for _, sample in samples)
     table = scenario_table(samples, minimum)
     if not any_range:
-        table = (
-        '<div class="nd-card"><h3>Insufficient comparable events</h3>'
-        f'<p>{data["baseline"]["n"]} earlier issuer events met the rules. Each range needs at least {minimum}. '
-        'The historical inputs and exclusions are listed below.</p></div>'
-        f'<details><summary>Compare sample counts</summary>{table}</details>'
-        )
+        message = (f'{data["baseline"]["n"]} earlier issuer events met the rules. Each range needs at least {minimum}. '
+                   'The historical inputs and exclusions are listed below.')
+        notice = (abstention(message) if abstention else
+                  f'<div class="nd-card"><h3>Insufficient comparable events</h3><p>{message}</p></div>')
+        table = notice + f'<details><summary>Compare sample counts</summary>{table}</details>'
     thresholds = []
     for alternative in alternatives:
         threshold = alternative["surprise_threshold_pct"]
@@ -343,13 +342,51 @@ def render_scenarios(data, alternatives=()):
             f'{excluded}<p><a href="pre-release-scenarios.json">Scenario inputs and counts (JSON)</a></p></section>')
 
 
-def render_phase(data, phase, timeline, scenario_panel="", *, input_available=False):
-    ticker, quarter = escape(data["ticker"]), escape(data["quarter"])
-    _, title = timeline[phase]
-    nav = "".join(
-        f'<a href="{page}"{" aria-current=step" if phase == i else ""}>{label}</a>'
-        for i, (page, label) in enumerate(timeline)
-    )
+PHASE_STYLE = """
+:root {color-scheme:dark;background:#161310;color:#f8eee1;font:16px/1.55 system-ui,sans-serif}
+body {margin:0;background:radial-gradient(ellipse at top,#37291c,transparent 58%)}
+main {width:min(65rem,calc(100% - 2rem));margin:auto;padding:2rem 0 4rem}
+a {color:#71331d;text-underline-offset:.2em} a:focus-visible,summary:focus-visible {outline:3px solid #98562c;outline-offset:4px}
+tr:target {background:#f4e4cc;scroll-margin-block:1rem}
+#observations {scroll-margin-block:1rem}
+#observations:focus-visible {outline:3px solid #98562c;outline-offset:4px}
+.brand {font-weight:700;letter-spacing:.11em;color:#f1c984}
+h1 {font:normal clamp(2.7rem,8vw,6rem)/1 Georgia,serif;margin:.5em 0 .16em}
+.subtitle {color:#e1ceba;margin:0 0 1.5rem}
+nav {display:flex;flex-wrap:wrap;gap:.65rem;margin-bottom:1.5rem}
+nav a,.next {display:inline-block;border-radius:.45rem;border:1px solid #a17f5c;padding:.5rem .8rem}
+nav a {color:#fae6cb} nav [aria-current] {background:#f1c984;color:#261b12}
+nav a:focus-visible {outline-color:#ffd68c}
+article {color:#251e18;background:#f8efe2;border-radius:.7rem;padding:clamp(1rem,4vw,2.4rem)}
+h2 {font:normal 2rem Georgia,serif;margin:0 0 .7rem}
+dl {display:flex;flex-wrap:wrap;gap:.75rem;margin:1.3rem 0 2rem}
+dl div {flex:1 1 12rem;border:1px solid #d5bc9e;padding:.85rem;border-radius:.4rem}
+dd {font:normal 1.65rem Georgia,serif;margin:.35rem 0 0;font-variant-numeric:tabular-nums}
+dd a {font:normal .9rem/1.5 system-ui,sans-serif}
+table {width:100%;border-collapse:collapse;table-layout:fixed;overflow-wrap:anywhere}
+caption {text-align:left;font:bold 1.14rem system-ui;margin-bottom:.75rem}
+th,td {text-align:left;border-bottom:1px solid #d5bc9e;padding:.58rem .35rem;vertical-align:top}
+td span {white-space:normal;color:#604f41}
+.research {margin-top:2rem} .research li {margin:.75rem 0} .note-sources {margin:.3rem 0;font-size:.9rem}
+.call-evidence {margin:1.5rem 0} .call-evidence h3 {margin-bottom:.25rem} .call-evidence ul {margin-top:0;padding-left:1.4rem}
+footer {margin-top:1rem;color:#5d4c3c}
+code {overflow-wrap:anywhere}
+@media(max-width:460px) {
+  table {font-size:.87rem} nav a {font-size:.9rem}
+  #observations th:nth-child(1) {width:28%}
+  #observations th:nth-child(2) {width:22%}
+}
+"""
+
+
+def render_phase_article(data, phase, timeline, scenario_panel="", *, input_available=False,
+                         collapsible=False, formatted_cutoff=None, notes_markup=""):
+    ticker = escape(data["ticker"])
+    _, raw_title = timeline[phase]
+    title = escape(raw_title)
+    cutoff_label = escape(data["as_of"] if formatted_cutoff is None else formatted_cutoff)
+    evidence_open = '<details data-evidence><summary>Evidence and sources</summary>' if collapsible else ""
+    evidence_close = '</details>' if collapsible else ""
     metrics = data["metrics"]
     observations = data["observations"]
     window = data.get("market_window")
@@ -484,12 +521,18 @@ def render_phase(data, phase, timeline, scenario_panel="", *, input_available=Fa
         window_note = (f'<p>Regular-session window <time datetime="{start}">{start}</time> to '
                        f'<time datetime="{end}">{end}</time>. {basis}. Equity split factor: {split}.</p>')
         if "return_vs_benchmark_pp" in metrics:
+            method_open, method_close = (
+                ('<details id="return-method"><summary>Show the math</summary>', '</details>')
+                if collapsible else ('<section id="return-method" aria-labelledby="return-method-title">'
+                                     '<h2 id="return-method-title">Return calculation</h2>', '</section>')
+            )
             window_note += (
-                '<section id="return-method" aria-labelledby="return-method-title">'
-                '<h2 id="return-method-title">Return calculation</h2>'
+                method_open
+                +
                 '<p>For each series, divide the end close by the start close, then subtract 1 and multiply by 100. '
                 'If the stock prices are raw, multiply the end close by the equity split factor first. '
-                'The relative move subtracts the index return from the stock return in percentage points.</p></section>'
+                'The relative move subtracts the index return from the stock return in percentage points.</p>'
+                + method_close
             )
     bundle = ""
     if phase + 1 == len(timeline):
@@ -497,60 +540,37 @@ def render_phase(data, phase, timeline, scenario_panel="", *, input_available=Fa
         if input_available:
             bundle += ' · <a href="input.json" download>Download the pinned case input (JSON)</a>'
         bundle += '</p>'
-    return f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{ticker} {quarter} · {title} · Night Desk</title>
-<style>
-:root {{color-scheme:dark;background:#161310;color:#f8eee1;font:16px/1.55 system-ui,sans-serif}}
-body {{margin:0;background:radial-gradient(ellipse at top,#37291c,transparent 58%)}}
-main {{width:min(65rem,calc(100% - 2rem));margin:auto;padding:2rem 0 4rem}}
-a {{color:#71331d;text-underline-offset:.2em}} a:focus-visible,summary:focus-visible {{outline:3px solid #98562c;outline-offset:4px}}
-tr:target {{background:#f4e4cc;scroll-margin-block:1rem}}
-#observations {{scroll-margin-block:1rem}}
-#observations:focus-visible {{outline:3px solid #98562c;outline-offset:4px}}
-.brand {{font-weight:700;letter-spacing:.11em;color:#f1c984}}
-h1 {{font:normal clamp(2.7rem,8vw,6rem)/1 Georgia,serif;margin:.5em 0 .16em}}
-.subtitle {{color:#e1ceba;margin:0 0 1.5rem}}
-nav {{display:flex;flex-wrap:wrap;gap:.65rem;margin-bottom:1.5rem}}
-nav a,.next {{display:inline-block;border-radius:.45rem;border:1px solid #a17f5c;padding:.5rem .8rem}}
-nav a {{color:#fae6cb}} nav [aria-current] {{background:#f1c984;color:#261b12}}
-nav a:focus-visible {{outline-color:#ffd68c}}
-article {{color:#251e18;background:#f8efe2;border-radius:.7rem;padding:clamp(1rem,4vw,2.4rem)}}
-h2 {{font:normal 2rem Georgia,serif;margin:0 0 .7rem}}
-dl {{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.3rem 0 2rem}}
-dl div {{flex:1 1 12rem;border:1px solid #d5bc9e;padding:.85rem;border-radius:.4rem}}
-dd {{font:normal 1.65rem Georgia,serif;margin:.35rem 0 0;font-variant-numeric:tabular-nums}}
-dd a {{font:normal .9rem/1.5 system-ui,sans-serif}}
-table {{width:100%;border-collapse:collapse;table-layout:fixed;overflow-wrap:anywhere}}
-caption {{text-align:left;font:bold 1.14rem system-ui;margin-bottom:.75rem}}
-th,td {{text-align:left;border-bottom:1px solid #d5bc9e;padding:.58rem .35rem;vertical-align:top}}
-td span {{white-space:normal;color:#604f41}}
-.research {{margin-top:2rem}} .research li {{margin:.75rem 0}} .note-sources {{margin:.3rem 0;font-size:.9rem}}
-.call-evidence {{margin:1.5rem 0}} .call-evidence h3 {{margin-bottom:.25rem}} .call-evidence ul {{margin-top:0;padding-left:1.4rem}}
-footer {{margin-top:1rem;color:#5d4c3c}}
-code {{overflow-wrap:anywhere}}
-@media(max-width:460px) {{
-  table {{font-size:.87rem}} nav a {{font-size:.9rem}}
-  #observations th:nth-child(1) {{width:28%}}
-  #observations th:nth-child(2) {{width:22%}}
-}}
-</style></head><body><main>
-<header><div class="brand">NIGHT DESK</div><h1>{ticker} · {quarter}</h1>
-<p class="subtitle">Historical earnings replay · CIK {escape(data["cik"])}</p></header>
-<nav aria-label="Replay timeline">{nav}</nav>
-<article><h2>{title}</h2><p>Available through <time datetime="{escape(data["as_of"])}">{escape(data["as_of"])}</time></p>
+    return f"""<article><h2>{title}</h2><p>Available through <time datetime="{escape(data["as_of"])}">{cutoff_label}</time></p>
 <p><a href="#observations">Jump to observations and sources</a></p>
 <dl>{summary}</dl>
 {scenario_panel}
 {call_contents}
-{commentary}
-<table id="observations" tabindex="-1"><caption>Available observations and sources</caption><thead>
+{notes_markup or commentary}
+{evidence_open}<table id="observations" tabindex="-1"><caption>Available observations and sources</caption><thead>
 <tr><th scope="col">Observation</th><th scope="col">Value</th><th scope="col">Source location</th></tr>
-</thead><tbody>{"".join(rows)}</tbody></table>
+</thead><tbody>{"".join(rows)}</tbody></table>{evidence_close}
 <footer>{window_note}<p>The market window includes other news that reached investors between the two closes.</p>
 {bundle}
 <details><summary>Replay input SHA-256</summary><code>{escape(data["input_sha256"])}</code></details>
-<p>{after}</p></footer></article></main></body></html>"""
+<p>{after}</p></footer></article>"""
+
+
+def render_phase(data, phase, timeline, scenario_panel="", *, input_available=False):
+    ticker, quarter = escape(data["ticker"]), escape(data["quarter"])
+    title = escape(timeline[phase][1])
+    nav = "".join(
+        f'<a href="{escape(page)}"{" aria-current=step" if phase == i else ""}>{escape(label)}</a>'
+        for i, (page, label) in enumerate(timeline)
+    )
+    article = render_phase_article(data, phase, timeline, scenario_panel, input_available=input_available)
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{ticker} {quarter} · {title} · Night Desk</title>
+<style>{PHASE_STYLE}</style></head><body><main>
+<header><div class="brand">NIGHT DESK</div><h1>{ticker} · {quarter}</h1>
+<p class="subtitle">Historical earnings replay · CIK {escape(data["cik"])}</p></header>
+<nav aria-label="Replay timeline">{nav}</nav>
+{article}</main></body></html>"""
 
 
 def observation_value(row):

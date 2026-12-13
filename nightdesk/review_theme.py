@@ -303,9 +303,9 @@ def festive_decoration(festive):
     return '<div class="nd-garland" aria-hidden="true"></div><div class="nd-snow" aria-hidden="true"></div>' if festive else ""
 
 
-def document(title, content, active, *, festive=False, script="", extra_style=""):
+def document(title, content, active, *, festive=False, script="", extra_style="", leading_style=""):
     decoration = festive_decoration(festive)
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" '
             f'content="width=device-width,initial-scale=1"><title>{escape(title)} · Night Desk</title>'
-            f'<style>{STYLE}{extra_style}</style></head><body class="nd-review"><div class="{"nd-festive" if festive else ""}">'
+            f'<style>{leading_style}{STYLE}{extra_style}</style></head><body class="nd-review"><div class="{"nd-festive" if festive else ""}">'
             f'{decoration}{sidebar(active)}<main id="nd-main" tabindex="-1">{content}</main></div>{script}{DISPLAY_SCRIPT}</body></html>')

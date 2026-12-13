@@ -270,15 +270,12 @@ def math_template(stage):
             '<p class="nd-ok">✓ Recomputed offline from the retained closing rows.</p></template>')
 
 
-def abstention_card(article):
-    """Turn the 'Insufficient comparable events' box into a designed abstention state."""
-    pattern = re.compile(r'<div class="nd-card"><h3>Insufficient comparable events</h3><p>(.*?)</p></div>', re.S)
-    return pattern.sub(lambda m: ('<div class="nd-card nd-abstain"><span class="nd-abstain-icon" aria-hidden="true">!</span>'
-                                  '<div><h3>Night Desk <em>abstained</em>.</h3>'
-                                  f'<p>{m.group(1)}</p><p class="nd-muted nd-small">Ranges are only drawn from comparable '
-                                  'events; mixing EPS bases would be false precision. '
-                                  '<a href="sealed.html">See Micron, where 11 events allow a sealed range →</a></p></div></div>'),
-                       article, count=1)
+def abstention_card(message):
+    return ('<div class="nd-card nd-abstain"><span class="nd-abstain-icon" aria-hidden="true">!</span>'
+            '<div><h3>Night Desk <em>abstained</em>.</h3>'
+            f'<p>{escape(message)}</p><p class="nd-muted nd-small">Ranges are only drawn from comparable '
+            'events; mixing EPS bases would be false precision. '
+            '<a href="sealed.html">See Micron, where 11 events allow a sealed range →</a></p></div></div>')
 
 
 # ---------------------------------------------------------------- replays index
