@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
-      - run: pip install -r requirements.txt pypdf==6.21.4 playwright==1.66.0
+      - run: python -m pip install -c requirements-ci.txt -r requirements.txt pypdf==6.21.4 playwright==1.66.0
       - run: python -m playwright install chromium
       - name: Run the night shift (disk, fetches and verifier all run on Archil)
         id: night
@@ -108,7 +108,7 @@ jobs:
           ' ci-baselines.json)"
           gh run download "$baseline_run" --repo "$GITHUB_REPOSITORY" \
             --name night-desk-verified-archil-replay --dir out/verified-baseline
-          pip install -r requirements.txt
+          python -m pip install -c requirements-ci.txt -r requirements.txt
           registry=examples/upcoming/verified-seals.json
           python -m scripts.carry_pages_nightly_state out/verified-baseline --seal-registry "$registry"
           python -m scripts.stage_nightly_review out/verified-baseline out/verified-nightly out/public/review \

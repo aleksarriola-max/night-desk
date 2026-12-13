@@ -1,0 +1,27 @@
+# Python 3.12 Linux dependencies from verified CI run 49180590106.
+# Workflows apply this file as constraints and install only their selected requirements.
+anyio==4.16.0
+archil==0.27.0
+archil-api-types==0.0.111
+beautifulsoup4==4.15.0
+certifi==2026.11.20
+greenlet==3.5.6
+h11==0.16.0
+h2==4.4.1
+hpack==4.2.0
+httpcore==1.0.9
+httpx==0.29.0
+hyperframe==6.1.0
+idna==3.22
+iniconfig==2.3.1
+packaging==26.4
+playwright==1.66.0
+pluggy==1.7.0
+protobuf==7.37.0
+pygments==2.21.0
+pypdf==6.21.4
+pytest==9.2.0
+soupsieve==4.1.5
+synchronicity==0.12.7
+typing-extensions==4.16.0
+websockets==17.4

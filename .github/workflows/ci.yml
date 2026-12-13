@@ -35,7 +35,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt pytest beautifulsoup4 pypdf==6.21.4 playwright==1.66.0
+      - run: python -m pip install -c requirements-ci.txt -r requirements.txt pytest beautifulsoup4 pypdf==6.21.4 playwright==1.66.0
+      - run: python -m pip check
       - run: bash scripts/guard.sh
       - name: Rebuild the account-free review with pinned seals
         run: python scripts/build_replays.py out/judge-current --local --with-pinned-seals
@@ -69,7 +70,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt
+      - run: python -m pip install -c requirements-ci.txt -r requirements.txt
       - name: Recover and verify the pinned replay in fresh Archil execs
         id: replay
         shell: bash
@@ -106,7 +107,7 @@ jobs:
       - name: Recheck official transcript page receipts
         if: steps.replay.outputs.checked == 'true'
         run: |
-          pip install pypdf==6.21.4
+          python -m pip install -c requirements-ci.txt pypdf==6.21.4
           python scripts/check_transcripts.py > out/replay/transcript-receipts.json
       - name: Round-trip transcript receipts through Archil research packets
         if: steps.replay.outputs.checked == 'true'
@@ -114,7 +115,7 @@ jobs:
       - name: Recompute returns from the captured market rows
         if: steps.replay.outputs.checked == 'true'
         run: |
-          pip install beautifulsoup4
+          python -m pip install -c requirements-ci.txt beautifulsoup4
           python scripts/check_market_closes.py --receipt examples/nvda-market-close-receipt.json > out/replay/market-close-receipt.json
       - name: Seal a synthetic future scenario on Archil
         if: steps.replay.outputs.checked == 'true'
@@ -204,7 +205,7 @@ jobs:
             '.workflow.tested_commit == $commit and .workflow.repository == $repo' \
             out/public/review/bundle-manifest.json > /dev/null
           [[ "$(gh api "/repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]]
-          pip install -r requirements.txt
+          python -m pip install -c requirements-ci.txt -r requirements.txt
           python scripts/replay_bundle.py verify out/public/review --seal-registry examples/upcoming/verified-seals.json --require-training
           if [[ "$GITHUB_REPOSITORY" == aleksarriola-max/night-desk ]]; then
             NIGHTDESK_FESTIVE=1 python -m scripts.carry_pages_nightly_state out/public/review --seal-registry examples/upcoming/verified-seals.json
@@ -247,7 +248,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt beautifulsoup4 pypdf==6.21.4 playwright==1.66.0
+      - run: python -m pip install -c requirements-ci.txt -r requirements.txt beautifulsoup4 pypdf==6.21.4 playwright==1.66.0
       - run: python -m playwright install chromium
       - name: Verify the live Night Desk command in an isolated Archil prefix
         if: env.ARCHIL_API_KEY != '' && env.SEC_CONTACT != ''
@@ -274,7 +275,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt
+      - run: python -m pip install -c requirements-ci.txt -r requirements.txt
       - uses: actions/download-artifact@v5
         with:
           name: night-desk-account-free-review-${{ github.run_attempt }}
@@ -306,7 +307,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt
+      - run: python -m pip install -c requirements-ci.txt -r requirements.txt
       - name: Stop one child and restore it from the common checkpoint
         env:
           ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
@@ -330,7 +331,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt
+      - run: python -m pip install -c requirements-ci.txt -r requirements.txt
       - name: Run the one-pass workload sweep
         env:
           ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}

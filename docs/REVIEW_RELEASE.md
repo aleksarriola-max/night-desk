@@ -16,7 +16,7 @@ The browser journey serves the bundle locally under the Pages path `/night-desk/
 
 ## Nightly staging and publication
 
-Pull requests run the offline review checks. The live replay and CLI checks can be selected explicitly when dispatching CI on `main`. A manual CI dispatch cannot deploy Pages. A push to `main` still builds and verifies the Archil-backed release artifact before publishing it. Nightly publication follows its separate promotion gate.
+Pull requests run the offline review checks. All workflow installations use the Python 3.12 Linux constraints in `requirements-ci.txt`. The offline CI job checks the resolved dependency graph before running the repository gate. The live replay and CLI checks can be selected explicitly when dispatching CI on `main`. A manual CI dispatch cannot deploy Pages. A push to `main` still builds and verifies the Archil-backed release artifact before publishing it. Nightly publication follows its separate promotion gate.
 
 1. Find the successful Night Shift run ID and attempt and copy its public manifest SHA-256 from the run summary.
 2. Select a successful CI run on main containing the verified Archil review. Run **Stage the nightly review** with its baseline ID and the Night Shift identifiers. The workflow uploads a staged bundle without deploying it.
