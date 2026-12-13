@@ -405,6 +405,21 @@ nightdesk --disk NOMBRE check-run ruta/al/run-report.json
 nightdesk --disk NOMBRE verify
 ```
 
+Si el estado es `confirmed_from_archil` y la respuesta archivada está
+verificada, agrega `--restore-to out/recuperado` para volver a generar el
+brief y el sitio en un directorio nuevo a partir de esa respuesta. En la
+prueba de desconexión, la etapa duró 0,752 s, incluidos 0,186 s de consulta
+al archivo. El brief restaurado coincidió byte por byte con el entregado
+en el turno.
+
+Si el estado es `publication_withheld`, abre el diagnóstico del turno y
+la última publicación desde el sitio. El recibo de retención confirma la
+hora, el total de empresas y cuáles quedaron incompletas. Una discrepancia
+en esos campos devuelve `run_report_mismatch`. En la misma prueba,
+Archil confirmó que los fallos simulados de AMD y AVGO dejaron la cobertura
+en 2 de 4 y que el intento quedó retenido.
+[Turno aislado, recuperación y retención](https://github.com/aleksarriola-max/night-desk/actions/runs/49121538348/artifacts/16679825858)
+
 El turno programado en `main` se verifica por separado en el historial del
 workflow, mediante una corrida con evento `schedule` y un log que confirme
 la ejecución en Archil.
