@@ -132,7 +132,42 @@ const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const deviceFormatter = new Intl.DateTimeFormat('en-US', {
   weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
 });
-const days = [...workspace.querySelectorAll('[data-agenda-day]')];
+const agenda = workspace.querySelector('[data-agenda]');
+const easternDays = [...workspace.querySelectorAll('[data-agenda-day]')];
+const easternGroups = easternDays.map(day => [day, [...day.querySelectorAll('[data-watch-row]')]]);
+const localDate = new Intl.DateTimeFormat('sv-SE', {timeZone: deviceZone});
+const dayHeading = new Intl.DateTimeFormat('en-US', {
+  timeZone: deviceZone, weekday: 'long', month: 'short', day: 'numeric'
+});
+let usingDeviceDays = false;
+function groupAgenda() {
+  const useDevice = Boolean(deviceTimes?.checked);
+  if (!agenda || useDevice === usingDeviceDays) return;
+  usingDeviceDays = useDevice;
+  if (!useDevice) {
+    for (const [day, events] of easternGroups) day.append(...events);
+    agenda.replaceChildren(...easternDays);
+    return;
+  }
+  const groups = new Map();
+  for (const row of rows) {
+    const call = new Date(row.querySelector('time').dateTime);
+    const key = localDate.format(call);
+    let day = groups.get(key);
+    if (!day) {
+      day = document.createElement('div');
+      day.className = 'nd-agenda-day';
+      day.dataset.agendaDay = '';
+      day.dataset.week = monday(key);
+      const heading = document.createElement('h2');
+      heading.textContent = dayHeading.format(call);
+      day.append(heading);
+      groups.set(key, day);
+    }
+    day.append(row);
+  }
+  agenda.replaceChildren(...groups.values());
+}
 const dayMs = 86400000;
 function monday(day) {
   const date = new Date(day + 'T00:00:00Z');
@@ -145,8 +180,10 @@ function shiftWeek(day, offset) {
 }
 const archiveWeek = weekNav?.dataset.archiveWeek;
 const etToday = new Intl.DateTimeFormat('sv-SE', {timeZone: 'America/New_York'}).format(new Date());
-const thisWeek = monday(etToday);
-let week = monday(calendarQuery.get('week') || '') || archiveWeek || thisWeek;
+function currentWeek() {
+  return monday(deviceTimes.checked ? localDate.format(new Date()) : etToday);
+}
+let week = monday(calendarQuery.get('week') || '') || archiveWeek || monday(etToday);
 if (dateJump) {
   dateJump.hidden = false;
   dateJump.elements.date.value = week;
@@ -290,6 +327,7 @@ function renderDesk() {
 }
 
 function render(message = '') {
+  groupAgenda();
   list.replaceChildren();
   renderDesk();
   renderBriefVisit();
@@ -314,7 +352,7 @@ function render(message = '') {
       deviceTime.hidden = !deviceTimes?.checked;
       if (!deviceTime.hidden) {
         const call = row.querySelector('time');
-        deviceTime.textContent = deviceFormatter.format(new Date(call.dateTime)) + ' · ' + deviceZone;
+        deviceTime.textContent = 'Device time · ' + deviceFormatter.format(new Date(call.dateTime));
       }
     }
     const read = row.dataset.observation && readObservations.has(row.dataset.observation);
@@ -332,7 +370,8 @@ function render(message = '') {
     toggle.setAttribute('aria-pressed', String(following));
     toggle.textContent = following ? 'Following ' + ticker : 'Follow ' + ticker;
   }
-  for (const day of workspace.querySelectorAll('[data-agenda-day]')) {
+  const days = [...workspace.querySelectorAll('[data-agenda-day]')];
+  for (const day of days) {
     day.hidden = !day.querySelector('[data-watch-row]:not([hidden])');
   }
   const hasWeek = !weekNav || days.some(day => day.dataset.week === week);
@@ -341,16 +380,17 @@ function render(message = '') {
     const count = briefFilters.querySelector('[data-brief-count]');
     count.textContent = visible + (visible === 1 ? ' matching observation' : ' matching observations');
   }
-  if (weekStatus) weekStatus.textContent = 'Week of ' + week + ' · Eastern time' +
+  if (weekStatus) weekStatus.textContent = 'Week of ' + week + ' · ' + (usingDeviceDays ? deviceZone : 'Eastern time') +
     (hasWeek ? '' : ' · No confirmed calls in this feed');
   if (weekNav) {
     for (const link of weekNav.querySelectorAll('[data-week]')) {
       const destinations = {previous: shiftWeek(week, -1), next: shiftWeek(week, 1),
-        current: thisWeek, archive: archiveWeek};
+        current: currentWeek(), archive: usingDeviceDays && rows.length
+          ? monday(localDate.format(new Date(rows.at(-1).querySelector('time').dateTime))) : archiveWeek};
       const url = new URL(location.href);
       url.searchParams.set('week', destinations[link.dataset.week]);
       link.href = url;
-      link.hidden = link.dataset.week === 'archive' && !archiveWeek;
+      link.hidden = link.dataset.week === 'archive' && !destinations.archive;
     }
   }
   status.textContent = [message, saved.size + ' followed', ...(canSave ? [] : [savedForTab ? 'Saved for this tab only' : 'Saved for this page only'])].filter(Boolean).join(' · ');
@@ -701,12 +741,12 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, fest
         '<label>Release timing <select data-release-window-filter><option value="">Any announced timing</option>'
         '<option value="after-close">After market close</option><option value="before-open">Before market open</option>'
         '<option value="before-call">Before the call</option></select></label> '
-        '<label><input type="checkbox" data-device-times>Show call times in my device timezone</label></form>'
+        '<label><input type="checkbox" data-device-times>Group by device time</label></form>'
         '<p data-week-status role="status"></p>'
     )
     save_page("earnings-week.html", "Earnings week", "Company-confirmed calls · Eastern time",
               navigation + (P.advent(events) if festive else "") + '<p class="nd-muted">Selected company-confirmed earnings calls. '
-              'Follow a ticker to make this your agenda.</p>' + "".join(days))
+              'Follow a ticker to make this your agenda.</p><div data-agenda>' + "".join(days) + '</div>')
 
     brief = '<p class="nd-muted">This bundle has no verified night shift receipt.</p>'
     if report:

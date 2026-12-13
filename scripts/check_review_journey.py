@@ -214,6 +214,28 @@ def verify_temporary_watchlist(page, base_url):
     expect(page.get_by_role("link", name="Open my brief")).to_have_attribute("href", "morning-brief.html")
 
 
+def verify_calendar_timezone(page, base_url):
+    page.clock.set_fixed_time(datetime(2026, 12, 13, 15, tzinfo=UTC))
+    page.goto(base_url + "earnings-week.html?week=2026-12-14")
+    micron = page.locator("[data-agenda] [data-watch-row=MU]")
+    group = page.locator("[data-agenda-day]").filter(has=page.locator("[data-watch-row=MU]"))
+    east = micron.locator("time").first
+    expect(east).to_have_attribute("datetime", "2026-12-17T16:30:00-05:00")
+    expect(group.get_by_role("heading", name="Thursday Dec 17")).to_be_visible()
+    toggle = page.get_by_label("Group by device time")
+    toggle.check()
+    expect(group.get_by_role("heading", name="Friday, Dec 18")).to_be_visible()
+    expect(micron.locator("[data-device-time]")).to_contain_text("6:30 AM")
+    expect(east).to_contain_text("ET")
+    expect(page.locator("[data-week-status]")).to_contain_text("Asia/Tokyo")
+    page.reload()
+    expect(toggle).to_be_checked()
+    expect(group.get_by_role("heading", name="Friday, Dec 18")).to_be_visible()
+    toggle.uncheck()
+    expect(group.get_by_role("heading", name="Thursday Dec 17")).to_be_visible()
+    expect(micron.locator("[data-device-time]")).to_be_hidden()
+
+
 def check_review_journey(root, *, chromium=None):
     handler = partial(SimpleHTTPRequestHandler, directory=root)
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
@@ -229,6 +251,9 @@ def check_review_journey(root, *, chromium=None):
                 temporary = browser.new_page(viewport={"width": 1440, "height": 900})
                 verify_temporary_watchlist(temporary, f"http://127.0.0.1:{server.server_port}/")
                 temporary.context.close()
+                tokyo = browser.new_page(viewport={"width": 390, "height": 900}, timezone_id="Asia/Tokyo")
+                verify_calendar_timezone(tokyo, f"http://127.0.0.1:{server.server_port}/")
+                tokyo.context.close()
                 for width in (390, 1440):
                     page = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce")
                     verify_journey(page, f"http://127.0.0.1:{server.server_port}/")
