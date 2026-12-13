@@ -60,6 +60,36 @@ def verify_journey(page, base_url):
     assert page.locator("html").evaluate("root => root.scrollWidth === root.clientWidth")
 
 
+    page.goto(base_url + "hero.html")
+    expect(page.get_by_role("link", name="Open my brief")).to_have_attribute("href", "morning-brief.html")
+    expect(page.get_by_role("button", name="Pause animation")).to_be_hidden()
+
+    page.goto(base_url + "earnings.html?practice=1#call")
+    expect(page.locator("[data-stage=call]")).to_be_hidden()
+    expect(page.locator("[data-stage=before]")).to_have_attribute("aria-current", "step")
+    expect(page.get_by_role("button", name="Show the math")).to_be_hidden()
+    expect(page.locator("#nd-stage")).not_to_contain_text("115.8")
+    page.get_by_label("Your hypothesis for this stage").fill("Practice note")
+    page.get_by_role("button", name="Reveal next stage").click()
+    expect(page.locator("[data-stage=release]")).to_have_attribute("aria-current", "step")
+    page.locator("[data-stage=before]").click()
+    expect(page.get_by_label("Your hypothesis for this stage")).to_have_value("Practice note")
+
+    page.goto(base_url + "compare.html")
+    stock = page.locator("[data-return-chart=stock]")
+    stock.locator("[data-compare-id][data-issuer=NVDA]").first.press("Space")
+    stock.locator("[data-compare-id][data-issuer=MU]").first.press("Enter")
+    table = page.get_by_role("table", name="Selected earnings events")
+    expect(table).to_contain_text("NVDA")
+    expect(table).to_contain_text("MU")
+    page.get_by_role("button", name="Vs Nasdaq").click()
+    share = page.get_by_role("link", name="Link to this comparison").get_attribute("href")
+    page.goto(share)
+    expect(page.locator("[data-return-chart=relative]")).to_be_visible()
+    expect(table).to_contain_text("NVDA")
+    expect(table).to_contain_text("MU")
+
+
 def check_review_journey(root, *, chromium=None):
     handler = partial(SimpleHTTPRequestHandler, directory=root)
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
@@ -75,7 +105,7 @@ def check_review_journey(root, *, chromium=None):
         finally:
             server.shutdown()
             thread.join()
-    print("Verified the personalized calendar and Micron lab at 390 and 1440 CSS pixels.")
+    print("Verified the personalized calendar, Micron lab, replay practice and comparison at 390 and 1440 CSS pixels.")
 
 
 if __name__ == "__main__":

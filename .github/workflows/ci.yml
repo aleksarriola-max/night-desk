@@ -23,6 +23,13 @@ jobs:
         run: python scripts/check_replay_accessibility.py out/judge-current
       - name: Check the personalized calendar and Micron scenario lab
         run: python scripts/check_review_journey.py out/judge-current
+      - name: Save the verified review bundle
+        uses: actions/upload-artifact@v5
+        with:
+          name: night-desk-account-free-review-${{ github.run_attempt }}
+          path: out/judge-current
+          if-no-files-found: error
+          retention-days: 7
   archil-replay:
     if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(fromJSON('["codex/nvidia-earnings-replay","codex/night-desk-visual-fidelity","codex/night-desk-living-cover"]'), github.head_ref)) || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
