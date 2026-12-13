@@ -136,6 +136,10 @@ jobs:
       - name: Measure unchanged and partial-update incremental replay
         if: steps.replay.outputs.checked == 'true' && github.ref == 'refs/heads/main'
         run: python scripts/measure_archil_incremental.py out/replay/archil-incremental-replay.json --disk nightdesk
+      - name: Export the latest night shift from the Archil disk
+        if: steps.replay.outputs.checked == 'true' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: python scripts/export_latest_night.py docs/evidence/latest-night.json --disk nightdesk
       - name: Seal the replay bundle and verify its inventory
         if: steps.replay.outputs.checked == 'true'
         env:

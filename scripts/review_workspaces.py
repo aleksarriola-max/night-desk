@@ -157,13 +157,14 @@ def event_card(event, micron_reference):
     )
 
 
-def write_workspaces(root, report, *, micron_reference=None, festive=False):
+def write_workspaces(root, report, *, micron_reference=None, festive=False, night=None):
+    from scripts import review_polish as P
     def save_page(filename, title, label, body):
         empty = ('<div class="nd-empty" data-watch-empty hidden><p>No entries for your watchlist in this view.</p>'
                  '<button type="button" data-clear-filter>Show all</button></div>')
         content = (f'<header class="nd-hero"><div><div class="nd-label">{label}</div><h1>{title}</h1></div></header>'
                    f'<div class="nd-workspace">{watch_controls()}{body}{empty}</div>')
-        page = document(title, content, filename, festive=festive, script=SCRIPT)
+        page = document(title, content, filename, festive=festive, script=SCRIPT + P.DRAWER)
         (root / filename).write_text(page.replace("</style>", STYLE + "</style>", 1), encoding="utf-8")
 
     for ticker, name, _, when, _, url in EVENTS:
@@ -185,7 +186,8 @@ def write_workspaces(root, report, *, micron_reference=None, festive=False):
         days.append(f'<div class="nd-agenda-day" data-agenda-day><h2>{day:%A %b} {day.day}</h2>'
                     + "".join(event_card(entry, micron_reference) for entry in entries) + "</div>")
     save_page("earnings-week.html", "Earnings week", "December 14–18, 2026 · Eastern time",
-              '<p class="nd-muted">Selected company-confirmed earnings calls. Follow a ticker to make this your agenda.</p>'
+              P.advent(EVENTS)
+              + '<p class="nd-muted">Selected company-confirmed earnings calls. Follow a ticker to make this your agenda.</p>'
               + "".join(days))
 
     brief = '<p class="nd-muted">This bundle has no verified night shift receipt.</p>'
@@ -207,4 +209,4 @@ def write_workspaces(root, report, *, micron_reference=None, festive=False):
             '<a href="proof.html">Proof on Archil</a></p></details></article>'
         )
     save_page("morning-brief.html", "Morning brief", "Verified overnight research",
-              brief + '<p><a href="earnings-week.html?watch=1">See upcoming calls for your watchlist</a></p>')
+              P.brief_paper(night) + (brief if report or not night else "") + '<p><a href="earnings-week.html?watch=1">See upcoming calls for your watchlist</a></p>')
