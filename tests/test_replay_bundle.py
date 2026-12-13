@@ -767,3 +767,23 @@ def test_micron_guidance_comparison_keeps_midpoint_and_band_separate():
                              ("39.15", "within"), ("39.16", "above")):
         assert f"Reported EPS was {expected} this band." in micron_guidance_comparison(reference, prior, result)
     assert not micron_guidance_comparison({**reference, "value": "38.16"}, prior)
+
+
+
+def test_tonight_links_latest_archived_replay_without_the_curated_case(tmp_path):
+    from scripts.build_replays import ROOT, build_collection
+    from scripts.replay_bundle import create_manifest, verify_manifest, write_review_page
+
+    source = tmp_path / "inputs"
+    source.mkdir()
+    for name in ("amd-fy26q3.json", "mu-fy26q4.json"):
+        (source / name).write_bytes((ROOT / "examples" / name).read_bytes())
+    review = tmp_path / "review"
+    assert build_collection(source, review) == 2
+    write_review_page(review)
+    create_manifest(review)
+    verify_manifest(review)
+
+    html = (review / "review.html").read_text(encoding="utf-8")
+    assert 'href="release.html" data-latest-replay>Latest archived replay · AMD · Q3 FY2026' in html
+    assert "Featured replay · NVDA" not in html

@@ -42,6 +42,8 @@ def check_contrast(page, selector, minimum=4.5):
 def verify_journey(page, base_url):
     page.clock.set_fixed_time(datetime(2026, 12, 13, 15, tzinfo=UTC))
     page.goto(base_url + "review.html")
+    expect(page.locator("[data-latest-replay]")).to_have_text("Latest archived replay · AVGO · Q4 FY2026")
+    expect(page.locator("[data-latest-replay]")).to_have_attribute("href", "avgo-fy26q4/release.html")
     coverage = page.get_by_text("Review coverage", exact=True)
     coverage.press("Enter")
     expect(page.locator(".nd-coverage")).to_be_visible()

@@ -1,9 +1,12 @@
 """Compose the Tonight review page from verified dashboard inputs."""
 
-from datetime import date
+import json
+from datetime import date, datetime
 from decimal import Decimal
+from html import escape
+from pathlib import PurePosixPath
 
-from nightdesk.review_theme import document
+from nightdesk.review_theme import display_time, document
 from scripts import review_polish as P
 from scripts.review_components import card, hero, tile
 from scripts.review_nightly import FRESHNESS_SCRIPT
@@ -16,8 +19,30 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
 </script>"""
 
 
-def featured_card(replay, eligible_cases):
-    featured = card("Earnings archive", "Choose a replay", '<a href="replays.html">Browse verified replays</a>')
+def latest_replay_link(root, cases):
+    newest = None
+    for case in cases:
+        path = PurePosixPath(case["replay"])
+        if path.is_absolute() or ".." in path.parts:
+            raise ValueError("Replay index references an unsafe path")
+        stages = json.loads((root / path).read_bytes())
+        if len(stages) < 2:
+            continue
+        release = stages[1]
+        available = datetime.fromisoformat(release["as_of"])
+        if newest is None or available > newest[0]:
+            newest = available, path.with_name("release.html"), release
+    if newest is None:
+        return ""
+    _, path, release = newest
+    when = release["as_of"]
+    label = escape(f'{release["ticker"]} · {release["quarter"]}')
+    return (f'<p><a href="{escape(path.as_posix())}" data-latest-replay>Latest archived replay · {label}</a><br>'
+            f'<small>Release cutoff <time datetime="{escape(when)}">{display_time(when)}</time></small></p>')
+
+
+def featured_card(replay, eligible_cases, latest_replay):
+    featured = card("Earnings archive", "Choose a replay", latest_replay + '<a href="replays.html">Browse verified replays</a>')
     if replay:
         close = next(stage for stage in replay if "close_to_close_return_pct" in stage["metrics"])
         observations = replay[-1]["observations"]
@@ -39,19 +64,19 @@ def featured_card(replay, eligible_cases):
             )) + '</ol>'
         featured = card("Featured replay · NVDA Q3 FY2027", news, mini
                         + '<a class="nd-outline" href="earnings.html#call">Replay it</a> '
-                        f'<a href="compare.html">Compare all {eligible_cases} events</a>')
+                        f'<a href="compare.html">Compare all {eligible_cases} events</a>' + latest_replay)
     return featured
 
 
 def write_tonight(root, *, report, latest, nightly, nightly_state, events, observations_feed,
-                  replay, case_count, eligible_cases, seal_count, envelope, seal_summary, days,
+                  replay, cases, eligible_cases, seal_count, envelope, seal_summary, days,
                   countdown, festive, has_cover):
     report_state = "Verified snapshot" if report else "Historical review bundle"
     report_date = date.fromisoformat(report["cutoff"]) if report else None
     report_label = (f'<time datetime="{report_date.isoformat()}">{report_date:%a %b} {report_date.day}</time>'
                     if report_date else "Earnings archive")
     coverage = (
-        tile("Coverage", report.get("verified_exhibits", case_count), "verified SEC exhibits" if report else "earnings replays")
+        tile("Coverage", report.get("verified_exhibits", len(cases)), "verified SEC exhibits" if report else "earnings replays")
         + tile("Changed", report.get("changes", eligible_cases), "filing changes" if report else "comparable events")
         + tile("Verifier", report.get("verified_claims", seal_count), "verified claims" if report else "archived seals")
         + '<div class="nd-card nd-status-key"><div class="nd-label">Run states</div>'
@@ -77,7 +102,7 @@ def write_tonight(root, *, report, latest, nightly, nightly_state, events, obser
                  + card("Sealed before release", "Micron’s range is already <em>sealed.</em>", envelope + seal_summary
                         + '<div class="nd-seal-action">' + days
                         + '<a class="nd-button" href="sealed.html">Open the seal</a></div>')
-                 + featured_card(replay, eligible_cases)
+                 + featured_card(replay, eligible_cases, latest_replay_link(root, cases))
                  + '</div>'
                  + (P.night_section(latest)
                     if latest and not nightly else '<section id="morning-brief" class="nd-card nd-brief"><header>'
