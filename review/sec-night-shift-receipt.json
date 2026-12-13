@@ -1,0 +1,72 @@
+{
+  "seed": {
+    "cutoff": "2026-11-16",
+    "filings_added": 2,
+    "published": false,
+    "changes": 0,
+    "verified_claims": 0,
+    "verified_exhibits": 0,
+    "skipped_sources": [
+      "earnings",
+      "insiders"
+    ],
+    "failed_tickers": [],
+    "coverage_gap": false,
+    "archive_unchanged": true,
+    "coverage_sha256": "80bdca87238b9208f173e9fc824c78808e839966721b95f2888531cdd500e5ea",
+    "verified_coverage_runs": 1
+  },
+  "report": {
+    "cutoff": "2026-11-18",
+    "filings_added": 1,
+    "published": true,
+    "changes": 1,
+    "verified_claims": 1,
+    "verified_exhibits": 3,
+    "skipped_sources": [
+      "earnings",
+      "insiders"
+    ],
+    "failed_tickers": [],
+    "coverage_gap": false,
+    "archive_unchanged": false,
+    "coverage_sha256": "80bdca87238b9208f173e9fc824c78808e839966721b95f2888531cdd500e5ea",
+    "verified_coverage_runs": 2
+  },
+  "retry": {
+    "cutoff": "2026-11-18",
+    "filings_added": 0,
+    "published": false,
+    "changes": 0,
+    "verified_claims": 1,
+    "verified_exhibits": 3,
+    "skipped_sources": [
+      "earnings",
+      "insiders"
+    ],
+    "failed_tickers": [],
+    "coverage_gap": false,
+    "archive_unchanged": true,
+    "coverage_sha256": "80bdca87238b9208f173e9fc824c78808e839966721b95f2888531cdd500e5ea",
+    "verified_coverage_runs": 3
+  },
+  "partial": {
+    "cutoff": "2026-11-18",
+    "filings_added": 0,
+    "published": false,
+    "changes": 0,
+    "verified_claims": 1,
+    "verified_exhibits": 3,
+    "skipped_sources": [
+      "earnings",
+      "insiders"
+    ],
+    "failed_tickers": [
+      "NVDA"
+    ],
+    "coverage_gap": true,
+    "archive_unchanged": true,
+    "coverage_sha256": "772e92933d5fa95c85ff544dbca01c6b00c7fd0dd1aaf1783eb82a7a6209a3bb",
+    "verified_coverage_runs": 4
+  }
+}

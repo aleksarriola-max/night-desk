@@ -1,0 +1,130 @@
+{
+  "case_count": 53,
+  "coverage": {
+    "sec": {
+      "verified": 53,
+      "status": "complete"
+    },
+    "consensus": {
+      "verified": 52,
+      "status": "partial",
+      "unavailable": [
+        "nvda-fy26q1"
+      ],
+      "retained_extracts": [
+        "amd-fy23q4",
+        "amd-fy26q3"
+      ],
+      "retained_primary_extracts": [
+        "nvda-fy25q4"
+      ]
+    },
+    "market": {
+      "verified": 53,
+      "status": "complete"
+    },
+    "transcript": {
+      "verified": 15,
+      "status": "partial",
+      "cases": {
+        "amd-fy23q4": [
+          "call_qa",
+          "current_call"
+        ],
+        "amd-fy24q1": [
+          "call_qa",
+          "current_call"
+        ],
+        "amd-fy24q2": [
+          "call_qa",
+          "current_call"
+        ],
+        "amd-fy24q3": [
+          "call_qa",
+          "current_call"
+        ],
+        "amd-fy24q4": [
+          "call_qa",
+          "current_call"
+        ],
+        "amd-fy25q1": [],
+        "amd-fy25q2": [],
+        "amd-fy25q3": [
+          "call_qa",
+          "current_call"
+        ],
+        "amd-fy25q4": [
+          "call_qa",
+          "current_call"
+        ],
+        "amd-fy26q1": [],
+        "amd-fy26q2": [
+          "call_qa",
+          "current_call"
+        ],
+        "amd-fy26q3": [
+          "call_qa",
+          "current_call"
+        ],
+        "avgo-fy25q1": [],
+        "avgo-fy25q2": [],
+        "avgo-fy25q3": [],
+        "avgo-fy25q4": [],
+        "avgo-fy26q1": [],
+        "avgo-fy26q2": [],
+        "avgo-fy26q3": [],
+        "avgo-fy26q4": [],
+        "mu-fy22q1": [],
+        "mu-fy22q2": [],
+        "mu-fy22q3": [],
+        "mu-fy22q4": [],
+        "mu-fy23q1": [],
+        "mu-fy23q2": [],
+        "mu-fy23q3": [],
+        "mu-fy23q4": [],
+        "mu-fy24q1": [],
+        "mu-fy24q2": [],
+        "mu-fy24q3": [],
+        "mu-fy24q4": [],
+        "mu-fy25q1": [],
+        "mu-fy25q2": [],
+        "mu-fy25q3": [],
+        "mu-fy25q4": [],
+        "mu-fy26q1": [],
+        "mu-fy26q2": [],
+        "mu-fy26q3": [
+          "current_call"
+        ],
+        "mu-fy26q4": [
+          "current_call"
+        ],
+        "nvda-fy24q3": [],
+        "nvda-fy24q4": [],
+        "nvda-fy25q1": [],
+        "nvda-fy25q2": [],
+        "nvda-fy25q3": [],
+        "nvda-fy25q4": [],
+        "nvda-fy26q1": [],
+        "nvda-fy26q2": [],
+        "nvda-fy26q3": [],
+        "nvda-fy26q4": [
+          "call_qa",
+          "current_call"
+        ],
+        "nvda-fy27q1": [
+          "call_qa",
+          "current_call"
+        ],
+        "nvda-fy27q2": [
+          "call_qa",
+          "current_call"
+        ],
+        "nvda-fy27q3": [
+          "call_qa",
+          "current_call",
+          "prior_call"
+        ]
+      }
+    }
+  }
+}

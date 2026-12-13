@@ -1,0 +1,2540 @@
+{
+  "mu-fy22q1": {
+    "accession": "0000723125-21-000086",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312521000086/a2022q1ex991-pressrelease.htm",
+    "accepted_at": "2021-12-20T16:00:41-05:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312521000086/0000723125-21-000086-index.htm",
+    "sec_index_sha256": "14c1dff0240783826c9fc6042a499d6ed2b6dc43b97e151a873410c64502e46c",
+    "sha256": "e7be9f267ed1d52da707e308fb1362c8fd0d7d1cc13fb2706c51e36e7c685f89",
+    "lines": 585,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "7.69",
+        "line": 30,
+        "line_sha256": "15db895c1238c727868c267988e594cd9f5ee3ec3fd1f207cc4316dcf6c7c8a3",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "2.04",
+        "line": 32,
+        "line_sha256": "d2f636ee0a3056dae10d7e6e34969860b8c5aa03bc2cd9e49d8f34ea5e1d5d5c",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "2.16",
+        "line": 34,
+        "line_sha256": "be416b7b2e446b89f61723d1f3f35b1faf903d45e6b2ab6131965a0cede4b876",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312521000060/a2021q4ex991-pressrelease.htm",
+      "value": "2.10",
+      "line": 123,
+      "accepted_at": "2021-09-28T16:01:35-04:00",
+      "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312521000060/0000723125-21-000060-index.htm",
+      "sec_index_sha256": "5a2dbfd315a6fb59f79c7a7042f01b52072ce61fb0f99c3202c72b18df46af9d",
+      "body_sha256": "8b39e7e5b213112fc8d5c03d12a3345be5b0d6898c2f5c0ba427668b5f5de1dc",
+      "matched_evidence_sha256": "f149fb5f1cedba41ed330f42a0ab7ec3afe0311e7081300c2eff0a125b6149b9",
+      "line_sha256": "68e34bb7cc873db6584fcd9080e783d2990ac03f22db30465b17015629349170"
+    },
+    "case": "mu-fy22q1",
+    "input_sha256": "df4800bcbbb28843127f547a09136d8dd0438717ba7e7a385110df72277c6395"
+  },
+  "mu-fy22q2": {
+    "accession": "0000723125-22-000012",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312522000012/a2022q2ex991-pressrelease.htm",
+    "accepted_at": "2022-03-29T16:00:37-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312522000012/0000723125-22-000012-index.htm",
+    "sec_index_sha256": "39a8def871b6723c59c8c73336ee92a47273d74df5aad992ab1fa52b66554bf7",
+    "sha256": "e5060e8b13019a4c19ce8aca598e8563ceec997d55e88c04941b86d49e2f28f4",
+    "lines": 623,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "7.79",
+        "line": 30,
+        "line_sha256": "54b1c7ecba04a4903f7ed577710b37c22f82a193847f80613b7901043dfb446b",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "2.00",
+        "line": 32,
+        "line_sha256": "e0173aeae209e5abdf27a3efcd2b3ad4501cd5ef76976b6fd5dea1206eaee24b",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "2.14",
+        "line": 34,
+        "line_sha256": "af2aa3068969e2aae235337080de448f082bddef37c4c14389726dd104720ba6",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312521000086/a2022q1ex991-pressrelease.htm",
+      "value": "1.95",
+      "line": 90,
+      "accepted_at": "2021-12-20T16:00:41-05:00",
+      "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312521000086/0000723125-21-000086-index.htm",
+      "sec_index_sha256": "14c1dff0240783826c9fc6042a499d6ed2b6dc43b97e151a873410c64502e46c",
+      "body_sha256": "e7be9f267ed1d52da707e308fb1362c8fd0d7d1cc13fb2706c51e36e7c685f89",
+      "matched_evidence_sha256": "cad08e374733e8e7aa799269aec3c498235213eaac5200825e96aa604c5dc0ce",
+      "line_sha256": "7f7a4cf55cabbfee92346908aa0ac6e8494ce6a8a548398301bd838405d72a2e"
+    },
+    "case": "mu-fy22q2",
+    "input_sha256": "3adde23cd77c4017e722c289567e62db72622aa4b43a056427fe6d04b42fe2a0"
+  },
+  "mu-fy22q3": {
+    "accession": "0000723125-22-000034",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312522000034/a2022q3ex991-pressrelease.htm",
+    "accepted_at": "2022-06-30T16:00:27-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312522000034/0000723125-22-000034-index.htm",
+    "sec_index_sha256": "1f8332aa355bba2a99b6a7b872fa7d3f09f12078a25df6833145367f1d32c04c",
+    "sha256": "36d5d1313fa0df14d1052af3d4162d73c70de205cd31c852e3dfda0fed1d3d43",
+    "lines": 591,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "8.64",
+        "line": 30,
+        "line_sha256": "60badef556f9803d2f2a62acd08246f616c4616cf47d32d7a13acd781a6658c7",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "2.34",
+        "line": 32,
+        "line_sha256": "0fe5d69b5e2e80b0315cab0b4661e1e1c5223c6b9b83b62829f10614b0bca7ff",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "2.59",
+        "line": 34,
+        "line_sha256": "1112eaff033ad44aef4580dd4ecfb474ff566476128d295a8ca7fb6ef67bb404",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312522000012/a2022q2ex991-pressrelease.htm",
+      "value": "2.46",
+      "line": 90,
+      "accepted_at": "2022-03-29T16:00:37-04:00",
+      "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312522000012/0000723125-22-000012-index.htm",
+      "sec_index_sha256": "39a8def871b6723c59c8c73336ee92a47273d74df5aad992ab1fa52b66554bf7",
+      "body_sha256": "e5060e8b13019a4c19ce8aca598e8563ceec997d55e88c04941b86d49e2f28f4",
+      "matched_evidence_sha256": "4d50ee1ada3a44e70309f9faa8bfc0aae2478d8507dd2296af36959776209934",
+      "line_sha256": "5ce4f64a05fbafeca258d70c9bb70507550717431f1d7a9bbc63cbc09afeeccf"
+    },
+    "case": "mu-fy22q3",
+    "input_sha256": "75a23c78a0ed4810e70080310e9dc2c0a280a758e7ca8eb68d53f67ff89598da"
+  },
+  "mu-fy22q4": {
+    "accession": "0000723125-22-000044",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312522000044/a2022q4ex991-pressrelease.htm",
+    "accepted_at": "2022-09-29T16:00:31-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312522000044/0000723125-22-000044-index.htm",
+    "sec_index_sha256": "a1810fdc7fc60aa976383f4ebce3fa6fe16ed3ab81c6b0c8df9517f0424779b4",
+    "sha256": "00e1ce22af6170f09580dcf0ff03711c695771193ca3854891f432bb85d85619",
+    "lines": 661,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "6.64",
+        "line": 30,
+        "line_sha256": "6f11387a0dfe204c7e158c86e4b36f0aa2991f466ed46c7f9864e177804b2999",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "1.35",
+        "line": 32,
+        "line_sha256": "a2d22cf3b5ca37963f8a429e2f828ff0a264d48c8f619f4ccfebd9377650811f",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "1.45",
+        "line": 34,
+        "line_sha256": "78bc05bc3b3f5ba4d6e45187931b4c71bb897b8e345105b7d02e0ee37b706daf",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312522000034/a2022q3ex991-pressrelease.htm",
+      "value": "1.63",
+      "line": 90,
+      "accepted_at": "2022-06-30T16:00:27-04:00",
+      "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312522000034/0000723125-22-000034-index.htm",
+      "sec_index_sha256": "1f8332aa355bba2a99b6a7b872fa7d3f09f12078a25df6833145367f1d32c04c",
+      "body_sha256": "36d5d1313fa0df14d1052af3d4162d73c70de205cd31c852e3dfda0fed1d3d43",
+      "matched_evidence_sha256": "8a44f18e244b56ca86789ac1e767c45e01beac62894ed8d41154b7ec5eb34436",
+      "line_sha256": "fa71aae16ad4ba877374da853fafde0469ce85c0652d640b2ee60014b8651588"
+    },
+    "case": "mu-fy22q4",
+    "input_sha256": "2567b8ecedbe705ce99cb35f1ba6682243551dfcc66caa26a7557661a119d219"
+  },
+  "mu-fy23q1": {
+    "accession": "0000723125-22-000070",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312522000070/a2023q1ex991-pressrelease.htm",
+    "accepted_at": "2022-12-21T16:00:43-05:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312522000070/0000723125-22-000070-index.htm",
+    "sec_index_sha256": "29bd9495684d5e93d7f279ed2189c41bc5e65205d550cee1b27925aab5b7dfef",
+    "sha256": "52a1c17062d8ec808729375999b1581ee8a45debf711ea9a564278acbae66ced",
+    "lines": 570,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "4.09",
+        "line": 30,
+        "line_sha256": "eb4015f86d12722b368cc830a991d5d2bde5978aeb513054d7c64414d482389d",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "-0.18",
+        "line": 32,
+        "line_sha256": "2addd956bd115d113bcb3d6789b441b62cc72084060ac729ad6d8fceba9157b1",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "-0.04",
+        "line": 34,
+        "line_sha256": "91318f1e6cb7325d5670365244a13e1b6e338ba050a23cf731891e989863c1af",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312522000044/a2022q4ex991-pressrelease.htm",
+      "value": "0.04",
+      "line": 123,
+      "accepted_at": "2022-09-29T16:00:31-04:00",
+      "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312522000044/0000723125-22-000044-index.htm",
+      "sec_index_sha256": "a1810fdc7fc60aa976383f4ebce3fa6fe16ed3ab81c6b0c8df9517f0424779b4",
+      "body_sha256": "00e1ce22af6170f09580dcf0ff03711c695771193ca3854891f432bb85d85619",
+      "matched_evidence_sha256": "dea7e97e0608bdae1f24130479136829da27e85120ed3635f0956c79c03da4cb",
+      "line_sha256": "b71e6bda7a7d4b779c7ddfe36ac148b7f18def857662002fe179ad73be854579"
+    },
+    "case": "mu-fy23q1",
+    "input_sha256": "888689f738d2681665be4b478fbbd2c7fd61d125a98d6322ae720a77c7d13dfe"
+  },
+  "mu-fy23q2": {
+    "accession": "0000723125-23-000018",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000018/a2023q2ex991-pressrelease.htm",
+    "accepted_at": "2023-03-28T16:01:45-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000018/0000723125-23-000018-index.htm",
+    "sec_index_sha256": "57570463d1f2cb1bd9be4bdaabe0ed3d60da11622c08ef22a2fe9e9e80001115",
+    "sha256": "b62924230d79ab10252323dae30370a886abf3684d080fcd7bd0b7fa33d77a1d",
+    "lines": 563,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "3.69",
+        "line": 30,
+        "line_sha256": "bef3dc7b84484a4b7acc03f95293d2db25dcb42908c1a24f4db98ed9cfaa3aa9",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "-2.12",
+        "line": 32,
+        "line_sha256": "13d0685edca65beea585da40f3e796a5dd248a74f5484500bf70c4247d04dc49",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "-1.91",
+        "line": 34,
+        "line_sha256": "32c807b0d5988e17722f9ee16d3817aefc612e0baf2d670d7c14f990b38a5580",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312522000070/a2023q1ex991-pressrelease.htm",
+      "value": "-0.62",
+      "line": 88,
+      "accepted_at": "2022-12-21T16:00:43-05:00",
+      "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312522000070/0000723125-22-000070-index.htm",
+      "sec_index_sha256": "29bd9495684d5e93d7f279ed2189c41bc5e65205d550cee1b27925aab5b7dfef",
+      "body_sha256": "52a1c17062d8ec808729375999b1581ee8a45debf711ea9a564278acbae66ced",
+      "matched_evidence_sha256": "f2c4cf8ea6ad0b42d6630a92ffbf5bea8a8ad0411fd10ccb532cac61e89288ac",
+      "line_sha256": "e896fd356008a4c9b98c12583b62ce13faa45a62e0aae35b8f00ade9e30f80db"
+    },
+    "case": "mu-fy23q2",
+    "input_sha256": "96fab52d5bf69459bfb7081ee384a03b8bf24d02d409fa39aa32164442e28dfc"
+  },
+  "mu-fy23q3": {
+    "accession": "0000723125-23-000038",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000038/a2023q3ex991-pressrelease.htm",
+    "accepted_at": "2023-06-28T16:00:29-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000038/0000723125-23-000038-index.htm",
+    "sec_index_sha256": "deb3323815da9d4ef8139f28ff8d1dffe6d0b1c30dce156241a9fa96c1dbc142",
+    "sha256": "819dd808860bb5e33e91e81f0229ddeefd71c2cf1eed9dee027bfb75f1408bc2",
+    "lines": 579,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "3.75",
+        "line": 30,
+        "line_sha256": "a0096e25de95e5b70974ec8352515ca5685c247944bbd4b7c637d018961b3d8e",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "-1.73",
+        "line": 32,
+        "line_sha256": "4dba121e2835c6c1d526c95b36faf872a0b5331382e1451afd5750fa80067bc8",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "-1.43",
+        "line": 34,
+        "line_sha256": "2ccfdfcedf68237f86cdef5054c694fc5e1c2e7304dd823c2d536556ee86177c",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000018/a2023q2ex991-pressrelease.htm",
+      "value": "-1.58",
+      "line": 90,
+      "accepted_at": "2023-03-28T16:01:45-04:00",
+      "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000018/0000723125-23-000018-index.htm",
+      "sec_index_sha256": "57570463d1f2cb1bd9be4bdaabe0ed3d60da11622c08ef22a2fe9e9e80001115",
+      "body_sha256": "b62924230d79ab10252323dae30370a886abf3684d080fcd7bd0b7fa33d77a1d",
+      "matched_evidence_sha256": "43cf7f3380cccf3d50327efcfde85666ed5af8bcf14a0077a549c13ea3d281c6",
+      "line_sha256": "9dd3b98c6f28084d1285745efb075fe3aa9a50de03bca5442f1e99fc66874fb2"
+    },
+    "case": "mu-fy23q3",
+    "input_sha256": "736f82e4017e1ed548f4db280b472557073914c74ee430f478e523fb39f44fdd"
+  },
+  "mu-fy23q4": {
+    "accession": "0000723125-23-000051",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000051/a2023q4ex991-pressrelease.htm",
+    "accepted_at": "2023-09-27T16:00:28-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000051/0000723125-23-000051-index.htm",
+    "sec_index_sha256": "113a5525bf22d2893a0e430d0d77f90eb745394ae906bf577912f587bfadfc32",
+    "sha256": "15fd02cbc4e2db99978cd283963cd52c31921eb717a14d570cff8c98c28e97bd",
+    "lines": 655,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "4.01",
+        "line": 34,
+        "line_sha256": "d373afebd1a52a4cd3da8f73d0653f04252f04757c6381466d53d244a68ac4e5",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "-1.31",
+        "line": 36,
+        "line_sha256": "cf5522a0f3c76eb58f02bb02fef78dd9e36d91a01a3148a8535e4fb4a4df765c",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "-1.07",
+        "line": 38,
+        "line_sha256": "c297c63134260aa5ef234ed0dd32c4b74be698b5b6ae7471b33a84d5364f3077",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000038/a2023q3ex991-pressrelease.htm",
+      "value": "-1.19",
+      "line": 88,
+      "accepted_at": "2023-06-28T16:00:29-04:00",
+      "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000038/0000723125-23-000038-index.htm",
+      "sec_index_sha256": "deb3323815da9d4ef8139f28ff8d1dffe6d0b1c30dce156241a9fa96c1dbc142",
+      "body_sha256": "819dd808860bb5e33e91e81f0229ddeefd71c2cf1eed9dee027bfb75f1408bc2",
+      "matched_evidence_sha256": "0c73a770e18553e00f9a178b4b943192780a52925fd05bf1e0c9a5aad2fdf0e9",
+      "line_sha256": "3016ffcafa2222bb882cc1366062a5373435d9bfd4b90085c63f897c5bc81ef3"
+    },
+    "case": "mu-fy23q4",
+    "input_sha256": "eb8549670b29988fe56c06cffceef98f12d131d848660355019995373471c341"
+  },
+  "mu-fy24q1": {
+    "accession": "0000723125-23-000071",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000071/a2024q1ex991-pressrelease.htm",
+    "accepted_at": "2023-12-20T16:00:33-05:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000071/0000723125-23-000071-index.htm",
+    "sec_index_sha256": "1e85001d72a7dc1094ec4ad6ecb9aac81a1603ec305d1bdd47a3d42d863e0a55",
+    "sha256": "9a989fbacccf483be35f5ca864ed222ed7e6c3b75effd731aa5f328d22d237f4",
+    "lines": 572,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "4.73",
+        "line": 34,
+        "line_sha256": "f2786f9f84ed868ab96d7e10bfd7845b84edf111c40ee1bb932d8c90c611c23e",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "-1.12",
+        "line": 36,
+        "line_sha256": "dcfeef89848f143bc5782ced1275d6df8e1ddcbf3de4af2bc0ed679accc572f4",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "-0.95",
+        "line": 38,
+        "line_sha256": "2544c36490ef5d0ea95677d1b338f28675bdd25f9e99927dbab2085328ce6507",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000051/a2023q4ex991-pressrelease.htm",
+      "value": "-1.07",
+      "line": 38,
+      "accepted_at": "2023-09-27T16:00:28-04:00",
+      "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000051/0000723125-23-000051-index.htm",
+      "sec_index_sha256": "113a5525bf22d2893a0e430d0d77f90eb745394ae906bf577912f587bfadfc32",
+      "body_sha256": "15fd02cbc4e2db99978cd283963cd52c31921eb717a14d570cff8c98c28e97bd",
+      "matched_evidence_sha256": "7f1f09dd4306f3a6d48455fba2191d2fe8d92529315cd065c205bcf74ae27360",
+      "line_sha256": "c297c63134260aa5ef234ed0dd32c4b74be698b5b6ae7471b33a84d5364f3077"
+    },
+    "case": "mu-fy24q1",
+    "input_sha256": "9559d6b082bc853517bc0fb7b02461eb8edac9026f48a822f1d6a9f008f8ccdf"
+  },
+  "mu-fy24q2": {
+    "accession": "0000723125-24-000004",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312524000004/a2024q2ex991-pressrelease.htm",
+    "accepted_at": "2024-03-20T16:00:45-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312524000004/0000723125-24-000004-index.htm",
+    "sec_index_sha256": "cf2d56b0ec8b91843e6f923cb2a77be24000461631739eeb32a554272eaa147b",
+    "sha256": "df7e02703a6ce5fa617725b1e85d79b0067b219ac9dae59e159918b7428c99ef",
+    "lines": 606,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "5.82",
+        "line": 34,
+        "line_sha256": "96b5227f2fde2fe23a71fa3da14b90c4eb9b218cb61b93f95a412db546cfdd26",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "0.71",
+        "line": 36,
+        "line_sha256": "6672c306f050c281e989d338733b9b0cd13c7520ac9ee1d74bbc99484509a95a",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "0.42",
+        "line": 38,
+        "line_sha256": "e6ee362338373e6be31da891bcc7839f24208cc3977f89dfe820c78bd48614d8",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000071/a2024q1ex991-pressrelease.htm",
+      "value": "-0.28",
+      "line": 96,
+      "accepted_at": "2023-12-20T16:00:33-05:00",
+      "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312523000071/0000723125-23-000071-index.htm",
+      "sec_index_sha256": "1e85001d72a7dc1094ec4ad6ecb9aac81a1603ec305d1bdd47a3d42d863e0a55",
+      "body_sha256": "9a989fbacccf483be35f5ca864ed222ed7e6c3b75effd731aa5f328d22d237f4",
+      "matched_evidence_sha256": "7db03471e472d5b105a823d2dcceed5f3e38b3577147f1e30e293136824a7a1f",
+      "line_sha256": "e1c8ab23ed52c1e97e9c3efcbf721dfd01aa935c73e98445a2f28a74f665bcc2"
+    },
+    "case": "mu-fy24q2",
+    "input_sha256": "3a62d6116416073f287248705f16546263cd2931bfb9d45b77ca643808759450"
+  },
+  "mu-fy24q3": {
+    "accession": "0000723125-24-000016",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312524000016/a2024q3ex991-pressrelease.htm",
+    "accepted_at": "2024-06-26T16:00:36-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312524000016/0000723125-24-000016-index.htm",
+    "sec_index_sha256": "4fdfc9bdf6551bdcecdce0d93cd7be0655b34270a8df4b37ed12eb421a4aa5c9",
+    "sha256": "213715e3d73065f691601d2089aba51df3a2c9c356819c6240319787ccede67a",
+    "lines": 609,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "6.81",
+        "line": 34,
+        "line_sha256": "b6643d789ab68548064c409b8b046eb56d9d4e1219a879743f852412bc814be5",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "0.30",
+        "line": 36,
+        "line_sha256": "0fe5a30be509a6462ea26072c67fbe4b5a47cdf00c983cff70d85a893a1274a1",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "0.62",
+        "line": 38,
+        "line_sha256": "437b714b2a8d1bce3a28167f73435db0c16959aa755cef5cb90e7a7053d77a82",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312524000004/a2024q2ex991-pressrelease.htm",
+      "value": "0.45",
+      "line": 98,
+      "accepted_at": "2024-03-20T16:00:45-04:00",
+      "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312524000004/0000723125-24-000004-index.htm",
+      "sec_index_sha256": "cf2d56b0ec8b91843e6f923cb2a77be24000461631739eeb32a554272eaa147b",
+      "body_sha256": "df7e02703a6ce5fa617725b1e85d79b0067b219ac9dae59e159918b7428c99ef",
+      "matched_evidence_sha256": "5903585f21b99afcfe063a726e5100863eeeccd2d959d3910e6b75067ad621a3",
+      "line_sha256": "3c134565e42758eeb62dcde8def968ec4e32b29e76de418e7be7b1dc76eeeb52"
+    },
+    "case": "mu-fy24q3",
+    "input_sha256": "73e394d137982e47759ba09d1641a2fe21ec740218746d9ca5dccc1781baeb57"
+  },
+  "mu-fy24q4": {
+    "accession": "0000723125-24-000023",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312524000023/a2024q4ex991-pressrelease.htm",
+    "accepted_at": "2024-09-25T16:00:27-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312524000023/0000723125-24-000023-index.htm",
+    "sec_index_sha256": "c63fa25cf73e496375bf3ab56699e6d78eda22b12b5e9cf473fa5b813ba9df52",
+    "sha256": "b0f9557591c3333b73a6e71af93a2df2856d23f2023aab77c4c5e0fc00c54259",
+    "lines": 651,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "7.75",
+        "line": 34,
+        "line_sha256": "ac3d7ce2d514cbeee4814831f9e5a0e5871e8fadae8e5f9c231af44981c93231",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "0.79",
+        "line": 36,
+        "line_sha256": "7e4e4c17be6809b392845f3a42f304940607985636c21848a3b31a3916dcf903",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "1.18",
+        "line": 38,
+        "line_sha256": "3695de47363317eee4f30e839a78713203169e560581caa4a245cad6bd840271",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312524000016/a2024q3ex991-pressrelease.htm",
+      "value": "1.08",
+      "line": 98,
+      "accepted_at": "2024-06-26T16:00:36-04:00",
+      "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312524000016/0000723125-24-000016-index.htm",
+      "sec_index_sha256": "4fdfc9bdf6551bdcecdce0d93cd7be0655b34270a8df4b37ed12eb421a4aa5c9",
+      "body_sha256": "213715e3d73065f691601d2089aba51df3a2c9c356819c6240319787ccede67a",
+      "matched_evidence_sha256": "a9a01c753186bb46dece743178e84e572bc0a2b8d99fd98ef9b1f9d4773ad5f7",
+      "line_sha256": "e4a92e41987cb5af38aace74e9d5a43eb8d4148252fe4f4ec54ac63733bb11c0"
+    },
+    "case": "mu-fy24q4",
+    "input_sha256": "e2290da3f2bd9017508d3165c3e1e85482fdbc5a6a864029e84424f66a47bd06"
+  },
+  "mu-fy25q1": {
+    "accession": "0000723125-24-000046",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312524000046/a2025q1ex991-pressrelease.htm",
+    "accepted_at": "2024-12-18T16:00:20-05:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312524000046/0000723125-24-000046-index.htm",
+    "sec_index_sha256": "8801e5a14507a6235445110d1808ad691b3dcbdd90bd1309544fcf72bf193363",
+    "sha256": "63809b54396b2527727d12fa1a47cb209bb8081da66ee4c59deaa3bb6bc885f5",
+    "lines": 540,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "8.71",
+        "line": 38,
+        "line_sha256": "c85d726aef167dd45f487c98c0cee0a9c6cd133fe5c68428286b7330138ce28a",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "1.67",
+        "line": 40,
+        "line_sha256": "34e08e4fdce81279159f00d88c92b5e734f4385f1a5c2d1a7e99b832a7b95d24",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "1.79",
+        "line": 42,
+        "line_sha256": "b57950b97701fafc08027ebfa95f4540039baa1a4fa755e8d180ce82f48a3485",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312524000023/a2024q4ex991-pressrelease.htm",
+      "value": "1.74",
+      "line": 128,
+      "accepted_at": "2024-09-25T16:00:27-04:00",
+      "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312524000023/0000723125-24-000023-index.htm",
+      "sec_index_sha256": "c63fa25cf73e496375bf3ab56699e6d78eda22b12b5e9cf473fa5b813ba9df52",
+      "body_sha256": "b0f9557591c3333b73a6e71af93a2df2856d23f2023aab77c4c5e0fc00c54259",
+      "matched_evidence_sha256": "2e1468010f408d5dbfa12a9c021029f56741466309f63c7657598f421cb271f2",
+      "line_sha256": "f65f4c9a2870971f2c27162baf5f6a8b933a91ed83f9bfb4af61a4e52ac42967"
+    },
+    "case": "mu-fy25q1",
+    "input_sha256": "8209703d362c55e3a3f385f952f67680635f8e80db9622082c5fb68f6e188686"
+  },
+  "mu-fy25q2": {
+    "accession": "0000723125-25-000006",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000006/a2025q2ex991-pressrelease.htm",
+    "accepted_at": "2025-03-20T16:00:55-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000006/0000723125-25-000006-index.htm",
+    "sec_index_sha256": "fefdeb8878e963fd87aedb019fa8522f6dc7b8f188914ea678658bdccab82671",
+    "sha256": "ddc88a5bd47a3853295606490dc0e9c32475f06523a2c9c75e88f1a1084e1be6",
+    "lines": 555,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "8.05",
+        "line": 38,
+        "line_sha256": "8e5f49af4385193756b62063f89e2148c227779ab9467f28f1b4a498daab25f3",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "1.41",
+        "line": 40,
+        "line_sha256": "e19178b2b2ed5305128495f4b1f58adbeb1db642485fe42fb36b8fd6a73da5df",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "1.56",
+        "line": 42,
+        "line_sha256": "7bf8519d416611fcf418709df5c11f5a324336552b899dc7da83e283d38cbfd2",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312524000046/a2025q1ex991-pressrelease.htm",
+      "value": "1.43",
+      "line": 107,
+      "accepted_at": "2024-12-18T16:00:20-05:00",
+      "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312524000046/0000723125-24-000046-index.htm",
+      "sec_index_sha256": "8801e5a14507a6235445110d1808ad691b3dcbdd90bd1309544fcf72bf193363",
+      "body_sha256": "63809b54396b2527727d12fa1a47cb209bb8081da66ee4c59deaa3bb6bc885f5",
+      "matched_evidence_sha256": "7bb7244e009a038e1a21d3d8583bf63597797b1dc83ae28a87c2b157a6b28e6f",
+      "line_sha256": "1a96d38f85e2df0165ed9ab10f66542f20e09928e9b26c1e0ca11fea47b128b2"
+    },
+    "case": "mu-fy25q2",
+    "input_sha256": "e89a3a22a01064f6945466e039703fc68f2ee4b9f67f4c909ae9a56a466f4110"
+  },
+  "mu-fy25q3": {
+    "accession": "0000723125-25-000019",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000019/a2025q3ex991-pressrelease.htm",
+    "accepted_at": "2025-06-25T16:03:10-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000019/0000723125-25-000019-index.htm",
+    "sec_index_sha256": "5a936fa37d557a0593d32b40a2ad41308d2a979f507d66a8b27a7cae97aea3e4",
+    "sha256": "483fb5f580f1dbbde1ca27e4d6c37c56b973f4a0d64f1ed6819a919d2180c990",
+    "lines": 573,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "9.30",
+        "line": 38,
+        "line_sha256": "50a7efb75a9f6b5e9363db9e9c731410f0f19fab0eca0b749789251bdd1ca328",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "1.68",
+        "line": 40,
+        "line_sha256": "1b4e3c5c62f95741008a212dcc905bd666efd3198d0b7be98304a62ee44087a5",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "1.91",
+        "line": 42,
+        "line_sha256": "d44c59c011cd9d1b09d7953b9e4799297f434d90647cdff24f16654ff587f6fd",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000006/a2025q2ex991-pressrelease.htm",
+      "value": "1.57",
+      "line": 109,
+      "accepted_at": "2025-03-20T16:00:55-04:00",
+      "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000006/0000723125-25-000006-index.htm",
+      "sec_index_sha256": "fefdeb8878e963fd87aedb019fa8522f6dc7b8f188914ea678658bdccab82671",
+      "body_sha256": "ddc88a5bd47a3853295606490dc0e9c32475f06523a2c9c75e88f1a1084e1be6",
+      "matched_evidence_sha256": "faa5b24064985c77adcc83a76103edf56d9c751cb3d6eecca49ad5c51cb42db3",
+      "line_sha256": "64876bbe860c4005770a0a3cb7c537b7a5b0ec5a67f51cfd917bfe286a597260"
+    },
+    "case": "mu-fy25q3",
+    "input_sha256": "ba7e7adc64376ea063d42ebaeca5962961eb2c1c9e54619f03ab7506efccddf9"
+  },
+  "mu-fy25q4": {
+    "accession": "0000723125-25-000024",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000024/a2025q4ex991-pressrelease.htm",
+    "accepted_at": "2025-09-23T16:02:28-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000024/0000723125-25-000024-index.htm",
+    "sec_index_sha256": "6468dec1ee52dd25188b8c1c3795cab49cbae097a02cf0b59025818232d69de6",
+    "sha256": "02a55c366ec026f53b7b2a4dddddc4a18e78d5c591606df67dcf855376ab288a",
+    "lines": 655,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "11.32",
+        "line": 39,
+        "line_sha256": "a73000f8b375659dc7581db1ce1f25453672dad2ab3b18800887d86371f1cc1c",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "2.83",
+        "line": 41,
+        "line_sha256": "7e7ba0b371ab6e1977f88da2aebb6c29f6e1bbacc35f57c9be0a3aa8b83f97b8",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "3.03",
+        "line": 43,
+        "line_sha256": "3b4ec2538b16feebe71d70ee3b9c8dfd57b22fab62f690518de85b8807af3133",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000019/a2025q3ex991-pressrelease.htm",
+      "value": "2.50",
+      "line": 108,
+      "accepted_at": "2025-06-25T16:03:10-04:00",
+      "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000019/0000723125-25-000019-index.htm",
+      "sec_index_sha256": "5a936fa37d557a0593d32b40a2ad41308d2a979f507d66a8b27a7cae97aea3e4",
+      "body_sha256": "483fb5f580f1dbbde1ca27e4d6c37c56b973f4a0d64f1ed6819a919d2180c990",
+      "matched_evidence_sha256": "04c42dd0547a062d80d5ff22eddd5d843ff856a55cf50204661e66e98f598bc2",
+      "line_sha256": "65217377f156bf9afb1b9d9b419ae6c4b884a20ad0911403fb799afbe3f2af56"
+    },
+    "case": "mu-fy25q4",
+    "input_sha256": "1d0fce942d6da6e638ea9e1100fdb0a4311aa88acfb6bc722add42ec30a6987b"
+  },
+  "mu-fy26q1": {
+    "accession": "0000723125-25-000044",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000044/a2026q1ex991-pressrelease.htm",
+    "accepted_at": "2025-12-17T16:03:26-05:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000044/0000723125-25-000044-index.htm",
+    "sec_index_sha256": "f9bf321bf1acdaa3385009565b33909320705db383ed09bd0b14462b0e38589e",
+    "sha256": "825961529ecb5f24f4950a3291c8e52d6ca3dbb136b7a0868fe6689b50e0a146",
+    "lines": 585,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "13.64",
+        "line": 39,
+        "line_sha256": "4803cc08f299cbf464a217f32d49fb3469ead58139f1cc9eba2db77f3679334b",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "4.60",
+        "line": 41,
+        "line_sha256": "5bad1db31199fc1b2520e3d3f95f91b77a39f8ac917472932e4825860f2c0ff1",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "4.78",
+        "line": 43,
+        "line_sha256": "07311146f66bb3803d9c2d8867a4708af2807dd050eaf08f7b35e9dec3408d49",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000024/a2025q4ex991-pressrelease.htm",
+      "value": "3.75",
+      "line": 182,
+      "accepted_at": "2025-09-23T16:02:28-04:00",
+      "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000024/0000723125-25-000024-index.htm",
+      "sec_index_sha256": "6468dec1ee52dd25188b8c1c3795cab49cbae097a02cf0b59025818232d69de6",
+      "body_sha256": "02a55c366ec026f53b7b2a4dddddc4a18e78d5c591606df67dcf855376ab288a",
+      "matched_evidence_sha256": "a459a5b5c502488dc06aac91b9f3e33e7d06e02af4e2c1e7a3e64f26798d1c95",
+      "line_sha256": "ed22a51cef8cdbd80c76e066500fed81ddf69eb1fa5eb22105857843beed6cb8"
+    },
+    "case": "mu-fy26q1",
+    "input_sha256": "4c037e3f64ca0602cdd9a550eaf4b17711e02b6c17310671b16cbc0e9645aee7"
+  },
+  "mu-fy26q2": {
+    "accession": "0000723125-26-000004",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000004/a2026q2ex991-pressrelease.htm",
+    "accepted_at": "2026-03-18T16:02:14-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000004/0000723125-26-000004-index.htm",
+    "sec_index_sha256": "d127e27e90c5c73207749fd50244129376688ec3fc29f91ad502b86921f924ae",
+    "sha256": "790af433c1b193a17f9f00d8f390b3a7f1e3bcb3ba34e39e25425f8c4c2d77ba",
+    "lines": 577,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "23.86",
+        "line": 37,
+        "line_sha256": "d40d73171260482fc7554db10461a255d34b2031878d2c13fe6638134550f84d",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "12.07",
+        "line": 39,
+        "line_sha256": "04357f5b54c45171ead63db71f17901fc7adc61f8c5af7c33628a73a445bf2e5",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "12.20",
+        "line": 41,
+        "line_sha256": "9949a3233f33d2776e2df0d63745def0e395b68a95b4a3d404f44df7923aa851",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000044/a2026q1ex991-pressrelease.htm",
+      "value": "8.42",
+      "line": 144,
+      "accepted_at": "2025-12-17T16:03:26-05:00",
+      "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000044/0000723125-25-000044-index.htm",
+      "sec_index_sha256": "f9bf321bf1acdaa3385009565b33909320705db383ed09bd0b14462b0e38589e",
+      "body_sha256": "825961529ecb5f24f4950a3291c8e52d6ca3dbb136b7a0868fe6689b50e0a146",
+      "matched_evidence_sha256": "f6dee79698ff85a68e02979b8814c8c4c4cfd4994d1d84dd5a50e98fa034686d",
+      "line_sha256": "70e7939e501c28b59abd8d79659a85013528bd427eed9e868c1ecd97e00b0897"
+    },
+    "case": "mu-fy26q2",
+    "input_sha256": "1e0e8b511db72a9572b4ec16c4551fc9bca0c0df9de4d1ef03e15b2287de582c"
+  },
+  "mu-fy26q3": {
+    "accession": "0000723125-26-000013",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000013/a2026q3ex991-pressrelease.htm",
+    "accepted_at": "2026-06-24T16:02:01-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000013/0000723125-26-000013-index.htm",
+    "sec_index_sha256": "de5b337b00de25dfad435b8b725e09406a3426c33e901266548d5ab77189ae31",
+    "sha256": "40cbd6258d77ff9cba7135540223aea5b64a872179aa5f9af5e842a2944c7bf0",
+    "lines": 599,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "41.46",
+        "line": 37,
+        "line_sha256": "4b380bd500e0a4548dbea1cfb3fc51cb22d222f727e42bec72e0ed17d5385c68",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "24.67",
+        "line": 39,
+        "line_sha256": "6179bdf6800af3da500fc399a99c211d0ac608df623e774858386c53ec787854",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "25.11",
+        "line": 41,
+        "line_sha256": "985b42e6deff8f7a20bb8fd38833ead28fb5fb1cd4f8c40bb649dec01906bda2",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000004/a2026q2ex991-pressrelease.htm",
+      "value": "19.15",
+      "line": 143,
+      "accepted_at": "2026-03-18T16:02:14-04:00",
+      "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000004/0000723125-26-000004-index.htm",
+      "sec_index_sha256": "d127e27e90c5c73207749fd50244129376688ec3fc29f91ad502b86921f924ae",
+      "body_sha256": "790af433c1b193a17f9f00d8f390b3a7f1e3bcb3ba34e39e25425f8c4c2d77ba",
+      "matched_evidence_sha256": "4f2c25d515e9cbb17f586c9c0f1c9ea2d86b99c6efa0533b3b25c972544fc240",
+      "line_sha256": "ff229d6d957a139ab81691fa7d451cd24458fa08e4aee3658bb6b6c635fb7d85"
+    },
+    "case": "mu-fy26q3",
+    "input_sha256": "f76a835d73f3d4906ce55eadc2f67cce4400a62c895c8d3b1208a77c9b5d996d"
+  },
+  "mu-fy26q4": {
+    "accession": "0000723125-26-000018",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000018/a2026q4ex991-pressrelease.htm",
+    "accepted_at": "2026-09-30T16:02:22-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000018/0000723125-26-000018-index.htm",
+    "sec_index_sha256": "9c7260481bb6db33a37bfc5b5541d6b073d5a9fc73639dbf21e435ab0d84ca84",
+    "sha256": "2da520990489c3909122f07880b125f48befc91bd299e9669feccf2069c726be",
+    "lines": 638,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue_guidance": {
+        "value": "50.0",
+        "line": 134,
+        "line_sha256": "9f6d5ff117131c3dd422100d8a74d1e552814032337b996955fcd86133d0b72f",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000013/a2026q3ex991-pressrelease.htm",
+        "accepted_at": "2026-06-24T16:02:01-04:00",
+        "body_sha256": "40cbd6258d77ff9cba7135540223aea5b64a872179aa5f9af5e842a2944c7bf0",
+        "unit": "USD billions"
+      },
+      "guidance_band_pct": {
+        "value": "2",
+        "line": 134,
+        "line_sha256": "9f6d5ff117131c3dd422100d8a74d1e552814032337b996955fcd86133d0b72f",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000013/a2026q3ex991-pressrelease.htm",
+        "accepted_at": "2026-06-24T16:02:01-04:00",
+        "body_sha256": "40cbd6258d77ff9cba7135540223aea5b64a872179aa5f9af5e842a2944c7bf0",
+        "unit": "%"
+      },
+      "revenue": {
+        "value": "54.23",
+        "line": 37,
+        "line_sha256": "8e3005b0d1a18f81642b3b9c1dc2cc2406d77bc4e12025fbba143b4e757edf0b",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "32.87",
+        "line": 39,
+        "line_sha256": "5c84700abe4924dbc4af1801c356f1248c95cd491e7e2a068b6c3f493b4ad7fa",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "33.42",
+        "line": 41,
+        "line_sha256": "5d21c3507f1851801599bfbdb01a00e59a309bbee02f89a80ef88efb4143c4ae",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      },
+      "net_capital_expenditures": {
+        "value": "10.77",
+        "line": 109,
+        "line_sha256": "9bd404473335a28dbfa79db0e01752cc8df341f93cab2036814529c5c443f956",
+        "unit": "USD billions"
+      },
+      "next_quarter_adjusted_eps_guidance_low": {
+        "value": "37.15",
+        "line": 179,
+        "line_sha256": "b867e593570f44aa9c04aad503120ee10527a7f7721db9d6b367dd2d922254cf",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": {
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000013/a2026q3ex991-pressrelease.htm",
+      "value": "31.00",
+      "line": 143,
+      "accepted_at": "2026-06-24T16:02:01-04:00",
+      "sec_index_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000013/0000723125-26-000013-index.htm",
+      "sec_index_sha256": "de5b337b00de25dfad435b8b725e09406a3426c33e901266548d5ab77189ae31",
+      "body_sha256": "40cbd6258d77ff9cba7135540223aea5b64a872179aa5f9af5e842a2944c7bf0",
+      "matched_evidence_sha256": "075418caf410501cbee9974ea01d4ea671b5a18f3a4a263c5703825fb0d41e9e",
+      "line_sha256": "bdd9edcf6c3bd64ba5e6af1d74cb6c1087d723b203ad69f6b52422a66bd0c7f5"
+    },
+    "revenue_bridge": {
+      "evidence_version": 2,
+      "unit": "USD millions",
+      "current_quarter": "Q4 FY2026",
+      "prior_quarter": "Q3 FY2026",
+      "total": {
+        "current": 54229,
+        "prior": 41456,
+        "change": 12773,
+        "line": 66,
+        "line_sha256": "7b24264a3db01f18d133e2c018e8713d43fad5f2f8229006a9ce50bb42c2522e",
+        "line_text": "Revenue $ 54,229 $ 41,456 $ 11,315 $ 54,229 $ 41,456 $ 11,315"
+      },
+      "units": [
+        {
+          "name": "Cloud Memory Business Unit",
+          "current": 16283,
+          "prior": 13769,
+          "change": 2514,
+          "line": 118,
+          "line_sha256": "8b4571a0d0204060f301857a5ba700f71254201465fca6711acb48430d5ecdb5",
+          "line_text": "$ 16,283 $ 13,769 $ 4,543"
+        },
+        {
+          "name": "Core Data Center Business Unit",
+          "current": 18002,
+          "prior": 11524,
+          "change": 6478,
+          "line": 129,
+          "line_sha256": "7b7166e4790f904092f5bde2099a0b9b6168e48fb1608fa06e1dd7af99df927a",
+          "line_text": "$ 18,002 $ 11,524 $ 1,577"
+        },
+        {
+          "name": "Mobile and Client Business Unit",
+          "current": 13114,
+          "prior": 11521,
+          "change": 1593,
+          "line": 140,
+          "line_sha256": "4b65dc13cc5a14460294f624c9cf44072c8e79db828d6145d51ab5fa36cfb542",
+          "line_text": "$ 13,114 $ 11,521 $ 3,760"
+        },
+        {
+          "name": "Automotive and Embedded Business Unit",
+          "current": 6824,
+          "prior": 4634,
+          "change": 2190,
+          "line": 151,
+          "line_sha256": "1eef45213930b45e9c3a29f6d40a85a99b0bf58835d22f832c81c20366058c7a",
+          "line_text": "$ 6,824 $ 4,634 $ 1,434"
+        }
+      ],
+      "remainder": {
+        "current": 6,
+        "prior": 8,
+        "change": -2
+      }
+    },
+    "case": "mu-fy26q4",
+    "input_sha256": "cff4ca671b22bac993f92b2b61a5c72d90123788f983d291e959105e178e7b7b"
+  },
+  "avgo-fy25q1": {
+    "accession": "0001730168-25-000009",
+    "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000009/avgo-02022025x8kxex99.htm",
+    "accepted_at": "2025-03-06T16:19:37-05:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000009/0001730168-25-000009-index.htm",
+    "sec_index_sha256": "9ed67ff29a1fa145694d36b9b380b4a0864f0a5a9e839e478e30b034d2507707",
+    "sha256": "c625c0664774abd6f202365a821f282050b1dd5ee8cffcbd0e35e00caa2bd75b",
+    "lines": 586,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "14.916",
+        "line": 12,
+        "line_sha256": "d397970bd2e9265806d49e4add9001cf84c909dfedae146ef552c3a4a94edac5",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "1.14",
+        "line": 18,
+        "line_sha256": "b5b453bd6de8127f89933b9adbe5ebf061b61f870ce056ceaf71e85ec33ba062",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "1.60",
+        "line": 18,
+        "line_sha256": "b5b453bd6de8127f89933b9adbe5ebf061b61f870ce056ceaf71e85ec33ba062",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      },
+      "revenue_guidance": {
+        "value": "14.9",
+        "line": 24,
+        "line_sha256": "30bd31748631a231b61ef6ae0e583ea0aa955d5fb8430989cfb39e1ee4663b35",
+        "unit": "USD billions"
+      }
+    },
+    "guidance": null,
+    "case": "avgo-fy25q1",
+    "input_sha256": "07c7c2506cd9c61a7028e13a168e6fe42ae5536989b2a5b0faec5085ebfcc428"
+  },
+  "avgo-fy25q2": {
+    "accession": "0001730168-25-000061",
+    "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000061/avgo-05042025x8kxex99.htm",
+    "accepted_at": "2025-06-05T16:27:02-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000061/0001730168-25-000061-index.htm",
+    "sec_index_sha256": "0599263cb1edda0284689a251052a947bddcc404b1187224c4735c9ef8c7d8df",
+    "sha256": "654071179610cccc7d265ba773a00e170310d2e089638b74f06a478d5ddbcfe7",
+    "lines": 607,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "15.004",
+        "line": 12,
+        "line_sha256": "fb02deef7c2502f0b3a413444a7bd1e982e452f95a6568e212cda0cc947df4b2",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "1.03",
+        "line": 18,
+        "line_sha256": "64243595a517565a1c0c04eee00f9e635e7a9a190ac444465e01eee9d936aac5",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "1.58",
+        "line": 18,
+        "line_sha256": "64243595a517565a1c0c04eee00f9e635e7a9a190ac444465e01eee9d936aac5",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": null,
+    "case": "avgo-fy25q2",
+    "input_sha256": "f3fa1987a9ca03b681b051d0b467fec90c5c45320f929ddd8380282019ca21e9"
+  },
+  "avgo-fy25q3": {
+    "accession": "0001730168-25-000094",
+    "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000094/avgo-08032025x8kxex99.htm",
+    "accepted_at": "2025-09-04T16:19:50-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000094/0001730168-25-000094-index.htm",
+    "sec_index_sha256": "c3e6aa592d84cb605a26a676ab670388ef049547be29c8c7b8f1accdbdf7e031",
+    "sha256": "50c1ca3ea15fade07c538f647cecac29b9fbd129f69840b48feb2ceb20f9f152",
+    "lines": 618,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "15.952",
+        "line": 12,
+        "line_sha256": "d9cc599419797b1370ae9b1ef1cfa0ad2381e6adcb8bc992b59a8c8e24c74c03",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "0.85",
+        "line": 18,
+        "line_sha256": "7f5a42b726eccc5b38fc96413233bd0743d3ad23dbd2bd4f78275f578092ea37",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "1.69",
+        "line": 18,
+        "line_sha256": "7f5a42b726eccc5b38fc96413233bd0743d3ad23dbd2bd4f78275f578092ea37",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      },
+      "avgo_ai_revenue": {
+        "value": "5.2",
+        "line": 30,
+        "line_sha256": "76b1ecaada83fc60fddd9a848caacf75d9eb23de35b2d51d855ec630cc8001cf",
+        "unit": "USD billions"
+      },
+      "avgo_ai_revenue_growth": {
+        "value": "63",
+        "line": 30,
+        "line_sha256": "76b1ecaada83fc60fddd9a848caacf75d9eb23de35b2d51d855ec630cc8001cf",
+        "unit": "%"
+      },
+      "avgo_next_revenue_guidance": {
+        "value": "17.4",
+        "line": 24,
+        "line_sha256": "f359de029788afca0b542601279b446e273050669d855a155e60fbbb99a9bdec",
+        "unit": "USD billions"
+      }
+    },
+    "guidance": null,
+    "case": "avgo-fy25q3",
+    "input_sha256": "651097983a8d629dcd7df78994ba793b3cd03db2f74d5c89fd3580b97f7ade8f"
+  },
+  "avgo-fy25q4": {
+    "accession": "0001730168-25-000116",
+    "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000116/avgo-11022025x8kxex99.htm",
+    "accepted_at": "2025-12-11T16:17:37-05:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000116/0001730168-25-000116-index.htm",
+    "sec_index_sha256": "9d1f1980e0610035bc363a517affbc570ac8ad70e58ed8e51614b1047c9c74c8",
+    "sha256": "53f3a2c975621aedd061572eb69db34f0399a9fdf6b466e01ec59f19528eaad1",
+    "lines": 652,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "18.015",
+        "line": 12,
+        "line_sha256": "10c2e323a0b2cf83b911ddd96ac3ad2875df520d5fbe147ed855f92243e61fad",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "1.74",
+        "line": 18,
+        "line_sha256": "629b637494ace164db55078186a26d2ed30ffdf9eb4214e47f4098b1929bed70",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "1.95",
+        "line": 18,
+        "line_sha256": "629b637494ace164db55078186a26d2ed30ffdf9eb4214e47f4098b1929bed70",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      },
+      "avgo_ai_semi_growth": {
+        "value": "74",
+        "line": 30,
+        "line_sha256": "c96e60e661844a4a1898b1cd27ee88440315d991f86df4252ec3a1e4cc39ef29",
+        "unit": "%"
+      }
+    },
+    "guidance": null,
+    "case": "avgo-fy25q4",
+    "input_sha256": "caa1474298f13381e43e2fb8324f0bf7a9114ab2ea597bb98f8adb990030a1d2"
+  },
+  "avgo-fy26q1": {
+    "accession": "0001730168-26-000011",
+    "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000011/avgo-02012026x8kxex99.htm",
+    "accepted_at": "2026-03-04T16:16:10-05:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000011/0001730168-26-000011-index.htm",
+    "sec_index_sha256": "90044564745593854c55e9ea64ca75596e5c17a9af136e421ea03cf06db36f71",
+    "sha256": "de4177c1c3ec61ba5beee8f88033cbc7ce2223e8fb846878bbf4b14b6932fbaf",
+    "lines": 584,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "gaap_eps": {
+        "value": "1.50",
+        "line": 18,
+        "line_sha256": "aef30bdd368c30d393ddfad89fb4d273f14195486a650fc816308b44ca23ec66",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "2.05",
+        "line": 18,
+        "line_sha256": "aef30bdd368c30d393ddfad89fb4d273f14195486a650fc816308b44ca23ec66",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      },
+      "revenue": {
+        "value": "19.311",
+        "line": 48,
+        "line_sha256": "7c029c2de0cec2bf3209b9fc7e9d78c884a0a9d967f4d6fd345ed0da3690414b",
+        "unit": "USD billions"
+      },
+      "revenue_guidance": {
+        "value": "22.0",
+        "line": 24,
+        "line_sha256": "84b3f5cbbb0c7fb860ecd2c567b299a96b0ecca37b74b0f83879c160f2336c35",
+        "unit": "USD billions"
+      }
+    },
+    "guidance": null,
+    "case": "avgo-fy26q1",
+    "input_sha256": "c9a6ae53c0e6b5b9ddc147117edd6b4ad2e806fd7cb7ec0a33fa5e4f236bedb7"
+  },
+  "avgo-fy26q2": {
+    "accession": "0001730168-26-000051",
+    "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000051/avgo-05032026x8kxex99.htm",
+    "accepted_at": "2026-06-03T16:21:35-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000051/0001730168-26-000051-index.htm",
+    "sec_index_sha256": "75c6709d0aa4dab5997ee61e7595d99535a3ddc0232a6f89ba7b6732207ec2d7",
+    "sha256": "9578dbf263cdbd24f7063b7eb655f949290ed048f32cb8838e2c755bab1dfc5f",
+    "lines": 571,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "gaap_eps": {
+        "value": "1.91",
+        "line": 18,
+        "line_sha256": "8727c4c6cbac6894fb7a060e33a6bcf0149b02ed4b4eddd5b08b2d0bb5ee4c8d",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "2.44",
+        "line": 18,
+        "line_sha256": "8727c4c6cbac6894fb7a060e33a6bcf0149b02ed4b4eddd5b08b2d0bb5ee4c8d",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      },
+      "revenue": {
+        "value": "22.187",
+        "line": 48,
+        "line_sha256": "d08acc78c717fa5155744b18b0a2e21a8275d1cfc699112d65e47830cab067a0",
+        "unit": "USD billions"
+      }
+    },
+    "guidance": null,
+    "case": "avgo-fy26q2",
+    "input_sha256": "af7839f75b8cecacfbd05b693e096297d801b83ef5cde9c91bd6af1e1c4d12d8"
+  },
+  "avgo-fy26q3": {
+    "accession": "0001730168-26-000076",
+    "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000076/avgo-08022026x8kxex99.htm",
+    "accepted_at": "2026-09-02T16:26:04-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000076/0001730168-26-000076-index.htm",
+    "sec_index_sha256": "598d60e50f3b3a7cb8372331ffc4c150e2502469a1a3593c0c60e7fe4ff62852",
+    "sha256": "04a4cc5ab70f053cad0c5c5c42c70c67517d3b2e3d6380971ae0a6c978ddc5cb",
+    "lines": 539,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "gaap_eps": {
+        "value": "2.68",
+        "line": 16,
+        "line_sha256": "27abb6dd5233320eec8d2312975addb3d9e0c93188b5026686db499a73990fbc",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "3.32",
+        "line": 16,
+        "line_sha256": "27abb6dd5233320eec8d2312975addb3d9e0c93188b5026686db499a73990fbc",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      },
+      "revenue": {
+        "value": "29.591",
+        "line": 164,
+        "line_sha256": "5d6016e246facd3afcad7be50ea48e1a815f201e0c6db66f3499212dde5c2f66",
+        "unit": "USD billions"
+      },
+      "revenue_guidance": {
+        "value": "34.8",
+        "line": 22,
+        "line_sha256": "4dc98207298eec802b51ff21b5b5a9ae43853923b1dc45550bed4c4311866fd8",
+        "unit": "USD billions"
+      }
+    },
+    "guidance": null,
+    "case": "avgo-fy26q3",
+    "input_sha256": "bfd47940c90f4d36ebc09702bc220d7ae6e9475f3652e761c9f33c20e9d5d22a"
+  },
+  "avgo-fy26q4": {
+    "accession": "0001730168-26-000089",
+    "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+    "accepted_at": "2026-12-09T16:17:56-05:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/0001730168-26-000089-index.htm",
+    "sec_index_sha256": "c78e449bd7df5bafd8644cea81122a015c934e0bdc272227ffa45485ce4d3b03",
+    "sha256": "131e321af44919e8a19d99ba5035b6057857636fbc320ad2b3a82fbad38f51f2",
+    "lines": 583,
+    "archived_exhibits": 1,
+    "retry_used_network": false,
+    "observations": {
+      "gaap_eps": {
+        "value": "3.22",
+        "line": 16,
+        "line_sha256": "ed98d570087303d064893cc184f13b03ecb204cd62b27e7a2e88d8a118810610",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "3.91",
+        "line": 16,
+        "line_sha256": "ed98d570087303d064893cc184f13b03ecb204cd62b27e7a2e88d8a118810610",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      },
+      "revenue": {
+        "value": "35.442",
+        "line": 198,
+        "line_sha256": "52c3c261e43f4197f70faab006b79c6f8478a5d5e3c25d79675f79a81fa7c78b",
+        "unit": "USD billions"
+      },
+      "avgo_ai_revenue": {
+        "value": "22.3",
+        "line": 28,
+        "line_sha256": "4da906da73591237d409c4c0d3a23d3d7a3366a71ce923d7de43963ae40cafe0",
+        "unit": "USD billions"
+      },
+      "avgo_next_ai_revenue": {
+        "value": "26.0",
+        "line": 28,
+        "line_sha256": "4da906da73591237d409c4c0d3a23d3d7a3366a71ce923d7de43963ae40cafe0",
+        "unit": "USD billions"
+      },
+      "avgo_next_revenue_guidance": {
+        "value": "38.7",
+        "line": 22,
+        "line_sha256": "18a0d0bddcb04042f21f3dd789ec76bf767a52a9e81929de0984baa2154cc4e3",
+        "unit": "USD billions"
+      },
+      "avgo_next_operating_margin": {
+        "value": "66",
+        "line": 30,
+        "line_sha256": "29f8f3960384041be7a75f9c84342deb476fe9b358b1f0ddefc2a7ca9d46b6a5",
+        "basis": "issuer-adjusted-operating-margin",
+        "unit": "%"
+      }
+    },
+    "guidance": null,
+    "case": "avgo-fy26q4",
+    "input_sha256": "2d0e04d2520cfcd659dbbda81e77bfed2c576593577c265d6826472f6664aa79"
+  },
+  "amd-fy23q4": {
+    "accession": "0000002488-24-000009",
+    "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248824000009/q42023991final.htm",
+    "accepted_at": "2024-01-30T16:16:19-05:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248824000009/0000002488-24-000009-index.htm",
+    "sec_index_sha256": "baaec3f92baae0917930c5c2d32d0a23e7fe4bdb306e9341c007a82be0e518ed",
+    "sha256": "a64b24bc50cefe72b96b3b4abcc5550ad01613505fda62eb74ec067598ab22f4",
+    "lines": 683,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "6.2",
+        "line": 32,
+        "line_sha256": "b60bf3cf93327d8a39cefcdf2d928e6024d119680eef6029d9cdbdf95675313b",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "0.41",
+        "line": 32,
+        "line_sha256": "b60bf3cf93327d8a39cefcdf2d928e6024d119680eef6029d9cdbdf95675313b",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "0.77",
+        "line": 32,
+        "line_sha256": "b60bf3cf93327d8a39cefcdf2d928e6024d119680eef6029d9cdbdf95675313b",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": null,
+    "case": "amd-fy23q4",
+    "input_sha256": "1a18e52ea6cd7a6b15c2d7ad7a1a18a1ab048474f69cd519f5226b68b71dee43"
+  },
+  "amd-fy24q1": {
+    "accession": "0000002488-24-000054",
+    "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248824000054/q12024991.htm",
+    "accepted_at": "2024-04-30T16:16:31-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248824000054/0000002488-24-000054-index.htm",
+    "sec_index_sha256": "94d0eaa68d7a9825417bb95262212a68d4b34001f608779221978de05f96cd73",
+    "sha256": "74d90fb059edbf1335653ae0cdf0c94718d9dc37f8bc069aeca062c304f7e385",
+    "lines": 642,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "5.473",
+        "line": 274,
+        "line_sha256": "6d95e840a211e13a62c88cd96a3e1bd2840d6fd259938524279929a6fb83cddc",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "0.07",
+        "line": 32,
+        "line_sha256": "4e0544dea0a7bc945cd12d40c314a402c6244e80b44047a6867120c125e7cb89",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "0.62",
+        "line": 32,
+        "line_sha256": "4e0544dea0a7bc945cd12d40c314a402c6244e80b44047a6867120c125e7cb89",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": null,
+    "case": "amd-fy24q1",
+    "input_sha256": "67c5ec03a93fc97be17b2d941fe4e73425a96ff5812ae2084041fc79edede5a9"
+  },
+  "amd-fy24q2": {
+    "accession": "0000002488-24-000121",
+    "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248824000121/q22024991.htm",
+    "accepted_at": "2024-07-30T16:17:15-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248824000121/0000002488-24-000121-index.htm",
+    "sec_index_sha256": "5c13913c95aa9a94ce9b3090134c083ca22772bb4dc9e70263840295336527d9",
+    "sha256": "394ae279232495445ef168a884e87845791f9f0f1da5f729e9dbfca3c15c7175",
+    "lines": 668,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "5.8",
+        "line": 32,
+        "line_sha256": "830a0a8362a2462a57bac6c09c974d2863e90d1ad135aa212c875e8a247adcfd",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "0.16",
+        "line": 32,
+        "line_sha256": "830a0a8362a2462a57bac6c09c974d2863e90d1ad135aa212c875e8a247adcfd",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "0.69",
+        "line": 32,
+        "line_sha256": "830a0a8362a2462a57bac6c09c974d2863e90d1ad135aa212c875e8a247adcfd",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": null,
+    "case": "amd-fy24q2",
+    "input_sha256": "5df1197c218f866eda12a3667986e010f63e80182f0e01cf7d09a7c328a1b925"
+  },
+  "amd-fy24q3": {
+    "accession": "0000002488-24-000161",
+    "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248824000161/q32024991.htm",
+    "accepted_at": "2024-10-29T16:16:49-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248824000161/0000002488-24-000161-index.htm",
+    "sec_index_sha256": "c0a88b66828ebd35a4b3ab6b00ab83bca277d9150ecab54ee7dbfe0064d72e81",
+    "sha256": "443a9c5eea7ca410a6867309cfbe42b3e36af5e915752fd28f1b6a2d3ce8b09c",
+    "lines": 661,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "6.8",
+        "line": 32,
+        "line_sha256": "c7b219ccc75a5eb5253a7ccc5704c746d75021d1700bee849c46148779499206",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "0.47",
+        "line": 32,
+        "line_sha256": "c7b219ccc75a5eb5253a7ccc5704c746d75021d1700bee849c46148779499206",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "0.92",
+        "line": 32,
+        "line_sha256": "c7b219ccc75a5eb5253a7ccc5704c746d75021d1700bee849c46148779499206",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": null,
+    "case": "amd-fy24q3",
+    "input_sha256": "d6e83b563e6f82ab1a5e9d719824e9f93ae72abac2c8a4cec4d9c3501119c1af"
+  },
+  "amd-fy24q4": {
+    "accession": "0000002488-25-000009",
+    "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248825000009/q42024991.htm",
+    "accepted_at": "2025-02-04T16:17:17-05:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248825000009/0000002488-25-000009-index.htm",
+    "sec_index_sha256": "5a6f92f99bf2f67fe1872283c98671a8c2cd155fbdcf40fd03831461feabc925",
+    "sha256": "9c92e5bd9e76dc1e303eb7b1d6781d99749cec02dcdc26ae82e1449ef6880f50",
+    "lines": 728,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "7.7",
+        "line": 32,
+        "line_sha256": "758506326c06a892e509821759796dd58795aa57517fcfb2c048070004dd6d38",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "0.29",
+        "line": 32,
+        "line_sha256": "758506326c06a892e509821759796dd58795aa57517fcfb2c048070004dd6d38",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "1.09",
+        "line": 32,
+        "line_sha256": "758506326c06a892e509821759796dd58795aa57517fcfb2c048070004dd6d38",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      },
+      "amd_fy24_instinct_accelerator_revenue_lower_bound": {
+        "value": "5",
+        "line": 36,
+        "line_sha256": "3e0f1579ee69e77016f33019518e70852264c802d31231e108c0820cbc40b198",
+        "basis": "issuer-instinct-accelerator-revenue-lower-bound",
+        "value_relation": "greater_than",
+        "unit": "USD billions"
+      }
+    },
+    "guidance": null,
+    "case": "amd-fy24q4",
+    "input_sha256": "64255ec0c3586e0360bd6debd65d49258c87c2d1a31e227bb99277552d38ddee"
+  },
+  "amd-fy25q1": {
+    "accession": "0000002488-25-000045",
+    "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248825000045/q12025991.htm",
+    "accepted_at": "2025-05-06T16:16:45-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248825000045/0000002488-25-000045-index.htm",
+    "sec_index_sha256": "07ad8767d87d29165d4586531dfac30ff03f96a94c28a048096f2e382634ebdf",
+    "sha256": "5bc17a339e3f76e8de836597c62b36662cd889852198b96e6e814617c1594379",
+    "lines": 641,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "7.4",
+        "line": 32,
+        "line_sha256": "eb267d216eeda4a445cef50235da65cf830fcbdade130720dcb852bd2febafb5",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "0.44",
+        "line": 32,
+        "line_sha256": "eb267d216eeda4a445cef50235da65cf830fcbdade130720dcb852bd2febafb5",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "0.96",
+        "line": 32,
+        "line_sha256": "eb267d216eeda4a445cef50235da65cf830fcbdade130720dcb852bd2febafb5",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": null,
+    "case": "amd-fy25q1",
+    "input_sha256": "6e2598a02fb9f57500aa690e487ddf96afd82e5b94c26864a2d0e7f4e5443a9e"
+  },
+  "amd-fy25q2": {
+    "accession": "0000002488-25-000106",
+    "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248825000106/q22025991.htm",
+    "accepted_at": "2025-08-05T16:16:31-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248825000106/0000002488-25-000106-index.htm",
+    "sec_index_sha256": "6d8bab1a9ca559e401afa4ef04d422bb5e17753ec8e23c4b03155e54662c78c8",
+    "sha256": "ee568afa339d701f403f880a88260454f9b623ef792ea60cae89f8d046dfa8de",
+    "lines": 722,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "7.7",
+        "line": 32,
+        "line_sha256": "6573eb013b5b21187cce52eea0c296f0492d82966abc807ede3c8d53d87d2ca6",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "0.54",
+        "line": 32,
+        "line_sha256": "6573eb013b5b21187cce52eea0c296f0492d82966abc807ede3c8d53d87d2ca6",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "0.48",
+        "line": 32,
+        "line_sha256": "6573eb013b5b21187cce52eea0c296f0492d82966abc807ede3c8d53d87d2ca6",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": null,
+    "case": "amd-fy25q2",
+    "input_sha256": "97b444d422ec1a1abf0b44c8f93db7bf285c07972ff9a360b2c9af08b4a09391"
+  },
+  "amd-fy25q3": {
+    "accession": "0000002488-25-000163",
+    "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248825000163/q32025991.htm",
+    "accepted_at": "2025-11-04T16:16:10-05:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248825000163/0000002488-25-000163-index.htm",
+    "sec_index_sha256": "6034f496e37574f2829b62a418f4a60eb2d3b477cdfbf357b15f025bf7594aac",
+    "sha256": "72f746f6c173127bed7b8197f08c021e0c5f3560c4717c6664cb15b872cec2d7",
+    "lines": 761,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "9.2",
+        "line": 32,
+        "line_sha256": "782b5ef1ce090a57dfb63bc7159b2172957c9df7c98caa60683eb7defc9acca1",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "0.75",
+        "line": 32,
+        "line_sha256": "782b5ef1ce090a57dfb63bc7159b2172957c9df7c98caa60683eb7defc9acca1",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "1.20",
+        "line": 32,
+        "line_sha256": "782b5ef1ce090a57dfb63bc7159b2172957c9df7c98caa60683eb7defc9acca1",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": null,
+    "case": "amd-fy25q3",
+    "input_sha256": "0f5de6bf266219d8fe6e4b3c1891abbbe349731faebd6eae1cfeed0e46b57b42"
+  },
+  "amd-fy25q4": {
+    "accession": "0000002488-26-000014",
+    "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000014/q42025991.htm",
+    "accepted_at": "2026-02-03T16:16:18-05:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000014/0000002488-26-000014-index.htm",
+    "sec_index_sha256": "ec5de4a9c245bed87a46c1f861b485a65598ee3ebe8346552fb71d5a2d203d8f",
+    "sha256": "daf01dbe6b3beb2c6ccbf6eb0cdeccd4dc61a9bfc06a669dda50a427579a7a3b",
+    "lines": 782,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "10.3",
+        "line": 32,
+        "line_sha256": "f3fbe32c2bf6c480317dfec427c5ccb327c753a126f7f12f6c0388540d5e7720",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "0.92",
+        "line": 32,
+        "line_sha256": "f3fbe32c2bf6c480317dfec427c5ccb327c753a126f7f12f6c0388540d5e7720",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "1.53",
+        "line": 32,
+        "line_sha256": "f3fbe32c2bf6c480317dfec427c5ccb327c753a126f7f12f6c0388540d5e7720",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      },
+      "revenue_guidance": {
+        "value": "9.8",
+        "line": 173,
+        "line_sha256": "e64d8f2d35f80651e656f6b4800bf1396f1b8eeb9ff866313d9358070dd12d10",
+        "accepted_at": "2026-02-03T16:16:18-05:00",
+        "unit": "USD billions"
+      },
+      "guidance_band_pct": {
+        "value": "3.061224489795918367346938776",
+        "line": 173,
+        "line_sha256": "e64d8f2d35f80651e656f6b4800bf1396f1b8eeb9ff866313d9358070dd12d10",
+        "accepted_at": "2026-02-03T16:16:18-05:00",
+        "unit": "%"
+      }
+    },
+    "guidance": null,
+    "case": "amd-fy25q4",
+    "input_sha256": "572fee3d66b2a46b214815c2fd2e801a96411cb8f58087d40db607c9eda16e61"
+  },
+  "amd-fy26q1": {
+    "accession": "0000002488-26-000072",
+    "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000072/q12026991.htm",
+    "accepted_at": "2026-05-05T16:16:06-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000072/0000002488-26-000072-index.htm",
+    "sec_index_sha256": "e36176527edfc1d47b10be058005a175a66e430d60bbdd25625066f464bbccf3",
+    "sha256": "82825568f009493c7fab86f28742b4986d5e7a6d7609a356b671df2157c0781b",
+    "lines": 641,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "10.253",
+        "line": 269,
+        "line_sha256": "1e18542139ae1a5a08835eeea088c2fb15c601245399322fb63de01bc212526e",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "0.84",
+        "line": 32,
+        "line_sha256": "4ae272cc00b7b2f994d9377b6f4e07de5d89d08adc4d1bb137338954e797b49f",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "1.37",
+        "line": 32,
+        "line_sha256": "4ae272cc00b7b2f994d9377b6f4e07de5d89d08adc4d1bb137338954e797b49f",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      },
+      "revenue_guidance": {
+        "value": "11.2",
+        "line": 126,
+        "line_sha256": "52bbb6b71bfa0e56779e88a6e174e344b238f79aefa83c5299ca28ed73bc263f",
+        "accepted_at": "2026-05-05T16:16:06-04:00",
+        "unit": "USD billions"
+      },
+      "guidance_band_pct": {
+        "value": "2.678571428571428571428571429",
+        "line": 126,
+        "line_sha256": "52bbb6b71bfa0e56779e88a6e174e344b238f79aefa83c5299ca28ed73bc263f",
+        "accepted_at": "2026-05-05T16:16:06-04:00",
+        "unit": "%"
+      }
+    },
+    "guidance": null,
+    "case": "amd-fy26q1",
+    "input_sha256": "79af1dbb47976594147f7ce1424eee398689b4e670257b65e6bc1af20440d960"
+  },
+  "amd-fy26q2": {
+    "accession": "0000002488-26-000121",
+    "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000121/q22026991.htm",
+    "accepted_at": "2026-08-04T16:16:24-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000121/0000002488-26-000121-index.htm",
+    "sec_index_sha256": "5293e96ac5674bc191c1d97aab14ba04e23c522c0c1a7231c0e06c9f13fb0a83",
+    "sha256": "e4d490e92a6629941004d61061d4c4616b0967a13778de4ec8d1fcc92e4da562",
+    "lines": 704,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "11.536",
+        "line": 298,
+        "line_sha256": "e737b4e0604955254814843d44122bb5f76deaf8f6a1122a1002210347a2a91f",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "1.38",
+        "line": 26,
+        "line_sha256": "1f481f83fea94f7d390a0bab6261f05a7a9615c05e4891e214efe4a885ad60f0",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "1.66",
+        "line": 26,
+        "line_sha256": "1f481f83fea94f7d390a0bab6261f05a7a9615c05e4891e214efe4a885ad60f0",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": null,
+    "case": "amd-fy26q2",
+    "input_sha256": "2553140e7febc2bc5386d0b140ded8ed4dcc7d0ec3d701467c182a4efac66f14"
+  },
+  "amd-fy26q3": {
+    "accession": "0000002488-26-000188",
+    "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+    "accepted_at": "2026-11-03T16:16:27-05:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/0000002488-26-000188-index.htm",
+    "sec_index_sha256": "4849ce609a96eea94c6c128e202a13e5e661c8b3826d9adccdb25dd1f64c627f",
+    "sha256": "a6990f4dfd41455594b36e12c4826186e790b0e52ddf45da8d90bc975f2c96e6",
+    "lines": 708,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "13.4",
+        "line": 28,
+        "line_sha256": "a840281869fe79175b0f533531531b81764e7b3605db90d055301f031727f156",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "1.46",
+        "line": 28,
+        "line_sha256": "a840281869fe79175b0f533531531b81764e7b3605db90d055301f031727f156",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "2.09",
+        "line": 28,
+        "line_sha256": "a840281869fe79175b0f533531531b81764e7b3605db90d055301f031727f156",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      },
+      "amd_next_revenue_guidance": {
+        "value": "17",
+        "line": 132,
+        "line_sha256": "63e9cd4d7482b875d0bab881a29bcf3abb174db906343a8604c673f14778c770",
+        "unit": "USD billions"
+      },
+      "amd_helios_initial_workload_customers": {
+        "value": "5",
+        "line": 88,
+        "line_sha256": "1c159797ae532e337497795e19f9ef95754235d321cd323c793cef607dc5f99d",
+        "unit": "named customers"
+      }
+    },
+    "guidance": null,
+    "case": "amd-fy26q3",
+    "input_sha256": "54fb915474a042f1e0dfb829ad223148b44a4ca013fd08eeea74cf3ed855af4e"
+  },
+  "fy24q3": {
+    "accession": "0001045810-23-000225",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581023000225/q3fy24pr.htm",
+    "accepted_at": "2023-11-21T16:22:00-05:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581023000225/0001045810-23-000225-index.htm",
+    "sec_index_sha256": "9023fd8a431874f38ad7d787a7f053114ad612f528a57e58dee0cce7a3c95ffa",
+    "sha256": "8f74645e0b2e5da20c3c6da317cfd7aea3ad5eb3ae8f2d616184d16e90fa7c9c",
+    "lines": 522,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "18.12",
+        "line": 16,
+        "line_sha256": "268be26b3d51901bcaa2b9b835030a3be9dd4e41d703281e0c91efdc771922bf",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "3.71",
+        "line": 18,
+        "line_sha256": "14cfce919ec493598b0b5f9ba3c77c040946380f5cafa92d5e0918849ecef178",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "4.02",
+        "line": 18,
+        "line_sha256": "14cfce919ec493598b0b5f9ba3c77c040946380f5cafa92d5e0918849ecef178",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      },
+      "nvda_next_adjusted_gross_margin_guide": {
+        "value": "75.5",
+        "line": 68,
+        "line_sha256": "28e4629450c10369dfe11bece39d92044a16733e9dee88e06dd17374fe6bfea7",
+        "basis": "issuer-adjusted-gross-margin",
+        "unit": "%"
+      },
+      "nvda_next_gross_margin_guide_band": {
+        "value": "50",
+        "line": 68,
+        "line_sha256": "28e4629450c10369dfe11bece39d92044a16733e9dee88e06dd17374fe6bfea7",
+        "unit": "basis points"
+      },
+      "revenue_guidance": {
+        "value": "20.00",
+        "line": 66,
+        "line_sha256": "f064d59e4dc5770297d56e9ebde600f5dd966091bf713fa5039cd5630334e413",
+        "unit": "USD billions"
+      },
+      "guidance_band_pct": {
+        "value": "2",
+        "line": 66,
+        "line_sha256": "f064d59e4dc5770297d56e9ebde600f5dd966091bf713fa5039cd5630334e413",
+        "unit": "%"
+      }
+    },
+    "guidance": null,
+    "case": "nvda-fy24q3",
+    "input_sha256": "222bf2a4200d1d8d0e7d93773818dab52a769c87243e4e5b1abd911f41ffa088"
+  },
+  "fy24q4": {
+    "accession": "0001045810-24-000028",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000028/q4fy24pr.htm",
+    "accepted_at": "2024-02-21T16:22:09-05:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000028/0001045810-24-000028-index.htm",
+    "sec_index_sha256": "f38df4937713d65e820f998912f7fb28ebbee8412691019d37b2f9bf1be3ca5c",
+    "sha256": "0470a3a8fd8d9e102f238a8a81a6389579d4db049b202cd9844fc0fa89acf62a",
+    "lines": 550,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "22.1",
+        "line": 18,
+        "line_sha256": "7a1b333c65bbd0cae887ed990df7272ee0b948a1587aac31b0d3b2257d1a6586",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "4.93",
+        "line": 20,
+        "line_sha256": "335ff733a892301385ffc262a2dfad3fda66edd9f0a38bdb19bcbe52344879c2",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "5.16",
+        "line": 20,
+        "line_sha256": "335ff733a892301385ffc262a2dfad3fda66edd9f0a38bdb19bcbe52344879c2",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      },
+      "nvda_next_adjusted_gross_margin_guide": {
+        "value": "77.0",
+        "line": 106,
+        "line_sha256": "08674c21076a51772b66b045b162b6b5c15478550baae1dd58c936fbd38d50bc",
+        "basis": "issuer-adjusted-gross-margin",
+        "unit": "%"
+      },
+      "nvda_next_gross_margin_guide_band": {
+        "value": "50",
+        "line": 106,
+        "line_sha256": "08674c21076a51772b66b045b162b6b5c15478550baae1dd58c936fbd38d50bc",
+        "unit": "basis points"
+      }
+    },
+    "guidance": null,
+    "case": "nvda-fy24q4",
+    "input_sha256": "cf3806de0d3d40242d693a8a811ee1c827e26d76dc58a288a3f1f81a92f0fbd2"
+  },
+  "fy25q1": {
+    "accession": "0001045810-24-000113",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000113/q1fy25pr.htm",
+    "accepted_at": "2024-05-22T16:21:29-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000113/0001045810-24-000113-index.htm",
+    "sec_index_sha256": "6ea2403e5091d8fb22265ea51ae177b7cdc39a172eb3a3285b54ff5e6dd51da3",
+    "sha256": "a5575ca53b35e6402a5928d82dad5e98aea02242cb59a311bdd5b5964f694adf",
+    "lines": 518,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "26.0",
+        "line": 20,
+        "line_sha256": "39d0293653e021de45bd3eaa97a5c2a27b45dfb610b9ce5315505beab2b0b198",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "5.98",
+        "line": 22,
+        "line_sha256": "de08204052f7673f6bff727aff7c8d784f44090ed3ccbeedc2b9a391e7f396fd",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "6.12",
+        "line": 22,
+        "line_sha256": "de08204052f7673f6bff727aff7c8d784f44090ed3ccbeedc2b9a391e7f396fd",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      },
+      "nvda_next_adjusted_gross_margin_guide": {
+        "value": "75.5",
+        "line": 74,
+        "line_sha256": "10d90e110d37b918068e48f16f364c911b70cd77f5db7ba9f6406d15c0aa8b1a",
+        "basis": "issuer-adjusted-gross-margin",
+        "unit": "%"
+      },
+      "nvda_next_gross_margin_guide_band": {
+        "value": "50",
+        "line": 74,
+        "line_sha256": "10d90e110d37b918068e48f16f364c911b70cd77f5db7ba9f6406d15c0aa8b1a",
+        "unit": "basis points"
+      },
+      "revenue_guidance": {
+        "value": "28.0",
+        "line": 72,
+        "line_sha256": "bf1700a7bd2a270060abb1eb62644b9aa027bd89cb11cc1ff2730efef1a6d624",
+        "unit": "USD billions"
+      },
+      "guidance_band_pct": {
+        "value": "2",
+        "line": 72,
+        "line_sha256": "bf1700a7bd2a270060abb1eb62644b9aa027bd89cb11cc1ff2730efef1a6d624",
+        "unit": "%"
+      }
+    },
+    "guidance": null,
+    "case": "nvda-fy25q1",
+    "input_sha256": "2140d233f93fb98a5932b268932f45da13970b905e01ff809b958374dea3b73e"
+  },
+  "fy25q2": {
+    "accession": "0001045810-24-000262",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000262/q2fy25pr.htm",
+    "accepted_at": "2024-08-28T16:21:16-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000262/0001045810-24-000262-index.htm",
+    "sec_index_sha256": "64f7751a44b8b08926ade586f7397a342c25669940f98463802d0961792cfeca",
+    "sha256": "ffc19ee22c39e255c881cdd0ecaef9dea086f60ffa47b0246d5b159d444e03c7",
+    "lines": 530,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "30.0",
+        "line": 16,
+        "line_sha256": "7ac9a8aeda30d9bbc4a586687b54d2339e2458944a85c7057521f18414e6e593",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "0.67",
+        "line": 18,
+        "line_sha256": "1d40c78db961fa02a3cfcdd34695c885a36f861068334ff8edfd2d0826cf0fc5",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "0.68",
+        "line": 18,
+        "line_sha256": "1d40c78db961fa02a3cfcdd34695c885a36f861068334ff8edfd2d0826cf0fc5",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      },
+      "nvda_next_adjusted_gross_margin_guide": {
+        "value": "75.0",
+        "line": 70,
+        "line_sha256": "6eae4cf62da28fe590cf1396de29d588716abaa5a37c6bf30c20cc39ea3170a3",
+        "basis": "issuer-adjusted-gross-margin",
+        "unit": "%"
+      },
+      "nvda_next_gross_margin_guide_band": {
+        "value": "50",
+        "line": 70,
+        "line_sha256": "6eae4cf62da28fe590cf1396de29d588716abaa5a37c6bf30c20cc39ea3170a3",
+        "unit": "basis points"
+      },
+      "revenue_guidance": {
+        "value": "32.5",
+        "line": 68,
+        "line_sha256": "8e11430af077b5b12af34acee8f89a1c1424f6efd3cdb17d8a8889e6bc8a3929",
+        "unit": "USD billions"
+      },
+      "guidance_band_pct": {
+        "value": "2",
+        "line": 68,
+        "line_sha256": "8e11430af077b5b12af34acee8f89a1c1424f6efd3cdb17d8a8889e6bc8a3929",
+        "unit": "%"
+      }
+    },
+    "guidance": null,
+    "stock_split": {
+      "effective_date": "2024-06-07",
+      "new_shares_per_old_share": 10,
+      "post_split_figures_retroactively_adjusted": true,
+      "line": 28,
+      "line_sha256": "f6d3efbbcf11d527431ed00beb1c7b976c232c9f8e345f29ff0927ce9a5124ba"
+    },
+    "case": "nvda-fy25q2",
+    "input_sha256": "133fbfdef9e8c602733dd5fc24fbe111ec1d672859a5515eae0eddc2c4db8bc6"
+  },
+  "fy25q3": {
+    "accession": "0001045810-24-000315",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000315/q3fy25pr.htm",
+    "accepted_at": "2024-11-20T16:21:20-05:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000315/0001045810-24-000315-index.htm",
+    "sec_index_sha256": "94b637dcc5d688e9a93bfbd46e13d75510e1231dbadc69b118249dafbe5f3555",
+    "sha256": "6b4d8066238725114777d4ecf9323e23d38fa4d3787c4ba34512ae2ec206f685",
+    "lines": 532,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "35.1",
+        "line": 16,
+        "line_sha256": "f5b9f858d125ec552842cee93360f4366176ecfbb348e1af646d4c9512a02054",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "0.78",
+        "line": 18,
+        "line_sha256": "eea5b79471451c61c4011948cb3ed8a9c4e795e4b2ede1ee1c619b2f0402ccb9",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "0.81",
+        "line": 18,
+        "line_sha256": "eea5b79471451c61c4011948cb3ed8a9c4e795e4b2ede1ee1c619b2f0402ccb9",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      },
+      "nvda_next_adjusted_gross_margin_guide": {
+        "value": "73.5",
+        "line": 68,
+        "line_sha256": "9942dd02bf3faa36775075f7aea2ff80df20f8f2130cf103469606c0af4b26f8",
+        "basis": "issuer-adjusted-gross-margin",
+        "unit": "%"
+      },
+      "nvda_next_gross_margin_guide_band": {
+        "value": "50",
+        "line": 68,
+        "line_sha256": "9942dd02bf3faa36775075f7aea2ff80df20f8f2130cf103469606c0af4b26f8",
+        "unit": "basis points"
+      }
+    },
+    "guidance": null,
+    "case": "nvda-fy25q3",
+    "input_sha256": "da3d69069bed783546b1d84fe46adc33b17b65fe127ae6c958947611ae4a9ec8"
+  },
+  "fy25q4": {
+    "accession": "0001045810-25-000021",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25pr.htm",
+    "accepted_at": "2025-02-26T16:21:32-05:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/0001045810-25-000021-index.htm",
+    "sec_index_sha256": "723ec7647bda40ddb09cb23bab45b0470b06def083f1fd998fa07f7a1d1cc8bc",
+    "sha256": "cdb313083f2ec86b1311108938f9bb1f587dff80cd44236aa58b3939e2376000",
+    "lines": 570,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "39.3",
+        "line": 18,
+        "line_sha256": "29c1c5b395b26142d2f3178c97bcf6f946a0b363813ce66979b448b2f6a18042",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "0.89",
+        "line": 20,
+        "line_sha256": "b0af762a57cfc053e7326577881329169084c6b89a1258cabaf486f0da25051f",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "0.89",
+        "line": 20,
+        "line_sha256": "b0af762a57cfc053e7326577881329169084c6b89a1258cabaf486f0da25051f",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      },
+      "nvda_next_adjusted_gross_margin_guide": {
+        "value": "71.0",
+        "line": 106,
+        "line_sha256": "b5dc5c42d17151bd2e751c8f1c0beb8af11c9b8f16341acf7349dd1166778c4d",
+        "basis": "issuer-adjusted-gross-margin",
+        "unit": "%"
+      },
+      "nvda_next_gross_margin_guide_band": {
+        "value": "50",
+        "line": 106,
+        "line_sha256": "b5dc5c42d17151bd2e751c8f1c0beb8af11c9b8f16341acf7349dd1166778c4d",
+        "unit": "basis points"
+      },
+      "nvda_blackwell_revenue": {
+        "line": 146,
+        "line_sha256": "5182756f2095d61f5addb51b31a5b46d6a302d20a69ed71cb6f007b27bfb40b7",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25cfocommentary.htm",
+        "document_sha256": "505943924c749181005b65a656f9e922526117fe97711702c468ca30600e5b79",
+        "value": "11.0",
+        "unit": "USD billions"
+      },
+      "nvda_adjusted_gross_margin": {
+        "line": 34,
+        "line_sha256": "4cf4c8f4ff2a840d1ee26d2638b00c0933d89c0cbd65f26ede90e68dcabcab07",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25cfocommentary.htm",
+        "document_sha256": "505943924c749181005b65a656f9e922526117fe97711702c468ca30600e5b79",
+        "value": "73.5",
+        "basis": "issuer-adjusted-gross-margin",
+        "unit": "%"
+      },
+      "nvda_prior_adjusted_gross_margin_recap": {
+        "line": 34,
+        "line_sha256": "4cf4c8f4ff2a840d1ee26d2638b00c0933d89c0cbd65f26ede90e68dcabcab07",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25cfocommentary.htm",
+        "document_sha256": "505943924c749181005b65a656f9e922526117fe97711702c468ca30600e5b79",
+        "value": "75.0",
+        "basis": "issuer-adjusted-gross-margin",
+        "unit": "%"
+      }
+    },
+    "guidance": null,
+    "case": "nvda-fy25q4",
+    "input_sha256": "1ed0ddbdc5cf3ed4bb2c4a1caf74d2a6a8fe31dcadb2b2e0423263b3e6b59b34"
+  },
+  "fy26q1": {
+    "accession": "0001045810-25-000115",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000115/q1fy26pr.htm",
+    "accepted_at": "2025-05-28T16:21:30-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000115/0001045810-25-000115-index.htm",
+    "sec_index_sha256": "921a96778eaf490abe3dad9a9c54c1959622f1cfbc3813c5d9e1b4ec4ab01e1d",
+    "sha256": "1c2bc4684784ca8108234f5f4905620f82278cfbf72df41e9d68f795f85ccf03",
+    "lines": 568,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "44.1",
+        "line": 14,
+        "line_sha256": "ace25eb358f80d1eb3374a7a4b2212043c0838d5e6cd8c5e12caf9a53d886dbb",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "0.76",
+        "line": 20,
+        "line_sha256": "7d1963213ecb05fbca0cce84155b281381b44b120b63691f1cdd55c4bdf70b15",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "0.81",
+        "line": 20,
+        "line_sha256": "7d1963213ecb05fbca0cce84155b281381b44b120b63691f1cdd55c4bdf70b15",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      },
+      "nvda_adjusted_gross_margin": {
+        "value": "61.0",
+        "line": 18,
+        "line_sha256": "c008f04eef66e4771f2e75af6239a0b9cd660b4b159e560d2fa7241c0cfbd9d5",
+        "basis": "issuer-adjusted-gross-margin",
+        "unit": "%"
+      },
+      "nvda_gross_margin_excluding_h20": {
+        "value": "71.3",
+        "line": 18,
+        "line_sha256": "c008f04eef66e4771f2e75af6239a0b9cd660b4b159e560d2fa7241c0cfbd9d5",
+        "basis": "issuer-adjusted-gross-margin-excluding-h20-charge",
+        "unit": "%"
+      },
+      "nvda_h20_charge": {
+        "value": "4.5",
+        "line": 16,
+        "line_sha256": "e351295556cb7329ed1679861b22577e0eb0a4a8b0d55d496a89a151768cb82b",
+        "unit": "USD billions"
+      }
+    },
+    "guidance": null,
+    "case": "nvda-fy26q1",
+    "input_sha256": "17f16cdfcb869b540ddabffe0fccc65f57c22f14a0c8b96cd85f2d6735c55042"
+  },
+  "fy26q2": {
+    "accession": "0001045810-25-000207",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000207/q2fy26pr.htm",
+    "accepted_at": "2025-08-27T16:22:14-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000207/0001045810-25-000207-index.htm",
+    "sec_index_sha256": "98227a855cc34f12baba9e920dac09b6cd870966047af0a46d2abf9da40299b0",
+    "sha256": "32c809677e4a8bc4024bacf1c433b98613cb2b5b9b27c36bb726f473055a7ad8",
+    "lines": 557,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "46.7",
+        "line": 16,
+        "line_sha256": "97265b9bb9236041466d6d81e0637d26da808a6033d6964510ae0057098d6d5b",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "1.08",
+        "line": 22,
+        "line_sha256": "c422ed5b1aa2ca0120971a41bd8f7c6081528fad24980bdd2820d69908c9b549",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "1.05",
+        "line": 22,
+        "line_sha256": "c422ed5b1aa2ca0120971a41bd8f7c6081528fad24980bdd2820d69908c9b549",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": null,
+    "case": "nvda-fy26q2",
+    "input_sha256": "cf7b49af515d4132027472200ccc72b606bfd1d198d18ab01c7bffc0e7e40155"
+  },
+  "fy26q3": {
+    "accession": "0001045810-25-000228",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000228/q3fy26pr.htm",
+    "accepted_at": "2025-11-19T16:20:44-05:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000228/0001045810-25-000228-index.htm",
+    "sec_index_sha256": "615de458a034110eb341ada58a8b6eba2d7041696520f82f628f81a47c2f517f",
+    "sha256": "eb15212fea3ff3d99c4634b4d4e73588db4841101960fea762161e075caac39a",
+    "lines": 541,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "57.0",
+        "line": 14,
+        "line_sha256": "9f73163e6ffe9156e7f42bd5384b6c00868b00a30eb0b59444d02907bc723ac6",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "1.30",
+        "line": 18,
+        "line_sha256": "ce3804ce87c61d4d5c7008c8bc70a8204cd86c88f5f8bf7c3e60356c13a48ef3",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "1.30",
+        "line": 18,
+        "line_sha256": "ce3804ce87c61d4d5c7008c8bc70a8204cd86c88f5f8bf7c3e60356c13a48ef3",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": null,
+    "case": "nvda-fy26q3",
+    "input_sha256": "4e7ce7567e8c364ef35074004ef13582f69b84c136a8db6922abb4367ad6e4ee"
+  },
+  "q4": {
+    "accession": "0001045810-26-000019",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000019/q4fy26pr.htm",
+    "accepted_at": "2026-02-25T16:31:25-05:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000019/0001045810-26-000019-index.htm",
+    "sec_index_sha256": "dbac43bef331a6add466c2a3c16fe103d0a369fd0a46f099d8f940007c3549bb",
+    "sha256": "97a395ba4e634061e1af098b1466066b77177e5df167d5fa136f38f462cc8ea4",
+    "lines": 588,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "68.1",
+        "line": 16,
+        "line_sha256": "887e9e55ce04a083c8cddefe7982c8e7873d2af6df5089ec0c2afcdcf45744e8",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "1.76",
+        "line": 20,
+        "line_sha256": "2cd1845423b0fba65992ec184d905d8df552d42add262bd465b1888509eee3b6",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "1.62",
+        "line": 20,
+        "line_sha256": "2cd1845423b0fba65992ec184d905d8df552d42add262bd465b1888509eee3b6",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      }
+    },
+    "guidance": null,
+    "case": "nvda-fy26q4",
+    "input_sha256": "dbe39c7babb50ac594347a5e3d3093e7a01d9182b8f463c8411bacfa1e9712ba"
+  },
+  "q1": {
+    "accession": "0001045810-26-000051",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000051/q1fy27pr.htm",
+    "accepted_at": "2026-05-20T16:21:19-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000051/0001045810-26-000051-index.htm",
+    "sec_index_sha256": "dcdf664d33ce224d1d8ac9c6c84a605bb95727526b7f48d45392c35bba845c60",
+    "sha256": "9261fe9b7861eadddb139ec22a66a511b288565cfcad85bc0a31818ec0442909",
+    "lines": 484,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "81.6",
+        "line": 16,
+        "line_sha256": "c4ee8d7c6e2804354619680c1ab194f61c4e445d479f1a3c9dfe0f1c4a3c6dff",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "2.39",
+        "line": 20,
+        "line_sha256": "2e995177f218103b05ebf73fe29ba8d0e47e55301e1b2ac0cdfb38d6591243c6",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "1.87",
+        "line": 20,
+        "line_sha256": "2e995177f218103b05ebf73fe29ba8d0e47e55301e1b2ac0cdfb38d6591243c6",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      },
+      "hyperscale_revenue_reported": {
+        "value": "37.869",
+        "line": 62,
+        "line_sha256": "65809d20d8240afe44e02abf7ad5a57cdd0f7248f7b5e282e5615c2e6a331c50",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000051/q1fy27cfocommentary.htm",
+        "document_sha256": "51451a1f4bb6684a08b7b6c60bd7e1f2054277757040238acfdb276a4b807ed0",
+        "unit": "USD billions"
+      }
+    },
+    "guidance": null,
+    "case": "nvda-fy27q1",
+    "input_sha256": "e0323663ba5c77bced08679f4c4a7f0a78ebaa5f192b50a9fc2e11d71e3e13d9"
+  },
+  "q2": {
+    "accession": "0001045810-26-000073",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+    "accepted_at": "2026-08-26T16:21:19-04:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/0001045810-26-000073-index.htm",
+    "sec_index_sha256": "1541c4bf3395edc70a3c759c4861d84e6f8ade7d9b41d2081fbb593f245378a8",
+    "sha256": "e20314f4069c6a754e779b1b8c48c08cafd5d9aa9448c70bb19cef897875c940",
+    "lines": 503,
+    "archived_exhibits": 2,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "96.2",
+        "line": 14,
+        "line_sha256": "7bbad818a58c5b8466045af65fda80ae33c2322b3dd2b2938277fc8af8416630",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "2.46",
+        "line": 14,
+        "line_sha256": "7bbad818a58c5b8466045af65fda80ae33c2322b3dd2b2938277fc8af8416630",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "2.22",
+        "line": 14,
+        "line_sha256": "7bbad818a58c5b8466045af65fda80ae33c2322b3dd2b2938277fc8af8416630",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      },
+      "revenue_guidance": {
+        "value": "108.0",
+        "line": 62,
+        "line_sha256": "18ada5e97a4b3e4beb7c6b8dbe0d3a5ac295e69733eda112ef6b027d755d66d5",
+        "unit": "USD billions"
+      },
+      "guidance_band_pct": {
+        "value": "2",
+        "line": 62,
+        "line_sha256": "18ada5e97a4b3e4beb7c6b8dbe0d3a5ac295e69733eda112ef6b027d755d66d5",
+        "unit": "%"
+      },
+      "hyperscale_revenue_reported": {
+        "value": "48.71",
+        "line": 62,
+        "line_sha256": "8debe8e82675ccc8e6c02b48299d49b033654afc460df7b811120e7242cab1a6",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27cfocommentary.htm",
+        "document_sha256": "1620fda610cada0f26b9582da3ae324917b4e7a3f220063c8153d154adda3a48",
+        "unit": "USD billions"
+      },
+      "hyperscale_prior_recast": {
+        "value": "43.05",
+        "line": 62,
+        "line_sha256": "8debe8e82675ccc8e6c02b48299d49b033654afc460df7b811120e7242cab1a6",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27cfocommentary.htm",
+        "document_sha256": "1620fda610cada0f26b9582da3ae324917b4e7a3f220063c8153d154adda3a48",
+        "classification_note": {
+          "line": 72,
+          "line_sha256": "6730bb9279cf523752f1f11d0aaf116af5297887fb63a5af291b0059b8a3f94f"
+        },
+        "unit": "USD billions"
+      }
+    },
+    "guidance": null,
+    "case": "nvda-fy27q2",
+    "input_sha256": "5ebd076a661fac7d81d554562b496a1073f04659d336791ac282228c334d3aa5"
+  },
+  "q3": {
+    "accession": "0001045810-26-000088",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+    "accepted_at": "2026-11-17T16:20:51-05:00",
+    "sec_index_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/0001045810-26-000088-index.htm",
+    "sec_index_sha256": "94968a98b3fdc1797b9aefded04aad176415c95d935cc5338e18df7e6b101ec6",
+    "sha256": "0b2cc22bb715a68bd1b7ec0cfbd5142c84adc97ea3df970d66ffb9f462596501",
+    "lines": 516,
+    "archived_exhibits": 3,
+    "retry_used_network": false,
+    "observations": {
+      "revenue": {
+        "value": "115.8",
+        "line": 16,
+        "line_sha256": "2fa7115f61ea2ef586d51b7608832190fd9cc7575ca855aae21900838d82fdd5",
+        "unit": "USD billions"
+      },
+      "gaap_eps": {
+        "value": "2.70",
+        "line": 16,
+        "line_sha256": "2fa7115f61ea2ef586d51b7608832190fd9cc7575ca855aae21900838d82fdd5",
+        "basis": "gaap-diluted",
+        "unit": "USD/share"
+      },
+      "adjusted_eps": {
+        "value": "2.68",
+        "line": 16,
+        "line_sha256": "2fa7115f61ea2ef586d51b7608832190fd9cc7575ca855aae21900838d82fdd5",
+        "basis": "issuer-adjusted-diluted",
+        "unit": "USD/share"
+      },
+      "gross_margin_q4_low": {
+        "value": "71.0",
+        "line": 70,
+        "line_sha256": "2d89b40da4ecfbd1403d36ccc3389fa37bb6b7dbedcbb385680220cbba1718c0",
+        "unit": "%"
+      },
+      "gross_margin_q4_high": {
+        "value": "72.0",
+        "line": 70,
+        "line_sha256": "2d89b40da4ecfbd1403d36ccc3389fa37bb6b7dbedcbb385680220cbba1718c0",
+        "unit": "%"
+      },
+      "hyperscale_revenue_reported": {
+        "value": "60.1",
+        "line": 68,
+        "line_sha256": "d58bc429abdfa6c24501a40a9f52e33d9b48e4bd0259756637b717436169c2df",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27cfocommentary.htm",
+        "document_sha256": "58cc23aab91222e69d47b9ce3917c6ffd2a6a74243f59f6a84855b063db00f1c",
+        "unit": "USD billions"
+      }
+    },
+    "guidance": null,
+    "case": "nvda-fy27q3",
+    "input_sha256": "4df678dad7264b3023d8394ea560bf8460da372ae62cbf1d1c2f36273f0328ce"
+  }
+}

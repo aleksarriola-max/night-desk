@@ -1,0 +1,44 @@
+{
+  "tickers": [
+    "AMD",
+    "MU",
+    "NVDA"
+  ],
+  "verified_receipts": 29,
+  "unique_archived_pages": 29,
+  "paths": {
+    "amd_2023_q4_call": "corpus/AMD/transcript-receipts/803509731452ef274f8ea31023f23af599606e5412ba76a6af3adea9c173e96a.json",
+    "amd_2023_q4_qa": "corpus/AMD/transcript-receipts/0629164cfdedf429b277386a24e0a08e18dcccc903ef10a63fa82ae24636d5a6.json",
+    "amd_2024_q1_call": "corpus/AMD/transcript-receipts/e53ff165b98eb3047564798a73c2bd6642791aad3c5a32f0b9296353ddfd1464.json",
+    "amd_2024_q1_qa": "corpus/AMD/transcript-receipts/57d8a2baeac01a2e9789d061b75640ddfad0de9e2ca2027313a7454fa539364b.json",
+    "amd_2024_q2_call": "corpus/AMD/transcript-receipts/cac568bab1e04bb30a8aa93c9dff25f55c51c197a117def6e3ef3ad50a9fb094.json",
+    "amd_2024_q2_qa": "corpus/AMD/transcript-receipts/2fa74a76535df0434344cd6c4ebd1b3c5a05f109f7cd592fa5a409af0a8c8bba.json",
+    "amd_2024_q3_call": "corpus/AMD/transcript-receipts/6d77712be88bc75baee21610febac945b6e0b7775647a00c544d4a3b3e9ce9e6.json",
+    "amd_2024_q3_qa": "corpus/AMD/transcript-receipts/2842dcf9052d800708256a204e2bb15404a967564e68dda959ee102d80b1a4e3.json",
+    "amd_2024_q4_call": "corpus/AMD/transcript-receipts/2216ae9d1d61f5e2c7b5058b69116f9e11a1394e9758dcdd183da57be4bbf98a.json",
+    "amd_2024_q4_qa": "corpus/AMD/transcript-receipts/5d084a33037b77d91894486ac9620be1d2d15e62ef0afcec1b333861cd58ff65.json",
+    "amd_q3_call": "corpus/AMD/transcript-receipts/202db82739ac14604da9d9b3b6f47320175410b04891e1f6c92e40fe8c5e2948.json",
+    "amd_q3_qa": "corpus/AMD/transcript-receipts/eb010bd4abb7f8b501b94ef29370b16ab3db25807e711853a9ea4ad312b4af39.json",
+    "amd_2025_q4_call": "corpus/AMD/transcript-receipts/6bae6e9c70e315c66326519dbf6f2276128cca2a890ffccbea8e41a4521f883b.json",
+    "amd_2025_q4_qa": "corpus/AMD/transcript-receipts/fa20cadc5bc27ec990d49dfd82911e03c7a27a20118706600976acac9862b208.json",
+    "amd_2026_q2_call": "corpus/AMD/transcript-receipts/3c578daac94460f86f583e9b4efff42b4da114a3975ba3fdfb179a0eafc909b7.json",
+    "amd_2026_q2_qa": "corpus/AMD/transcript-receipts/f0eaee977058bc49131fd6310818150efd6d21d5a5a8f015a5cf1382efebb29b.json",
+    "amd_2026_q3_call": "corpus/AMD/transcript-receipts/440a7e32a9bb7110fac0ed32083d8ce2f04cd762f4dd2fe47630b1ff8a9864bb.json",
+    "amd_2026_q3_qa": "corpus/AMD/transcript-receipts/9dea76ce253d9e260057cd44d6f9e7be79ab21616b206d8fc97b4eabece9fb3a.json",
+    "mu_q3_call": "corpus/MU/transcript-receipts/156eddbe733759a81dad4592f332a43be0e507808bcd4c4bd7cb0c9acb3e52d8.json",
+    "mu_q4_call": "corpus/MU/transcript-receipts/252715b42960dbc3b548e591ecca902c9cf0d5b64efda7c0bb36985aa93233f8.json",
+    "nvda_2026_q4_call": "corpus/NVDA/transcript-receipts/abfe0a555131f9c0b7a9c7134a6e592001cf9e1822198dc46abd3a15f7b91406.json",
+    "nvda_2026_q4_qa": "corpus/NVDA/transcript-receipts/5ce5af8569114c9c7ac07b8a15ec392d632dfa355e0d77982000e63b0a68618d.json",
+    "q1_call": "corpus/NVDA/transcript-receipts/16c8fe1b3b462e07597db838ffc999cf4c7bb74d234e96326ac04530dac4e7b3.json",
+    "q1_qa": "corpus/NVDA/transcript-receipts/ace1671c96f41a94e7dd46c06e7da691e340388737bcdd71b0c8a50fae80c3cf.json",
+    "q2_call": "corpus/NVDA/transcript-receipts/c8613887adab6cf8cc72d538d5166034bbd064172b0d2cafc95d2aea600f1dfe.json",
+    "q2_qa": "corpus/NVDA/transcript-receipts/9729e728df7d40ac2a43385d8f55915dfe6d94fa1c08aa6aa7bb0382a44dd018.json",
+    "prior_call": "corpus/NVDA/transcript-receipts/88fbe4a5c68d91761365bad5b541fe8a9a5193b5d11aeda60a7913928f66af99.json",
+    "q3_qa": "corpus/NVDA/transcript-receipts/a6c03b60a1bdd7203ba3fcfa67d23c1bd9bc6438658ef8daeb55365008ef41c0.json",
+    "current_call": "corpus/NVDA/transcript-receipts/679e10452703085ccdde700bc40c238df6671d339a3320a062f9af4cd5154de5.json"
+  },
+  "verified_at_roundtrip": {
+    "path": "corpus/MU/transcript-receipts/eb2f66197a57bf5fcb6833b3c94d6181638541909bc21b39583f6743dcb47f99.json",
+    "available_at": "2026-12-13T16:58:34.979983+00:00"
+  }
+}

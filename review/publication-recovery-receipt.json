@@ -1,0 +1,11 @@
+{
+  "interrupted_exit": 75,
+  "recovered_claims": 2,
+  "retry_published": true,
+  "repeat_published": false,
+  "confirmed_from_archil": true,
+  "rolled_back_unconfirmed": true,
+  "concurrent_attempt_rejected": true,
+  "journal_after_interrupt": "pending",
+  "journal_after_recovery": "absent"
+}

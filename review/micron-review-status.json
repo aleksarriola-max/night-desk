@@ -1,0 +1,8 @@
+{
+  "ticker": "MU",
+  "quarter": "Q1 FY2027",
+  "scheduled_at": "2026-12-17T16:00:00-05:00",
+  "observed_at": "2026-12-13T16:58:39.094440+00:00",
+  "seals_checked": 2,
+  "status": "awaiting_scheduled_release"
+}

@@ -1,0 +1,624 @@
+{
+  "amd_2023_q4_call": {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "document_fiscal_quarter": "2023Q4",
+    "case": "amd-fy23q4",
+    "input_sha256": "1a18e52ea6cd7a6b15c2d7ad7a1a18a1ab048474f69cd519f5226b68b71dee43",
+    "source_key": "current_call",
+    "receipt": {
+      "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8897/webcast_transcript/AMD+4Q23call.pdf",
+      "available_at": "2026-12-13T09:58:36+00:00",
+      "page": 3,
+      "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8897/webcast_transcript/AMD+4Q23call.pdf#page=3",
+      "pdf_sha256": "31aebb7a26e6cf2ecc4f63c15705c2de2a19fd93a2dde04c906f4aec93d9a318",
+      "page_text_sha256": "bd9693b7c862b7d2148dc7bbf18edcacca8bbede6d5243ce8ecb3c53891b8a57",
+      "matched_text_sha256": "1b5c05b27ab36f4b209a58908d3c0f89ff10a28ef5c4027e97483a2a8b2d118f",
+      "extractor": "pypdf/6.21.4"
+    },
+    "timing": {
+      "basis": "first_verified",
+      "call_at": "2024-01-30T17:00:00-05:00",
+      "call_source": "https://ir.amd.com/news-events/press-releases/detail/1180/amd-reports-fourth-quarter-and-full-year-2023-financial-results"
+    }
+  },
+  "amd_2023_q4_qa": {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "document_fiscal_quarter": "2023Q4",
+    "case": "amd-fy23q4",
+    "input_sha256": "1a18e52ea6cd7a6b15c2d7ad7a1a18a1ab048474f69cd519f5226b68b71dee43",
+    "source_key": "call_qa",
+    "receipt": {
+      "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8897/webcast_transcript/AMD+4Q23call.pdf",
+      "available_at": "2026-12-13T09:58:36+00:00",
+      "page": 15,
+      "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8897/webcast_transcript/AMD+4Q23call.pdf#page=15",
+      "pdf_sha256": "31aebb7a26e6cf2ecc4f63c15705c2de2a19fd93a2dde04c906f4aec93d9a318",
+      "page_text_sha256": "960f6a8ab014d411fe180502b04285f724d3f54a9649d0d6ccedc9d771acedff",
+      "matched_text_sha256": "6b08dc73c4c8405921642a5ac2f9cff202173be928336864030220af9f171a25",
+      "extractor": "pypdf/6.21.4"
+    },
+    "timing": {
+      "basis": "first_verified",
+      "call_at": "2024-01-30T17:00:00-05:00",
+      "call_source": "https://ir.amd.com/news-events/press-releases/detail/1180/amd-reports-fourth-quarter-and-full-year-2023-financial-results"
+    }
+  },
+  "amd_2024_q1_call": {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "document_fiscal_quarter": "2024Q1",
+    "case": "amd-fy24q1",
+    "input_sha256": "67c5ec03a93fc97be17b2d941fe4e73425a96ff5812ae2084041fc79edede5a9",
+    "source_key": "current_call",
+    "receipt": {
+      "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8898/webcast_transcript/AMD+1Q24call.pdf",
+      "available_at": "2026-12-13T10:33:51+00:00",
+      "page": 3,
+      "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8898/webcast_transcript/AMD+1Q24call.pdf#page=3",
+      "pdf_sha256": "dd3e8e4d4382ec0c08b56bc603b2a060ef942261df089517ba258c5853ed00bf",
+      "page_text_sha256": "debb920093355184e39fb44054f63c06b972eff60d2926fc8148e96a0f5e2ac7",
+      "matched_text_sha256": "151eb868ccc6dc1bfd907bdd860abe783528f6bfeb8461b21588a753f968f0bf",
+      "extractor": "pypdf/6.21.4"
+    },
+    "timing": {
+      "basis": "first_verified",
+      "call_at": "2024-04-30T17:00:00-04:00",
+      "call_source": "https://ir.amd.com/news-events/press-releases/detail/1191/amd-to-report-fiscal-first-quarter-2024-financial-results"
+    }
+  },
+  "amd_2024_q1_qa": {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "document_fiscal_quarter": "2024Q1",
+    "case": "amd-fy24q1",
+    "input_sha256": "67c5ec03a93fc97be17b2d941fe4e73425a96ff5812ae2084041fc79edede5a9",
+    "source_key": "call_qa",
+    "receipt": {
+      "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8898/webcast_transcript/AMD+1Q24call.pdf",
+      "available_at": "2026-12-13T10:33:51+00:00",
+      "page": 10,
+      "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8898/webcast_transcript/AMD+1Q24call.pdf#page=10",
+      "pdf_sha256": "dd3e8e4d4382ec0c08b56bc603b2a060ef942261df089517ba258c5853ed00bf",
+      "page_text_sha256": "8f70fa77a1ef4d9d0b5198af0cef77ec4574f8731c9f27311963a35740357e7a",
+      "matched_text_sha256": "44a7b408d2952ce19308876ee3f6c03c0d3a5fb231c355f1a96abeacb94115e5",
+      "extractor": "pypdf/6.21.4"
+    },
+    "timing": {
+      "basis": "first_verified",
+      "call_at": "2024-04-30T17:00:00-04:00",
+      "call_source": "https://ir.amd.com/news-events/press-releases/detail/1191/amd-to-report-fiscal-first-quarter-2024-financial-results"
+    }
+  },
+  "amd_2024_q2_call": {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "document_fiscal_quarter": "2024Q2",
+    "case": "amd-fy24q2",
+    "input_sha256": "5df1197c218f866eda12a3667986e010f63e80182f0e01cf7d09a7c328a1b925",
+    "source_key": "current_call",
+    "receipt": {
+      "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8899/webcast_transcript/AMD+2Q24call.pdf",
+      "available_at": "2026-12-13T10:39:33+00:00",
+      "page": 3,
+      "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8899/webcast_transcript/AMD+2Q24call.pdf#page=3",
+      "pdf_sha256": "1651b47d772191ad7a8316a6e8c91150c06cd689fcc22a11baaa37f7719676b3",
+      "page_text_sha256": "ad02da934561349ac581940ede8b8d1ce24e4647817c71253a7d428deebd8177",
+      "matched_text_sha256": "31d9e69b70fd10b62d210222e5dbe167162ef3a8127d98bb09879aa7cdd623d5",
+      "extractor": "pypdf/6.21.4"
+    },
+    "timing": {
+      "basis": "first_verified",
+      "call_at": "2024-07-30T17:00:00-04:00",
+      "call_source": "https://ir.amd.com/news-events/press-releases/detail/1207/amd-to-report-fiscal-second-quarter-2024-financial-results"
+    }
+  },
+  "amd_2024_q2_qa": {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "document_fiscal_quarter": "2024Q2",
+    "case": "amd-fy24q2",
+    "input_sha256": "5df1197c218f866eda12a3667986e010f63e80182f0e01cf7d09a7c328a1b925",
+    "source_key": "call_qa",
+    "receipt": {
+      "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8899/webcast_transcript/AMD+2Q24call.pdf",
+      "available_at": "2026-12-13T10:39:33+00:00",
+      "page": 11,
+      "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8899/webcast_transcript/AMD+2Q24call.pdf#page=11",
+      "pdf_sha256": "1651b47d772191ad7a8316a6e8c91150c06cd689fcc22a11baaa37f7719676b3",
+      "page_text_sha256": "bc0159261840ca8cf87694ab8dfe0cf1ef5d0790a6db7a02021e4a8090ac35b0",
+      "matched_text_sha256": "2451e2f7556eeb3b948fd9d269f852c5c447845920520cbaa9f2a66e22ed8b6e",
+      "extractor": "pypdf/6.21.4"
+    },
+    "timing": {
+      "basis": "first_verified",
+      "call_at": "2024-07-30T17:00:00-04:00",
+      "call_source": "https://ir.amd.com/news-events/press-releases/detail/1207/amd-to-report-fiscal-second-quarter-2024-financial-results"
+    }
+  },
+  "amd_2024_q3_call": {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "document_fiscal_quarter": "2024Q3",
+    "case": "amd-fy24q3",
+    "input_sha256": "d6e83b563e6f82ab1a5e9d719824e9f93ae72abac2c8a4cec4d9c3501119c1af",
+    "source_key": "current_call",
+    "receipt": {
+      "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8900/webcast_transcript/AMD+3Q24call.pdf",
+      "available_at": "2026-12-12T18:36:40+00:00",
+      "page": 4,
+      "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8900/webcast_transcript/AMD+3Q24call.pdf#page=4",
+      "pdf_sha256": "0d241c42ae1e0a524b456ba1ee0d9d1a3ee5585e69ddb5c7d1ada19636f0cfe5",
+      "page_text_sha256": "0f2b8c8e3dc814ab41cda06b688e4be0b3c5524e03c83813f4a792c65a69597e",
+      "matched_text_sha256": "10ba378840f4ab6fd0b12c4743b5a15c59ef32b40a0eb46ea3274aa4140ab796",
+      "extractor": "pypdf/6.21.4"
+    },
+    "timing": {
+      "basis": "first_verified",
+      "call_at": "2024-10-29T17:00:00-04:00",
+      "call_source": "https://ir.amd.com/news-events/press-releases/detail/1224/amd-reports-third-quarter-2024-financial-results"
+    }
+  },
+  "amd_2024_q3_qa": {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "document_fiscal_quarter": "2024Q3",
+    "case": "amd-fy24q3",
+    "input_sha256": "d6e83b563e6f82ab1a5e9d719824e9f93ae72abac2c8a4cec4d9c3501119c1af",
+    "source_key": "call_qa",
+    "receipt": {
+      "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8900/webcast_transcript/AMD+3Q24call.pdf",
+      "available_at": "2026-12-12T18:36:40+00:00",
+      "page": 13,
+      "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/8900/webcast_transcript/AMD+3Q24call.pdf#page=13",
+      "pdf_sha256": "0d241c42ae1e0a524b456ba1ee0d9d1a3ee5585e69ddb5c7d1ada19636f0cfe5",
+      "page_text_sha256": "d9d3fb929ad5e3d13faaaf838891ac576a01c76fa4d288038edde45ff053c594",
+      "matched_text_sha256": "712d819c4842c64a2ef6ea67361cd0e0a121d0630cf07c35243243b946c2f7ed",
+      "extractor": "pypdf/6.21.4"
+    },
+    "timing": {
+      "basis": "first_verified",
+      "call_at": "2024-10-29T17:00:00-04:00",
+      "call_source": "https://ir.amd.com/news-events/press-releases/detail/1224/amd-reports-third-quarter-2024-financial-results"
+    }
+  },
+  "amd_2024_q4_call": {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "document_fiscal_quarter": "2024Q4",
+    "case": "amd-fy24q4",
+    "input_sha256": "64255ec0c3586e0360bd6debd65d49258c87c2d1a31e227bb99277552d38ddee",
+    "source_key": "current_call",
+    "receipt": {
+      "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9090/webcast_transcript/2025-02-04+AMD+4Q+Earnings+call.pdf",
+      "available_at": "2026-12-13T10:04:30+00:00",
+      "page": 2,
+      "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9090/webcast_transcript/2025-02-04+AMD+4Q+Earnings+call.pdf#page=2",
+      "pdf_sha256": "f59788f408f06e3ffc67338e1487f541651ae2ab348fa72380db76519b635662",
+      "page_text_sha256": "4d0add472dc9cd911867ed8c61d79c43fdbc251c0aa63c814c0bee163d7294d3",
+      "matched_text_sha256": "4f70a1192267a17b51438d6d3fc1813dbb559a482f3b1bea446a8c2e32ffbbde",
+      "extractor": "pypdf/6.21.4"
+    },
+    "timing": {
+      "basis": "first_verified",
+      "call_at": "2025-02-04T17:00:00-05:00",
+      "call_source": "https://ir.amd.com/news-events/press-releases/detail/1236/amd-reports-fourth-quarter-and-full-year-2024-financial-results"
+    }
+  },
+  "amd_2024_q4_qa": {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "document_fiscal_quarter": "2024Q4",
+    "case": "amd-fy24q4",
+    "input_sha256": "64255ec0c3586e0360bd6debd65d49258c87c2d1a31e227bb99277552d38ddee",
+    "source_key": "call_qa",
+    "receipt": {
+      "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9090/webcast_transcript/2025-02-04+AMD+4Q+Earnings+call.pdf",
+      "available_at": "2026-12-13T10:04:30+00:00",
+      "page": 8,
+      "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9090/webcast_transcript/2025-02-04+AMD+4Q+Earnings+call.pdf#page=8",
+      "pdf_sha256": "f59788f408f06e3ffc67338e1487f541651ae2ab348fa72380db76519b635662",
+      "page_text_sha256": "de9bcd083ef392dc0e4966f497d2816249642f18af2f5560a212268119bb22a7",
+      "matched_text_sha256": "09048be4210d20f578510b2558ab575adc26ecefb00ac57837a1dbccfd6632d2",
+      "extractor": "pypdf/6.21.4"
+    },
+    "timing": {
+      "basis": "first_verified",
+      "call_at": "2025-02-04T17:00:00-05:00",
+      "call_source": "https://ir.amd.com/news-events/press-releases/detail/1236/amd-reports-fourth-quarter-and-full-year-2024-financial-results"
+    }
+  },
+  "amd_q3_call": {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "document_fiscal_quarter": "2025Q3",
+    "case": "amd-fy25q3",
+    "input_sha256": "0f5de6bf266219d8fe6e4b3c1891abbbe349731faebd6eae1cfeed0e46b57b42",
+    "source_key": "current_call",
+    "receipt": {
+      "source": "https://d1io3yog0oux5.cloudfront.net/_260b459d4dc4564c03c1cd7f8653b1d6/amd/db/841/9182/webcast_transcript/amd3q2025call.pdf",
+      "available_at": "2026-12-12T15:35:50+00:00",
+      "page": 1,
+      "page_url": "https://d1io3yog0oux5.cloudfront.net/_260b459d4dc4564c03c1cd7f8653b1d6/amd/db/841/9182/webcast_transcript/amd3q2025call.pdf#page=1",
+      "pdf_sha256": "e9c64a553002133882fe16c5e5b24b9e9fd60ac4d691af1135e5418827e01fb9",
+      "page_text_sha256": "f5eefb2006e815c0b328d393cf57bf07d8b51396101833042d4d764afbd8b2c6",
+      "matched_text_sha256": "bb404621d58059a7acf597f9fdeeec81ed798a9d5c05c10ac9c11d9f442f06f5",
+      "extractor": "pypdf/6.21.4"
+    },
+    "timing": {
+      "basis": "first_verified",
+      "call_at": "2025-11-04T17:00:00-05:00",
+      "call_source": "https://ir.amd.com/news-events/press-releases/detail/1265/amd-reports-third-quarter-2025-financial-results"
+    }
+  },
+  "amd_q3_qa": {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "document_fiscal_quarter": "2025Q3",
+    "case": "amd-fy25q3",
+    "input_sha256": "0f5de6bf266219d8fe6e4b3c1891abbbe349731faebd6eae1cfeed0e46b57b42",
+    "source_key": "call_qa",
+    "receipt": {
+      "source": "https://d1io3yog0oux5.cloudfront.net/_260b459d4dc4564c03c1cd7f8653b1d6/amd/db/841/9182/webcast_transcript/amd3q2025call.pdf",
+      "available_at": "2026-12-12T15:35:50+00:00",
+      "page": 14,
+      "page_url": "https://d1io3yog0oux5.cloudfront.net/_260b459d4dc4564c03c1cd7f8653b1d6/amd/db/841/9182/webcast_transcript/amd3q2025call.pdf#page=14",
+      "pdf_sha256": "e9c64a553002133882fe16c5e5b24b9e9fd60ac4d691af1135e5418827e01fb9",
+      "page_text_sha256": "184108c3edcee2992dd208050638ab2227111f43805bb675841407991ca8f46a",
+      "matched_text_sha256": "1675e0d7cf8051b91e85e68e3f852e2a55cef6a7d6105165a88acc6c8ef97c0f",
+      "extractor": "pypdf/6.21.4"
+    },
+    "timing": {
+      "basis": "first_verified",
+      "call_at": "2025-11-04T17:00:00-05:00",
+      "call_source": "https://ir.amd.com/news-events/press-releases/detail/1265/amd-reports-third-quarter-2025-financial-results"
+    }
+  },
+  "amd_2025_q4_call": {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "document_fiscal_quarter": "2025Q4",
+    "case": "amd-fy25q4",
+    "input_sha256": "572fee3d66b2a46b214815c2fd2e801a96411cb8f58087d40db607c9eda16e61",
+    "source_key": "current_call",
+    "receipt": {
+      "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9223/webcast_transcript/AMD+Fiscal+Fourth+Quarter+and+Full+Year+2025+Financial+Results.pdf",
+      "available_at": "2026-12-13T02:11:29.072179+00:00",
+      "page": 5,
+      "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9223/webcast_transcript/AMD+Fiscal+Fourth+Quarter+and+Full+Year+2025+Financial+Results.pdf#page=5",
+      "pdf_sha256": "e919451baf015c18a73fcf0d0078d09cf5d1f3a2e1131758c24e1ed9b31d3384",
+      "page_text_sha256": "973b51bad4f1c8aa49b6752697d6e67eeac08c0431fbdb8df7a8e409b48c8ec5",
+      "matched_text_sha256": "edc27000b1f3d0d4e4e1d37341278b99f7fc878089fd682ab98775a06b597d06",
+      "extractor": "pypdf/6.21.4"
+    },
+    "timing": {
+      "basis": "first_verified",
+      "call_at": "2026-02-03T17:00:00-05:00",
+      "call_source": "https://ir.amd.com/news-events/press-releases/detail/1276/amd-reports-fourth-quarter-and-full-year-2025-financial-results"
+    }
+  },
+  "amd_2025_q4_qa": {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "document_fiscal_quarter": "2025Q4",
+    "case": "amd-fy25q4",
+    "input_sha256": "572fee3d66b2a46b214815c2fd2e801a96411cb8f58087d40db607c9eda16e61",
+    "source_key": "call_qa",
+    "receipt": {
+      "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9223/webcast_transcript/AMD+Fiscal+Fourth+Quarter+and+Full+Year+2025+Financial+Results.pdf",
+      "available_at": "2026-12-13T02:11:29.072179+00:00",
+      "page": 8,
+      "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9223/webcast_transcript/AMD+Fiscal+Fourth+Quarter+and+Full+Year+2025+Financial+Results.pdf#page=8",
+      "pdf_sha256": "e919451baf015c18a73fcf0d0078d09cf5d1f3a2e1131758c24e1ed9b31d3384",
+      "page_text_sha256": "fa43d83cd67151865e128a8beab5adba219e49b94daef546bb45ae65afa763f1",
+      "matched_text_sha256": "b24cfc765c090b2c1f9df46478abdaff607ba2f8b9f4a719755e38742f5811cd",
+      "extractor": "pypdf/6.21.4"
+    },
+    "timing": {
+      "basis": "first_verified",
+      "call_at": "2026-02-03T17:00:00-05:00",
+      "call_source": "https://ir.amd.com/news-events/press-releases/detail/1276/amd-reports-fourth-quarter-and-full-year-2025-financial-results"
+    }
+  },
+  "amd_2026_q2_call": {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "document_fiscal_quarter": "2026Q2",
+    "case": "amd-fy26q2",
+    "input_sha256": "2553140e7febc2bc5386d0b140ded8ed4dcc7d0ec3d701467c182a4efac66f14",
+    "source_key": "current_call",
+    "receipt": {
+      "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9237/webcast_transcript/AMD2Q26EarningsCallTranscript.pdf",
+      "available_at": "2026-12-13T13:48:27+00:00",
+      "page": 3,
+      "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9237/webcast_transcript/AMD2Q26EarningsCallTranscript.pdf#page=3",
+      "pdf_sha256": "271d63d96f015c07c7e1dd76eebeff52f1f2b2a603c2526b28463ee0215553b5",
+      "page_text_sha256": "5f8dcb8ed497b2ad1304389b2ddb32f2a323032eb46e26e09ac8e73db9dedf1c",
+      "matched_text_sha256": "950dfaef8a57fdf7ee2347b564f9059d3ae9f4cbdc63b38dbc844f8249a41504",
+      "extractor": "pypdf/6.21.4"
+    },
+    "timing": {
+      "basis": "first_verified",
+      "call_at": "2026-08-04T17:00:00-04:00",
+      "call_source": "https://ir.amd.com/news-events/press-releases/detail/1289/amd-to-report-fiscal-second-quarter-2026-financial-results"
+    }
+  },
+  "amd_2026_q2_qa": {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "document_fiscal_quarter": "2026Q2",
+    "case": "amd-fy26q2",
+    "input_sha256": "2553140e7febc2bc5386d0b140ded8ed4dcc7d0ec3d701467c182a4efac66f14",
+    "source_key": "call_qa",
+    "receipt": {
+      "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9237/webcast_transcript/AMD2Q26EarningsCallTranscript.pdf",
+      "available_at": "2026-12-13T13:48:27+00:00",
+      "page": 9,
+      "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9237/webcast_transcript/AMD2Q26EarningsCallTranscript.pdf#page=9",
+      "pdf_sha256": "271d63d96f015c07c7e1dd76eebeff52f1f2b2a603c2526b28463ee0215553b5",
+      "page_text_sha256": "611a11d4e17a6c7990142f742c4ba06c068d48de0b29563683ac554bee909b1f",
+      "matched_text_sha256": "13e445097c8702e47c830f8931700602f956a648daa3d6d3be1dde07b7935c3a",
+      "extractor": "pypdf/6.21.4"
+    },
+    "timing": {
+      "basis": "first_verified",
+      "call_at": "2026-08-04T17:00:00-04:00",
+      "call_source": "https://ir.amd.com/news-events/press-releases/detail/1289/amd-to-report-fiscal-second-quarter-2026-financial-results"
+    }
+  },
+  "amd_2026_q3_call": {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "document_fiscal_quarter": "2026Q3",
+    "case": "amd-fy26q3",
+    "input_sha256": "54fb915474a042f1e0dfb829ad223148b44a4ca013fd08eeea74cf3ed855af4e",
+    "source_key": "current_call",
+    "receipt": {
+      "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9247/webcast_transcript/AMD_Q3_2026_Earnings_Call.pdf",
+      "available_at": "2026-12-12T22:58:37+00:00",
+      "page": 1,
+      "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9247/webcast_transcript/AMD_Q3_2026_Earnings_Call.pdf#page=1",
+      "pdf_sha256": "ef5b7d1918b88e522de0f87ef2876609ec65d767f72292ef3c5bc3febb0badae",
+      "page_text_sha256": "0b91e5b545d2cf3dc59cb7b59d04b3da91eff1110e132331f7ea6fd4838c003d",
+      "matched_text_sha256": "df0a1d6cebff602c72975f1c7897efd59206438de54c2dd42ea58f0396568b67",
+      "extractor": "pypdf/6.21.4"
+    },
+    "timing": {
+      "basis": "first_verified",
+      "call_at": "2026-11-03T17:00:00-05:00",
+      "call_source": "https://ir.amd.com/news-events/press-releases/detail/1303/amd-reports-third-quarter-2026-financial-results"
+    }
+  },
+  "amd_2026_q3_qa": {
+    "ticker": "AMD",
+    "cik": "0000002488",
+    "document_fiscal_quarter": "2026Q3",
+    "case": "amd-fy26q3",
+    "input_sha256": "54fb915474a042f1e0dfb829ad223148b44a4ca013fd08eeea74cf3ed855af4e",
+    "source_key": "call_qa",
+    "receipt": {
+      "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9247/webcast_transcript/AMD_Q3_2026_Earnings_Call.pdf",
+      "available_at": "2026-12-12T22:58:37+00:00",
+      "page": 11,
+      "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9247/webcast_transcript/AMD_Q3_2026_Earnings_Call.pdf#page=11",
+      "pdf_sha256": "ef5b7d1918b88e522de0f87ef2876609ec65d767f72292ef3c5bc3febb0badae",
+      "page_text_sha256": "4d732c28495778109d634e41b596fe66b41ef0f55d29790baef0c7079b3e81e4",
+      "matched_text_sha256": "5f6f6237df39d4802a1ebc420bf15c918bdd868da2b1ca715f4e3c9efee31559",
+      "extractor": "pypdf/6.21.4"
+    },
+    "timing": {
+      "basis": "first_verified",
+      "call_at": "2026-11-03T17:00:00-05:00",
+      "call_source": "https://ir.amd.com/news-events/press-releases/detail/1303/amd-reports-third-quarter-2026-financial-results"
+    }
+  },
+  "mu_q3_call": {
+    "ticker": "MU",
+    "cik": "0000723125",
+    "document_fiscal_quarter": "2026Q3",
+    "case": "mu-fy26q3",
+    "input_sha256": "f76a835d73f3d4906ce55eadc2f67cce4400a62c895c8d3b1208a77c9b5d996d",
+    "source_key": "current_call",
+    "receipt": {
+      "source": "https://s25.q4cdn.com/621799436/files/doc_events/2026/06/Q3-FY26-Prepared-Remarks.pdf",
+      "available_at": "2026-06-24T16:30:00-04:00",
+      "page": 10,
+      "page_url": "https://s25.q4cdn.com/621799436/files/doc_events/2026/06/Q3-FY26-Prepared-Remarks.pdf#page=10",
+      "pdf_sha256": "a3ce62b84a059e35fae80c2bfd5c89f9af334193fd6aceff698fc3008e7d4c27",
+      "page_text_sha256": "6c849135fadef360603a310d7e02441ffcbf8cc96310c4228516ef32754a6b2f",
+      "matched_text_sha256": "ad074a306e1e55adc8b92fe82d125ff76289601c52172a540f9a894a56a70e5c",
+      "extractor": "pypdf/6.21.4"
+    }
+  },
+  "mu_q4_call": {
+    "ticker": "MU",
+    "cik": "0000723125",
+    "document_fiscal_quarter": "2026Q4",
+    "case": "mu-fy26q4",
+    "input_sha256": "cff4ca671b22bac993f92b2b61a5c72d90123788f983d291e959105e178e7b7b",
+    "source_key": "current_call",
+    "receipt": {
+      "source": "https://s25.q4cdn.com/621799436/files/doc_financials/2026/q4/Q4-FY26-Prepared-Remarks.pdf",
+      "available_at": "2026-09-30T16:30:00-04:00",
+      "page": 9,
+      "page_url": "https://s25.q4cdn.com/621799436/files/doc_financials/2026/q4/Q4-FY26-Prepared-Remarks.pdf#page=9",
+      "pdf_sha256": "2821d4ccaae50b40dcd28cd4e766c69c509e73d666e4109d5907c7205a03b700",
+      "page_text_sha256": "7b50798d6922fffcada1b5979adb081351075e05b275995a52144a38b291aa35",
+      "matched_text_sha256": "15b5bd29bef2892acc10380891dd42fc983e3f0147ba64236cca30b232cccb40",
+      "extractor": "pypdf/6.21.4"
+    }
+  },
+  "nvda_2026_q4_call": {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "document_fiscal_quarter": "2026Q4",
+    "case": "nvda-fy26q4",
+    "input_sha256": "dbe39c7babb50ac594347a5e3d3093e7a01d9182b8f463c8411bacfa1e9712ba",
+    "source_key": "current_call",
+    "receipt": {
+      "source": "https://s201.q4cdn.com/141608511/files/doc_financials/2026/q4/NVDA-Q4-2026-Earnings-Call-25-February-2026-5_00-PM-ET.pdf",
+      "available_at": "2026-12-13T14:40:17+00:00",
+      "page": 6,
+      "page_url": "https://s201.q4cdn.com/141608511/files/doc_financials/2026/q4/NVDA-Q4-2026-Earnings-Call-25-February-2026-5_00-PM-ET.pdf#page=6",
+      "pdf_sha256": "79a91c14a8f340b32552a6a1078074bde63ceeea7dea726ac4607bc8e4c7265f",
+      "page_text_sha256": "f8f9cbaf5df154491075460750756e746a2fd3511c0fb917a2d6bdfed629c6a9",
+      "matched_text_sha256": "b8447279b31219c5e15caed4565f2c04ecdfe9cefa58501731cbc1ff1725f25e",
+      "extractor": "pypdf/6.21.4"
+    },
+    "timing": {
+      "basis": "first_verified",
+      "call_at": "2026-02-25T17:00:00-05:00",
+      "call_source": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Sets-Conference-Call-for-Fourth-Quarter-Financial-Results/default.aspx"
+    }
+  },
+  "nvda_2026_q4_qa": {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "document_fiscal_quarter": "2026Q4",
+    "case": "nvda-fy26q4",
+    "input_sha256": "dbe39c7babb50ac594347a5e3d3093e7a01d9182b8f463c8411bacfa1e9712ba",
+    "source_key": "call_qa",
+    "receipt": {
+      "source": "https://s201.q4cdn.com/141608511/files/doc_financials/2026/q4/NVDA-Q4-2026-Earnings-Call-25-February-2026-5_00-PM-ET.pdf",
+      "available_at": "2026-12-13T14:40:17+00:00",
+      "page": 11,
+      "page_url": "https://s201.q4cdn.com/141608511/files/doc_financials/2026/q4/NVDA-Q4-2026-Earnings-Call-25-February-2026-5_00-PM-ET.pdf#page=11",
+      "pdf_sha256": "79a91c14a8f340b32552a6a1078074bde63ceeea7dea726ac4607bc8e4c7265f",
+      "page_text_sha256": "8f08a17b0881fff1dc52854da3520ef5d065c133c5479a62060c76b30239c99e",
+      "matched_text_sha256": "f2ddf480f5176dacb1559417f42dfc9085aeb4b61eac0dfe20aa689e85374c43",
+      "extractor": "pypdf/6.21.4"
+    },
+    "timing": {
+      "basis": "first_verified",
+      "call_at": "2026-02-25T17:00:00-05:00",
+      "call_source": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Sets-Conference-Call-for-Fourth-Quarter-Financial-Results/default.aspx"
+    }
+  },
+  "q1_call": {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "document_fiscal_quarter": "2027Q1",
+    "case": "nvda-fy27q1",
+    "input_sha256": "e0323663ba5c77bced08679f4c4a7f0a78ebaa5f192b50a9fc2e11d71e3e13d9",
+    "source_key": "current_call",
+    "receipt": {
+      "source": "https://s201.q4cdn.com/141608511/files/doc_financials/2027/q1/NVDA-Q1-2027-Earnings-Call-20-May-2026-5_00-PM-ET.pdf",
+      "available_at": "2026-05-22T22:59:50+00:00",
+      "page": 4,
+      "page_url": "https://s201.q4cdn.com/141608511/files/doc_financials/2027/q1/NVDA-Q1-2027-Earnings-Call-20-May-2026-5_00-PM-ET.pdf#page=4",
+      "pdf_sha256": "bc270227348dd3ddb8bebe9f025d82afb83394916922d9c98160180754f32eb4",
+      "page_text_sha256": "8b5d32800737836990dfae58842335532e8bc292ccac6134b8a5bfc21875a6af",
+      "matched_text_sha256": "2d69875ca37a7530809db2e8d2807554b82cde2e0f943143259ec5d37704ab37",
+      "extractor": "pypdf/6.21.4"
+    }
+  },
+  "q1_qa": {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "document_fiscal_quarter": "2027Q1",
+    "case": "nvda-fy27q1",
+    "input_sha256": "e0323663ba5c77bced08679f4c4a7f0a78ebaa5f192b50a9fc2e11d71e3e13d9",
+    "source_key": "call_qa",
+    "receipt": {
+      "source": "https://s201.q4cdn.com/141608511/files/doc_financials/2027/q1/NVDA-Q1-2027-Earnings-Call-20-May-2026-5_00-PM-ET.pdf",
+      "available_at": "2026-05-22T22:59:50+00:00",
+      "page": 9,
+      "page_url": "https://s201.q4cdn.com/141608511/files/doc_financials/2027/q1/NVDA-Q1-2027-Earnings-Call-20-May-2026-5_00-PM-ET.pdf#page=9",
+      "pdf_sha256": "bc270227348dd3ddb8bebe9f025d82afb83394916922d9c98160180754f32eb4",
+      "page_text_sha256": "9d73f48680ee095dfff9ff7ffd9b2ca6278846ba4f1ca60a6f4498579f204a82",
+      "matched_text_sha256": "0d22493a7e5678f9a2b9cdea1d47fe3b97e1a49af4daf4afd9a355a0c8e24307",
+      "extractor": "pypdf/6.21.4"
+    }
+  },
+  "q2_call": {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "document_fiscal_quarter": "2027Q2",
+    "case": "nvda-fy27q2",
+    "input_sha256": "5ebd076a661fac7d81d554562b496a1073f04659d336791ac282228c334d3aa5",
+    "source_key": "current_call",
+    "receipt": {
+      "source": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf",
+      "available_at": "2026-09-01T00:00:00-04:00",
+      "page": 3,
+      "page_url": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf#page=3",
+      "pdf_sha256": "a8be2bac4fd08ca18fc4bccbb165cd48237166ac5b4e211e779fc9f89ee35e16",
+      "page_text_sha256": "5f29ecc7cd5ed76bc84d12fe46f6799e7ac6101907dcdd42f6319f4d567e9bb6",
+      "matched_text_sha256": "b9e8c09d6841f44a45fa2f2dd2a986b7bd48d17f208444dccd3e4ef3191c7e1b",
+      "extractor": "pypdf/6.21.4"
+    }
+  },
+  "q2_qa": {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "document_fiscal_quarter": "2027Q2",
+    "case": "nvda-fy27q2",
+    "input_sha256": "5ebd076a661fac7d81d554562b496a1073f04659d336791ac282228c334d3aa5",
+    "source_key": "call_qa",
+    "receipt": {
+      "source": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf",
+      "available_at": "2026-09-01T00:00:00-04:00",
+      "page": 8,
+      "page_url": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf#page=8",
+      "pdf_sha256": "a8be2bac4fd08ca18fc4bccbb165cd48237166ac5b4e211e779fc9f89ee35e16",
+      "page_text_sha256": "f592f8f8703d7939be0eaa16a8964991d28f0a9ee3397eab2292b0bb8e23b966",
+      "matched_text_sha256": "8c68763db1137277003a02a4ca0c20eda5ff5048377248e3eabd783b413200f6",
+      "extractor": "pypdf/6.21.4"
+    }
+  },
+  "prior_call": {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "document_fiscal_quarter": "2027Q2",
+    "case": "nvda-fy27q3",
+    "input_sha256": "4df678dad7264b3023d8394ea560bf8460da372ae62cbf1d1c2f36273f0328ce",
+    "source_key": "prior_call",
+    "receipt": {
+      "source": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf",
+      "available_at": "2026-09-01T00:00:00-04:00",
+      "page": 7,
+      "page_url": "https://investor.nvidia.com/files/content_files/TRANSCRIPT_-NVIDIA-Corp-NVDA-US-Q2-2027-Earnings-Call-26-August-2026-5_00-PM-ET.pdf#page=7",
+      "pdf_sha256": "a8be2bac4fd08ca18fc4bccbb165cd48237166ac5b4e211e779fc9f89ee35e16",
+      "page_text_sha256": "c7790e8b9df4f2d88ef7216b707d06540052f9083f128c61164489c3ead3fd8b",
+      "matched_text_sha256": "b9e8c09d6841f44a45fa2f2dd2a986b7bd48d17f208444dccd3e4ef3191c7e1b",
+      "extractor": "pypdf/6.21.4"
+    }
+  },
+  "q3_qa": {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "document_fiscal_quarter": "2027Q3",
+    "case": "nvda-fy27q3",
+    "input_sha256": "4df678dad7264b3023d8394ea560bf8460da372ae62cbf1d1c2f36273f0328ce",
+    "source_key": "call_qa",
+    "receipt": {
+      "source": "https://s201.q4cdn.com/141608511/files/content_files/NVDA-3Q27-Earnings-Transcript.pdf",
+      "available_at": "2026-11-19T00:00:00-05:00",
+      "page": 7,
+      "page_url": "https://s201.q4cdn.com/141608511/files/content_files/NVDA-3Q27-Earnings-Transcript.pdf#page=7",
+      "pdf_sha256": "d17775053bbe08d5d03acbc56ffb9d4212d60fd9080d821c1f9e75a28c2413e3",
+      "page_text_sha256": "bae77908e667134bc040c6565417684a53b967d30ebff301a9a76f402eb482a1",
+      "matched_text_sha256": "7690a2e38e02c21501b9bb89f60cbbd6532ad037b15bddc6e9038b72fb38c99e",
+      "extractor": "pypdf/6.21.4"
+    }
+  },
+  "current_call": {
+    "ticker": "NVDA",
+    "cik": "0001045810",
+    "document_fiscal_quarter": "2027Q3",
+    "case": "nvda-fy27q3",
+    "input_sha256": "4df678dad7264b3023d8394ea560bf8460da372ae62cbf1d1c2f36273f0328ce",
+    "source_key": "current_call",
+    "receipt": {
+      "source": "https://s201.q4cdn.com/141608511/files/content_files/NVDA-3Q27-Earnings-Transcript.pdf",
+      "available_at": "2026-11-19T00:00:00-05:00",
+      "page": 8,
+      "page_url": "https://s201.q4cdn.com/141608511/files/content_files/NVDA-3Q27-Earnings-Transcript.pdf#page=8",
+      "pdf_sha256": "d17775053bbe08d5d03acbc56ffb9d4212d60fd9080d821c1f9e75a28c2413e3",
+      "page_text_sha256": "e3db23172e6a79bc0f4ac948559fc229ec8634fb2058277bd78b211a92d2df7a",
+      "matched_text_sha256": "71f36eb8a84c0742e7e2f5fefd48ca4b59d35f36539f0436b21999c5be00a88e",
+      "extractor": "pypdf/6.21.4"
+    }
+  }
+}
