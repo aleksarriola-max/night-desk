@@ -135,6 +135,30 @@ def verify_journey(page, base_url):
     expect(table).to_contain_text("NVDA")
     expect(table).to_contain_text("MU")
 
+    group = page.locator("#eps-comparison tr[data-export]").evaluate_all("""rows => {
+      const keys = rows.map(({dataset: {issuer, year, quarter}}) => [issuer, year, quarter].join("|"));
+      const [issuer, year, quarter] = keys.find(key => keys.indexOf(key) === keys.lastIndexOf(key)).split("|");
+      const emptyYear = [...document.querySelector('#case-filters [name=year]').options]
+        .map(option => option.value).find(value => value && !keys.includes([issuer, value, quarter].join("|")));
+      return {single: new URLSearchParams({issuer, year, quarter}).toString(),
+              empty: new URLSearchParams({issuer, year: emptyYear, quarter}).toString()};
+    }""")
+    page.goto(base_url + "compare.html#filters?" + group["single"])
+    expect(page.locator("#eps-matches")).to_have_text("1 matching EPS event")
+    expect(page.locator("[data-compare-status]")).to_contain_text("Only one EPS event matches")
+    expect(page.get_by_label("First event")).to_be_enabled()
+    expect(table).to_be_hidden()
+    page.goto(base_url + "compare.html#filters?" + group["empty"])
+    expect(page.locator("[data-compare-status]")).to_have_text("No EPS events match these filters.")
+    expect(page.get_by_role("button", name="Export matching EPS events (CSV)")).to_be_disabled()
+    expect(page.get_by_label("First event")).to_be_disabled()
+    expect(page.locator("[data-summary-scope]")).to_contain_text("0 matching EPS events")
+    page.get_by_role("button", name="Reset filters").click()
+    expect(page).to_have_url(base_url + "compare.html")
+    expect(page.get_by_role("button", name="Export matching EPS events (CSV)")).to_be_enabled()
+    expect(page.get_by_label("First event")).to_be_enabled()
+    expect(page.locator("[data-summary-scope]")).not_to_contain_text("0 matching EPS events")
+
 
     page.goto(base_url + "ask.html")
     questions = [

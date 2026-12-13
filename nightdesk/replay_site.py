@@ -812,6 +812,7 @@ def write_replay_comparison(bundles, destination):
 {reference_options}</select></label>
 {chart_picker}
 <label>EPS chart scale <select name="scale"><option value="compact">Compact scale</option><option value="full">Full EPS scale</option></select></label>
+<button id="reset-eps" type="button">Reset filters</button>
 <button id="export-eps" type="button">Export matching EPS events (CSV)</button>
 <p role="status" id="eps-matches"></p>
 <p id="eps-observed-returns" hidden></p></form>
@@ -954,9 +955,12 @@ function drawComparison() {
     const status = comparison.querySelector("[data-compare-status]");
     const records = comparisonChoices.map(choice => eventRecords.get(choice.value)?.data);
     table.hidden = records.some(record => !record) || records[0] === records[1];
-    status.textContent = table.hidden
-        ? (records[0] && records[0] === records[1] ? "Choose two different events." : "Select two events to compare.")
-        : "Comparison ready.";
+    const available = comparisonChoices[0].options.length - 1;
+    if (available === 0) status.textContent = "No EPS events match these filters.";
+    else if (available === 1) status.textContent = "Only one EPS event matches. Widen the filters to compare two.";
+    else if (records[0] && records[0] === records[1]) status.textContent = "Choose two different events.";
+    else status.textContent = table.hidden ? "Select two events to compare." : "Comparison ready.";
+    comparison.querySelector("[data-clear-comparison]").disabled = !comparisonChoices.some(choice => choice.value);
     comparison.querySelector("[data-comparison-link]").hidden = table.hidden;
     const selected = new Set(comparisonChoices.map(choice => choice.value).filter(Boolean));
     for (const point of comparisonPoints) {
@@ -1147,8 +1151,11 @@ function showMatches() {
         }
     }
     document.getElementById("case-matches").textContent = events ? `${events} matching events` : "No matching events.";
-    if (epsFilters) document.getElementById("eps-matches").textContent =
-        epsEvents ? `${epsEvents} matching EPS events` : "No matching EPS events.";
+    if (epsFilters) {
+        document.getElementById("eps-matches").textContent =
+            epsEvents ? `${epsEvents} matching EPS event${epsEvents === 1 ? "" : "s"}` : "No matching EPS events.";
+        document.getElementById("export-eps").disabled = epsEvents === 0;
+    }
     if (observedReturns) {
         observedReturns.hidden = threshold === 0 || !returns.length;
         if (!observedReturns.hidden) {
@@ -1223,6 +1230,13 @@ for (const button of document.querySelectorAll("[data-issuer-choice], [data-char
     });
 }
 for (const form of [caseFilters, epsFilters]) form?.addEventListener("change", syncPills);
+document.getElementById("reset-eps")?.addEventListener("click", () => {
+    for (const field of filterFields) field.value = filterDefaults.get(field.name);
+    for (const choice of comparisonChoices) choice.value = "";
+    showMatches();
+    saveFilters();
+    syncPills();
+});
 addEventListener("hashchange", syncPills);
 restoreFilters();
 showMatches();
