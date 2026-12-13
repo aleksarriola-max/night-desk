@@ -5,7 +5,7 @@ import json
 import os
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.request import Request, urlopen
@@ -101,6 +101,20 @@ def find_micron_edgar_release(quarter, scheduled, observed, fetch=fetch_edgar):
     return matches[0] if matches else None
 
 
+def planned_market_window(cutoff, *, fetch):
+    """Preview the close window if acceptance follows the scheduled cutoff."""
+    raw_calendar = read_nasdaq_calendar(fetch)
+    first, last = expected_market_closes(cutoff + timedelta(seconds=1), raw_calendar)
+    return {
+        "status": "awaiting_release_acceptance",
+        "basis": "assumes_release_after_scheduled_close",
+        "before_close": first.isoformat(),
+        "after_close": last.isoformat(),
+        "calendar_source": CALENDAR,
+        "calendar_sha256": hashlib.sha256(raw_calendar).hexdigest(),
+    }
+
+
 def market_status(release_at, observed, *, fetch):
     """Distinguish scheduled closes from observed source inputs."""
     raw_calendar = read_nasdaq_calendar(fetch)
@@ -138,6 +152,8 @@ def public_status(*, now=None, edgar_fetch=fetch_edgar, market_fetch=None):
         "archive_status": "unchecked", "seals_checked": 0,
     }
     if observed < cutoff:
+        if market_fetch is not None:
+            result["market"] = planned_market_window(cutoff, fetch=market_fetch)
         return {**result, "status": "awaiting_scheduled_release"}
     candidate = find_micron_edgar_release(scenario["quarter"], cutoff, observed, fetch=edgar_fetch)
     if candidate is None:
@@ -158,6 +174,8 @@ def review_status(disk, *, registry=SEAL_REGISTRY, now=None, edgar_fetch=None, m
               "observed_at": observed.isoformat(), "seals_checked": len(receipts)}
     scheduled_at = timestamp(scheduled)
     if observed < scheduled_at:
+        if market_fetch is not None:
+            result["market"] = planned_market_window(scheduled_at, fetch=market_fetch)
         return {**result, "status": "awaiting_scheduled_release"}
     try:
         release = json.loads(micron_release_from_archive(next(iter(receipts.values())), None, disk))

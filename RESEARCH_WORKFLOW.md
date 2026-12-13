@@ -416,8 +416,10 @@ python scripts/advance_micron_review.py market out/micron-market-review --check-
 El modo `status --public` devuelve el corte y el enlace del emisor sin
 credenciales de Archil. Tras el corte consulta EDGAR con `SEC_CONTACT`
 y marca el estado del archivo como `unchecked`. Con `--check-market`, el
-resultado incorpora la ventana esperada según el calendario de Nasdaq a
-partir de la hora de aceptación del comunicado. Después del cierre distingue
+resultado incorpora la ventana esperada según el calendario de Nasdaq. Antes
+del corte muestra las horas previstas bajo el supuesto de que la SEC acepte
+el comunicado después del cierre regular. Al encontrar el comunicado,
+recalcula la ventana con la hora de aceptación observada. Después del cierre distingue
 si todavía faltan los precios o si ambos cierres ya están disponibles. Cuando
 faltan cotizaciones, `missing_closes` identifica cada dato y la fecha
 exacta de la ventana. Si el Nasdaq ya tiene una fila posterior, esa fila no

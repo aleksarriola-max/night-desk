@@ -769,7 +769,20 @@ def test_public_micron_status_never_claims_archil_verification(monkeypatch):
     monkeypatch.setattr(review, "find_micron_edgar_release", edgar_lookup)
     before = datetime.fromisoformat("2026-12-17T15:59:59-05:00")
     cutoff = datetime.fromisoformat("2026-12-17T16:00:00-05:00")
-    early = review.public_status(now=before, edgar_fetch=lambda: pytest.fail("EDGAR queried before cutoff"))
+    calendar = b"""<table><tr><th>Holiday</th><th>Date</th><th>Market Status</th></tr>
+    <tr><td>Christmas Day</td><td>December 25, 2026</td><td>Closed</td></tr></table>"""
+
+    def calendar_only(url):
+        assert url == review.CALENDAR
+        return calendar
+
+    early = review.public_status(now=before, edgar_fetch=lambda: pytest.fail("EDGAR queried before cutoff"),
+                                 market_fetch=calendar_only)
+    assert early["market"]["status"] == "awaiting_release_acceptance"
+    assert early["market"]["basis"] == "assumes_release_after_scheduled_close"
+    assert early["market"]["before_close"] == "2026-12-17T16:00:00-05:00"
+    assert early["market"]["after_close"] == "2026-12-18T16:00:00-05:00"
+    assert "source_rows" not in early["market"]
     missing = review.public_status(now=cutoff, edgar_fetch=lambda: None)
     found = review.public_status(now=cutoff, edgar_fetch=lambda: {"accession": "example"})
     assert early["status"] == "awaiting_scheduled_release"
