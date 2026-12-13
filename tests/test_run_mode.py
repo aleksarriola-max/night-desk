@@ -287,7 +287,9 @@ def test_check_run_uses_the_local_attempt_without_creating_a_disk(monkeypatch, t
     with pytest.raises(SystemExit) as error:
         cli.cmd_check_run(args)
     assert error.value.code == 1
-    assert json.loads(capsys.readouterr().out)["status"] == "unconfirmed"
+    pending = json.loads(capsys.readouterr().out)
+    assert pending["status"] == "unconfirmed" and pending["publication_journal"] == "pending"
+    assert disk.objects[".night-publish.json"] == b"{}"
 
 def test_check_run_confirms_a_held_publication_by_digest(monkeypatch, tmp_path, capsys):
     import hashlib

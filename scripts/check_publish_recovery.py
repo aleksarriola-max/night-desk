@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from nightdesk import archil_io
-from nightdesk.cli import find_committed_run
+from nightdesk.cli import find_committed_run, publication_journal_status
 
 COVERAGE = b'{"failed":{},"skipped_sources":[]}'
 COVERAGE_ID = hashlib.sha256(COVERAGE).hexdigest()
@@ -77,6 +77,9 @@ def main():
     interrupted = disk.exec(f"{command} interrupt {COVERAGE_ID}", env=env, stream=True, timeout_seconds=60).wait()
     if interrupted.exit_code != 75:
         raise SystemExit(f"Interrupted publisher exited unexpectedly: {interrupted.exit_code} {interrupted.stderr}")
+    interrupted_journal = publication_journal_status(disk, prefix=prefix)
+    if interrupted_journal != "pending":
+        raise SystemExit(f"Interrupted publication journal status: {interrupted_journal}")
     if find_committed_run(disk, "1" * 32, COVERAGE_ID, prefix=prefix) is not None:
         raise SystemExit("Lookup confirmed a publication with an unresolved journal")
     recovered = disk.exec(f"{command} recover {COVERAGE_ID}", env=env, stream=True, timeout_seconds=60).wait()
@@ -90,7 +93,11 @@ def main():
         raise SystemExit("Confirmed publication brief is missing")
     if find_committed_run(disk, "1" * 32, COVERAGE_ID, prefix=prefix) is not None:
         raise SystemExit("Lookup confirmed a rolled-back publication")
-    print(json.dumps({**result, "confirmed_from_archil": True, "rolled_back_unconfirmed": True}, indent=2))
+    recovered_journal = publication_journal_status(disk, prefix=prefix)
+    if recovered_journal != "absent":
+        raise SystemExit(f"Recovered publication journal status: {recovered_journal}")
+    print(json.dumps({**result, "confirmed_from_archil": True, "rolled_back_unconfirmed": True,
+                      "journal_after_interrupt": interrupted_journal, "journal_after_recovery": recovered_journal}, indent=2))
 
 
 if __name__ == "__main__":

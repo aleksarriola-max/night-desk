@@ -473,7 +473,9 @@ Older runs can still be
 confirmed through the log. If the shift exceeded the coverage
 budget, it can confirm the separate hold receipt without treating the
 preview as a published brief. Exit code 1 indicates that the
-archive could not confirm the attempt. The command leaves the disk and the
+archive could not confirm the attempt. A pending publication journal can
+mean that a writer is still running or that recovery is needed after it exits.
+The command leaves the disk and the
 local report untouched. For a committed attempt with an archived response,
 add `--restore-to out/restored-run` to write a new report, Markdown brief and
 site into a new directory. The command verifies the archived response hash

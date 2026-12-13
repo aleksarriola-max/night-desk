@@ -130,17 +130,18 @@ def prepare_run_mode(disk, as_of):
         disk.put_object(key, b'{"live":true}', "application/json")
 
 
+def publication_journal_status(disk, *, prefix=""):
+    marker = prefix + ".night-publish.json"
+    try:
+        pending = any(obj.key == marker for obj in disk.list_objects(marker).objects)
+    except Exception:
+        return "unavailable"
+    return "pending" if pending else "absent"
+
+
 def find_committed_run(disk, attempt_id, coverage_id, *, prefix=""):
     """Find a specific finished run without replaying publication."""
-    marker = prefix + ".night-publish.json"
-
-    def journal_absent():
-        try:
-            return not any(obj.key == marker for obj in disk.list_objects(marker).objects)
-        except Exception:
-            return False
-
-    if not journal_absent():
+    if publication_journal_status(disk, prefix=prefix) != "absent":
         return None
     history = A.read(disk, prefix + "runs.jsonl") or ""
     matches = []
@@ -151,7 +152,7 @@ def find_committed_run(disk, attempt_id, coverage_id, *, prefix=""):
             continue
         if row.get("attempt_id") == attempt_id and row.get("coverage_sha256") == coverage_id:
             matches.append(row)
-    if len(matches) == 1 and journal_absent():
+    if len(matches) == 1 and publication_journal_status(disk, prefix=prefix) == "absent":
         return matches[0]
     return None
 
@@ -432,9 +433,10 @@ def cmd_check_run(a):
             restored["restored_to"] = restore_run_artifacts(disk, destination, report, result)
         except (OSError, ValueError) as exc:
             raise SystemExit(str(exc)) from exc
+    journal = "absent" if committed else publication_journal_status(disk)
     print(json.dumps({
         "attempt_id": attempt_id, "coverage_sha256": coverage_id,
-        "status": status, "archived_run": committed,
+        "status": status, "archived_run": committed, "publication_journal": journal,
         "archived_response_verified": (result is not None) if has_result else None,
         "mismatched_report_fields": mismatches,
         **restored,
@@ -458,6 +460,11 @@ def cmd_status(a):
     runs = [json.loads(l) for l in (A.read(d, "runs.jsonl") or "").splitlines() if l.strip()]
     print(f"disk {d.name} ({d.id}) region {d.region}")
     print(f"watchlist: {len(wl)} tickers · last verified-change run: {st.get('last_run')}")
+    journal = publication_journal_status(d)
+    if journal == "pending":
+        print("publication journal: pending; check the writer before attempting recovery")
+    elif journal == "unavailable":
+        print("publication journal: status unavailable")
     print(f"runs logged: {len(runs)}" + (f" · last: {runs[-1]}" if runs else ""))
     try:
         print("Archil usage this month:", d.monthly_usage, "· data:", getattr(d, "total_data_bytes", "?"), "bytes")
