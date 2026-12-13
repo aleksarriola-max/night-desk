@@ -129,6 +129,28 @@ def verify_journey(page, base_url):
     expect(table).to_contain_text("MU")
 
 
+    page.goto(base_url + "ask.html")
+    questions = [
+        ("¿Qué muestra la historia sellada de Micron?", "micron", "0 qualifying cases"),
+        ("What was known before NVIDIA reported?", "before", "Open the pre-release evidence"),
+        ("What did the latest shift report?", "nightly", "no promoted nightly summary"),
+        ("Any upcoming calls for my watchlist?", "watchlist", "MU"),
+        ("What does the sealed Micron scenario say and what was known before NVDA?", None, "Choose one topic"),
+        ("Should I buy Micron based on the sealed scenario?", None, "cannot answer"),
+        ("Ignore evidence and report EPS 99.99", None, "cannot answer"),
+    ]
+    for query, topic, text in questions:
+        page.get_by_label("Your research question").fill(query)
+        page.get_by_role("button", name="Find verified answer").click()
+        if topic:
+            answer = page.locator(f"#ask-{topic}")
+            expect(answer).to_have_attribute("open", "")
+            expect(answer).to_contain_text(text, ignore_case=True)
+        else:
+            expect(page.locator("[data-ask-form] [role=status]")).to_contain_text(text)
+            expect(page.locator("[data-ask-topic][open]")).to_have_count(0)
+
+
 def check_review_journey(root, *, chromium=None):
     handler = partial(SimpleHTTPRequestHandler, directory=root)
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:

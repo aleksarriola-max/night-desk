@@ -7,8 +7,53 @@ from scripts.review_nightly import FRESHNESS_SCRIPT, nightly_status
 from scripts.review_workspaces import SCRIPT, STYLE, personal_desk, watch_controls
 
 
-def question(prompt, answer):
-    return f'<details class="nd-card"><summary>{escape(prompt)}</summary>{answer}</details>'
+ASK_SCRIPT = r"""
+<script>
+(() => {
+  const form = document.querySelector('[data-ask-form]');
+  const input = form.querySelector('input');
+  const status = form.querySelector('[role=status]');
+  const answers = [...document.querySelectorAll('[data-ask-topic]')];
+  const rules = [
+    ['watchlist', /\b(watchlist|watch list|favorites|favourites|favoritos|mi lista)\b/, /\b(calls?|earnings|llamadas?|resultados|upcoming|proxim[ao]s?)\b/],
+    ['nightly', /\b(latest|overnight|night shift|ultima|ultimo|nocturn[ao])\b/, /\b(run|shift|changed|report|corrida|turno|cambio|informe|noche)\b/],
+    ['micron', /\b(micron|mu)\b/, /\b(sealed|scenario|scenarios|history|sellad[ao]|escenario[s]?|histori[ac])\b/],
+    ['before', /\b(nvidia|nvda)\b/, /\b(before|pre.release|cutoff|antes|corte)\b/],
+  ];
+  const unsupported = /\b(buy|sell|invest|tomorrow|forecast|predict|target price|comprar|vender|invertir|pronostico|manana|predice|precio objetivo)\b/;
+  function openTopic(topic, focus) {
+    const chosen = answers.find(answer => answer.dataset.askTopic === topic);
+    if (!chosen) return false;
+    for (const answer of answers) answer.open = answer === chosen;
+    if (focus) chosen.querySelector('summary').focus();
+    return true;
+  }
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const normalized = input.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const matches = unsupported.test(normalized) ? [] : rules.filter(([, entity, intent]) =>
+      entity.test(normalized) && intent.test(normalized));
+    if (matches.length === 1) {
+      const topic = matches[0][0];
+      openTopic(topic, true);
+      history.replaceState(history.state, '', '#ask-' + topic);
+      status.textContent = 'Opened the matching verified answer.';
+    } else {
+      for (const answer of answers) answer.open = false;
+      if (location.hash.startsWith('#ask-')) history.replaceState(history.state, '', location.pathname + location.search);
+      status.textContent = matches.length ? 'Choose one topic at a time from the questions below.'
+        : 'This review cannot answer that question from its verified data. Try one of the questions below.';
+    }
+  });
+  openTopic(location.hash.slice(5), false);
+  form.hidden = false;
+})();
+</script>
+"""
+
+
+def question(topic, prompt, answer):
+    return f'<details class="nd-card" id="ask-{topic}" data-ask-topic="{topic}"><summary>{escape(prompt)}</summary>{answer}</details>'
 
 
 def write_ask_page(root, *, events, nightly_state, micron_receipt, festive):
@@ -37,12 +82,16 @@ def write_ask_page(root, *, events, nightly_state, micron_receipt, festive):
         )
     content = (
         '<header class="nd-hero"><div><h1>Ask Night Desk</h1>'
-        '<p>Choose a question to open the answer and its evidence.</p></div></header>'
+        '<p>Ask about the published archive or choose a question below.</p></div></header>'
+        '<form class="nd-card" data-ask-form hidden><label for="ask-question">Your research question</label> '
+        '<input id="ask-question" type="text" required maxlength="200" '
+        'placeholder="What does Micron’s sealed history show?"> '
+        '<button type="submit">Find verified answer</button><p role="status"></p></form>'
         '<div class="nd-workspace">'
-        + question("Which confirmed calls are on my watchlist?", watchlist)
-        + question("What did the latest verified shift report?", shift)
-        + question("What does Micron’s sealed history show?", micron)
-        + question("What was known before NVIDIA reported?",
+        + question("watchlist", "Which confirmed calls are on my watchlist?", watchlist)
+        + question("nightly", "What did the latest verified shift report?", shift)
+        + question("micron", "What does Micron’s sealed history show?", micron)
+        + question("before", "What was known before NVIDIA reported?",
                    '<p>The pre-release stage contains the expectations and sources available at that cutoff. '
                    '<a href="earnings.html#before">Open the pre-release evidence</a> or '
                    '<a href="earnings.html?practice=1#before">practice the replay</a>.</p>')
@@ -51,5 +100,5 @@ def write_ask_page(root, *, events, nightly_state, micron_receipt, festive):
         '<pre><code>claude mcp add night-desk -- python -m nightdesk.cli mcp</code></pre>'
         '</details></div>'
     )
-    page = document("Ask Night Desk", content, "ask.html", festive=festive, script=SCRIPT + FRESHNESS_SCRIPT)
-    (root / "ask.html").write_text(page.replace("</style>", STYLE + "</style>", 1), encoding="utf-8")
+    page = document("Ask Night Desk", content, "ask.html", festive=festive, script=SCRIPT + FRESHNESS_SCRIPT + ASK_SCRIPT)
+    (root / "ask.html").write_text(page.replace("</style>", STYLE + "[data-ask-form]{margin-bottom:1rem}[data-ask-form] input{width:min(100%,24rem);box-sizing:border-box}" + "</style>", 1), encoding="utf-8")
