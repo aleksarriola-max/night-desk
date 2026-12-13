@@ -408,29 +408,54 @@ def verify_archived_evidence(backing, destination):
             "micron_release": verify_historical_micron_release(disk, destination)}
 
 
-def expected_amd_transcript_receipts():
-    case = json.loads((ROOT / "examples/amd-fy24q3.json").read_bytes())
-    return [{**case["sources"][source]["receipt"], "timing_basis": "verified_at"}
-            for source in ("current_call", "call_qa")]
+def expected_transcript_receipts(plan):
+    cases = {
+        ("AMD", "2024Q3", 4): ("amd-fy24q3", "current_call"),
+        ("AMD", "2024Q3", 13): ("amd-fy24q3", "call_qa"),
+        ("MU", "2026Q3", 10): ("mu-fy26q3", "current_call"),
+        ("MU", "2026Q4", 9): ("mu-fy26q4", "current_call"),
+    }
+    expected = {}
+    for locator in json.loads(plan.read_bytes()):
+        key = locator["ticker"], locator["fiscal_quarter"], locator["page"]
+        case_name, source = cases[key]
+        case = json.loads((ROOT / "examples" / f"{case_name}.json").read_bytes())
+        receipt = case["sources"][source]["receipt"]
+        expected[key] = {**receipt, "available_at": locator["available_at"],
+                         "timing_basis": "verified_at"}
+    assert set(expected) == set(cases)
+    return expected
 
 
 def verify_transcript_shift(disk, report, expected):
     results = report["transcript_results"]
     assert len(results) == len(expected)
     assert report["stages"]["transcripts"]["confirmed"] == len(expected)
-    for result, receipt in zip(results, expected, strict=True):
+    by_ticker = {}
+    for result in results:
+        ticker, quarter = result["ticker"], result["fiscal_quarter"]
+        receipt = expected[(ticker, quarter, result["page"])]
         assert result["status"] == "verified" and result["page_url"] == receipt["page_url"]
-        assert result["index_sha256"] == report["transcript_discovery"]["index_sha256"]
+        if ticker == "AMD":
+            assert result["index_sha256"] == report["transcript_discovery"]["index_sha256"]
+        else:
+            assert result["evidence_kind"] == "Prepared remarks"
         assert json.loads(disk.get_object(result["archive_path"])) == {
-            "schema": 1, "ticker": "AMD", "fiscal_quarter": "2024Q3", "receipt": receipt,
+            "schema": 1, "ticker": ticker, "fiscal_quarter": quarter, "receipt": receipt,
         }
-    captured = datetime.fromisoformat(expected[0]["available_at"])
-    before = cli.get_packet(disk, "AMD", transcripts_as_of=(captured - timedelta(seconds=1)).isoformat())
-    at = cli.get_packet(disk, "AMD", transcripts_as_of=captured.isoformat())
-    assert before["ok"] and at["ok"] and not before["transcript_receipts"]
-    observed = {row["path"]: row["receipt"] for row in at["transcript_receipts"]}
-    assert observed == {result["archive_path"]: receipt for result, receipt in zip(results, expected, strict=True)}
-    return {"available_at": captured.isoformat(), "archived_pages": sorted(observed)}
+        by_ticker.setdefault(ticker, {})[result["archive_path"]] = receipt
+    evidence = {}
+    for ticker, receipts in by_ticker.items():
+        captured = [datetime.fromisoformat(row["available_at"]) for row in receipts.values()]
+        before_cutoff = (min(captured) - timedelta(seconds=1)).isoformat()
+        complete_cutoff = max(captured).isoformat()
+        before = cli.get_packet(disk, ticker, transcripts_as_of=before_cutoff)
+        at = cli.get_packet(disk, ticker, transcripts_as_of=complete_cutoff)
+        assert before["ok"] and at["ok"] and not before["transcript_receipts"]
+        observed = {row["path"]: row["receipt"] for row in at["transcript_receipts"]}
+        assert observed == receipts
+        evidence[ticker] = {"available_at": complete_cutoff, "archived_pages": sorted(observed)}
+    return evidence
 
 
 def main():
@@ -447,7 +472,7 @@ def main():
     ])
     live_options = ["--lookback", "45", "--shards", str(SHARDS), "--site"]
     plan = ROOT / "examples/nightly-transcript-plan.json"
-    expected_receipts = expected_amd_transcript_receipts()
+    expected_receipts = expected_transcript_receipts(plan)
     live = run_shift(disk, destination / "live", [
         *live_options, "--discover-transcripts", "--transcript-plan", str(plan),
     ])
@@ -458,9 +483,10 @@ def main():
     live_html = (destination / "live/site/index.html").read_text(encoding="utf-8")
     assert "Coverage by source" in live_html
     assert "Publisher transcript discovery</th><td>AMD index checked</td>" in live_html
-    assert "Publisher transcript locators</th><td>2 of 2 locators verified</td>" in live_html
+    assert live_html.count(">Prepared remarks</a>") == 2
+    assert "Publisher transcript locators</th><td>4 of 4 locators verified</td>" in live_html
     live_summary = render_summary(live, None, "success")
-    assert "| Publisher transcript locators | 2 of 2 locators verified |" in live_summary
+    assert "| Publisher transcript locators | 4 of 4 locators verified |" in live_summary
     (destination / "live" / "actions-summary.md").write_text(live_summary, encoding="utf-8")
     assert 'href="../run-report.json"' in live_html and "Run stages and timing" in live_html
     assert "Verification and publication</th><td>Completed</td>" in live_html

@@ -337,8 +337,11 @@ page locators are the evidence for reviewing the observations themselves.
 ### Transcript evidence
 
 The scheduled workflow looks up AMD transcripts on the issuer's results index
-and checks the two reviewed pages in `examples/nightly-transcript-plan.json`.
-The plan pins the PDF, extracted page and matching passage by SHA-256.
+and checks two reviewed pages. It also checks a page of Micron's prepared
+remarks from each of Q3 and Q4 FY2026. The Micron rows use the recorded
+verification time and cover prepared remarks. Micron's separate analyst-call
+Q&A remains pending. The plan in `examples/nightly-transcript-plan.json`
+pins the PDF, extracted page and matching passage by SHA-256.
 When the publisher changes a document, Night Desk records the failed
 verification and keeps the previously archived receipt available. The
 nightly site and run report show the transcript stage and its coverage.

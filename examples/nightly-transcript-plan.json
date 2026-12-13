@@ -24,5 +24,33 @@
       "page_text_sha256": "d9d3fb929ad5e3d13faaaf838891ac576a01c76fa4d288038edde45ff053c594",
       "matched_text_sha256": "712d819c4842c64a2ef6ea67361cd0e0a121d0630cf07c35243243b946c2f7ed"
     }
+  },
+  {
+    "ticker": "MU",
+    "fiscal_quarter": "2026Q3",
+    "source": "https://s25.q4cdn.com/621799436/files/doc_events/2026/06/Q3-FY26-Prepared-Remarks.pdf",
+    "available_at": "2026-12-13T06:25:05.086966+00:00",
+    "page": 10,
+    "evidence": "we expect EPS to be a record $31.00 per share",
+    "verification": {
+      "timing_basis": "verified_at",
+      "matched_text_sha256": "ad074a306e1e55adc8b92fe82d125ff76289601c52172a540f9a894a56a70e5c",
+      "page_text_sha256": "6c849135fadef360603a310d7e02441ffcbf8cc96310c4228516ef32754a6b2f",
+      "pdf_sha256": "a3ce62b84a059e35fae80c2bfd5c89f9af334193fd6aceff698fc3008e7d4c27"
+    }
+  },
+  {
+    "ticker": "MU",
+    "fiscal_quarter": "2026Q4",
+    "source": "https://s25.q4cdn.com/621799436/files/doc_financials/2026/q4/Q4-FY26-Prepared-Remarks.pdf",
+    "available_at": "2026-12-13T06:25:05.503814+00:00",
+    "page": 9,
+    "evidence": "we expect EPS to be $38.15 per share",
+    "verification": {
+      "timing_basis": "verified_at",
+      "matched_text_sha256": "15b5bd29bef2892acc10380891dd42fc983e3f0147ba64236cca30b232cccb40",
+      "page_text_sha256": "7b50798d6922fffcada1b5979adb081351075e05b275995a52144a38b291aa35",
+      "pdf_sha256": "2821d4ccaae50b40dcd28cd4e766c69c509e73d666e4109d5907c7205a03b700"
+    }
   }
 ]
