@@ -8,7 +8,7 @@ pypdf = pytest.importorskip("pypdf")
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 
-def test_transcript_receipt_checks_only_requested_page(tmp_path):
+def test_transcript_receipt_checks_only_requested_page(tmp_path, monkeypatch):
     pdf = tmp_path / "synthetic.pdf"
     writer = pypdf.PdfWriter()
     first = writer.add_blank_page(width=400, height=200)
@@ -36,6 +36,17 @@ def test_transcript_receipt_checks_only_requested_page(tmp_path):
         transcript_receipt(pdf, source, time, 2, "Growth outlook 75 percent")
     with pytest.raises(ValueError, match="not found"):
         transcript_receipt(pdf, source, time, 1, "Growth outlook 78 percent")
+
+    from nightdesk import transcript
+
+    url = "https://s25.q4cdn.com/621799436/files/doc_financials/2026/q4/remarks.pdf"
+    monkeypatch.setattr(transcript, "download", lambda *args: pdf.read_bytes())
+    monkeypatch.setattr(transcript, "publisher_cover_quarter", lambda *args: "2026Q4")
+    inspected = transcript.inspect_publisher_document("MU", "2026Q4", url, "Growth outlook 75 percent")
+    assert inspected["timing_basis"] == "verified_at"
+    assert inspected["receipt"]["page"] == 1 and inspected["receipt"]["page_url"] == url + "#page=1"
+    with pytest.raises(transcript.TranscriptIdentityError, match="does not match"):
+        transcript.inspect_publisher_document("MU", "2026Q3", url, "Growth outlook 75 percent")
 
 
 def test_archil_transcript_registration_is_idempotent_and_visible_in_packet():

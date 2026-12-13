@@ -585,6 +585,17 @@ def cmd_transcript_check(a):
     print(json.dumps(receipt, indent=2))
 
 
+def cmd_transcript_inspect(a):
+    from .transcript import inspect_publisher_document
+
+    evidence = pathlib.Path(a.evidence).read_text(encoding="utf-8-sig")
+    try:
+        result = inspect_publisher_document(a.ticker, a.quarter, a.source, evidence)
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"Publisher PDF verification failed. {exc}") from exc
+    print(json.dumps(result, indent=2))
+
+
 def cmd_transcript_discover(a):
     from .transcript import discover_amd_transcripts
 
@@ -753,6 +764,12 @@ def main():
     s.add_argument("--register-ticker", dest="ticker", help="store the receipt for this ticker on Archil")
     s.add_argument("--fiscal-quarter", dest="quarter", help="fiscal quarter label such as 2027Q3")
     s.set_defaults(f=cmd_transcript_check)
+    s = sp.add_parser("transcript-inspect", help="find a verified excerpt in an official publisher PDF")
+    s.add_argument("--ticker", required=True, choices=("AMD", "MU", "NVDA"))
+    s.add_argument("--fiscal-quarter", dest="quarter", required=True, help="fiscal quarter such as 2027Q1")
+    s.add_argument("--source", required=True, help="direct HTTPS URL published by the issuer")
+    s.add_argument("--evidence", required=True, help="UTF-8 file with the exact evidence text")
+    s.set_defaults(f=cmd_transcript_inspect)
     s = sp.add_parser("transcript-discover", help="find PDF transcripts listed by AMD investor relations")
     s.add_argument("--fiscal-quarter", dest="quarter", help="AMD fiscal quarter such as 2026Q3")
     s.set_defaults(f=cmd_transcript_discover)

@@ -138,6 +138,32 @@ def publisher_target(ticker, source):
     return source, parts.netloc, prefix.group()
 
 
+def inspect_publisher_document(ticker, quarter, source, evidence):
+    """Find a unique publisher page and date it at this successful verification."""
+    from pypdf import PdfReader
+
+    if not re.fullmatch(r"[0-9]{4}Q[1-4]", quarter):
+        raise ValueError("Fiscal quarter must use YYYYQ1 through YYYYQ4")
+    normalized = " ".join(evidence.split())
+    if not normalized:
+        raise ValueError("Supply a nonempty evidence excerpt")
+    raw = download(*publisher_target(ticker, source))
+    reader = PdfReader(io.BytesIO(raw))
+    if publisher_cover_quarter(ticker, reader.pages[0].extract_text()) != quarter:
+        raise TranscriptIdentityError("PDF cover does not match the requested issuer and fiscal quarter")
+    matches = [number for number, page in enumerate(reader.pages, 1)
+               if normalized in " ".join(page.extract_text().split())]
+    if not matches:
+        raise ValueError("The requested evidence was not found in the publisher PDF")
+    if len(matches) != 1:
+        raise ValueError("Evidence is present on multiple pages. Supply a more specific excerpt")
+    verified_at = datetime.now(timezone.utc).isoformat()
+    return {
+        "ticker": ticker, "fiscal_quarter": quarter, "timing_basis": "verified_at",
+        "receipt": receipt_from_bytes(raw, source, verified_at, matches[0], normalized),
+    }
+
+
 def read_plan(path):
     rows = json.loads(Path(path).read_text(encoding="utf-8-sig"))
     if not isinstance(rows, list) or not 1 <= len(rows) <= 50:

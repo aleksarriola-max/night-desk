@@ -380,6 +380,20 @@ JSON en Archil. El campo `consensus_evidence` del paquete JSON expone la
 estimación y el instante de observación que deben coincidir con ese archivo.
 
 
+### Verificar un PDF oficial por enlace directo
+
+```sh
+nightdesk transcript-inspect --ticker MU --fiscal-quarter 2026Q4 --source URL_OFICIAL_PDF --evidence extracto.txt
+```
+
+El comando comprueba el emisor y el trimestre en la portada y busca una
+coincidencia única. Devuelve la página, los hashes y el instante de
+verificación. `timing_basis: verified_at` indica cuándo se comprobó el
+documento. Puedes usar el `available_at` como límite conservador al preparar
+un plan. La hora original de publicación requiere evidencia independiente.
+Para Micron, el PDF de intervenciones preparadas cubre la parte preparada
+de la llamada.
+
 ### Descubrir transcripciones en AMD
 
 ```sh
