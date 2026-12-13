@@ -606,7 +606,7 @@ def surprise_scatter(points, *, benchmark=None):
 <span class="plot-x-low" aria-hidden="true">{x_low:+d}%</span><span class="plot-x-high" aria-hidden="true">{x_high:+d}%</span>
 {"".join(markers)}</div>
 <div class="plot-label plot-x-label">EPS surprise (%)</div>
-<p>Dashed lines mark zero. The chart includes only events with a positive EPS reference and an observed return.
+<p>Dashed lines mark zero. The “no %” lane shows events with an observed return and no percentage surprise. Edge markers identify events beyond the displayed EPS scale.
 Each point links to the market window. The table identifies the EPS reference sources.</p>
 <p class="eps-point-detail" hidden></p>
 <p class="eps-plot-empty" hidden>No matching events can be plotted.</p></figure>'''
