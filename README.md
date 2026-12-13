@@ -336,6 +336,13 @@ page locators are the evidence for reviewing the observations themselves.
 
 ### Transcript evidence
 
+The scheduled workflow looks up AMD transcripts on the issuer's results index
+and checks the two reviewed pages in `examples/nightly-transcript-plan.json`.
+The plan pins the PDF, extracted page and matching passage by SHA-256.
+When the publisher changes a document, Night Desk records the failed
+verification and keeps the previously archived receipt available. The
+nightly site and run report show the transcript stage and its coverage.
+
 For a transcript PDF you are authorized to use, the optional
 `transcript-check` command checks the cited page and emits a receipt with
 the source URL, availability timestamp, and hashes for the document, page

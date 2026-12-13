@@ -202,7 +202,7 @@ def read_plan(path):
             raise ValueError(f"Supply a publisher PDF URL at row {index}")
         if "verification" in row:
             pin = row["verification"]
-            if ("source" not in row or not isinstance(pin, dict)
+            if (not isinstance(pin, dict)
                     or pin.keys() != PINNED_RECEIPT_FIELDS | {"timing_basis"}
                     or pin["timing_basis"] != "verified_at"
                     or any(not isinstance(pin[key], str) or not re.fullmatch(r"[0-9a-f]{64}", pin[key])

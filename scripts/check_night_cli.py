@@ -352,20 +352,10 @@ def verify_archived_evidence(backing, destination):
             "micron_release": verify_historical_micron_release(disk, destination)}
 
 
-def amd_transcript_plan(destination):
-    from scripts.check_transcripts import EVIDENCE
-
-    plan, expected = [], []
-    for key in ("amd_2024_q3_call", "amd_2024_q3_qa"):
-        filename, source_key, _, _, excerpt = EVIDENCE[key]
-        case = json.loads((ROOT / "examples" / filename).read_bytes())
-        receipt = case["sources"][source_key]["receipt"]
-        plan.append({"ticker": "AMD", "fiscal_quarter": "2024Q3", "available_at": receipt["available_at"],
-                     "page": receipt["page"], "evidence": excerpt})
-        expected.append(receipt)
-    path = destination / "transcript-plan.json"
-    path.write_text(json.dumps(plan), encoding="utf-8")
-    return path, expected
+def expected_amd_transcript_receipts():
+    case = json.loads((ROOT / "examples/amd-fy24q3.json").read_bytes())
+    return [{**case["sources"][source]["receipt"], "timing_basis": "verified_at"}
+            for source in ("current_call", "call_qa")]
 
 
 def verify_transcript_shift(disk, report, expected):
@@ -401,7 +391,8 @@ def main():
         "--no-insiders", "--shards", str(SHARDS),
     ])
     live_options = ["--lookback", "45", "--shards", str(SHARDS), "--site"]
-    plan, expected_receipts = amd_transcript_plan(destination)
+    plan = ROOT / "examples/nightly-transcript-plan.json"
+    expected_receipts = expected_amd_transcript_receipts()
     live = run_shift(disk, destination / "live", [
         *live_options, "--discover-transcripts", "--transcript-plan", str(plan),
     ])
