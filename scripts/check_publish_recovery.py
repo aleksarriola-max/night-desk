@@ -6,6 +6,7 @@ import sys
 import uuid
 import zipfile
 from pathlib import Path
+from time import perf_counter
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -21,6 +22,7 @@ import os
 import sys
 import time
 from pathlib import Path
+from time import perf_counter
 import nd_engine as engine
 from helpers import filing, watch
 
@@ -104,7 +106,9 @@ def main():
     disk.put_object(f"{prefix}coverage/{COVERAGE_ID}.json", COVERAGE, "application/json")
     env = {"ND_ROOT": f"/mnt/archil/{prefix}", "ND_TODAY": "2026-12-11"}
     command = f"python3 /mnt/archil/{key}"
+    started = perf_counter()
     interrupted = disk.exec(f"{command} interrupt {COVERAGE_ID}", env=env, stream=True, timeout_seconds=60).wait()
+    interrupt_seconds = perf_counter() - started
     if interrupted.exit_code != 75:
         raise SystemExit(f"Interrupted publisher exited unexpectedly: {interrupted.exit_code} {interrupted.stderr}")
     interrupted_journal = publication_journal_status(disk, prefix=prefix)
@@ -112,14 +116,17 @@ def main():
         raise SystemExit(f"Interrupted publication journal status: {interrupted_journal}")
     if find_committed_run(disk, "1" * 32, COVERAGE_ID, prefix=prefix) is not None:
         raise SystemExit("Lookup confirmed a publication with an unresolved journal")
+    started = perf_counter()
     recovered = disk.exec(f"{command} recover {COVERAGE_ID}", env=env, stream=True, timeout_seconds=60).wait()
+    recovery_seconds = perf_counter() - started
     if recovered.exit_code:
         raise SystemExit(f"Recovery failed: {recovered.stderr}")
     result = json.loads(recovered.stdout)
     committed = find_committed_run(disk, "2" * 32, COVERAGE_ID, prefix=prefix)
     if not committed or not committed["wrote"] or not committed["brief"]:
         raise SystemExit("Committed publication could not be confirmed from Archil")
-    if not archil_io.read(disk, prefix + committed["brief"]):
+    brief = disk.get_object(prefix + committed["brief"])
+    if not brief:
         raise SystemExit("Confirmed publication brief is missing")
     if find_committed_run(disk, "1" * 32, COVERAGE_ID, prefix=prefix) is not None:
         raise SystemExit("Lookup confirmed a rolled-back publication")
@@ -141,7 +148,13 @@ def main():
         raise SystemExit(f"Unexpected result from the first publisher: {held_result}")
     if find_committed_run(disk, "4" * 32, COVERAGE_ID, prefix=prefix) is not None:
         raise SystemExit("Competing attempt unexpectedly recorded a publication")
-    print(json.dumps({**result, "confirmed_from_archil": True, "rolled_back_unconfirmed": True,
+    confirmed_again = disk.get_object(prefix + committed["brief"])
+    if confirmed_again != brief:
+        raise SystemExit("Confirmed publication changed after competing attempts")
+    print(json.dumps({**result, "interrupt_wall_seconds": round(interrupt_seconds, 6),
+                      "recovery_wall_seconds": round(recovery_seconds, 6),
+                      "confirmed_brief_sha256": hashlib.sha256(brief).hexdigest(),
+                      "confirmed_brief_bytes": len(brief), "confirmed_from_archil": True, "rolled_back_unconfirmed": True,
                       "concurrent_attempt_rejected": True,
                       "journal_after_interrupt": interrupted_journal, "journal_after_recovery": recovered_journal}, indent=2))
 
