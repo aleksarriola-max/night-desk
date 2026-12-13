@@ -41,6 +41,8 @@ OBSERVATIONS = {
     "amd_anthropic_helios_deployment": "Anthropic Helios deployment timetable",
     "amd_helios_ramp_timing": "Helios ramp timing",
     "amd_helios_initial_workload_customers": "Customers running workloads on the first Helios systems",
+    "nvda_china_compute_outlook": "China Data Center compute assumption",
+    "nvda_gaming_supply_timing": "Gaming supply timing",
     "next_quarter_adjusted_eps_guidance": "Next-quarter adjusted EPS guidance midpoint",
     "next_quarter_adjusted_eps_guidance_low": "Next-quarter adjusted EPS guidance lower bound",
     "net_capital_expenditures": "Net capital expenditures",
@@ -70,7 +72,7 @@ OBSERVATIONS = {
 }
 PREPARED_REMARKS = {
     "amd_data_center_gpu_outlook_floor", "amd_data_center_gpu_prior_outlook", "amd_data_center_growth",
-    "amd_mi308_q4_china_revenue", "amd_anthropic_helios_deployment",
+    "amd_mi308_q4_china_revenue", "amd_anthropic_helios_deployment", "nvda_china_compute_outlook",
     "hyperscale_revenue", "next_quarter_adjusted_eps_guidance", "preliminary_fy28_growth",
 }
 

@@ -208,5 +208,33 @@
       "page_text_sha256": "611a11d4e17a6c7990142f742c4ba06c068d48de0b29563683ac554bee909b1f",
       "pdf_sha256": "271d63d96f015c07c7e1dd76eebeff52f1f2b2a603c2526b28463ee0215553b5"
     }
+  },
+  {
+    "ticker": "NVDA",
+    "fiscal_quarter": "2026Q4",
+    "source": "https://s201.q4cdn.com/141608511/files/doc_financials/2026/q4/NVDA-Q4-2026-Earnings-Call-25-February-2026-5_00-PM-ET.pdf",
+    "available_at": "2026-12-13T14:40:17+00:00",
+    "page": 6,
+    "evidence": "not assuming any Data Center compute revenue from China in our outlook",
+    "verification": {
+      "timing_basis": "verified_at",
+      "matched_text_sha256": "b8447279b31219c5e15caed4565f2c04ecdfe9cefa58501731cbc1ff1725f25e",
+      "page_text_sha256": "f8f9cbaf5df154491075460750756e746a2fd3511c0fb917a2d6bdfed629c6a9",
+      "pdf_sha256": "79a91c14a8f340b32552a6a1078074bde63ceeea7dea726ac4607bc8e4c7265f"
+    }
+  },
+  {
+    "ticker": "NVDA",
+    "fiscal_quarter": "2026Q4",
+    "source": "https://s201.q4cdn.com/141608511/files/doc_financials/2026/q4/NVDA-Q4-2026-Earnings-Call-25-February-2026-5_00-PM-ET.pdf",
+    "available_at": "2026-12-13T14:40:17+00:00",
+    "page": 11,
+    "evidence": "for a couple quarters, it is going to be very tight",
+    "verification": {
+      "timing_basis": "verified_at",
+      "matched_text_sha256": "f2ddf480f5176dacb1559417f42dfc9085aeb4b61eac0dfe20aa689e85374c43",
+      "page_text_sha256": "8f08a17b0881fff1dc52854da3520ef5d065c133c5479a62060c76b30239c99e",
+      "pdf_sha256": "79a91c14a8f340b32552a6a1078074bde63ceeea7dea726ac4607bc8e4c7265f"
+    }
   }
 ]

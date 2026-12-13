@@ -477,6 +477,8 @@ def expected_transcript_receipts(plan):
         ("AMD", "2026Q3", 11): ("amd-fy26q3", "call_qa"),
         ("MU", "2026Q3", 10): ("mu-fy26q3", "current_call"),
         ("MU", "2026Q4", 9): ("mu-fy26q4", "current_call"),
+        ("NVDA", "2026Q4", 6): ("nvda-fy26q4", "current_call"),
+        ("NVDA", "2026Q4", 11): ("nvda-fy26q4", "call_qa"),
     }
     expected = {}
     for locator in json.loads(plan.read_bytes()):
@@ -501,8 +503,10 @@ def verify_transcript_shift(disk, report, expected):
         assert result["status"] == "verified" and result["page_url"] == receipt["page_url"]
         if ticker == "AMD":
             assert result["index_sha256"] == report["transcript_discovery"]["index_sha256"]
-        else:
+        elif ticker == "MU":
             assert result["evidence_kind"] == "Prepared remarks"
+        else:
+            assert result["evidence_kind"] == "Publisher transcript"
         assert json.loads(disk.get_object(result["archive_path"])) == {
             "schema": 1, "ticker": ticker, "fiscal_quarter": quarter, "receipt": receipt,
         }

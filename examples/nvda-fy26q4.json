@@ -31,6 +31,44 @@
     },
     "benchmark": {
       "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+    },
+    "current_call": {
+      "url": "https://s201.q4cdn.com/141608511/files/doc_financials/2026/q4/NVDA-Q4-2026-Earnings-Call-25-February-2026-5_00-PM-ET.pdf#page=6",
+      "available": "2026-12-13T14:40:17+00:00",
+      "receipt": {
+        "source": "https://s201.q4cdn.com/141608511/files/doc_financials/2026/q4/NVDA-Q4-2026-Earnings-Call-25-February-2026-5_00-PM-ET.pdf",
+        "available_at": "2026-12-13T14:40:17+00:00",
+        "page": 6,
+        "page_url": "https://s201.q4cdn.com/141608511/files/doc_financials/2026/q4/NVDA-Q4-2026-Earnings-Call-25-February-2026-5_00-PM-ET.pdf#page=6",
+        "pdf_sha256": "79a91c14a8f340b32552a6a1078074bde63ceeea7dea726ac4607bc8e4c7265f",
+        "page_text_sha256": "f8f9cbaf5df154491075460750756e746a2fd3511c0fb917a2d6bdfed629c6a9",
+        "matched_text_sha256": "b8447279b31219c5e15caed4565f2c04ecdfe9cefa58501731cbc1ff1725f25e",
+        "extractor": "pypdf/6.21.4"
+      },
+      "timing": {
+        "basis": "first_verified",
+        "call_at": "2026-02-25T17:00:00-05:00",
+        "call_source": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Sets-Conference-Call-for-Fourth-Quarter-Financial-Results/default.aspx"
+      }
+    },
+    "call_qa": {
+      "url": "https://s201.q4cdn.com/141608511/files/doc_financials/2026/q4/NVDA-Q4-2026-Earnings-Call-25-February-2026-5_00-PM-ET.pdf#page=11",
+      "available": "2026-12-13T14:40:17+00:00",
+      "receipt": {
+        "source": "https://s201.q4cdn.com/141608511/files/doc_financials/2026/q4/NVDA-Q4-2026-Earnings-Call-25-February-2026-5_00-PM-ET.pdf",
+        "available_at": "2026-12-13T14:40:17+00:00",
+        "page": 11,
+        "page_url": "https://s201.q4cdn.com/141608511/files/doc_financials/2026/q4/NVDA-Q4-2026-Earnings-Call-25-February-2026-5_00-PM-ET.pdf#page=11",
+        "pdf_sha256": "79a91c14a8f340b32552a6a1078074bde63ceeea7dea726ac4607bc8e4c7265f",
+        "page_text_sha256": "8f08a17b0881fff1dc52854da3520ef5d065c133c5479a62060c76b30239c99e",
+        "matched_text_sha256": "f2ddf480f5176dacb1559417f42dfc9085aeb4b61eac0dfe20aa689e85374c43",
+        "extractor": "pypdf/6.21.4"
+      },
+      "timing": {
+        "basis": "first_verified",
+        "call_at": "2026-02-25T17:00:00-05:00",
+        "call_source": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Sets-Conference-Call-for-Fourth-Quarter-Financial-Results/default.aspx"
+      }
     }
   },
   "observations": {
@@ -101,6 +139,18 @@
       "value": "22878.38",
       "unit": "index points",
       "available": "2026-02-26T16:00:00-05:00"
+    },
+    "nvda_china_compute_outlook": {
+      "source": "current_call",
+      "locator": "Page 6, Colette Kress on Q1 FY2027 outlook",
+      "value": "Zero Data Center compute revenue from China",
+      "unit": "Q1 FY2027 guidance assumption"
+    },
+    "nvda_gaming_supply_timing": {
+      "source": "call_qa",
+      "locator": "Page 11, Jensen Huang on Gaming supply",
+      "value": "Tight supply expected for a couple of quarters",
+      "unit": "Management assessment"
     }
   },
   "market_window": {
@@ -112,5 +162,21 @@
     "quote_basis": "split-adjusted-close",
     "split_factor": "1",
     "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
-  }
+  },
+  "research_notes": [
+    {
+      "kind": "Geographic assumption",
+      "text": "NVIDIA excluded China Data Center compute revenue from its Q1 FY2027 outlook. Track any subsequently reported China compute sales separately when assessing performance against guidance.",
+      "evidence": [
+        "nvda_china_compute_outlook"
+      ]
+    },
+    {
+      "kind": "What would change the view",
+      "text": "Management expected Gaming supply to remain tight for a couple of quarters. An earlier improvement in availability would change that timing assumption.",
+      "evidence": [
+        "nvda_gaming_supply_timing"
+      ]
+    }
+  ]
 }
