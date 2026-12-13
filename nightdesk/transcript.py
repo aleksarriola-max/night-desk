@@ -164,6 +164,19 @@ def inspect_publisher_document(ticker, quarter, source, evidence):
     }
 
 
+PINNED_RECEIPT_FIELDS = {"pdf_sha256", "page_text_sha256", "matched_text_sha256"}
+
+
+def inspected_locator(result, evidence):
+    receipt = result["receipt"]
+    return {
+        "ticker": result["ticker"], "fiscal_quarter": result["fiscal_quarter"],
+        "source": receipt["source"], "available_at": receipt["available_at"],
+        "page": receipt["page"], "evidence": evidence.strip(),
+        "verification": {"timing_basis": "verified_at", **{key: receipt[key] for key in sorted(PINNED_RECEIPT_FIELDS)}},
+    }
+
+
 def read_plan(path):
     rows = json.loads(Path(path).read_text(encoding="utf-8-sig"))
     if not isinstance(rows, list) or not 1 <= len(rows) <= 50:
@@ -171,7 +184,7 @@ def read_plan(path):
     fields = {"ticker", "fiscal_quarter", "available_at", "page", "evidence"}
     now = datetime.now(timezone.utc)
     for index, row in enumerate(rows, 1):
-        if (not isinstance(row, dict) or row.keys() - {"source"} != fields
+        if (not isinstance(row, dict) or row.keys() - {"source", "verification"} != fields
                 or any(not isinstance(row[key], str) for key in fields - {"page"})
                 or type(row["page"]) is not int or row["page"] < 1
                 or not row["evidence"].strip()
@@ -183,6 +196,14 @@ def read_plan(path):
             publisher_target(row["ticker"], row["source"])
         elif row["ticker"] != "AMD":
             raise ValueError(f"Supply a publisher PDF URL at row {index}")
+        if "verification" in row:
+            pin = row["verification"]
+            if ("source" not in row or not isinstance(pin, dict)
+                    or pin.keys() != PINNED_RECEIPT_FIELDS | {"timing_basis"}
+                    or pin["timing_basis"] != "verified_at"
+                    or any(not isinstance(pin[key], str) or not re.fullmatch(r"[0-9a-f]{64}", pin[key])
+                           for key in PINNED_RECEIPT_FIELDS)):
+                raise ValueError(f"Invalid transcript verification pin at row {index}")
         if timestamp(row["available_at"]) > now:
             raise ValueError(f"Transcript availability is in the future at row {index}")
     return rows
@@ -222,6 +243,10 @@ def refresh_transcripts(disk, rows, discovery=None):
         if isinstance(raw, str):
             results.append({**result, "status": "failed", "stage": "download", "error": raw})
             continue
+        pin = row.get("verification")
+        if pin and hashlib.sha256(raw).hexdigest() != pin["pdf_sha256"]:
+            results.append({**result, "status": "failed", "stage": "verify", "error": "publisher_pdf_changed"})
+            continue
         try:
             receipt = receipt_from_bytes(
                 raw, source, row["available_at"], row["page"], row["evidence"],
@@ -230,6 +255,11 @@ def refresh_transcripts(disk, rows, discovery=None):
         except Exception as exc:
             results.append({**result, "status": "failed", "stage": "verify", "error": type(exc).__name__})
             continue
+        if pin:
+            if any(receipt[key] != pin[key] for key in PINNED_RECEIPT_FIELDS):
+                results.append({**result, "status": "failed", "stage": "verify", "error": "publisher_locator_changed"})
+                continue
+            receipt["timing_basis"] = pin["timing_basis"]
         try:
             archive_path = store_transcript_receipt(disk, ticker, quarter, receipt)
         except Exception as exc:

@@ -45,6 +45,14 @@ def test_transcript_receipt_checks_only_requested_page(tmp_path, monkeypatch):
     inspected = transcript.inspect_publisher_document("MU", "2026Q4", url, "Growth outlook 75 percent")
     assert inspected["timing_basis"] == "verified_at"
     assert inspected["receipt"]["page"] == 1 and inspected["receipt"]["page_url"] == url + "#page=1"
+    plan = transcript.inspected_locator(inspected, "Growth outlook 75 percent")
+    monkeypatch.setattr(transcript, "store_transcript_receipt",
+                        lambda disk, ticker, quarter, receipt: receipt["timing_basis"])
+    [saved, changed] = transcript.refresh_transcripts(object(), [
+        plan, {**plan, "verification": {**plan["verification"], "pdf_sha256": "0" * 64}},
+    ])
+    assert saved["status"] == "verified" and saved["archive_path"] == "verified_at"
+    assert changed["error"] == "publisher_pdf_changed"
     with pytest.raises(transcript.TranscriptIdentityError, match="does not match"):
         transcript.inspect_publisher_document("MU", "2026Q3", url, "Growth outlook 75 percent")
 

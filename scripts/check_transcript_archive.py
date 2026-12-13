@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from nightdesk import archil_io
-from nightdesk.transcript import refresh_transcripts
+from nightdesk.transcript import inspect_publisher_document, inspected_locator, refresh_transcripts
 from check_transcripts import EVIDENCE
 
 PACKET_CHECK = """
@@ -65,6 +65,15 @@ def main():
     assert len(refreshed["index_sha256"]) == 64 and refreshed["index_observed_at"]
     assert missing["status"] == "failed" and missing["stage"] == "verify", missing
     assert unlisted["stage"] == "discovery" and unlisted["error"] == "unlisted", unlisted
+    micron = verified["mu_q4_call"]
+    excerpt = EVIDENCE["mu_q4_call"][-1]
+    inspected = inspect_publisher_document("MU", micron["document_fiscal_quarter"], micron["receipt"]["source"], excerpt)
+    plan = inspected_locator(inspected, excerpt)
+    assert plan["page"] == micron["receipt"]["page"]
+    replayed, duplicate = refresh_transcripts(scratch, [plan, plan])
+    assert replayed == {**duplicate, "row": 1} and replayed["status"] == "verified"
+    archived_inspection = replayed["archive_path"]
+
     scratch.put_object("watchlist.json", json.dumps({"tickers": tickers}).encode(), "application/json")
 
     available = {key: datetime.fromisoformat(row["receipt"]["available_at"])
@@ -93,6 +102,8 @@ def main():
             for item in packet["transcript_receipts"]} == archived_by_cutoff
     assert all(packet["ok"] for packet in packets)
     records = {item["path"]: item for packet in packets for item in packet["transcript_receipts"]}
+    observed = records.pop(archived_inspection)["receipt"]
+    assert observed == {**inspected["receipt"], "timing_basis": "verified_at"}
     assert records.keys() == set(expected.values())
     for key, row in verified.items():
         record = records[expected[key]]
@@ -100,7 +111,8 @@ def main():
         assert record["fiscal_quarter"] == row["document_fiscal_quarter"]
         assert record["ticker"] == row["ticker"]
     print(json.dumps({"tickers": sorted(tickers), "verified_receipts": len(expected),
-                      "unique_archived_pages": len(records), "paths": expected}, indent=2))
+                      "unique_archived_pages": len(records), "paths": expected,
+                      "verified_at_roundtrip": {"path": archived_inspection, "available_at": observed["available_at"]}}, indent=2))
 
 
 if __name__ == "__main__":

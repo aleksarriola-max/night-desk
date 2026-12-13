@@ -383,14 +383,17 @@ estimación y el instante de observación que deben coincidir con ese archivo.
 ### Verificar un PDF oficial por enlace directo
 
 ```sh
-nightdesk transcript-inspect --ticker MU --fiscal-quarter 2026Q4 --source URL_OFICIAL_PDF --evidence extracto.txt
+nightdesk transcript-inspect --ticker MU --fiscal-quarter 2026Q4 --source URL_OFICIAL_PDF --evidence extracto.txt --plan-output plan.json
+nightdesk --disk NOMBRE transcript-refresh plan.json
 ```
 
 El comando comprueba el emisor y el trimestre en la portada y busca una
 coincidencia única. Devuelve la página, los hashes y el instante de
 verificación. `timing_basis: verified_at` indica cuándo se comprobó el
-documento. Puedes usar el `available_at` como límite conservador al preparar
-un plan. La hora original de publicación requiere evidencia independiente.
+documento. El plan conserva ese instante y los hashes del PDF y del extracto.
+La actualización vuelve a descargar el PDF y archiva el recibo si coincide.
+Si el proveedor reemplaza el PDF, el plan devuelve `publisher_pdf_changed`.
+La hora original de publicación requiere evidencia independiente.
 Para Micron, el PDF de intervenciones preparadas cubre la parte preparada
 de la llamada.
 

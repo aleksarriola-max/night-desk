@@ -586,11 +586,15 @@ def cmd_transcript_check(a):
 
 
 def cmd_transcript_inspect(a):
-    from .transcript import inspect_publisher_document
+    from .transcript import inspect_publisher_document, inspected_locator
 
-    evidence = pathlib.Path(a.evidence).read_text(encoding="utf-8-sig")
     try:
+        evidence = pathlib.Path(a.evidence).read_text(encoding="utf-8-sig")
         result = inspect_publisher_document(a.ticker, a.quarter, a.source, evidence)
+        if a.plan_output:
+            with pathlib.Path(a.plan_output).open("x", encoding="utf-8") as plan:
+                json.dump([inspected_locator(result, evidence)], plan, indent=2)
+                plan.write("\n")
     except (OSError, ValueError) as exc:
         raise SystemExit(f"Publisher PDF verification failed. {exc}") from exc
     print(json.dumps(result, indent=2))
@@ -769,6 +773,7 @@ def main():
     s.add_argument("--fiscal-quarter", dest="quarter", required=True, help="fiscal quarter such as 2027Q1")
     s.add_argument("--source", required=True, help="direct HTTPS URL published by the issuer")
     s.add_argument("--evidence", required=True, help="UTF-8 file with the exact evidence text")
+    s.add_argument("--plan-output", help="write a new local refresh plan with the verified source hashes")
     s.set_defaults(f=cmd_transcript_inspect)
     s = sp.add_parser("transcript-discover", help="find PDF transcripts listed by AMD investor relations")
     s.add_argument("--fiscal-quarter", dest="quarter", help="AMD fiscal quarter such as 2026Q3")
