@@ -83,6 +83,45 @@ def incremental_replay(receipt):
     )
 
 
+def incremental_sweep(receipt):
+    labels = {"unchanged": "Warm · unchanged", "single": "Warm · one edit",
+              "partial": "Warm · eight edits", "full": "Warm · full update", "cold": "Cold · unchanged input"}
+    rows = []
+    for sample in receipt["samples"]:
+        read = sum(worker["input_bytes"] for worker in sample["workers"])
+        written = sum(worker["output_bytes"] for worker in sample["workers"])
+        timings = "".join(f'<td>{sample[key]:.3f}</td>' for key in
+                          ("detect_seconds", "replay_seconds", "verify_seconds", "total_seconds"))
+        rows.append(
+            f'<tr><th scope="row">{labels[sample["scenario"]]} · {sample["configured_workers"]}</th>'
+            f'<td>{sample["reused"]}</td><td>{sample["reprocessed"]}</td>{timings}'
+            f'<td>{read:,}</td><td>{written:,}</td></tr>'
+        )
+    totals = {(case, count): median(row["total_seconds"] for row in receipt["samples"]
+                                    if row["scenario"] == case and row["configured_workers"] == count)
+              for case in ("partial", "full") for count in (1, 4)}
+    return (
+        '<section class="nd-card nd-proof" id="incremental-workload-sweep">'
+        '<h2>How does incremental replay behave as the workload changes?</h2>'
+        '<p>We used the same 53 cases and compared one and four configured workers. '
+        'The warm runs started with a verified cache. The cold runs started without reusable results. '
+        'Every output matched an independent full replay.</p>'
+        '<p>These are individual observations from a one-pass pilot. Byte counts cover replay workers only. '
+        'They exclude corpus staging, planning and verification reads.</p>'
+        f'<p>With eight edits the total was <strong>{totals["partial", 1]:.3f} s</strong> with one worker '
+        f'and <strong>{totals["partial", 4]:.3f} s</strong> with four. Replaying all 53 changed cases took '
+        f'<strong>{totals["full", 1]:.3f} s</strong> with one worker and '
+        f'<strong>{totals["full", 4]:.3f} s</strong> with four.</p>'
+        '<details><summary>Compare every workload and phase</summary><div class="nd-table"><table>'
+        '<caption>One-pass timings in seconds and worker I/O in bytes</caption><thead><tr>'
+        '<th scope="col">Workload · workers configured</th><th scope="col">Reused</th><th scope="col">Reprocessed</th>'
+        '<th scope="col">Detect</th><th scope="col">Replay + write</th><th scope="col">Verify + commit</th>'
+        '<th scope="col">Total</th><th scope="col">Input bytes</th><th scope="col">Output bytes</th>'
+        f'</tr></thead><tbody>{"".join(rows)}</tbody></table></div></details>'
+        '<p><a href="archil-incremental-sweep.json" download>Download the workload receipt</a></p></section>'
+    )
+
+
 def micron_fork_comparison(receipt):
     reference = receipt["eps_reference"]
     rows = []

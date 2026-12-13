@@ -2196,6 +2196,11 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
         verify_reader_visibility(json.loads((root / "brief-reader-visibility.json").read_bytes()))
     if "archil-incremental-replay.json" in actual:
         verify_incremental_replay(json.loads((root / "archil-incremental-replay.json").read_bytes()))
+    if "archil-incremental-sweep.json" in actual:
+        sweep = json.loads((root / "archil-incremental-sweep.json").read_bytes())
+        if sweep["backend"] != "archil":
+            raise ValueError("Public workload sweep requires Archil measurements")
+        verify_incremental_sweep(sweep)
     verify_bundle_seals(root, seal_registry)
     for micron_receipt_name in ("micron-scenario-forks.json", "micron-fork-recovery.json"):
         if micron_receipt_name in actual:

@@ -13,7 +13,7 @@ from nightdesk.micron_forks import RECEIPT_FILE, RECOVERY_FILE, SEAL_FILE, verif
 from scripts.review_ask import write_ask_page
 from scripts.review_nightly import FRESHNESS_SCRIPT, nightly_status
 from scripts.review_micron import EXPLORER_SCRIPT, micron_lab
-from scripts.review_archil_experiment import experiment, micron_fork_comparison, micron_recovery
+from scripts.review_archil_experiment import experiment, incremental_sweep, micron_fork_comparison, micron_recovery
 from scripts.review_workspaces import SCRIPT as WATCH_SCRIPT, STYLE as WATCH_STYLE, CALENDAR, calendar_events, load_calendar, personal_desk, watch_controls, write_workspaces
 from scripts.review_cover import STYLE as COVER_STYLE, SCRIPT as COVER_SCRIPT, cover_markup
 from nightdesk.review_theme import STYLE, display_time, document, festive_decoration, sidebar
@@ -253,7 +253,18 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
         verify_fork_receipt(recovery_receipt, (root / SEAL_FILE).read_bytes())
         micron_forks += micron_recovery(recovery_receipt)
         copyfile(recovery_path, root / RECOVERY_FILE)
-    proof_body = (proof_intro + micron_forks + experiment(recovery, benchmark, checkpoint, visibility, incremental) + diagram + P.without_with() + '<div class="nd-grid nd-two">'
+    sweep_path = micron_path.with_name("archil-incremental-sweep.json")
+    sweep = ""
+    if sweep_path.is_file():
+        from scripts.replay_bundle import verify_incremental_sweep
+
+        sweep_receipt = json.loads(sweep_path.read_bytes())
+        verify_incremental_sweep(sweep_receipt)
+        if sweep_receipt["backend"] != "archil":
+            raise ValueError("Proof requires an Archil workload sweep")
+        sweep = incremental_sweep(sweep_receipt)
+        copyfile(sweep_path, root / sweep_path.name)
+    proof_body = (proof_intro + micron_forks + experiment(recovery, benchmark, checkpoint, visibility, incremental) + sweep + diagram + P.without_with() + '<div class="nd-grid nd-two">'
                   + card("Durable workspace", P.treat("cookies", 56) + " What the disk keeps",
                          '<ul><li>Earlier filings for paragraph-level diffs</li><li>Dated research snapshots</li>'
                          '<li>Pre-release seals and their archived inputs</li></ul>')
