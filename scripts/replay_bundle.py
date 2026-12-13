@@ -445,7 +445,9 @@ def sealed_scenarios_section(root, market_pages=None, market_replays=None):
             target_eps = Decimal(reference["value"]) * (1 + Decimal(threshold) / 100)
             target_label = escape(f'{target_eps.normalize():f} {reference["unit"]}')
             trigger = f' The threshold is met at {target_label} or higher.'
-        recorded = receipt["proof"]["observed_by_archil"]
+        recorded = escape(receipt["proof"]["observed_by_archil"])
+        cutoff = escape(scenario.get("cutoff", ""))
+        cutoff_line = f'Evidence cutoff <time datetime="{cutoff}">{cutoff}</time>. ' if cutoff else ""
         deadline = escape(schedule["at"])
         timing_basis = escape(schedule.get("timing_basis", ""))
         plan = f'Seal deadline <time datetime="{deadline}">{deadline}</time>.'
@@ -523,7 +525,7 @@ def sealed_scenarios_section(root, market_pages=None, market_replays=None):
                     f'<p>{reference_method}: {reference_label}{basis}.{trigger}</p>{market_window}'
                     f'{sealed_ranges_table(scenario, buckets)}'
                     f'{sealed_training_section(scenario, buckets, market_pages, market_replays)}'
-                    f'<p>Captured <time datetime="{escape(recorded)}">{escape(recorded)}</time> by Archil. '
+                    f'<p>{cutoff_line}Observed by Archil <time datetime="{recorded}">{recorded}</time>. '
                     f'<a href="{escape(path.name)}">Open the seal receipt</a>.<br>{plan}{result_line}</p></article></li>')
     return ('<section aria-labelledby="pre-release-captures">'
             '<h2 id="pre-release-captures" tabindex="-1">Pre-release captures</h2>'

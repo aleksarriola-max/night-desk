@@ -7,7 +7,8 @@ conclusión permite.
 
 ## Prueba de uso con un segundo analista
 
-Usa la [revisión de 52 casos](https://github.com/aleksarriola-max/night-desk/tree/efd237a77a34ee1171316ea92a449cd0b5097f33).
+Usa la [rama de revisión](https://github.com/aleksarriola-max/night-desk/tree/codex/nvidia-earnings-replay)
+y guarda el SHA del checkout que usará el participante.
 Para reconstruirla en una carpeta vacía, instala `requirements.txt` y
 ejecuta `python scripts/build_replays.py out/review-test --local --with-pinned-seals`.
 La prueba usa el brief de un turno aislado y el informe generado desde
@@ -18,13 +19,19 @@ empleados para poder repetir la sesión en condiciones comparables.
 | --- | --- | --- |
 | Averigua si Night Desk publicó el turno retenido y qué datos quedaron incompletos. Abre la última publicación desde ese brief. | `withheld/site/index.html` del [artefacto de Archil](https://github.com/aleksarriola-max/night-desk/actions/runs/49078276865/artifacts/16660907089) | Decisión, fuente afectada, empresas y título del brief anterior. |
 | Comprueba con las fuentes cómo cambió la expectativa de NVIDIA para FY2028 y mide la reacción bursátil relativa. | `out/review-test/review.html` | Las dos cifras, sus páginas y el retorno relativo con su unidad. |
-| Reconstruye qué podía afirmar Night Desk antes del resultado de Micron y qué rango omitió. | `out/review-test/review.html` | Referencia de EPS, corte, umbrales, tamaños de muestra y disponibilidad de cada rango. |
+| Reconstruye qué podía afirmar Night Desk antes del resultado de Micron y qué rango omitió. | `out/review-test/review.html` | Referencia de EPS, hora de corte de cada sello, hora de observación en Archil, fecha límite, umbrales, muestras y rangos. |
 
 Lee una tarea a la vez y guarda la clave para el final. Anota por tarea
 el tiempo transcurrido, la primera ruta elegida, el punto donde pidió
 ayuda, las fuentes que abrió y la respuesta que entregó. Marca si la
 completó, si necesitó ayuda o si quedó sin resolver. Repite la misma
 tarea tras corregir el punto de fricción y registra el cambio observado.
+
+| Tarea | Ancho y método de navegación | Tiempo | Primera ruta | Ayuda solicitada | Fuentes abiertas | Respuesta y estado |
+| --- | --- | --- | --- | --- | --- | --- |
+| Publicación retenida | | | | | | |
+| Llamadas y mercado de NVIDIA | | | | | | |
+| Sellos de Micron | | | | | | |
 
 <details>
 <summary>Clave para la persona que observa</summary>
@@ -39,8 +46,10 @@ tarea tras corregir el punto de fricción y registra el cambio observado.
   0,42 % en la misma ventana regular. La diferencia fue −3,31 puntos
   porcentuales.
 - **Micron.** La referencia era USD 38,15 por acción de EPS diluido
-  ajustado. El corte era el 17 de diciembre de 2026 a las 16:00 ET.
-  Para superar la referencia, había 11 casos comparables y un rango
+  ajustado. Ambos cortes fueron el 12 de diciembre de 2026 alrededor
+  de las 15:04:53 UTC. Archil observó cada sello unos 0,18 segundos
+  después de su corte. La fecha límite era el 17 de diciembre a las
+  16:00 ET. Para superar la referencia, había 11 casos comparables y un rango
   relativo de −5,46 a +11,38 puntos porcentuales. Para superar la
   referencia por al menos 10 %, había 6 casos y el rango quedó sin
   estimar. Ambos recibos preceden al anuncio.
