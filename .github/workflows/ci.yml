@@ -5,7 +5,7 @@ on:
   pull_request:
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -18,7 +18,7 @@ jobs:
       - name: Discover the featured transcript on NVIDIA's financial reports page
         run: |
           python -m pip install playwright==1.66.0
-          python -m playwright install --with-deps chromium
+          python -m playwright install chromium
           python -m nightdesk.cli transcript-discover --ticker NVDA --fiscal-quarter 2027Q3 > out/nvidia-transcript-index.json
           python - <<'PY'
           import json
@@ -145,7 +145,7 @@ jobs:
 
   archil-night-cli:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/nvidia-earnings-replay'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -159,7 +159,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt beautifulsoup4 pypdf==6.21.4 playwright==1.66.0
-      - run: python -m playwright install --with-deps chromium
+      - run: python -m playwright install chromium
       - name: Verify the live Night Desk command in an isolated Archil prefix
         if: env.ARCHIL_API_KEY != '' && env.SEC_CONTACT != ''
         run: python scripts/check_night_cli.py out/night-cli-verification
