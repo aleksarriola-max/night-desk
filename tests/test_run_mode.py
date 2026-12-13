@@ -393,6 +393,8 @@ def test_nightly_summary_distinguishes_no_changes_partial_coverage_and_failed_ex
     from scripts.nightly_summary import render_summary
 
     report = {
+        "workflow": {"event": "schedule", "attempt": "2"},
+        "attempt_id": "a" * 32, "coverage_sha256": "b" * 64,
         "published": False, "publication_withheld": False, "dry_run": False, "verified_changes": 0,
         "ticker_count": 3, "tickers_confirmed_for_attempted_sources": 2, "seconds": 8.123,
         "stages": {
@@ -411,6 +413,10 @@ def test_nightly_summary_distinguishes_no_changes_partial_coverage_and_failed_ex
     summary = render_summary(report, "Sample brief", "success")
     assert "Execution **Succeeded**" in summary
     assert "**No verified changes**" in summary
+    assert "| Workflow trigger | Scheduled |" in summary
+    assert "| Workflow attempt | 2 |" in summary
+    assert f"| Archil attempt ID | `{'a' * 32}` |" in summary
+    assert f"| Coverage SHA-256 | `{'b' * 64}` |" in summary
     assert "| SEC filings | 2 / 3 |" in summary
     assert "| SEC filings | AAA |" in summary
     assert "| SEC insider filings | Skipped |" in summary

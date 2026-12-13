@@ -39,6 +39,15 @@ def render_summary(report, brief, outcome, *, archived_brief=None):
             f"| Verified changes | {change_label} |",
             f"| Total time | {float(report['seconds']):.1f} s |",
         ])
+        workflow = report.get("workflow") or {}
+        if event := {"schedule": "Scheduled", "workflow_dispatch": "Manual"}.get(workflow.get("event")):
+            lines.append(f"| Workflow trigger | {event} |")
+        if (attempt := str(workflow.get("attempt") or "")).isascii() and attempt.isdecimal():
+            lines.append(f"| Workflow attempt | {attempt} |")
+        for key, label, width in (("attempt_id", "Archil attempt ID", 32), ("coverage_sha256", "Coverage SHA-256", 64)):
+            value = report.get(key) or ""
+            if isinstance(value, str) and len(value) == width and all(char in "0123456789abcdef" for char in value):
+                lines.append(f"| {label} | `{value}` |")
         coverage = report["source_coverage"]
         sources = {"filings": "SEC filings", "earnings": "Earnings history", "insiders": "SEC insider filings"}
         lines.extend(["", "| Source | Confirmed / attempted |", "| --- | --- |"])
