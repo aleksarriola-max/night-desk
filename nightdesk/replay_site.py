@@ -248,7 +248,19 @@ def render_phase(data, phase, timeline, scenario_panel="", *, input_available=Fa
         }
     cards = []
     if span := metrics.get("management_revenue_range_usd_bn"):
-        cards.append(("Management revenue guidance", f"${float(span[0]):,.2f}B to ${float(span[1]):,.2f}B"))
+        low, high = map(Decimal, span)
+        guidance = (f"${low:,.2f}B to ${high:,.2f}B<br>"
+                    '<a href="#obs-revenue_guidance">Prior midpoint</a> · <a href="#obs-guidance_band_pct">Prior band</a>')
+        if (revenue := observations.get("revenue")) and revenue["unit"] == "USD billions":
+            reported = Decimal(revenue["value"])
+            if reported > high:
+                position = f"${reported - high:,.2f}B above the upper bound"
+            elif reported < low:
+                position = f"${low - reported:,.2f}B below the lower bound"
+            else:
+                position = "Within the guidance range"
+            guidance += f'<br><a href="#obs-revenue">Reported revenue</a> · {position}'
+        cards.append(("Management revenue guidance", guidance))
     if change := metrics.get("revenue_vs_guidance_midpoint_pct"):
         cards.append(("Reported revenue vs. guidance midpoint",
                       f'{float(change):+.2f}%<br><a href="#obs-revenue">Reported revenue</a>'

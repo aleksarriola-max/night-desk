@@ -129,6 +129,10 @@ def test_published_replay_verifies_and_rejects_altered_metric(tmp_path):
     final_html = (tmp_path / "call.html").read_text(encoding="utf-8")
     assert 'href="input.json" download' in final_html
     assert 'href="replay.json" download' in final_html
+    assert "$105.84B to $110.16B" in final_html
+    assert '<a href="#obs-guidance_band_pct">Prior band</a>' in final_html
+    assert '<a href="#obs-revenue">Reported revenue</a> · $5.64B above the upper bound' in final_html
+    assert "above the upper bound" not in (tmp_path / "index.html").read_text(encoding="utf-8")
     published[-1]["metrics"]["return_vs_benchmark_unrounded_pp"] = "3.31"
     with pytest.raises(ValueError, match="stage 4"):
         verify_phases(CASE.read_bytes(), published)
