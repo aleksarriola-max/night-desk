@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT))
 from nightdesk import archil_io
 from nightdesk.market_capture import CALENDAR, MarketClosesPending, capture, expected_market_closes, fetch_market_document
 from nightdesk.replay import timestamp
-from nightdesk.scenario_capture import MicronReleasePending, micron_release_from_archive, read_seal
+from nightdesk.scenario_capture import MicronReleasePending, micron_release_from_archive, micron_release_period, read_seal
 from scripts.build_replays import build_collection
 from scripts.replay_bundle import create_manifest, verify_manifest, write_review_page
 from scripts.restore_review_seals import reconcile_market, reconcile_release, restore_pinned_seals
@@ -76,15 +76,24 @@ def find_micron_edgar_release(quarter, scheduled, observed, fetch=fetch_edgar):
         index = f"https://www.sec.gov{folder}/{accession}-index.htm"
         expected_path = f"{folder}/{filename}"
         raw = fetch(index)
+        exhibits = set()
         for row in BeautifulSoup(raw, "html.parser").select("table tr"):
             cells = row.find_all("td")
             if len(cells) < 4 or cells[3].get_text(strip=True).upper() != "EX-99.1":
                 continue
             link = cells[2].find("a", href=True)
-            if link and link["href"] == expected_path:
-                matches.append({"accession": accession, "edgar_accepted_at": accepted.isoformat(),
-                                "edgar_index": index, "edgar_exhibit": f"https://www.sec.gov{expected_path}",
-                                "index_sha256": hashlib.sha256(raw).hexdigest()})
+            if link and re.fullmatch(rf"{re.escape(folder)}/[A-Za-z0-9_.-]+\.html?", link["href"], re.IGNORECASE):
+                exhibits.add(link["href"])
+        paths = [expected_path] if expected_path in exhibits else sorted(exhibits)
+        for path in paths:
+            exhibit = f"https://www.sec.gov{path}"
+            if path != expected_path:
+                body = BeautifulSoup(fetch(exhibit), "html.parser").get_text(" ", strip=True)
+                if not micron_release_period(period, " ".join(body.split())):
+                    continue
+            matches.append({"accession": accession, "edgar_accepted_at": accepted.isoformat(),
+                            "edgar_index": index, "edgar_exhibit": exhibit,
+                            "index_sha256": hashlib.sha256(raw).hexdigest()})
     if len(matches) > 1:
         raise ValueError("Multiple EDGAR exhibits match the Micron quarter")
     return matches[0] if matches else None

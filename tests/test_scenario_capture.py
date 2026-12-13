@@ -254,6 +254,20 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
     with pytest.raises(SystemExit, match="No committed SEC exhibit found for Micron"):
         cli.cmd_prepare_micron_release(args)
     objects[archive] = original
+
+    from nightdesk.scenario_capture import micron_release_from_archive
+
+    manifest_key = f"corpus/MU/exhibits/{accession}.json"
+    renamed = f"corpus/MU/exhibits/{accession}-earnings-release.html.txt"
+    objects[renamed] = objects.pop(archive)
+    objects[manifest_key] = encode({**manifest, "exhibits": [
+        {**exhibit, "path": renamed, "url": f"{base}/earnings-release.html"},
+    ]})
+    discovered = json.loads(micron_release_from_archive(receipt, None, disk))
+    assert discovered["sources"]["release"]["archive_path"] == renamed
+    assert discovered["observations"]["adjusted_eps"]["value"] == "-1.91"
+    objects[archive] = objects.pop(renamed)
+    objects[manifest_key] = encode(manifest)
     outcome = reconcile(receipt, output.read_bytes(), disk=disk, release_only=True)
     assert outcome["reported_adjusted_eps"]["value"] == "-1.91"
     assert outcome["reported_adjusted_eps"]["locator"] == f"{archive}:L3"
@@ -629,13 +643,22 @@ def test_micron_edgar_lookup_checks_period_and_cutoff_before_archive():
     folder = "/Archives/edgar/data/723125/000072312526000018"
     path = f"{folder}/a2026q4ex991-pressrelease.htm"
     html = f'<table><tr><td>2</td><td>Release</td><td><a href="{path}">PDF</a></td><td>EX-99.1</td></tr></table>'
+    index = f"https://www.sec.gov{folder}/{accession}-index.htm"
+    body = b"<p>Micron announced results for its fourth quarter of fiscal 2026, which ended September 3, 2026.</p>"
     sources = {"https://data.sec.gov/submissions/CIK0000723125.json": json.dumps(submissions).encode(),
-               f"https://www.sec.gov{folder}/{accession}-index.htm": html.encode()}
+               index: html.encode(), f"https://www.sec.gov{path}": body}
     match = find_micron_edgar_release("Q4 FY2026", start, end, fetch=sources.__getitem__)
     assert match["accession"] == accession and match["edgar_exhibit"] == "https://www.sec.gov" + path
     assert match["edgar_accepted_at"] == accepted
     assert find_micron_edgar_release("Q1 FY2027", start, end, fetch=sources.__getitem__) is None
     assert find_micron_edgar_release("Q4 FY2026", start, start, fetch=sources.__getitem__) is None
+    alternate = f"{folder}/earnings-release.html"
+    sources[index] = html.replace(path, alternate).encode()
+    sources[f"https://www.sec.gov{alternate}"] = body
+    match = find_micron_edgar_release("Q4 FY2026", start, end, fetch=sources.__getitem__)
+    assert match["edgar_exhibit"] == "https://www.sec.gov" + alternate
+    sources[f"https://www.sec.gov{alternate}"] = b"<p>A differently named exhibit for a different event.</p>"
+    assert find_micron_edgar_release("Q4 FY2026", start, end, fetch=sources.__getitem__) is None
 
 
 def test_public_micron_status_never_claims_archil_verification(monkeypatch):

@@ -144,6 +144,18 @@ class MicronReleasePending(ValueError):
     """The watched fiscal quarter has no committed SEC exhibit yet."""
 
 
+def micron_release_period(quarter, text):
+    number, year = quarter.groups()
+    ordinal = ("first", "second", "third", "fourth")[int(number) - 1]
+    year_end = r"(?: and full year)?" if number == "4" else ""
+    return re.search(rf"results for its {ordinal} quarter{year_end} of fiscal {year}, which ended "
+                     r"([A-Z][a-z]+ [0-9]{1,2}, [0-9]{4})", text, re.IGNORECASE)
+
+
+class MicronExhibitMismatch(ValueError):
+    """The archived filing does not have an exhibit for the requested period."""
+
+
 def micron_release_from_archive(receipt, accession, disk):
     """Build a release-only replay from the verified text of one archived SEC exhibit."""
     verify_seal(receipt, disk=disk)
@@ -152,7 +164,6 @@ def micron_release_from_archive(receipt, accession, disk):
     if scenario["ticker"] != "MU" or quarter is None:
         raise ValueError("Archived earnings extraction requires a Micron seal")
     number, year = quarter.groups()
-    ordinal = ("first", "second", "third", "fourth")[int(number) - 1]
     filename = f"a{year}q{number}ex991-pressrelease.htm"
     root = "corpus/MU/exhibits"
     if accession is None:
@@ -161,6 +172,28 @@ def micron_release_from_archive(receipt, accession, disk):
         matches = sorted(match[1] for key in keys if (match := re.fullmatch(pattern, key))
                          and f"{root}/{match[1]}.json" in keys)
         if not matches:
+            alternatives = []
+            for key in sorted(keys):
+                candidate = re.fullmatch(rf"{re.escape(root)}/(0000723125-[0-9]{{2}}-[0-9]{{6}})\.json", key)
+                if candidate is None:
+                    continue
+                manifest = json.loads(disk.get_object(key))
+                if not manifest.get("accepted_eastern"):
+                    continue
+                accepted = datetime.fromisoformat(manifest["accepted_eastern"]).replace(tzinfo=ZoneInfo("America/New_York"))
+                if accepted <= timestamp(receipt["proof"]["observed_by_archil"]):
+                    continue
+                if not any(item.get("path") in keys and item.get("type") == "EX-99.1"
+                           for item in manifest.get("exhibits", [])):
+                    continue
+                try:
+                    alternatives.append(micron_release_from_archive(receipt, candidate[1], disk))
+                except MicronExhibitMismatch:
+                    continue
+            if len(alternatives) == 1:
+                return alternatives[0]
+            if alternatives:
+                raise ValueError("Multiple archived exhibits match the Micron quarter. Specify an SEC accession.")
             raise MicronReleasePending(f"No committed SEC exhibit found for Micron {scenario['quarter']}")
         if len(matches) != 1:
             raise ValueError("Multiple archived exhibits match the Micron quarter. Specify an SEC accession: " + ", ".join(matches))
@@ -168,26 +201,31 @@ def micron_release_from_archive(receipt, accession, disk):
     if not re.fullmatch(r"0000723125-[0-9]{2}-[0-9]{6}", accession):
         raise ValueError("Expected a Micron SEC accession number")
     base_url = f"https://www.sec.gov/Archives/edgar/data/723125/{accession.replace('-', '')}"
-    url = f"{base_url}/{filename}"
     manifest = json.loads(disk.get_object(f"{root}/{accession}.json"))
-    path = f"{root}/{accession}-{filename}.txt"
-    matches = [entry for entry in manifest["exhibits"]
-               if entry["type"] == "EX-99.1" and entry["url"] == url and entry["path"] == path]
     if (manifest["acc"] != accession or manifest["index_url"] != f"{base_url}/{accession}-index.htm"
-            or len(matches) != 1 or not manifest.get("accepted_eastern")):
-        raise ValueError("Expected one archived Micron earnings exhibit with an SEC acceptance timestamp")
+            or not manifest.get("accepted_eastern")):
+        raise ValueError("Expected an archived Micron filing with an SEC acceptance timestamp")
+    candidates = []
+    for entry in manifest["exhibits"]:
+        if entry["type"] != "EX-99.1":
+            continue
+        target = re.fullmatch(rf"{re.escape(base_url)}/([A-Za-z0-9_.-]+\.html?)", entry["url"], re.IGNORECASE)
+        if target and entry["path"] == f"{root}/{accession}-{target[1]}.txt":
+            candidates.append(entry)
+    matches = [entry for entry in candidates if entry["url"] == f"{base_url}/{filename}"] or candidates
+    if len(matches) != 1:
+        raise MicronExhibitMismatch("Expected one archived Micron earnings exhibit")
     exhibit, = matches
+    url, path = exhibit["url"], exhibit["path"]
     raw = disk.get_object(path)
     if hashlib.sha256(raw).hexdigest() != exhibit["sha256"] or raw.count(b"\n") != exhibit["lines"]:
         raise ValueError("Archived earnings exhibit failed its integrity check")
 
     lines = raw.decode("utf-8").splitlines()
     text = " ".join(" ".join(lines).split())
-    year_end = r"(?: and full year)?" if number == "4" else ""
-    period = re.search(rf"results for its {ordinal} quarter{year_end} of fiscal {year}, which ended "
-                       r"([A-Z][a-z]+ [0-9]{1,2}, [0-9]{4})", text, re.IGNORECASE)
+    period = micron_release_period(quarter, text)
     if not period:
-        raise ValueError("Archived exhibit does not identify the sealed fiscal quarter")
+        raise MicronExhibitMismatch("Archived exhibit does not identify the sealed fiscal quarter")
     annual_heading = re.compile(rf"\bFiscal\s+{year}\s+highlights\b", re.IGNORECASE)
     end = next((index for index, line in enumerate(lines) if annual_heading.search(line)), len(lines))
     highlights = lines[:end]
