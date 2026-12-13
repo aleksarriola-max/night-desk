@@ -52,7 +52,7 @@ class IsolatedDisk:
                               env={**env, "ND_ROOT": mount}, **options)
 
 
-def run_shift(disk, destination, options, *, expected_exit=0):
+def run_shift(disk, destination, options, *, expected_exit=0, expected_status="confirmed"):
     with patch.object(archil_io, "connect", return_value=disk), patch.object(cli, "OUT", destination):
         with patch.object(sys, "argv", ["nightdesk", "--disk", "isolated", "run", *options]):
             exit_code = 0
@@ -66,7 +66,28 @@ def run_shift(disk, destination, options, *, expected_exit=0):
     report = json.loads((destination / "run-report.json").read_bytes())
     with patch.object(archil_io, "connect", return_value=disk):
         cli.cmd_check_run(SimpleNamespace(report=destination / "run-report.json", disk="isolated"))
-    assert report["stages"]["publish"]["status"] == "confirmed"
+    assert report["stages"]["publish"]["status"] == expected_status
+    return report
+
+
+def run_shift_with_lost_acknowledgment(disk, destination, options):
+    original = archil_io.run_remote
+    committed = []
+
+    def lose_acknowledgment(scope, command, **kwargs):
+        result = original(scope, command, **kwargs)
+        if command.startswith("night --coverage-id "):
+            assert result["ok"] and "brief" in result
+            committed.append(result)
+            return {"ok": False, "error": "simulated disconnect after commit", "remote_failure": "transport"}
+        return result
+
+    with patch.object(archil_io, "run_remote", side_effect=lose_acknowledgment):
+        report = run_shift(disk, destination, options, expected_status="confirmed_from_archil")
+    [result] = committed
+    assert report["run"] == result["run_ts"] and report["published"] == result["wrote"]
+    assert (destination / "latest_brief.md").read_text(encoding="utf-8") == result["brief"]
+    assert (destination / "site/index.html").is_file()
     return report
 
 
@@ -560,8 +581,9 @@ def main():
     assert (destination / "withheld/site/last-change/brief.md").read_bytes() == last_published
     assert research_hashes(disk) == archive_before
     assert disk.get_object("runs.jsonl") == runs_before
+    publication_recovery = run_shift_with_lost_acknowledgment(disk, destination / "publication-recovery", live_options)
     verification = archil_io.run_remote(disk, "verify")
-    expected_runs = 4 + len(provider_updates)
+    expected_runs = 5 + len(provider_updates)
     assert verification["ok"] and verification["run_coverage"]["verified_runs"] == expected_runs
     retrospective = archil_io.run_remote(disk, "backtest")
     observed = archil_io.run_remote(disk, "backtest --point-in-time")
@@ -575,7 +597,7 @@ def main():
         "insufficient_observed_history": observed["insufficient_observed_history"],
     }, sort_keys=True))
     evidence = {"watchlist": WATCHLIST, "shards_per_source": SHARDS,
-                "seed": seed, "live": live, "repeat": repeat, "unchanged_research_hashes": after,
+                "seed": seed, "live": live, "repeat": repeat, "publication_recovery": publication_recovery, "unchanged_research_hashes": after,
                 "transcript_roundtrip": transcript_roundtrip, "recovered_shift": recovery,
                 "provider_updates": provider_updates, "archived_view": archived_view,
                 "partial": partial, "withheld": withheld,

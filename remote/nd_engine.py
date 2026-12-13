@@ -833,6 +833,9 @@ def calculate_night(day=None, no_write=False, coverage_id=None, attempt_id=None)
            "series": series_for(sorted({c["ticker"] for c in ok_setups}))}
     if no_write:
         return res
+    result_path = f"attempts/completed/{attempt_id}.json" if attempt_id else None
+    if result_path and os.path.exists(p(result_path)):
+        raise ValueError("Night shift attempt already has an archived result")
     if ok_changes:
         # Publish research files only when there are changes to report.
         name = f"{day}.md"
@@ -844,6 +847,8 @@ def calculate_night(day=None, no_write=False, coverage_id=None, attempt_id=None)
             by.setdefault(c["ticker"], []).append(c)
         backup_paths = [f"briefs/{name}", "briefs/claims.jsonl", "beliefs.jsonl", "runs.jsonl"]
         backup_paths.extend(f"notebook/{t}.md" for t in by)
+        if result_path:
+            backup_paths.append(result_path)
         append_files = {
             relpath: os.path.getsize(p(relpath)) if os.path.exists(p(relpath)) else None
             for relpath in backup_paths
@@ -873,7 +878,12 @@ def calculate_night(day=None, no_write=False, coverage_id=None, attempt_id=None)
         old = jload(p("state.json"))
         if old is None or any(not (old.get("tickers", {}).get(t) or {}).get("baselined") for t in wl):
             jsave(p("state.json"), state)
+    result_digest = {}
+    if result_path:
+        jsave(p(result_path), res)
+        result_digest["result_sha256"] = sha(Path(p(result_path)).read_bytes())
     jl_append(p("runs.jsonl"), [{
+        **result_digest,
         "ts": run_ts, "attempt_id": attempt_id, "brief": res.get("brief_path"), "changes": len(ok_changes),
         "setups": len(ok_setups), "dropped": len(dropped), "wrote": res["wrote"],
         "coverage_sha256": coverage_id, "by_source": notes["by_source"], "failed": sorted(notes["failed"]), "skipped_sources": notes["skipped_sources"], "tickers": len(wl),
@@ -1112,6 +1122,13 @@ def verify_run_coverage():
                     or run.get("by_source") != snapshot.get("by_source")
                     or run.get("ambiguous_eps", {}) != snapshot.get("ambiguous_eps", {})):
                 raise ValueError("Run coverage disagrees with the pinned snapshot")
+            if "result_sha256" in run:
+                attempt = run.get("attempt_id")
+                if not isinstance(attempt, str) or not re.fullmatch(r"[0-9a-f]{32}", attempt):
+                    raise ValueError("Invalid attempt ID for archived result")
+                raw_result = Path(p("attempts", "completed", attempt + ".json")).read_bytes()
+                if sha(raw_result) != run["result_sha256"]:
+                    raise ValueError("Archived result hash disagrees with the committed run")
             verified += 1
         except (ValueError, OSError) as exc:
             errors.append({"run_line": line, "reason": str(exc)})

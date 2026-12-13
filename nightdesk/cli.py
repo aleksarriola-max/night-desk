@@ -156,6 +156,19 @@ def find_committed_run(disk, attempt_id, coverage_id, *, prefix=""):
     return None
 
 
+def read_committed_result(disk, attempt_id, record):
+    """Recover the exact remote response bound to a committed attempt."""
+    raw = A.read(disk, f"attempts/completed/{attempt_id}.json")
+    if raw is None or hashlib.sha256(raw.encode("utf-8")).hexdigest() != record.get("result_sha256"):
+        return None
+    result = json.loads(raw)
+    if (result["run_ts"], result["changes"], result["wrote"]) != (
+        record["ts"], record["changes"], record["wrote"]
+    ):
+        return None
+    return result
+
+
 def cmd_run(a):
     t0 = time.monotonic()
     if a.seed_estimates is not None and not a.as_of:
@@ -293,21 +306,21 @@ def cmd_run(a):
     n_out = A.run_remote(d, f"night --coverage-id {coverage_id} --attempt-id {attempt_id}" + (f" --day {a.as_of}" if a.as_of else "") + (" --no-write" if preview_only else ""), today=a.as_of)
     timings["publish"]["seconds"] = round(time.monotonic() - start, 3)
     if not n_out.get("ok", True) or "brief" not in n_out:
-        timings["publish"]["status"] = "unconfirmed"
-        save_report()
-        if not preview_only:
-            committed = find_committed_run(d, attempt_id, coverage_id)
+        committed = None if preview_only else find_committed_run(d, attempt_id, coverage_id)
+        recovered = read_committed_result(d, attempt_id, committed) if committed else None
+        if recovered is None:
+            timings["publish"]["status"] = "unconfirmed"
             if committed is not None:
                 timings["publish"]["status"] = "confirmed_from_archil"
                 report.update(run=committed["ts"], published=committed["wrote"],
                               verified_changes=committed["changes"])
-                if committed["brief"]:
-                    brief = A.read(d, committed["brief"])
-                    if brief is not None:
-                        (OUT / "latest_brief.md").write_text(brief, encoding="utf-8")
-                save_report()
-        print("night stage failed:", json.dumps(n_out)[:1200]); sys.exit(1)
-    timings["publish"]["status"] = "confirmed"
+            save_report()
+            print("night stage failed:", json.dumps(n_out)[:1200])
+            sys.exit(1)
+        n_out = recovered
+        timings["publish"]["status"] = "confirmed_from_archil"
+    else:
+        timings["publish"]["status"] = "confirmed"
     if over_budget:
         n_out["publication_withheld"] = True
         n_out["brief"] = "> Preview. Publication held because the coverage failure budget was exceeded.\n\n" + n_out["brief"]

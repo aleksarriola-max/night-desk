@@ -62,6 +62,23 @@ def test_remote_exec_classifies_transport_and_invalid_response(monkeypatch):
         assert archil_io.run_remote(disk, "fetch-filings")["remote_failure"] == "invalid_response"
 
 
+def test_committed_result_requires_matching_receipt_bytes(monkeypatch):
+    import hashlib
+    import json
+
+    from nightdesk import cli
+
+    result = {"run_ts": "2026-12-13T10:30:00Z", "changes": 0, "wrote": False, "brief": "No changes"}
+    raw = json.dumps(result)
+    record = {"ts": result["run_ts"], "changes": 0, "wrote": False,
+              "result_sha256": hashlib.sha256(raw.encode()).hexdigest()}
+    monkeypatch.setattr(cli.A, "read", lambda _, key: raw if key == "attempts/completed/attempt.json" else None)
+    assert cli.read_committed_result(object(), "attempt", record) == result
+    assert cli.read_committed_result(object(), "different", record) is None
+    assert cli.read_committed_result(object(), "attempt", {**record, "changes": 1}) is None
+    assert cli.read_committed_result(object(), "attempt", {**record, "result_sha256": "0" * 64}) is None
+
+
 def test_stage_coverage_marks_missing_and_partial_shard_results():
     from nightdesk.cli import stage_coverage
 
