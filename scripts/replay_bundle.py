@@ -1269,6 +1269,42 @@ def review_workflow_links(workflow):
     return f'<p>{" · ".join(links)}</p>' if links else ""
 
 
+def amd_gpu_outlook_section(cases, market_replays):
+    timeline = (
+        ("amd-fy23q4", "amd_fy24_data_center_gpu_outlook_floor", "January outlook"),
+        ("amd-fy24q1", "amd_fy24_data_center_gpu_outlook_floor", "April outlook"),
+        ("amd-fy24q2", "amd_fy24_data_center_gpu_outlook_floor", "July outlook"),
+        ("amd-fy24q3", "amd_data_center_gpu_outlook_floor", "October outlook"),
+        ("amd-fy24q4", "amd_fy24_instinct_accelerator_revenue_lower_bound", "FY2024 reported Instinct revenue"),
+    )
+    by_case = {case["case"]: case for case in cases}
+    rows = []
+    for case_id, observation, label in timeline:
+        if case_id not in by_case:
+            return ""
+        case = by_case[case_id]
+        row = market_replays[case["input_sha256"]]["observations"].get(observation)
+        if row is None or row.get("value_relation") != "greater_than" or row["unit"] != "USD billions":
+            return ""
+        timing = row.get("source_timing")
+        observed_date = (timing["call_at"] if timing else row["available"])[:10]
+        page = Path(case["replay"]).with_name("call.html" if timing else "release.html").as_posix()
+        anchor = escape(f"{page}#obs-{observation}")
+        rows.append(
+            f'<tr><th scope="row"><a href="{anchor}">{label}</a></th>'
+            f'<td><time datetime="{observed_date}">{observed_date}</time></td>'
+            f'<td>More than {escape(row["value"])}</td></tr>'
+        )
+    return f'''<section aria-labelledby="amd-gpu-outlook">
+<h2 id="amd-gpu-outlook" tabindex="-1">AMD’s 2024 Data Center GPU outlook</h2>
+<table><caption>Guidance revisions and the annual disclosure, in USD billions</caption>
+<thead><tr><th scope="col">Disclosure</th><th scope="col">Date</th>
+<th scope="col">Lower bound</th></tr></thead><tbody>{"".join(rows)}</tbody></table>
+<p>Management used Data Center GPU revenue for the four outlooks and Instinct
+accelerator revenue for the annual disclosure. Each link opens the replay evidence
+and its source timestamp.</p></section>'''
+
+
 def write_review_page(root):
     comparison = root / "compare.html"
     if not comparison.is_file():
@@ -1277,6 +1313,7 @@ def write_review_page(root):
     count = int(study["input_cases"])
     showcase = ""
     quick_links = []
+    amd_outlook = ""
     case_pages = {}
     market_pages = {}
     replay_observations = {}
@@ -1293,6 +1330,7 @@ def write_review_page(root):
             for case in cases if case.get("input_sha256") in market_pages
         }
         replay_observations = {digest: replay["observations"] for digest, replay in market_replays.items()}
+        amd_outlook = amd_gpu_outlook_section(cases, market_replays)
         if target := case_pages.get("nvda-fy27q3"):
             showcase = f'<p><a href="{target}">Open NVIDIA Q3 FY2027, the demo replay</a></p>'
             call_page = next((Path(case["replay"]).with_name("call.html") for case in cases
@@ -1310,6 +1348,8 @@ def write_review_page(root):
     if sealed:
         quick_links.append('<a href="#pre-release-captures">Review the sealed Micron scenarios</a>')
     quick_links.append('<a href="#scenario-evaluation">Review scenario evaluation</a>')
+    if amd_outlook:
+        quick_links.append('<a href="#amd-gpu-outlook">Trace AMD’s 2024 GPU outlook</a>')
     checks_path = root / "research-checks.json"
     if checks_path.is_file():
         quick_links.append('<a href="#research-checkpoints">Open research checkpoints</a>')
@@ -1425,6 +1465,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 {sealed}
 {core_coverage_section(root, case_pages)}
 {nvidia_split_section(root)}
+{amd_outlook}
 <h2 id="scenario-evaluation" tabindex="-1">Scenario evaluation</h2>
 <p>{result} <a href="return-study.json">See the walk-forward study</a>.{market_export}</p>
 {study_regime_section(study, market_pages, replay_observations)}

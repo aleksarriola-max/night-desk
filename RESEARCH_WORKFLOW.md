@@ -194,6 +194,9 @@ pudo construirse y evaluarse. [Revisión reproducible](https://github.com/aleksa
 
 ### Revisar una perspectiva anual de AMD
 
+En el paquete de revisión, abre **Trace AMD’s 2024 GPU outlook** para recorrer
+las cuatro perspectivas y el cierre anual, con un enlace a cada observación.
+
 En Q4 FY2023, AMD elevó a más de USD 3.5 mil millones su perspectiva de
 ingresos de GPU para centros de datos en 2024. En Q1 FY2024 elevó esa
 perspectiva a más de USD 4 mil millones. En julio la llevó a más de USD 4.5
