@@ -408,6 +408,17 @@ def test_review_displays_unavailable_consensus_beside_verified_sec_and_market(tm
         verify_consensus_receipt(receipt, replay(examples / "nvda-fy25q4.json"))
 
 
+def test_micron_analyst_call_links_are_limited_to_cases_in_the_bundle():
+    from scripts.replay_bundle import micron_analyst_calls
+
+    assert micron_analyst_calls({}) == ""
+    html = micron_analyst_calls({"mu-fy26q3": "mu-fy26q3/index.html"})
+    assert 'href="mu-fy26q3/index.html">Micron Q3 FY2026 replay</a>' in html
+    assert "Official analyst webcast page" in html and 'datetime="2026-06-24"' in html
+    assert "Q&amp;A excerpts from these sessions are pending verification" in html
+    assert "Q4 FY2026" not in html
+
+
 def test_consensus_download_retries_transient_gateway_errors(monkeypatch):
     from io import BytesIO
     from urllib.error import HTTPError

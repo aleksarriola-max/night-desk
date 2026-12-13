@@ -539,6 +539,28 @@ def core_coverage_section(root, case_pages):
             f'<tbody>{"".join(rows)}</tbody></table>')
 
 
+def micron_analyst_calls(case_pages):
+    events = (
+        ("mu-fy26q3", "Q3 FY2026", "2026-06-24",
+         "https://investors.micron.com/events-and-presentations/event-details/2026/Microns-Post-Earnings-Analyst-Call/default.aspx",
+         "Official analyst webcast page"),
+        ("mu-fy26q4", "Q4 FY2026", "2026-09-30",
+         "https://investors.micron.com/events-and-presentations/",
+         "Official event archive"),
+    )
+    items = [
+        f'<li><a href="{case_pages[case]}">Micron {quarter} replay</a> '
+        f'· <a href="{url}">{label}</a> · <time datetime="{date}">{date}</time>, 6:00 p.m. ET</li>'
+        for case, quarter, date, url, label in events if case in case_pages
+    ]
+    if not items:
+        return ""
+    return ('<details><summary>Micron post-earnings analyst calls</summary>'
+            '<p>Use these publisher links to locate the separate analyst sessions. '
+            'Q&amp;A excerpts from these sessions are pending verification.</p>'
+            f'<ul>{"".join(items)}</ul></details>')
+
+
 def transcript_coverage_section(root, total):
     path = root / "evidence-coverage.json"
     if not path.is_file():
@@ -1078,6 +1100,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 {checkpoints}
 {micron_revenue_section(root)}
 {transcript_coverage_section(root, count)}
+{micron_analyst_calls(case_pages)}
 <h2>Verification receipts</h2>
 <ul>{links}</ul>
 <p><a href="{MANIFEST}">Bundle manifest with the workflow run, commit and file hashes</a></p>
