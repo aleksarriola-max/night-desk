@@ -903,19 +903,34 @@ def study_regime_section(study):
     if threshold is not None:
         label = escape(str(threshold))
         regimes = (("at_least_threshold", f"At least +{label}%"), ("below_threshold", f"Below +{label}%"))
+    def direction_row(heading, events, key):
+        values = [Decimal(fold[key]) for fold in events if fold[key] is not None]
+        counts = direction_counts(values)
+        return (f'<tr>{heading}<td>{len(values)}</td><td>{counts["up"]}</td>'
+                f'<td>{counts["flat"]}</td><td>{counts["down"]}</td></tr>')
+
+    methods = {
+        "issuer-non-gaap-guidance-midpoint": "Issuer guidance midpoint",
+        "newsquawk-reported-consensus": "Newsquawk consensus",
+        "zacks-reported-consensus": "Zacks consensus",
+    }
     rows = []
     direction_rows = []
+    method_rows = []
     for regime, label in regimes:
         events = [fold for fold in folds if fold["realized_scenario"] == regime]
+        by_method = {}
+        for fold in events:
+            method = fold.get("study_cohort", {}).get("estimate_method", "Unspecified")
+            by_method.setdefault(method, []).append(fold)
         for stock, unit in ((True, "Stock (%)"), (False, "Relative (pp)")):
             key = "observed_stock_return_pct" if stock else "observed_return_pp"
-            values = [Decimal(fold[key]) for fold in events if fold[key] is not None]
-            counts = direction_counts(values)
             heading = f'<th scope="row">{label}<br>{unit}</th>'
-            direction_rows.append(
-                f'<tr>{heading}<td>{len(values)}</td><td>{counts["up"]}</td>'
-                f'<td>{counts["flat"]}</td><td>{counts["down"]}</td></tr>'
-            )
+            direction_rows.append(direction_row(heading, events, key))
+            for method, subset in sorted(by_method.items()):
+                method_label = escape(methods.get(method, method))
+                method_heading = f'<th scope="row">{method_label}<br>{label} · {unit}</th>'
+                method_rows.append(direction_row(method_heading, subset, key))
             paired = [fold for fold in events if matched_intervals(fold, stock=stock) is not None]
             scores = score_folds(paired, ("baseline", "conditional"), stock=stock)
             cells = "".join(
@@ -930,6 +945,11 @@ def study_regime_section(study):
 <p>Counts use the sign of the full-precision return. Relative means the stock return minus the benchmark return
 over the same window. EPS references include dated consensus estimates and issuer guidance.
 The counts describe the observed cases across issuers.</p>
+<details><summary>Observed moves by type of EPS reference</summary>
+<table><caption>Observed market direction by EPS reference method</caption><thead>
+<tr><th scope="col">Reference, EPS outcome and return</th><th scope="col">Events with a return</th>
+<th scope="col">Up</th><th scope="col">Flat</th><th scope="col">Down</th></tr>
+</thead><tbody>{"".join(method_rows)}</tbody></table></details>
 <details><summary>Walk-forward scores by EPS outcome</summary>
 <table><caption>Mean interval scores on events with both ranges available</caption><thead>
 <tr><th scope="col">EPS outcome and return</th><th scope="col">Scored events</th>
