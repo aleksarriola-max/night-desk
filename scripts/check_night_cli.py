@@ -187,7 +187,7 @@ def earnings_hashes(disk):
 def verify_historical_micron_release(disk, destination):
     """Use a synthetic seal and a real SEC exhibit within the isolated test disk."""
     from nightdesk.scenario_capture import complete_market_replay, encode, micron_release_from_archive, prepare, reconcile
-    from nightdesk.market_capture import MICRON_MONTHLY_SOURCE, capture
+    from nightdesk.market_capture import CALENDAR, MICRON_MONTHLY_SOURCE, capture
     from scripts.advance_micron_review import build_review
     from scripts.replay_bundle import sealed_scenarios_section
 
@@ -245,6 +245,10 @@ def verify_historical_micron_release(disk, destination):
     equity_url = MICRON_MONTHLY_SOURCE + "2023-03"
     # Use the captured historical rows to keep the Archil check independent of quote feeds.
     sources = {
+        CALENDAR: (
+            b"<table><tr><th>Holiday</th><th>Date</th><th>Market Status</th></tr>"
+            b"<tr><td>Good Friday</td><td>April 07, 2023</td><td>Closed</td></tr></table>"
+        ),
         benchmark_url: (
             b"observation_date,NASDAQCOM\n2023-03-28,11716.080\n2023-03-29,11926.240\n"
             b"2023-03-30,12013.470\n2023-03-31,12221.910\n2023-04-03,12189.450\n2023-04-04,12126.330\n"
@@ -254,7 +258,8 @@ def verify_historical_micron_release(disk, destination):
             b"<tr><th>Mar 29</th><td>63.54</td></tr></table>"
         ),
     }
-    market = capture(json.loads(raw), now=datetime.now(tz=observed.tzinfo), fetch=sources.__getitem__)
+    market = capture(json.loads(raw), now=datetime.now(tz=observed.tzinfo),
+                     fetch=sources.__getitem__, use_calendar=True)
     completed = complete_market_replay(raw, market)
     documents = destination / "market-sources"
     documents.mkdir(parents=True, exist_ok=True)
@@ -294,7 +299,7 @@ def verify_historical_micron_release(disk, destination):
     (destination / "reconciled.json").write_bytes(encode(scored))
     print("Completed Micron replay verified against the SEC exhibit and captured prices: stock +7.19%, Nasdaq-relative +5.39 pp.")
     return {"synthetic_seal": True, "real_sec_exhibit": True, "outcome": outcome,
-            "market_acquisition": "historical FRED CSV and normalized two-row equity HTML excerpt",
+            "market_acquisition": "historical FRED CSV and equity rows with a Nasdaq-format calendar fixture",
             "market_receipt": market, "completed_replay": json.loads(completed), "reconciled_outcome": scored,
             "release_review": release_review, "market_review": market_review}
 
