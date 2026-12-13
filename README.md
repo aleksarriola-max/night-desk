@@ -152,7 +152,7 @@ python -m nightdesk.cli run --site         # the whole night shift; opens out/si
 | `nightdesk site [--brief latest]` | build the read-only static page (see `DESIGN.md`) |
 | `--disk NAME` (global) | use another disk (e.g. a scratch demo disk) |
 
-A nightly run is automated by `.github/workflows/nightly.yml` (add `ARCHIL_API_KEY` and `SEC_CONTACT` as repo secrets). The runner is a blank VM each time; the disk is the memory.
+A nightly run is automated by `.github/workflows/nightly.yml` (add `ARCHIL_API_KEY` and `SEC_CONTACT` as repo secrets). The runner is a blank VM each time; the disk is the memory. The Actions summary shows execution status, publication outcome, and coverage for each source. The detailed brief can be expanded below those results.
 
 ## How a night works
 

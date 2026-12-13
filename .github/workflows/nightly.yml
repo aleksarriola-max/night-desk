@@ -23,10 +23,13 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install -r requirements.txt
       - name: Run the night shift (disk, fetches and verifier all run on Archil)
+        id: night
         run: python -m nightdesk.cli run --site
-      - name: Brief into the job summary
+      - name: Summarize execution, coverage, and brief
         if: success() || failure()
-        run: test -f out/latest_brief.md && cat out/latest_brief.md >> "$GITHUB_STEP_SUMMARY" || echo 'No brief produced. See the run step and the run-report.json artifact when available.' >> "$GITHUB_STEP_SUMMARY"
+        env:
+          NIGHT_STEP_OUTCOME: ${{ steps.night.outcome }}
+        run: python scripts/nightly_summary.py "$NIGHT_STEP_OUTCOME" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() && hashFiles('out/run-report.json') != '' }}
         with:

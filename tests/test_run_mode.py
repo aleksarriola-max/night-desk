@@ -256,3 +256,28 @@ def test_backtest_cli_explains_why_point_in_time_results_are_empty(monkeypatch, 
     output = capsys.readouterr().out
     assert "Events skipped for insufficient observed history: 71." in output
     assert "No scored events. Beat rates and intervals are unavailable." in output
+
+
+def test_nightly_summary_distinguishes_no_changes_partial_coverage_and_failed_execution():
+    from scripts.nightly_summary import render_summary
+
+    report = {
+        "published": False, "publication_withheld": False, "dry_run": False, "verified_changes": 0,
+        "ticker_count": 3, "tickers_confirmed_for_attempted_sources": 2, "seconds": 8.123,
+        "source_coverage": {
+            "filings": {"attempted": 3, "confirmed": 2, "skipped": False},
+            "insiders": {"attempted": 0, "confirmed": 0, "skipped": True},
+        },
+    }
+    summary = render_summary(report, "Sample brief", "success")
+    assert "Execution **Succeeded**" in summary
+    assert "**No verified changes**" in summary
+    assert "| SEC filings | 2 / 3 |" in summary
+    assert "| SEC insider filings | Skipped |" in summary
+    assert "Sample brief" in summary
+
+    failed = render_summary({**report, "published": None, "verified_changes": None}, None, "failure")
+    assert "Execution **Failed**" in failed
+    assert "**Publication unconfirmed**" in failed
+    assert "| Verified changes | Unconfirmed |" in failed
+    assert "Run report unavailable" in render_summary(None, None, "failure")

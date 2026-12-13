@@ -353,6 +353,8 @@ def verify_archived_evidence(backing, destination):
 
 
 def main():
+    from scripts.nightly_summary import render_summary
+
     destination = Path(sys.argv[1]).resolve()
     destination.mkdir(parents=True, exist_ok=True)
     backing = archil_io.connect(create=False)
@@ -385,6 +387,9 @@ def main():
         assert repeat["attempt_id"] != live["attempt_id"]
         if source_before == source_after:
             assert not repeat["published"] and repeat["verified_changes"] == 0
+            summary = render_summary(repeat, None, "success")
+            assert "**No verified changes**" in summary
+            assert f"| SEC filings | {len(WATCHLIST)} / {len(WATCHLIST)} |" in summary
             assert before == after, "An unchanged shift modified the archived research"
             repeat_site = destination / f"repeat-{number}/site"
             assert 'href="last-change/index.html"' in (repeat_site / "index.html").read_text(encoding="utf-8")

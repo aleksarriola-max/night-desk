@@ -1,0 +1,64 @@
+"""Render the nightly Actions summary from the run report and brief."""
+import json
+import sys
+from pathlib import Path
+
+
+def publication_status(report):
+    if report["published"] is True:
+        return "Brief published"
+    if report["publication_withheld"]:
+        return "Publication held because coverage exceeded the failure budget"
+    if report["dry_run"]:
+        return "Preview"
+    if report["published"] is None:
+        return "Publication unconfirmed"
+    if report["verified_changes"] == 0:
+        return "No verified changes"
+    return "No brief published"
+
+
+def render_summary(report, brief, outcome):
+    execution = {"success": "Succeeded", "failure": "Failed", "skipped": "Skipped"}.get(outcome, "Unknown")
+    lines = ["## Night Desk", "", f"Execution **{execution}**", ""]
+    if report is None:
+        lines.append("Run report unavailable. See the run step logs.")
+    else:
+        total = int(report["ticker_count"])
+        confirmed = int(report["tickers_confirmed_for_attempted_sources"])
+        changes = report["verified_changes"]
+        change_label = "Unconfirmed" if changes is None else str(int(changes))
+        lines.extend([
+            f"**{publication_status(report)}**",
+            "",
+            "| Run metric | Result |",
+            "| --- | --- |",
+            f"| Companies confirmed for attempted sources | {confirmed} / {total} |",
+            f"| Verified changes | {change_label} |",
+            f"| Total time | {float(report['seconds']):.1f} s |",
+        ])
+        coverage = report["source_coverage"]
+        sources = {"filings": "SEC filings", "earnings": "Earnings history", "insiders": "SEC insider filings"}
+        lines.extend(["", "| Source | Confirmed / attempted |", "| --- | --- |"])
+        for key, label in sources.items():
+            if row := coverage.get(key):
+                result = "Skipped" if row["skipped"] else f'{int(row["confirmed"])} / {int(row["attempted"])}'
+                lines.append(f"| {label} | {result} |")
+    if brief:
+        lines.extend(["", "<details>", "<summary>Open the brief</summary>", "", brief.strip(), "", "</details>"])
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    output = Path("out")
+    report = output / "run-report.json"
+    brief = output / "latest_brief.md"
+    print(render_summary(
+        json.loads(report.read_bytes()) if report.is_file() else None,
+        brief.read_text(encoding="utf-8") if brief.is_file() else None,
+        sys.argv[1],
+    ), end="")
+
+
+if __name__ == "__main__":
+    main()
