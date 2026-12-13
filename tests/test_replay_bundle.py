@@ -412,8 +412,8 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert "Surprise +0.15 USD/share</td>" in micron_loss_row
     assert f'href="{market_pages[amd["input_sha256"]]}">AMD Q3 FY2024</a>' in regimes
     assert "AMD Q3 FY2024" not in regimes.split("Review events · At or below EPS reference", 1)[0]
-    assert "Above EPS reference<br>Stock (%)</th><td>47</td><td>20</td><td>0</td><td>27</td>" in regimes
-    assert "Above EPS reference<br>Relative (pp)</th><td>47</td><td>19</td><td>0</td><td>28</td>" in regimes
+    assert "Above EPS reference<br>Stock (%)</th><td>47</td><td>20</td><td>0</td><td>27</td><td>-2.44</td><td>-17.31 to +18.61</td>" in regimes
+    assert "Above EPS reference<br>Relative (pp)</th><td>47</td><td>19</td><td>0</td><td>28</td><td>-1.96</td><td>-16.08 to +16.59</td>" in regimes
     assert "At or below EPS reference<br>Stock (%)</th><td>5</td><td>2</td><td>0</td><td>3</td>" in regimes
     assert "Newsquawk consensus<br>Above EPS reference · Stock (%)</th><td>29</td><td>12</td><td>0</td><td>17</td>" in regimes
     assert "Issuer guidance midpoint<br>Above EPS reference · Stock (%)</th><td>17</td><td>7</td><td>0</td><td>10</td>" in regimes

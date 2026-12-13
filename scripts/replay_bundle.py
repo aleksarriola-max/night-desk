@@ -13,6 +13,7 @@ from decimal import Decimal
 from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
+from statistics import median
 from urllib.parse import unquote, urlsplit
 
 MANIFEST = "bundle-manifest.json"
@@ -938,11 +939,15 @@ def study_regime_section(study, market_pages, replay_observations):
     if threshold is not None:
         label = escape(str(threshold))
         regimes = (("at_least_threshold", f"At least +{label}%"), ("below_threshold", f"Below +{label}%"))
-    def direction_row(heading, events, key):
+    def direction_row(heading, events, key, *, magnitude=False):
         values = [Decimal(fold[key]) for fold in events if fold[key] is not None]
         counts = direction_counts(values)
+        distribution = ""
+        if magnitude:
+            distribution = ("<td>Unavailable</td><td>Unavailable</td>" if not values else
+                            f"<td>{median(values):+.2f}</td><td>{min(values):+.2f} to {max(values):+.2f}</td>")
         return (f'<tr>{heading}<td>{len(values)}</td><td>{counts["up"]}</td>'
-                f'<td>{counts["flat"]}</td><td>{counts["down"]}</td></tr>')
+                f'<td>{counts["flat"]}</td><td>{counts["down"]}</td>{distribution}</tr>')
 
     methods = {
         "issuer-non-gaap-guidance-midpoint": "Issuer guidance midpoint",
@@ -965,7 +970,7 @@ def study_regime_section(study, market_pages, replay_observations):
         for stock, unit in ((True, "Stock (%)"), (False, "Relative (pp)")):
             key = "observed_stock_return_pct" if stock else "observed_return_pp"
             heading = f'<th scope="row">{label}<br>{unit}</th>'
-            direction_rows.append(direction_row(heading, events, key))
+            direction_rows.append(direction_row(heading, events, key, magnitude=True))
             for method, subset in sorted(by_method.items()):
                 method_label = escape(methods.get(method, method))
                 method_heading = f'<th scope="row">{method_label}<br>{label} · {unit}</th>'
@@ -1037,11 +1042,12 @@ This breakdown shows each separately.</p>
             )
     return f"""<table><caption>Observed market direction by EPS outcome</caption><thead>
 <tr><th scope="col">EPS outcome and return</th><th scope="col">Events with a return</th>
-<th scope="col">Up</th><th scope="col">Flat</th><th scope="col">Down</th></tr>
+<th scope="col">Up</th><th scope="col">Flat</th><th scope="col">Down</th>
+<th scope="col">Median</th><th scope="col">Observed min to max</th></tr>
 </thead><tbody>{"".join(direction_rows)}</tbody></table>
 <p>Counts use the sign of the full-precision return. Relative means the stock return minus the benchmark return
 over the same window. EPS references include dated consensus estimates and issuer guidance.
-The counts describe the observed cases across issuers.</p>
+The median and extremes describe the observed cases across issuers, in the units shown.</p>
 {"".join(event_details)}
 <details><summary>Observed moves by type of EPS reference</summary>
 <table><caption>Observed market direction by EPS reference method</caption><thead>
