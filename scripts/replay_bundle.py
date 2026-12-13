@@ -459,6 +459,7 @@ def micron_guidance_comparison(reference, prior, reported=None):
 
 def sealed_scenarios_section(root, market_pages=None, market_replays=None):
     rows = []
+    has_micron_q1 = False
     micron_prior = next((replay for replay in (market_replays or {}).values()
                          if (replay["ticker"], replay["quarter"]) == ("MU", "Q4 FY2026")
                          and "next_quarter_adjusted_eps_guidance_low" in replay["observations"]), None)
@@ -468,6 +469,7 @@ def sealed_scenarios_section(root, market_pages=None, market_replays=None):
         schedule = receipt["packet"]["scheduled_release"]
         threshold = scenario.get("surprise_threshold_pct")
         title = f'{scenario["ticker"]} {scenario["quarter"]}'
+        has_micron_q1 |= title == "MU Q1 FY2027"
         condition = f"EPS at least +{threshold}% versus the reference" if threshold is not None else "EPS above the reference"
         reference = scenario["eps_reference"]
         reference_label = escape(f'{reference["value"]} {reference["unit"]}')
@@ -574,9 +576,19 @@ def sealed_scenarios_section(root, market_pages=None, market_replays=None):
                     f'{sealed_training_section(scenario, buckets, market_pages, market_replays)}'
                     f'<p>{cutoff_line}Observed by Archil <time datetime="{recorded}">{recorded}</time>. '
                     f'<a href="{escape(path.name)}">Open the seal receipt</a>.<br>{plan}{result_line}</p></article></li>')
+    schedule = ""
+    if has_micron_q1:
+        schedule = (
+            '<p>Micron scheduled two webcasts for December 17, 2026. '
+            '<a href="https://investors.micron.com/events-and-presentations/event-details/2026/'
+            'Microns-First-Quarter-2027-Financial-Call/default.aspx">Financial call at 4:30 p.m. ET</a> '
+            'and <a href="https://investors.micron.com/events-and-presentations/event-details/2026/'
+            'Microns-Post-Earnings-Analyst-Call-Q1-2017/default.aspx">analyst call at 6 p.m. ET</a>. '
+            'The release receipt records the SEC filing time separately.</p>'
+        )
     return ('<section aria-labelledby="pre-release-captures">'
             '<h2 id="pre-release-captures" tabindex="-1">Pre-release captures</h2>'
-            '<ul class="sealed-scenarios">' + "".join(rows) + "</ul></section>") if rows else ""
+            f'{schedule}<ul class="sealed-scenarios">' + "".join(rows) + "</ul></section>") if rows else ""
 
 
 def nvidia_split_section(root):
