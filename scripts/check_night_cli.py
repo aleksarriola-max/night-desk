@@ -330,7 +330,8 @@ def verify_archived_evidence(backing, destination):
     disk.put_object("watchlist.json", b'{"tickers":{"TEST":{"name":"Synthetic issuer"}}}', "application/json")
     history = [
         {"d": "2026-12-09", "est": 1.05, "rep": value, "fetched": captured}
-        for value, captured in ((1.20, "2026-12-09T22:00:00Z"), (1.18, "2026-12-10T22:00:00Z"))
+        for value, captured in ((1.20, "2026-12-09T22:00:00Z"), (1.18, "2026-12-10T22:00:00Z"),
+                                (1.22, "2026-12-09T16:45:00-05:00"))
     ]
     disk.put_object("earnings/TEST/history.jsonl",
                     "".join(json.dumps(row) + "\n" for row in history).encode(), "application/x-ndjson")
@@ -345,7 +346,8 @@ def verify_archived_evidence(backing, destination):
     before = cli.get_packet(disk, "TEST", "2026-12-10T16:59:59-05:00")
     after = cli.get_packet(disk, "TEST", "2026-12-10T17:00:00-05:00")
     assert before["ok"] and after["ok"]
-    assert before["provider_eps_versions"] == []
+    assert [row["rep"] for row in before["surprise_history"]] == [1.20]
+    assert [row["rep"] for row in before["provider_eps_versions"][0]["observations"]] == [1.22, 1.20]
     assert {row[1] for row in before["consensus_trail"]} == {1.00}
     assert {row[1] for row in after["consensus_trail"]} == {1.00, 1.05}
     assert [row["path"] for row in before["consensus_evidence"]] == ["earnings/TEST/snapshots/prior.json"]
@@ -378,7 +380,7 @@ def verify_archived_evidence(backing, destination):
     assert cli.get_packet(disk, "TEST")["dossier"] == "Current dossier"
     versions, = after["provider_eps_versions"]
     assert [row["ref"] for row in versions["observations"]] == [
-        "earnings/TEST/history.jsonl:L1", "earnings/TEST/history.jsonl:L2",
+        "earnings/TEST/history.jsonl:L3", "earnings/TEST/history.jsonl:L1", "earnings/TEST/history.jsonl:L2",
     ]
     return {"fact_conflict": {"intact": intact["fact_conflicts"], "altered": tampered["fact_conflicts"]},
             "eps_cutoff": {"before": before, "after": after},

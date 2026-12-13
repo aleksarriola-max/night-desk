@@ -142,6 +142,8 @@ def history_rows(t):
 
 
 def observed_by(rows, cutoff):
+    """Yield eligible revisions in observation order, keeping their archive references."""
+    eligible = []
     for ref, row in rows:
         stamp = row.get("observed_at", row.get("fetched"))
         try:
@@ -149,7 +151,9 @@ def observed_by(rows, cutoff):
         except (AttributeError, ValueError):
             continue
         if captured.utcoffset() is not None and captured <= cutoff:
-            yield ref, row
+            eligible.append((captured, ref, row))
+    for _, ref, row in sorted(eligible, key=lambda item: item[0]):
+        yield ref, row
 
 
 def fetch_one(t, tdy, backfill_days=0):

@@ -622,6 +622,7 @@ def test_packet_eps_cutoff_excludes_later_and_undated_observations():
         {**base, "rep": 1.20, "fetched": "2026-12-09T22:00:00Z"},
         {**base, "rep": 1.18, "fetched": "2026-12-10T22:00:00Z"},
         {**base, "d": "2026-11-09", "rep": 1.10, "fetched": "x"},
+        {**base, "rep": 1.22, "fetched": "2026-12-09T16:45:00-05:00"},
     ])
     directory = Path(E.snap_dir("AAA"))
     directory.mkdir(parents=True)
@@ -637,7 +638,8 @@ def test_packet_eps_cutoff_excludes_later_and_undated_observations():
         (directory / f"{name}.json").write_text(json.dumps(payload), encoding="utf-8")
     before = G.packet("AAA", eps_as_of="2026-12-10T16:59:59-05:00")
     assert [row["rep"] for row in before["surprise_history"]] == [1.20]
-    assert before["provider_eps_versions"] == []
+    first_versions, = before["provider_eps_versions"]
+    assert [row["rep"] for row in first_versions["observations"]] == [1.22, 1.20]
     assert [row[1] for row in before["consensus_trail"]] == [1.0]
     after = G.packet("AAA", eps_as_of="2026-12-10T17:00:00-05:00")
     assert [row["rep"] for row in after["surprise_history"]] == [1.18]
@@ -649,7 +651,8 @@ def test_packet_eps_cutoff_excludes_later_and_undated_observations():
     assert jload(p(*latest["path"].split("/")))["consensus"]["avg"] == latest["estimate"]
     assert len(G.packet("AAA")["consensus_trail"]) == 4
     versions, = after["provider_eps_versions"]
-    assert [row["rep"] for row in versions["observations"]] == [1.20, 1.18]
+    assert [row["rep"] for row in versions["observations"]] == [1.22, 1.20, 1.18]
+    assert [row["ref"].split(":L")[-1] for row in versions["observations"]] == ["4", "1", "2"]
     assert not G.packet("AAA", eps_as_of="2026-12-10")["ok"]
 
 
@@ -663,6 +666,7 @@ def test_point_in_time_backtest_excludes_later_provider_revisions():
     rows += [{"d": "2025-07-15", "est": 1.0, "rep": 0.9, "fetched": "2025-07-16T01:00:00Z"}]
     rows += [{"d": f"2025-0{month}-15", "est": 1.0, "rep": 0.9,
               "fetched": "2025-07-15T05:00:00Z"} for month in (5, 6)]
+    rows.append({"d": "2025-05-15", "est": 1.0, "rep": 0.9, "fetched": "2025-05-15T23:30:00Z"})
     jl_append(p("earnings", "AAA", "history.jsonl"), rows)
 
     historical = B.run(["AAA"], point_in_time=True)
