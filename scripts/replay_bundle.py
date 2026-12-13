@@ -638,6 +638,7 @@ def micron_analyst_calls(case_pages):
          "https://events.q4inc.com/attendee/315432329",
          "Official analyst webcast page",
          "https://stockanalysis.com/stocks/mu/transcripts/695617-q3-2026-post-call/",
+         "https://www.roic.ai/quote/TSX-MU/transcripts/2026-year/3-quarter#:~:text=the%20majority%20of%20the%20fiscal",
          "In response to Jim Schneider, Manish Bhatia said construction would account for most FY2027 "
          "capital spending and that new sites would begin contributing to bit output in calendar 2028.",
          f"{q3_remarks}#page=10",
@@ -647,6 +648,7 @@ def micron_analyst_calls(case_pages):
          "https://investors.micron.com/events-and-presentations/",
          "Official event archive",
          "https://stockanalysis.com/stocks/mu/transcripts/742832-q4-2026-post-call/",
+         "https://www.roic.ai/quote/MU/transcripts/2026-year/4-quarter#:~:text=the%20majority%20of%20the%20construction",
          "In response to Chris Caso, Manish Bhatia said most of the construction spending increase "
          "versus the prior FY2027 plan was for cleanrooms expected online in late 2028 or later.",
          f"{q4_remarks}#page=5",
@@ -656,9 +658,10 @@ def micron_analyst_calls(case_pages):
     items = [
         f'<li><a href="{case_pages[case]}">Micron {quarter} replay</a> '
         f'· <a href="{url}">{label}</a> · <time datetime="{date}">{date}</time>, 6:00 p.m. ET'
-        f'<p>{note} <a href="{transcript}">Read the Quartr transcript on Stock Analysis</a>.</p>'
+        f'<p>{note} <a href="{transcript}">Read the Quartr transcript on Stock Analysis</a> · '
+        f'<a href="{crosscheck}">Find the answer in the ROIC AI transcript</a>.</p>'
         f'<p>{context} <a href="{remarks}">Check Micron’s prepared remarks</a>.</p></li>'
-        for case, quarter, date, url, label, transcript, note, remarks, context in events if case in case_pages
+        for case, quarter, date, url, label, transcript, crosscheck, note, remarks, context in events if case in case_pages
     ]
     if not items:
         return ""
