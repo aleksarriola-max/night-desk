@@ -636,6 +636,7 @@ def study_score_section(study):
 
     stats = []
     omission_rows = []
+    issuer_omission_rows = []
     weighted_rows = []
     for stock_flag, label in ((True, "stock"), (False, "benchmark-relative")):
         paired = [(fold["ticker"], pair) for fold in study["folds"]
@@ -677,6 +678,12 @@ def study_score_section(study):
                     f'<td>{sensitivity["tied"]}</td><td>{sensitivity["minimum_delta"]:+.2f} to '
                     f'{sensitivity["maximum_delta"]:+.2f}</td></tr>'
                 )
+                if omit_issuer:
+                    for issuer, row in sorted(sensitivity["remaining"].items()):
+                        issuer_omission_rows.append(
+                            f'<tr><th scope="row">{label.capitalize()} · {escape(issuer)}</th>'
+                            f'<td>{row["events"]}</td><td>{row["delta"]:+.2f}</td></tr>'
+                        )
     distinction = ""
     if stats:
         distinction = "<p>" + ". ".join(stats) + ".</p>"
@@ -687,6 +694,13 @@ def study_score_section(study):
 <th scope="col">Conditional lower</th><th scope="col">Tied</th><th scope="col">Conditional minus issuer</th></tr>
 </thead><tbody>{"".join(omission_rows)}</tbody></table>
 <p>Counts show how often each method had a lower mean score. The last column gives the range of score differences.</p>"""
+    if issuer_omission_rows:
+        omissions += f"""<details><summary>Results after dropping each scored issuer</summary>
+<table><caption>Score difference after dropping each issuer's evaluated events</caption><thead>
+<tr><th scope="col">Return and excluded issuer</th><th scope="col">Events remaining</th>
+<th scope="col">Conditional minus issuer history</th></tr>
+</thead><tbody>{"".join(issuer_omission_rows)}</tbody></table>
+<p>Negative values favor the conditional range. The original fitted ranges are reused in every row.</p></details>"""
     weighted_table = ""
     if weighted_rows:
         weighted_table = f"""<table><caption>Interval scores by issuer and with equal issuer weight</caption><thead>

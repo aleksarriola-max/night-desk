@@ -373,10 +373,16 @@ def paired_score_sensitivity(folds, *, stock=False, omit_issuer=False):
         return None
     total = sum(sum(group) for group in groups.values())
     count = sum(len(group) for group in groups.values())
-    omitted = [(total - sum(group)) / (count - len(group)) for group in groups.values()]
+    remaining = {
+        group: {"events": count - len(deltas),
+                "delta": (total - sum(deltas)) / (count - len(deltas))}
+        for group, deltas in groups.items()
+    }
+    omitted = [item["delta"] for item in remaining.values()]
     return {
         "conditional_lower": sum(delta < 0 for delta in omitted),
         "baseline_lower": sum(delta > 0 for delta in omitted),
         "tied": sum(delta == 0 for delta in omitted),
         "minimum_delta": min(omitted), "maximum_delta": max(omitted),
+        "remaining": remaining,
     }

@@ -281,7 +281,9 @@ def test_score_sensitivity_removes_every_event_of_an_issuer_together():
     assert paired_score_sensitivity(micron, omit_issuer=True) is None
     result = paired_score_sensitivity([*micron, fold("AMD", "2")], omit_issuer=True)
     assert result == {"conditional_lower": 1, "baseline_lower": 1, "tied": 0,
-                      "minimum_delta": Decimal("-1"), "maximum_delta": Decimal("1.5")}
+                      "minimum_delta": Decimal("-1"), "maximum_delta": Decimal("1.5"),
+                      "remaining": {"MU": {"events": 1, "delta": Decimal("-1")},
+                                    "AMD": {"events": 2, "delta": Decimal("1.5")}}}
 
 def test_peer_re_fit_requires_two_issuers_for_each_return_measure():
     from nightdesk.return_study import peer_issuer_sensitivity
