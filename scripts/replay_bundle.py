@@ -2232,6 +2232,13 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
         if (expected_section and expected_section not in morning_brief
                 or morning_brief.count(marker) != expected_section.count(marker)):
             raise ValueError("Morning Brief EPS observations differ from the verified evidence")
+    if "earnings-calendar.json" in actual:
+        from scripts.review_workspaces import calendar_downloads, load_calendar
+
+        feed = load_calendar(root / "earnings-calendar.json")
+        for name, payload in calendar_downloads(feed).items():
+            if name not in actual or (root / name).read_bytes() != payload:
+                raise ValueError(f"Earnings calendar download differs from the sourced feed: {name}")
     verify_offline_links(root, actual)
     return manifest
 

@@ -801,6 +801,14 @@ def test_tonight_links_latest_archived_replay_without_the_curated_case(tmp_path)
     create_manifest(review)
     verify_manifest(review)
 
+    calendar = review / "calendar-mu-2026-12-17.ics"
+    original = calendar.read_bytes()
+    assert b"DTSTART:20261217T213000Z" in original
+    calendar.write_bytes(original.replace(b"DTSTART:20261217T213000Z", b"DTSTART:20261217T220000Z"))
+    create_manifest(review)
+    with pytest.raises(ValueError, match="Earnings calendar download differs from the sourced feed"):
+        verify_manifest(review)
+
     html = (review / "review.html").read_text(encoding="utf-8")
     assert 'href="release.html" data-latest-replay>Latest archived replay · AMD · Q3 FY2026' in html
     assert "Featured replay · NVDA" not in html

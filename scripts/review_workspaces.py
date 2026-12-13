@@ -808,20 +808,10 @@ def fold_ical_line(line):
     return b"\r\n".join(segments)
 
 
-def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micron_deadline=None, festive=False, nightly="", observations_feed=None, nightly_state=None, night=None):
-    from scripts import review_polish as P
-
-    def save_page(filename, title, label, body):
-        reset_label = "Show all covered companies" if filename == "morning-brief.html" else "Show all"
-        empty = ('<div class="nd-empty" data-watch-empty hidden><p>No entries match your current filters.</p>'
-                 f'<button type="button" data-clear-filter>{reset_label}</button></div>')
-        content = (f'<header class="nd-hero"><div><div class="nd-label">{label}</div><h1>{title}</h1></div></header>'
-                   f'<div class="nd-workspace">{watch_controls()}{body}{empty}</div>')
-        page = document(title, content, filename, festive=festive, script=SCRIPT + P.DRAWER + FRESHNESS_SCRIPT)
-        (root / filename).write_text(page.replace("</style>", STYLE + "</style>", 1), encoding="utf-8")
-
+def calendar_downloads(calendar_feed):
     events = calendar_events(calendar_feed)
     metadata = {(row["ticker"], row["period"]): row for row in calendar_feed["events"]}
+    downloads = {}
     for ticker, name, period, when, _, url in events:
         start = datetime.fromisoformat(when)
         utc = start.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
@@ -836,7 +826,29 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
             f"DTSTAMP:{stamp}", f"DTSTART:{utc}", f"SEQUENCE:{sequence}",
             f"SUMMARY:{ical_text(name)} earnings call", f"URL:{url}", "END:VEVENT", "END:VCALENDAR", "",
         ]
-        (root / filename).write_bytes(b"\r\n".join(map(fold_ical_line, lines)))
+        if filename in downloads:
+            raise ValueError(f"Earnings call calendar filename collision: {filename}")
+        downloads[filename] = b"\r\n".join(map(fold_ical_line, lines))
+    return downloads
+
+
+def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micron_deadline=None, festive=False, nightly="", observations_feed=None, nightly_state=None, night=None):
+    from scripts import review_polish as P
+
+    def save_page(filename, title, label, body):
+        reset_label = "Show all covered companies" if filename == "morning-brief.html" else "Show all"
+        empty = ('<div class="nd-empty" data-watch-empty hidden><p>No entries match your current filters.</p>'
+                 f'<button type="button" data-clear-filter>{reset_label}</button></div>')
+        content = (f'<header class="nd-hero"><div><div class="nd-label">{label}</div><h1>{title}</h1></div></header>'
+                   f'<div class="nd-workspace">{watch_controls()}{body}{empty}</div>')
+        page = document(title, content, filename, festive=festive, script=SCRIPT + P.DRAWER + FRESHNESS_SCRIPT)
+        (root / filename).write_text(page.replace("</style>", STYLE + "</style>", 1), encoding="utf-8")
+
+    events = calendar_events(calendar_feed)
+    metadata = {(row["ticker"], row["period"]): row for row in calendar_feed["events"]}
+    for filename, payload in calendar_downloads(calendar_feed).items():
+        (root / filename).write_bytes(payload)
+    (root / "earnings-calendar.json").write_text(json.dumps(calendar_feed, indent=2) + "\n", encoding="utf-8")
 
     days = []
     for day, entries in groupby(events, key=lambda event: date.fromisoformat(event[3][:10])):
@@ -860,7 +872,7 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
     )
     save_page("earnings-week.html", "Earnings week", "Company-confirmed calls · Eastern time",
               navigation + (P.advent(events) if festive else "") + '<p class="nd-muted">Selected company-confirmed earnings calls. '
-              'Follow a ticker to make this your agenda.</p><div data-agenda>' + ("".join(days) or '<p>No confirmed calls in this feed.</p>') + '</div>')
+              'Follow a ticker to make this your agenda. <a href="earnings-calendar.json">Download the source feed</a>.</p><div data-agenda>' + ("".join(days) or '<p>No confirmed calls in this feed.</p>') + '</div>')
 
     brief = '<p class="nd-muted">This bundle has no verified night shift receipt.</p>'
     if report:
