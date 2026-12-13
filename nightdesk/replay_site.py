@@ -39,6 +39,8 @@ OBSERVATIONS = {
     "amd_mi308_q1_china_guidance": "Q1 outlook for MI308 China revenue",
     "amd_mi308_revenue_in_guidance": "MI308 revenue included in Q4 guidance",
     "next_quarter_adjusted_eps_guidance": "Next-quarter adjusted EPS guidance midpoint",
+    "next_quarter_adjusted_eps_guidance_low": "Next-quarter adjusted EPS guidance lower bound",
+    "net_capital_expenditures": "Net capital expenditures",
     "revenue_guidance": "Revenue guidance midpoint",
     "guidance_band_pct": "Revenue guidance band",
     "prior_gaap_eps": "Prior-quarter diluted EPS · GAAP",

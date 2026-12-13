@@ -448,7 +448,13 @@ def test_micron_call_precedes_the_next_session_close(tmp_path):
     path = CASE.with_name("mu-fy26q4.json")
     intro = build_replay_site(path, tmp_path)
     assert intro.is_file()
+    assert "Net capital expenditures" not in intro.read_text(encoding="utf-8")
+    release = (tmp_path / "release.html").read_text(encoding="utf-8")
+    assert '$10.77 billion' in release
+    assert "What would change the view" not in release
     call = (tmp_path / "call.html").read_text(encoding="utf-8")
+    assert "What would change the view" in call
+    assert 'href="#obs-next_quarter_adjusted_eps_guidance_low"' in call
     assert "Next-quarter adjusted EPS guidance midpoint" in call
     assert "<h2>Call review</h2>" in call
     market = (tmp_path / "market.html").read_text(encoding="utf-8")

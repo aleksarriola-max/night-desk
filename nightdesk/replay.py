@@ -11,6 +11,7 @@ EPS_BASES = {
     "gaap_eps": "gaap-diluted", "prior_gaap_eps": "gaap-diluted",
     "adjusted_eps": "issuer-adjusted-diluted",
     "next_quarter_adjusted_eps_guidance": "issuer-adjusted-diluted",
+    "next_quarter_adjusted_eps_guidance_low": "issuer-adjusted-diluted",
     "adjusted_eps_reference": "issuer-adjusted-diluted",
     "study_eps_reference": "issuer-adjusted-diluted",
 }
@@ -26,6 +27,7 @@ RELEASE_OBSERVATIONS = {
     "nvda_blackwell_revenue", "nvda_adjusted_gross_margin", "nvda_prior_adjusted_gross_margin_recap",
     "nvda_next_adjusted_gross_margin_guide", "nvda_next_gross_margin_guide_band",
     "nvda_gross_margin_excluding_h20", "nvda_h20_charge",
+    "net_capital_expenditures", "next_quarter_adjusted_eps_guidance_low",
 }
 POST_RELEASE_OBSERVATIONS = {
     "after_close", "benchmark_after_close", "current_fy28_growth", "preliminary_fy28_growth",

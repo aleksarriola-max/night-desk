@@ -43,6 +43,23 @@
       }
     }
   },
+  "research_notes": [
+    {
+      "kind": "Interpretation",
+      "text": "The Q4 release supports a higher near-term earnings base. Revenue and adjusted diluted EPS exceeded their prior guidance midpoints. The Q1 adjusted EPS midpoint implies another sequential increase if delivered.",
+      "evidence": ["revenue", "revenue_guidance", "adjusted_eps", "adjusted_eps_reference", "next_quarter_adjusted_eps_guidance"]
+    },
+    {
+      "kind": "Counterpoint",
+      "text": "Capacity expansion carries a cash commitment. Q4 net capital expenditures were $10.77 billion. Check whether operating cash generation continues to fund that investment before extrapolating the EPS increase.",
+      "evidence": ["net_capital_expenditures"]
+    },
+    {
+      "kind": "What would change the view",
+      "text": "Revisit the higher earnings base if Q1 adjusted diluted EPS lands below $37.15, the bottom of the September guidance range. An outcome from $37.15 to just under $38.15 stays within guidance and falls below the midpoint used in the sealed scenario.",
+      "evidence": ["next_quarter_adjusted_eps_guidance", "next_quarter_adjusted_eps_guidance_low"]
+    }
+  ],
   "observations": {
     "revenue_guidance": {
       "source": "prior",
@@ -75,6 +92,19 @@
       "source": "release",
       "locator": "Lead paragraph, diluted non-GAAP EPS",
       "value": "33.42",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted"
+    },
+    "net_capital_expenditures": {
+      "source": "release",
+      "locator": "Quarterly highlights, investments in capital expenditures, net",
+      "value": "10.77",
+      "unit": "USD billions"
+    },
+    "next_quarter_adjusted_eps_guidance_low": {
+      "source": "release",
+      "locator": "Business Outlook FQ1-27, non-GAAP diluted EPS ($38.15 less the $1.00 band)",
+      "value": "37.15",
       "unit": "USD/share",
       "basis": "issuer-adjusted-diluted"
     },
