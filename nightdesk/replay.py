@@ -170,6 +170,8 @@ def evaluate(raw, as_of=None):
         ("benchmark_return_pct", "benchmark_after_close", "benchmark_before_close"),
     ):
         if {observed, reference} <= visible.keys():
+            if observed in EPS_BASES and visible[observed].get("share_basis") != visible[reference].get("share_basis"):
+                raise ValueError(f"EPS observations use different share bases for {name}")
             before, after = visible[reference], visible[observed]
             if before["unit"] != after["unit"]:
                 raise ValueError(f"Incompatible units for {name}")

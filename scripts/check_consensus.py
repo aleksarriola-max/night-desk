@@ -6,7 +6,7 @@ import json
 import re
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from urllib.error import HTTPError
@@ -92,7 +92,9 @@ def weekly_pdf_evidence(raw, page_number, issuer):
     pattern = (rf"{issuer} \S+ \d{{2}}:\d{{2}} \d{{2}}:\d{{2}} {DECIMAL}"
                if issuer in ("AMD Advanced Micro Devices Inc", "NVDA NVIDIA Corp") else rf"{issuer} .*?{DECIMAL} \1")
     match = re.search(pattern, page)
-    created = datetime.strptime(pdf.metadata["/CreationDate"], "D:%Y%m%d%H%M%SZ").replace(tzinfo=timezone.utc)
+    created = pdf.metadata.creation_date
+    if created is None or created.utcoffset() is None:
+        raise ValueError("Consensus PDF creation timestamp requires a UTC offset")
     return match.group(1), match.group(), created
 
 
@@ -127,6 +129,7 @@ def verify(path, captures, retained=None):
     if parts.scheme != "https" or parts.netloc != publisher:
         raise ValueError("Unexpected consensus publisher")
     pdf_rows = {
+        "nvda-fy25q1": (2, "NVDA NVIDIA Corp"),
         "nvda-fy25q3": (1, "NVDA NVIDIA Corp"),
         "nvda-fy26q3": (2, "NVDA NVDA NVIDIA NVIDIA Corp Corp"),
         "avgo-fy25q4": (2, "AVGO AVGO Broadcom Broadcom Inc Inc"),

@@ -507,3 +507,13 @@ def test_amd_q3_2024_distinguishes_prepared_remarks_from_qa(tmp_path):
     assert 'href="#obs-amd_data_center_gpu_outlook_floor">October outlook · above $5.0B' in html
     market_html = (tmp_path / "market.html").read_text(encoding="utf-8")
     assert "Call evidence by section" not in market_html and "Threshold +0.50 billion USD" not in market_html
+
+
+def test_replay_requires_a_common_split_basis_for_eps_comparison():
+    from nightdesk.replay import evaluate
+
+    case = json.loads(CASE.with_name("nvda-fy25q1.json").read_bytes())
+    assert evaluate(json.dumps(case).encode())["metrics"]["adjusted_eps_vs_estimate_pct"] == "9.68"
+    case["observations"]["adjusted_eps_reference"]["share_basis"] = "Post-split shares"
+    with pytest.raises(ValueError, match="different share bases"):
+        evaluate(json.dumps(case).encode())

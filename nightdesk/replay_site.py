@@ -498,6 +498,8 @@ def write_replay_comparison(bundles, destination):
                               if reference_url.scheme == "https" and reference_url.hostname else label)
             estimate = comparison_value(reference, "USD/share")
             actual = comparison_value(reported_eps, "USD/share")
+            share_basis = reported_eps.get("share_basis")
+            basis_note = f"<br>{escape(share_basis)}" if share_basis else ""
             difference = Decimal(reported_eps["value"]) - Decimal(reference["value"])
             direction = "Beat" if difference > 0 else "Miss" if difference < 0 else "Met"
             surprise = f'{direction}<br>{difference:+.2f} USD/share'
@@ -524,7 +526,7 @@ def write_replay_comparison(bundles, destination):
                 "eps_surprise_usd_per_share": str(difference), "eps_surprise_pct": str(eps_percent) if eps_percent is not None else None,
                 "stock_return_pct": str(raw_return) if raw_return is not None else None,
                 "benchmark_relative_pp": raw_relative, "benchmark": benchmark,
-                "reference_label": reference_label,
+                "reference_label": reference_label, "eps_share_basis": share_basis,
                 "estimate_method": (data.get("study_cohort") or {}).get("estimate_method"),
                 "reference_source": reference["url"], "reported_source": reported_eps["url"],
                 "market_replay_path": Path(link).with_name("market.html").as_posix(), "replay_sha256": data["input_sha256"],
@@ -532,7 +534,7 @@ def write_replay_comparison(bundles, destination):
             relative_move = f'{Decimal(raw_relative):+.2f} pp' if raw_relative is not None else "Unavailable"
             eps_rows.append(f'<tr data-eps="{direction.lower()}" data-move="{reaction}" {reference_filter} {filters} '
                             f'data-export="{export}"><th scope="row">{name}</th><td>{estimate}<br>{reference_link}</td>'
-                            f'<td>{actual}</td><td>{surprise}</td>'
+                            f'<td>{actual}{basis_note}</td><td>{surprise}</td>'
                             f'<td>{price_move}<br><span class="relative-return">Vs. index {relative_move}</span></td></tr>')
             directions[direction.lower(), reaction] += 1
         if reported := observations.get("hyperscale_revenue_reported"):
