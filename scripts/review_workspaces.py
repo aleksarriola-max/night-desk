@@ -383,6 +383,7 @@ function render(message = '') {
   if (weekStatus) weekStatus.textContent = 'Week of ' + week + ' · ' + (usingDeviceDays ? deviceZone : 'Eastern time') +
     (hasWeek ? '' : ' · No confirmed calls in this feed');
   if (weekNav) {
+    weekNav.hidden = false;
     for (const link of weekNav.querySelectorAll('[data-week]')) {
       const destinations = {previous: shiftWeek(week, -1), next: shiftWeek(week, 1),
         current: currentWeek(), archive: usingDeviceDays && rows.length
@@ -732,7 +733,7 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, fest
     archive_day = date.fromisoformat(events[-1][3][:10]) if events else None
     archive_week = archive_day - timedelta(days=archive_day.weekday()) if archive_day else ""
     navigation = (
-        f'<nav aria-label="Earnings calendar weeks" data-week-nav data-archive-week="{archive_week}">'
+        f'<nav aria-label="Earnings calendar weeks" data-week-nav data-archive-week="{archive_week}" hidden>'
         '<a data-week="previous">Previous week</a> · <a data-week="current">This week</a> · '
         '<a data-week="next">Next week</a> · <a data-week="archive">Latest archived week</a></nav>'
         '<form data-week-jump hidden><label>Choose a date <input type="date" name="date" '
@@ -742,11 +743,11 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, fest
         '<option value="after-close">After market close</option><option value="before-open">Before market open</option>'
         '<option value="before-call">Before the call</option></select></label> '
         '<label><input type="checkbox" data-device-times>Group by device time</label></form>'
-        '<p data-week-status role="status"></p>'
+        '<p data-week-status role="status">Showing all confirmed calls in the archive, in Eastern time.</p>'
     )
     save_page("earnings-week.html", "Earnings week", "Company-confirmed calls · Eastern time",
               navigation + (P.advent(events) if festive else "") + '<p class="nd-muted">Selected company-confirmed earnings calls. '
-              'Follow a ticker to make this your agenda.</p><div data-agenda>' + "".join(days) + '</div>')
+              'Follow a ticker to make this your agenda.</p><div data-agenda>' + ("".join(days) or '<p>No confirmed calls in this feed.</p>') + '</div>')
 
     brief = '<p class="nd-muted">This bundle has no verified night shift receipt.</p>'
     if report:

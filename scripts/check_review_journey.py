@@ -236,6 +236,23 @@ def verify_calendar_timezone(page, base_url):
     expect(micron.locator("[data-device-time]")).to_be_hidden()
 
 
+def verify_static_review(page, base_url):
+    page.goto(base_url + "earnings-week.html")
+    expect(page.get_by_text("Showing all confirmed calls in the archive", exact=False)).to_be_visible()
+    expect(page.get_by_role("navigation", name="Earnings calendar weeks")).to_be_hidden()
+    micron = page.locator("[data-agenda] [data-watch-row=MU]")
+    expect(micron.get_by_role("link", name="Add to calendar")).to_have_attribute(
+        "href", "calendar-mu-2026-12-17.ics")
+    expect(micron.get_by_role("link", name="Prepare for Micron")).to_be_visible()
+
+    page.goto(base_url + "earnings.html")
+    expect(page.get_by_role("link", name="Practice this replay")).to_be_hidden()
+    expect(page.get_by_role("button", name="Show the math")).to_be_hidden()
+    page.get_by_role("navigation", name="Replay stages").get_by_role("link", name="Results published").click()
+    expect(page).to_have_url(base_url + "release.html")
+    expect(page.get_by_role("table", name="Available observations and sources")).to_be_visible()
+
+
 def check_review_journey(root, *, chromium=None):
     handler = partial(SimpleHTTPRequestHandler, directory=root)
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
@@ -251,6 +268,9 @@ def check_review_journey(root, *, chromium=None):
                 temporary = browser.new_page(viewport={"width": 1440, "height": 900})
                 verify_temporary_watchlist(temporary, f"http://127.0.0.1:{server.server_port}/")
                 temporary.context.close()
+                static = browser.new_page(viewport={"width": 390, "height": 900}, java_script_enabled=False)
+                verify_static_review(static, f"http://127.0.0.1:{server.server_port}/")
+                static.context.close()
                 tokyo = browser.new_page(viewport={"width": 390, "height": 900}, timezone_id="Asia/Tokyo")
                 verify_calendar_timezone(tokyo, f"http://127.0.0.1:{server.server_port}/")
                 tokyo.context.close()

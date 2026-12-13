@@ -65,7 +65,7 @@ def write_timeline(root, replay, *, festive):
                    f'<p><strong>What changed?</strong> {escape(changed)}</p>'
                    f'<p><strong>What was known?</strong> {escape(known)}</p>'
                    f'<p><strong>What remains unknown?</strong> {escape(pending)}</p></section>' + article)
-        tabs.append(f'<a href="#{key}" data-stage="{key}"><span class="nd-stop" aria-hidden="true"></span>'
+        tabs.append(f'<a href="{filename}" data-stage="{key}"><span class="nd-stop" aria-hidden="true"></span>'
                     f'<small><time datetime="{when}">{display_time(stage["as_of"])}</time></small>'
                     f'{label}<span class="nd-stop-preview" hidden>{escape(preview)}</span></a>')
         panels.append((key, article))
@@ -89,8 +89,8 @@ def write_timeline(root, replay, *, festive):
     anchors = "".join(f'<span id="{key}" hidden></span>' for key, _ in panels)
     links = ('<div class="nd-hero-actions"><a class="nd-button" href="input.json" data-hide-in-practice download>Export case input</a> '
              '<a class="nd-outline" href="proof.html#verification-receipts">Verify the evidence</a>'
-             + (' <button type="button" class="nd-outline" data-drawer-template="nd-math" data-replay-math data-drawer-title="Show the math">Show the math</button>' if maths else '')
-             + ' <a class="nd-outline" href="earnings.html?practice=1#before" data-hide-in-practice>Practice this replay</a></div>')
+             + (' <button type="button" class="nd-outline" data-drawer-template="nd-math" data-replay-math hidden data-drawer-title="Show the math">Show the math</button>' if maths else '')
+             + ' <a class="nd-outline" href="earnings.html?practice=1#before" data-hide-in-practice hidden>Practice this replay</a></div>')
     content = (hero("Featured replay · NVIDIA", "Q3 FY2027, <em>replayed.</em>", links) + practice + timeline
                + f'{anchors}<div class="nd-replay-view" id="nd-stage">{panels[0][1]}</div>{templates}'
                + '<p><a class="nd-stamp" href="proof.html">Proof on Archil</a></p>' + "".join(maths))
@@ -98,6 +98,8 @@ def write_timeline(root, replay, *, festive):
 const stage=document.getElementById('nd-stage'), tabs=[...document.querySelectorAll('[data-stage]')];
 const stageFiles={ 'index.html':'before','release.html':'release','market.html':'close','call.html':'call' };
 const practice=new URL(location.href).searchParams.get('practice')==='1';
+for(const tab of tabs)tab.href='#'+tab.dataset.stage;
+if(!practice)document.querySelector('a[href^="earnings.html?practice=1"]').hidden=false;
 const exercise=document.getElementById('nd-practice');
 const hypothesis=exercise.querySelector('textarea');
 const practiceStatus=exercise.querySelector('[data-practice-status]');
