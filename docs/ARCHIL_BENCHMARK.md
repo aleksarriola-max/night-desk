@@ -51,3 +51,13 @@ python scripts/check_brief_reader_visibility.py out/brief-reader-visibility.json
 The proof records both readers before the fault, after deliberate exit and before recovery, during recovery, and after a further retry. The prior brief and the recovered brief are included in the receipt with full hashes, byte counts and committed publication paths. It also records the staged version's hash and verifies that it was never returned by a probe.
 
 Recovery timing starts just before the recovery call is dispatched from the orchestrator. The receipt reports the end of the first successful probe returning the new brief. The mounted probe starts a fresh microVM for each observation. The S3 adapter performs fresh GETs against the Archil API. Both times include probe work and transport, and timings from a single run cannot establish a performance advantage. The interval from fault observation includes an intentional diagnostic hold before recovery. No browser or CDN refresh is measured. [First mounted and S3 reader experiment](https://github.com/aleksarriola-max/night-desk/actions/runs/49163069443)
+
+## Incremental replay with a warm cache
+
+The experiment stages two frozen snapshots of the same earnings cases and seeds the cache from the original snapshot once. The partial snapshot adds a synthetic $0.01 to the closing price in every seventh fixture, for eight revised inputs. These fixture revisions are for replay testing only and are never treated as market observations. Every timed trial starts from the same original cache. Results written by one trial cannot warm the next one.
+
+```bash
+python scripts/measure_archil_incremental.py out/incremental.json --disk YOUR_SCRATCH_DISK
+```
+
+Compare three trials per configuration, alternating the execution order. Detection hashes every snapshot input and matches the cache by input and replay engine hash. Replay starts up to the configured number of workers and writes only changed output. Verification checks all result bytes on Archil, including the reused results, and commits a complete manifest. Its digest must equal the independent full recomputation of that snapshot. Stage and seed costs are excluded; they are not savings per trial. The phase timings include fresh exec overhead. Worker rows in the receipt separately record their compute and result write time. An unchanged run starts zero replay workers at either concurrency setting. [Initial Archil run](https://github.com/aleksarriola-max/night-desk/actions/runs/49164719552)
