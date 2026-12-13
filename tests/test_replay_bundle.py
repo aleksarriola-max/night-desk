@@ -291,7 +291,10 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
 
     from nightdesk.replay import replay
     from nightdesk.return_study import validate
-    from scripts.replay_bundle import study_event_section, study_issuer_section, study_score_section, threshold_study_section
+    from scripts.replay_bundle import (
+        study_availability_section, study_event_section, study_issuer_section, study_score_section,
+        threshold_study_section,
+    )
 
     examples = Path(__file__).resolve().parents[1] / "examples"
     study = validate([replay(path) for path in sorted(examples.glob("*-fy??q?.json"))])
@@ -333,8 +336,12 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert 'AVGO</th><td>8</td><td>0</td><td>0</td>' in issuers
 
     cases = [{"input_sha256": row["input_sha256"], "replay": f'case-{i}/replay.json'}
-             for i, row in enumerate(study["folds"])]
+             for i, row in enumerate(study["folds"] + study["excluded_input_cases"])]
     (tmp_path / "replay-cases.json").write_text(json.dumps(cases), encoding="utf-8")
+    availability = study_availability_section(tmp_path, study)
+    broadcom_q2 = availability.split("AVGO Q2 FY2026</a>", 1)[1].split("</tr>", 1)[0]
+    assert "Observed -12.59%<br>Range unavailable" in broadcom_q2
+    assert "Observed -12.50 pp<br>Range unavailable" in broadcom_q2
     events = study_event_section(tmp_path, study)
     assert events.count("<br>Outside</td>") == 12
     assert events.count("<br>Inside</td>") == 16

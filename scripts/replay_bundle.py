@@ -844,16 +844,21 @@ def study_availability_section(root, study):
         return f'<th scope="row"><a href="{target}">{title}</a></th>'
 
     def availability(fold, stock):
-        if matched_intervals(fold, stock=stock) is not None:
-            return "Scored"
-        range_key, count_key = ("stock_range_pct", "stock_n") if stock else ("range_pp", "n")
-        if fold["observed_stock_return_pct" if stock else "observed_return_pp"] is None:
+        measure = "observed_stock_return_pct" if stock else "observed_return_pp"
+        observed = fold[measure]
+        if observed is None:
             return "Outcome unavailable"
+        unit = "%" if stock else " pp"
+        outcome = f"Observed {Decimal(observed):+.2f}{unit}"
+        if matched_intervals(fold, stock=stock) is not None:
+            return f"{outcome}<br>Scored"
+        range_key, count_key = ("stock_range_pct", "stock_n") if stock else ("range_pp", "n")
         conditional = fold["scenarios"][fold["realized_scenario"]]
         missing = [(label, int(model[count_key])) for label, model in
                    (("issuer history", fold["baseline"]), ("history by EPS outcome", conditional))
                    if model[range_key] is None]
-        return "Range unavailable (" + "; ".join(f"{label}: {count} prior" for label, count in missing) + ")"
+        counts = ", ".join(f"{label}: {count} prior" for label, count in missing)
+        return f"{outcome}<br>Range unavailable ({counts})"
 
     reasons = {
         "missing_pre_release_eps_reference": "Missing pre-release EPS reference",
@@ -864,7 +869,7 @@ def study_availability_section(root, study):
     rows = []
     for fold in folds:
         stock, relative = availability(fold, True), availability(fold, False)
-        if (stock, relative) != ("Scored", "Scored"):
+        if not all(matched_intervals(fold, stock=measure) is not None for measure in (True, False)):
             rows.append(f'<tr>{event_title(fold)}<td>{stock}</td><td>{relative}</td></tr>')
     for item in excluded:
         detail = escape("; ".join(reasons.get(reason, reason) for reason in item["reasons"]))
@@ -873,7 +878,7 @@ def study_availability_section(root, study):
         return ""
     minimum = int(study["minimum_comparables"])
     return f"""<details><summary>Events without both paired scores ({len(rows)})</summary>
-<p>Each issuer-history range requires {minimum} comparable prior outcomes. Prior counts are evaluated at that event's cutoff.</p>
+<p>Each issuer-history range requires {minimum} comparable prior outcomes. Prior counts are evaluated at that event's cutoff. Observed returns are shown when available.</p>
 <table><caption>Reasons an event has no paired score</caption><thead>
 <tr><th scope="col">Event</th><th scope="col">Stock return</th><th scope="col">Benchmark-relative return</th></tr>
 </thead><tbody>{"".join(rows)}</tbody></table></details>"""
