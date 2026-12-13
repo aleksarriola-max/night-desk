@@ -467,7 +467,10 @@ whether a brief was written and its path. If the shift exceeded the coverage
 budget, it can confirm the separate hold receipt without treating the
 preview as a published brief. Exit code 1 indicates that the
 archive could not confirm the attempt. The command leaves the disk and the
-local report untouched.
+local report untouched. For a committed attempt with an archived response,
+add `--restore-to out/restored-run` to write a new report, Markdown brief and
+site into a new directory. The command verifies the archived response hash
+before rebuilding the files.
 
 In GitHub Actions the report also records the event type, commit and run
 link. Use the event field to distinguish scheduled runs from manual or PR

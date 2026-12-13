@@ -295,7 +295,7 @@ def latest_brief(ledger, keys):
     return next((claim["brief"] for claim in reversed(ledger) if claim.get("brief") in keys), None)
 
 
-def build(d, outdir, res=None, brief_file=None, run_report=None):
+def build(d, outdir, res=None, brief_file=None, run_report=None, *, include_last_change=True):
     """brief_file: render an ARCHIVED brief ('latest' or e.g. 2026-12-11.md) from the append-only claims ledger."""
     outdir = pathlib.Path(outdir); outdir.mkdir(parents=True, exist_ok=True)
     keys = [o.key for o in d.list_objects("briefs/").objects if o.key.endswith(".md")]
@@ -328,7 +328,7 @@ def build(d, outdir, res=None, brief_file=None, run_report=None):
     elif res is None:
         A.deploy(d)
         res = A.run_remote(d, "night --no-write")
-    if (not brief_file and keys
+    if (include_last_change and not brief_file and keys
             and (res.get("publication_withheld")
                  or not any(not claim["kind"].startswith("setup") for claim in res["claims"]))):
         if previous := latest_brief(brief_ledger(d), keys):

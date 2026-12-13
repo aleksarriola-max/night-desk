@@ -88,6 +88,11 @@ def run_shift_with_lost_acknowledgment(disk, destination, options):
     assert report["run"] == result["run_ts"] and report["published"] == result["wrote"]
     assert (destination / "latest_brief.md").read_text(encoding="utf-8") == result["brief"]
     assert (destination / "site/index.html").is_file()
+    restored = destination / "restored"
+    with patch.object(archil_io, "connect", return_value=disk):
+        cli.cmd_check_run(SimpleNamespace(report=destination / "run-report.json", disk="isolated", restore_to=restored))
+    assert (restored / "latest_brief.md").read_bytes() == (destination / "latest_brief.md").read_bytes()
+    assert (restored / "site/index.html").is_file()
     return report
 
 

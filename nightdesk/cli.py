@@ -351,6 +351,29 @@ def cmd_run(a):
         sys.exit(3)
 
 
+def restore_run_artifacts(disk, destination, report, result):
+    """Render the verified response into a new directory without running another shift."""
+    from tempfile import TemporaryDirectory
+    from . import site
+
+    destination = pathlib.Path(destination).resolve()
+    if destination.exists():
+        raise ValueError(f"Restore destination already exists: {destination}")
+    restored = {**report, "run": result["run_ts"], "published": result["wrote"],
+                "verified_changes": result["changes"]}
+    restored["stages"] = {**report.get("stages", {})}
+    restored["stages"]["publish"] = {**restored["stages"].get("publish", {}), "status": "confirmed_from_archil"}
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".nightdesk-restore-", dir=destination.parent) as scratch:
+        bundle = pathlib.Path(scratch) / "artifacts"
+        bundle.mkdir()
+        (bundle / "run-report.json").write_text(json.dumps(restored, indent=2) + "\n", encoding="utf-8")
+        (bundle / "latest_brief.md").write_text(result["brief"], encoding="utf-8")
+        site.build(disk, bundle / "site", result, run_report=restored, include_last_change=False)
+        bundle.rename(destination)
+    return str(destination)
+
+
 def cmd_check_run(a):
     """Inspect the exact attempt named in a local run report."""
     import re
@@ -362,7 +385,10 @@ def cmd_check_run(a):
             or not isinstance(coverage_id, str) or not re.fullmatch(r"[0-9a-f]{64}", coverage_id)):
         raise SystemExit("Run report requires a valid attempt ID and coverage SHA-256.")
     disk = A.connect(a.disk, create=False)
+    destination = getattr(a, "restore_to", None)
     if report.get("publication_withheld") is True:
+        if destination is not None:
+            raise SystemExit("A held preview has no committed result to restore.")
         archived = A.read(disk, f"attempts/held/{attempt_id}.json")
         receipt = None
         if archived and hashlib.sha256(archived.encode()).hexdigest() == report.get("held_receipt_sha256"):
@@ -377,10 +403,20 @@ def cmd_check_run(a):
             raise SystemExit(1)
         return
     committed = find_committed_run(disk, attempt_id, coverage_id)
+    restored = {}
+    if destination is not None and committed is not None:
+        result = read_committed_result(disk, attempt_id, committed)
+        if result is None:
+            raise SystemExit("The committed attempt has no verifiable archived response to restore.")
+        try:
+            restored["restored_to"] = restore_run_artifacts(disk, destination, report, result)
+        except (OSError, ValueError) as exc:
+            raise SystemExit(str(exc)) from exc
     print(json.dumps({
         "attempt_id": attempt_id, "coverage_sha256": coverage_id,
         "status": "confirmed_from_archil" if committed else "unconfirmed",
         "archived_run": committed,
+        **restored,
     }, indent=2))
     if committed is None:
         raise SystemExit(1)
@@ -777,7 +813,9 @@ def main():
     s.add_argument("--site", action="store_true", help="also build the static brief site"); s.set_defaults(f=cmd_run)
     s = sp.add_parser("brief", help="print the latest archived brief"); s.add_argument("file", nargs="?"); s.set_defaults(f=cmd_brief)
     s = sp.add_parser("check-run", help="confirm an earlier run using its local report and the Archil log")
-    s.add_argument("report", nargs="?", default=str(OUT / "run-report.json")); s.set_defaults(f=cmd_check_run)
+    s.add_argument("report", nargs="?", default=str(OUT / "run-report.json"))
+    s.add_argument("--restore-to", type=pathlib.Path, help="rebuild verified artifacts in a new directory")
+    s.set_defaults(f=cmd_check_run)
     s = sp.add_parser("status", help="disk + run status"); s.set_defaults(f=cmd_status)
     s = sp.add_parser("dossier", help="print a company's living notebook"); s.add_argument("ticker"); s.set_defaults(f=cmd_dossier)
     s = sp.add_parser("verify", help="re-verify every archived claim against the disk (tamper test)"); s.set_defaults(f=cmd_verify)
