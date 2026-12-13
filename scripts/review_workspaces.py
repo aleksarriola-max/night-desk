@@ -213,6 +213,15 @@ let lastRemoved;
 const briefFilters = workspace.querySelector('[data-brief-filters]');
 const typeChoice = briefFilters?.querySelector('[data-observation-type]');
 const unreadOnly = briefFilters?.querySelector('[data-unread-only]');
+const undoRead = briefFilters?.querySelector('[data-undo-read]');
+let lastReadChange;
+function setObservationRead(key, read) {
+  if (read) readObservations.add(key); else readObservations.delete(key);
+  let message = read ? 'Marked read' : 'Marked unread';
+  try { localStorage.setItem(readKey, JSON.stringify([...readObservations])); }
+  catch { message += ' for this page only'; }
+  render(message);
+}
 function readFilters() {
   const query = new URL(location.href).searchParams;
   if (typeChoice) {
@@ -379,6 +388,7 @@ function render(message = '') {
   if (briefFilters) {
     const count = briefFilters.querySelector('[data-brief-count]');
     count.textContent = visible + (visible === 1 ? ' matching observation' : ' matching observations');
+    undoRead.hidden = !lastReadChange;
   }
   if (weekStatus) weekStatus.textContent = 'Week of ' + week + ' · ' + (usingDeviceDays ? deviceZone : 'Eastern time') +
     (hasWeek ? '' : ' · No confirmed calls in this feed');
@@ -466,16 +476,21 @@ form.addEventListener('submit', event => {
   input.value = '';
   input.focus();
 });
+undoRead?.addEventListener('click', () => {
+  if (!lastReadChange) return;
+  const {key, wasRead, mark} = lastReadChange;
+  lastReadChange = undefined;
+  setObservationRead(key, wasRead);
+  (mark.closest('[hidden]') ? unreadOnly : mark)?.focus();
+});
 workspace.addEventListener('click', event => {
   const mark = event.target.closest('[data-read-toggle]');
   if (mark) {
     const key = mark.closest('[data-observation]').dataset.observation;
-    if (readObservations.has(key)) readObservations.delete(key); else readObservations.add(key);
-    let message = readObservations.has(key) ? 'Marked read' : 'Marked unread';
-    try { localStorage.setItem(readKey, JSON.stringify([...readObservations])); }
-    catch { message += ' for this page only'; }
-    render(message);
-    if (mark.closest('[hidden]')) unreadOnly?.focus();
+    const wasRead = readObservations.has(key);
+    lastReadChange = {key, wasRead, mark};
+    setObservationRead(key, !wasRead);
+    if (mark.closest('[hidden]')) undoRead?.focus();
     return;
   }
   const toggle = event.target.closest('[data-watch-toggle]');
@@ -504,6 +519,7 @@ workspace.querySelector('[data-clear-filter]')?.addEventListener('click', () => 
 });
 window.addEventListener('storage', event => {
   if (event.key === readKey || event.key === null) {
+    lastReadChange = undefined;
     loadReadObservations();
     render();
   }
@@ -772,6 +788,7 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, fest
         '<label>Research type <select data-observation-type><option value="">All observations</option>'
         '<option value="filing">SEC filings</option><option value="eps">Historical EPS</option></select></label> '
         '<label><input type="checkbox" data-unread-only>Unread only</label> '
+        '<button type="button" data-undo-read hidden>Undo read status change</button> '
         '<span data-brief-count role="status"></span></section>'
     )
     save_page("morning-brief.html", "Morning brief", "Verified overnight research",
