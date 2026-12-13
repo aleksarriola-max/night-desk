@@ -105,6 +105,27 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
+def fetch_publisher_bytes(request, *, limit):
+    opener = build_opener(NoRedirect())
+    for attempts in range(1, 4):
+        delay = 2 ** (attempts - 1)
+        try:
+            with opener.open(request, timeout=15) as response:
+                return response.read(limit + 1), attempts
+        except HTTPError as exc:
+            if attempts == 3 or exc.code not in (408, 429, 500, 502, 503, 504):
+                raise
+            retry_after = exc.headers.get("Retry-After") if exc.headers else None
+            if retry_after:
+                if not retry_after.isdecimal() or int(retry_after) > 5:
+                    raise
+                delay = max(delay, int(retry_after))
+        except (TimeoutError, ConnectionError, URLError):
+            if attempts == 3:
+                raise
+        time.sleep(delay)
+
+
 def download(url, hostname, prefix):
     parts = urlsplit(url)
     if (parts.scheme != "https" or parts.netloc != hostname or not parts.path.startswith(prefix)
@@ -114,8 +135,7 @@ def download(url, hostname, prefix):
         # The issuer redirects these files to its designated public CDN.
         url = parts._replace(netloc="s201.q4cdn.com", path="/141608511" + parts.path).geturl()
     req = Request(url, headers={"User-Agent": "NightDesk verification/1.0", "Accept": "application/pdf"})
-    with build_opener(NoRedirect()).open(req, timeout=30) as response:
-        raw = response.read(MAX_PDF_BYTES + 1)
+    raw, _ = fetch_publisher_bytes(req, limit=MAX_PDF_BYTES)
     if len(raw) > MAX_PDF_BYTES or not raw.startswith(b"%PDF-"):
         raise ValueError("Source did not return a PDF within the size limit")
     return raw
@@ -243,6 +263,8 @@ def refresh_transcripts(disk, rows, discovery=None):
         if source not in downloads:
             try:
                 downloads[source] = download(*publisher_target(ticker, source))
+            except HTTPError as exc:
+                downloads[source] = f"HTTP {exc.code}"
             except (OSError, ValueError) as exc:
                 downloads[source] = type(exc).__name__
         raw = downloads[source]
@@ -309,25 +331,7 @@ class AMDTranscriptIndex(HTMLParser):
 def discover_amd_transcripts():
     request = Request(AMD_RESULTS_INDEX, headers={"User-Agent": "NightDesk verification/1.0",
                                                   "Accept": "text/html"})
-    opener = build_opener(NoRedirect())
-    for attempts in range(1, 4):
-        delay = 2 ** (attempts - 1)
-        try:
-            with opener.open(request, timeout=15) as response:
-                raw = response.read(3_000_001)
-            break
-        except HTTPError as exc:
-            if attempts == 3 or exc.code not in (408, 429, 500, 502, 503, 504):
-                raise
-            retry_after = exc.headers.get("Retry-After") if exc.headers else None
-            if retry_after:
-                if not retry_after.isdecimal() or int(retry_after) > 5:
-                    raise
-                delay = max(delay, int(retry_after))
-        except (TimeoutError, ConnectionError, URLError):
-            if attempts == 3:
-                raise
-        time.sleep(delay)
+    raw, attempts = fetch_publisher_bytes(request, limit=3_000_000)
     if len(raw) > 3_000_000:
         raise ValueError("AMD publisher index exceeded the size limit")
     parser = AMDTranscriptIndex()

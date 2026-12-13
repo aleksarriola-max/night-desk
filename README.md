@@ -349,7 +349,9 @@ Verification against the original webcast audio remains pending.
 The plan in `examples/nightly-transcript-plan.json`
 pins the PDF, extracted page and matching passage by SHA-256.
 When the publisher changes a document, Night Desk records the failed
-verification and keeps the previously archived receipt available. The
+verification and keeps the previously archived receipt available. Temporary HTTP
+failures on the publisher index and PDF downloads get a bounded retry. A final
+HTTP failure includes its status code in the run report. The
 nightly site and run report show the transcript stage and its coverage.
 
 For a transcript PDF you are authorized to use, the optional

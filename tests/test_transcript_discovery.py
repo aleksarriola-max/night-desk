@@ -57,6 +57,27 @@ def test_amd_discovery_retries_temporary_errors_and_preserves_permanent_denials(
     assert sleeps == [3, 2]
 
 
+def test_transcript_pdf_recovers_a_temporary_server_error(monkeypatch):
+    from urllib.error import HTTPError
+
+    url = "https://d1io3yog0oux5.cloudfront.net/_abc/amd/db/841/9247/webcast_transcript/q3.pdf"
+    responses = iter([HTTPError(url, 503, "Unavailable", {}, None), b"%PDF-test"])
+    sleeps = []
+    monkeypatch.setattr(transcript.time, "sleep", sleeps.append)
+
+    class Opener:
+        def open(self, request, timeout):
+            assert request.full_url == url
+            response = next(responses)
+            if isinstance(response, HTTPError):
+                raise response
+            return BytesIO(response)
+
+    monkeypatch.setattr(transcript, "build_opener", lambda _: Opener())
+    assert transcript.download(*transcript.publisher_target("AMD", url)) == b"%PDF-test"
+    assert sleeps == [1]
+
+
 def test_amd_cover_quarter_reads_only_title():
     covers = [
         ("AMD Q3 2026 Earnings Call", "2026Q3"),
