@@ -300,16 +300,28 @@ def test_check_run_confirms_a_held_publication_by_digest(monkeypatch, tmp_path, 
     disk = Disk()
     key = f"attempts/held/{attempt}.json"
     original = {"attempt_id": attempt, "coverage_sha256": coverage,
-                "reason": "coverage_budget_exceeded", "published": False}
+                "reason": "coverage_budget_exceeded", "published": False,
+                "run": "2026-12-12T10:30:00Z", "ticker_count": 3, "failed_tickers": ["AMD", "AVGO"]}
     disk.objects[key] = json.dumps(original).encode()
     report = tmp_path / "run-report.json"
-    report.write_text(json.dumps({"attempt_id": attempt, "coverage_sha256": coverage,
-                                  "publication_withheld": True,
-                                  "held_receipt_sha256": hashlib.sha256(disk.objects[key]).hexdigest()}), encoding="utf-8")
+    report_data = {"attempt_id": attempt, "coverage_sha256": coverage, "run": original["run"], "ticker_count": 3,
+                   "publication_withheld": True, "published": False,
+                   "source_failures": {"earnings": {"AMD": "timeout", "AVGO": "timeout"}},
+                   "held_receipt_sha256": hashlib.sha256(disk.objects[key]).hexdigest()}
+    report.write_text(json.dumps(report_data), encoding="utf-8")
     monkeypatch.setattr(cli.A, "connect", lambda *args, **kwargs: disk)
     args = SimpleNamespace(report=report, disk="existing")
     cli.cmd_check_run(args)
-    assert json.loads(capsys.readouterr().out)["status"] == "publication_withheld"
+    confirmed = json.loads(capsys.readouterr().out)
+    assert confirmed["status"] == "publication_withheld" and not confirmed["mismatched_report_fields"]
+    changed = {**report_data, "ticker_count": 4, "source_failures": {"earnings": {"AMD": "timeout"}}}
+    report.write_text(json.dumps(changed), encoding="utf-8")
+    with pytest.raises(SystemExit, match="1"):
+        cli.cmd_check_run(args)
+    rejected = json.loads(capsys.readouterr().out)
+    assert rejected["status"] == "run_report_mismatch"
+    assert rejected["mismatched_report_fields"] == ["ticker_count", "source_failures"]
+    report.write_text(json.dumps(report_data), encoding="utf-8")
     disk.objects[key] = json.dumps({**original, "published": True}).encode()
     with pytest.raises(SystemExit) as failure:
         cli.cmd_check_run(args)

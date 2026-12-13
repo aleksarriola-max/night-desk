@@ -603,6 +603,8 @@ def main():
     archive_before = research_hashes(disk)
     runs_before = disk.get_object("runs.jsonl")
     withheld = run_partial_shift(disk, destination / "withheld", live_options, missing=2)
+    with patch.object(archil_io, "connect", return_value=disk):
+        cli.cmd_check_run(SimpleNamespace(report=destination / "withheld/run-report.json", disk="isolated"))
     assert (destination / "withheld/site/last-change/brief.md").read_bytes() == last_published
     assert research_hashes(disk) == archive_before
     assert disk.get_object("runs.jsonl") == runs_before

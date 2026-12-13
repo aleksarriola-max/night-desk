@@ -405,15 +405,25 @@ def cmd_check_run(a):
             raise SystemExit("A held preview has no committed result to restore.")
         archived = A.read(disk, f"attempts/held/{attempt_id}.json")
         receipt = None
+        mismatches = []
         if archived and hashlib.sha256(archived.encode()).hexdigest() == report.get("held_receipt_sha256"):
             candidate = json.loads(archived)
-            if (candidate["attempt_id"] == attempt_id and candidate["coverage_sha256"] == coverage_id
-                    and candidate["published"] is False and candidate["reason"] == "coverage_budget_exceeded"):
+            if (isinstance(candidate, dict) and candidate.get("attempt_id") == attempt_id
+                    and candidate.get("coverage_sha256") == coverage_id and candidate.get("published") is False
+                    and candidate.get("reason") == "coverage_budget_exceeded"):
                 receipt = candidate
+                mismatches = [field for field in ("run", "published", "ticker_count")
+                              if report.get(field) is not None and (type(report[field]) is not type(receipt.get(field))
+                                                                   or report[field] != receipt[field])]
+                if (failures := report.get("source_failures")) is not None:
+                    if (not isinstance(failures, dict) or any(not isinstance(rows, dict) for rows in failures.values())
+                            or sorted({ticker for rows in failures.values() for ticker in rows}) != receipt.get("failed_tickers")):
+                        mismatches.append("source_failures")
+        status = "run_report_mismatch" if mismatches else "publication_withheld" if receipt else "unconfirmed"
         print(json.dumps({"attempt_id": attempt_id, "coverage_sha256": coverage_id,
-                          "status": "publication_withheld" if receipt else "unconfirmed",
-                          "held_receipt": receipt}, indent=2))
-        if receipt is None:
+                          "status": status, "held_receipt": receipt,
+                          "mismatched_report_fields": mismatches}, indent=2))
+        if status != "publication_withheld":
             raise SystemExit(1)
         return
     committed = find_committed_run(disk, attempt_id, coverage_id)
