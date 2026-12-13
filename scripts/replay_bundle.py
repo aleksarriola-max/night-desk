@@ -1477,6 +1477,37 @@ AMD named {escape(workloads["value"])} customers already running workloads on th
 {escape(deployment["value"])}. The Q3 disclosure gives no commissioned capacity figure.</li></ul></details>'''
 
 
+def nvidia_china_outlook_section(case_pages):
+    sources = (
+        ("nvda-fy26q4", "Q4 FY2026", "Fourth-Quarter-and-Fiscal-2026", "Q1 FY2027"),
+        ("nvda-fy27q1", "Q1 FY2027", "First-Quarter-Fiscal-2027", "Q2 FY2027"),
+        ("nvda-fy27q2", "Q2 FY2027", "Second-Quarter-Fiscal-2027", "Q3 FY2027"),
+        ("nvda-fy27q3", "Q3 FY2027", "Third-Quarter-Fiscal-2027", "Q4 FY2027"),
+    )
+    rows = []
+    for case, quarter, release, guided_quarter in sources:
+        if case not in case_pages:
+            continue
+        url = ("https://investor.nvidia.com/news/press-release-details/2026/"
+               f"NVIDIA-Announces-Financial-Results-for-{release}/"
+               "#:~:text=NVIDIA%20is%20not%20assuming%20any%20Data%20Center%20compute%20revenue%20from%20China")
+        rows.append(f'<li><a href="{case_pages[case]}">{quarter} replay</a> · '
+                    f'<a href="{url}">{guided_quarter} guidance in NVIDIA’s release</a></li>')
+    if not rows:
+        return ""
+    q1_note = ""
+    if "nvda-fy27q1" in case_pages:
+        q1_note = (
+            '<p>At the May call, management said H200 sales to China-based customers had yet to generate '
+            'revenue despite U.S. license approvals. The statement concerns H200. '
+            '<a href="https://s201.q4cdn.com/141608511/files/doc_financials/2027/q1/'
+            'NVDA-Q1-2027-Earnings-Call-20-May-2026-5_00-PM-ET.pdf#page=5">Read the Q1 call passage</a>.</p>'
+        )
+    return ('<details><summary>NVIDIA’s China compute assumption across quarters</summary>'
+            '<p>Each linked outlook excludes Data Center compute revenue from China for its forecast quarter.</p>'
+            f'<ul>{"".join(rows)}</ul>{q1_note}</details>')
+
+
 def write_review_page(root):
     comparison = root / "compare.html"
     if not comparison.is_file():
@@ -1646,6 +1677,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 {sealed}
 {core_coverage_section(root, case_pages)}
 {nvidia_split_section(root)}
+{nvidia_china_outlook_section(case_pages)}
 {amd_outlook}
 {amd_helios}
 <h2 id="scenario-evaluation" tabindex="-1">Scenario evaluation</h2>
