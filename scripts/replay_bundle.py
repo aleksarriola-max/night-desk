@@ -1079,12 +1079,15 @@ def write_review_page(root):
             if call_page is not None and (root / call_page).is_file():
                 parser = ReviewPage((root / call_page).read_text(encoding="utf-8"))
                 if anchor in parser.anchors:
-                    quick_links.append(f'<a href="{escape(call_page.as_posix())}#{anchor}">Check NVIDIAÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢s growth outlook evidence</a>')
+                    quick_links.append(f'<a href="{escape(call_page.as_posix())}#{anchor}">Check the evidence for NVIDIA growth guidance</a>')
     sealed = sealed_scenarios_section(root)
     if sealed:
         quick_links.append('<a href="#pre-release-captures">Review the sealed Micron scenarios</a>')
-    audit_nav = (f'<nav aria-label="Review shortcuts"><ul>{"".join(f"<li>{link}</li>" for link in quick_links)}</ul></nav>'
-                 if quick_links else "")
+    quick_links.extend((
+        '<a href="#scenario-evaluation">Review scenario evaluation</a>',
+        '<a href="#verification-receipts">Open verification receipts</a>',
+    ))
+    audit_nav = f'<nav aria-label="Review shortcuts"><ul>{"".join(f"<li>{link}</li>" for link in quick_links)}</ul></nav>'
     evaluated = int(study["paired_folds"])
     noun = "event has" if evaluated == 1 else "events have"
     result = f"{evaluated} of {count} {noun} both benchmark-relative ranges available for scoring."
@@ -1172,7 +1175,7 @@ def write_review_page(root):
 :root {{color-scheme:dark;background:#161310;color:#f8eee1;font:18px/1.55 system-ui,sans-serif}}
 main {{width:min(42rem,calc(100% - 2rem));margin:clamp(1rem,6vw,4rem) auto;overflow-wrap:anywhere}}
 h1 {{font:normal clamp(2.5rem,7vw,4rem) Georgia,serif;line-height:1.05}}
-a {{color:#ffd68c;text-underline-offset:.18em}} a:focus-visible,summary:focus-visible {{outline:3px solid currentColor;outline-offset:4px}}
+a {{color:#ffd68c;text-underline-offset:.18em}} a:focus-visible,summary:focus-visible,h2:focus-visible {{outline:3px solid currentColor;outline-offset:4px}}
 li {{margin:.45rem 0}}
 .sealed-scenarios {{list-style:none;padding:0}}
 .sealed-scenarios article {{border:1px solid #8b7761;border-radius:.5rem;padding:1rem;overflow-wrap:anywhere}}
@@ -1190,7 +1193,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 {sealed}
 {core_coverage_section(root, case_pages)}
 {nvidia_split_section(root)}
-<h2>Scenario evaluation</h2>
+<h2 id="scenario-evaluation" tabindex="-1">Scenario evaluation</h2>
 <p>{result} <a href="return-study.json">See the walk-forward study</a>.</p>
 {study_score_section(study)}
 {study_issuer_section(study)}
@@ -1202,7 +1205,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 {micron_revenue_section(root)}
 {transcript_coverage_section(root, count)}
 {micron_analyst_calls(case_pages)}
-<h2>Verification receipts</h2>
+<h2 id="verification-receipts" tabindex="-1">Verification receipts</h2>
 {review_workflow_links(workflow_provenance())}
 {market_note}
 <ul>{links}</ul>

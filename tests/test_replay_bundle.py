@@ -44,6 +44,11 @@ def test_review_page_links_available_evidence_before_sealing(tmp_path, monkeypat
     assert 'href="compare.html">Compare 6 earnings events' in html
     assert 'href="nvda/index.html">Open NVIDIA Q3 FY2027, the demo replay' in html
     assert 'href="nvda/call.html#obs-current_fy28_growth"' in html
+    assert "Check the evidence for NVIDIA growth guidance" in html
+    assert 'href="#scenario-evaluation"' in html
+    assert 'id="scenario-evaluation" tabindex="-1"' in html
+    assert 'href="#verification-receipts"' in html
+    assert 'id="verification-receipts" tabindex="-1"' in html
     assert "Review the sealed Micron scenarios" not in html
     assert 'href="consensus-receipts.json"' in html
     assert 'href="sec-exhibit-receipt.json"' not in html
