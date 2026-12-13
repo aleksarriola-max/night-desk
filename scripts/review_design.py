@@ -8,6 +8,8 @@ from shutil import copyfile
 from statistics import median
 
 from nightdesk.return_study import scenario_bucket
+from scripts.review_workspaces import write_workspaces
+from scripts.review_cover import STYLE as COVER_STYLE, SCRIPT as COVER_SCRIPT, cover_markup
 from nightdesk.review_theme import STYLE, display_time, document, festive_decoration, sidebar
 
 
@@ -139,6 +141,7 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
             ("call", "call", "review"),
         )) + '</ol>'
     report = night.get("report", {})
+    write_workspaces(root, report, micron_reference=ref if seal else None, festive=festive)
     report_state = "Verified night shift" if report else "Historical review bundle"
     report_date = date.fromisoformat(report["cutoff"]) if report else None
     report_label = (f'<time datetime="{report_date.isoformat()}">{report_date:%a %b} {report_date.day}</time>'
@@ -167,19 +170,15 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
                         + '<a class="nd-outline" href="earnings.html#call">Replay it</a> '
                           f'<a href="compare.html">Compare all {study["eligible_cases"]} events</a>')
                  + '</div><section id="morning-brief" class="nd-card nd-brief"><header>'
-                   '<h2>What changed overnight</h2><a href="proof.html">Proof on Archil</a></header>'
+                   '<h2>What changed overnight</h2><a href="morning-brief.html">Open Morning brief</a></header>'
                  + brief + '</section><section id="earnings-week"><h2>Earnings week</h2>'
-                 + '<a class="nd-advent" href="sealed.html"><b>17</b><span>December · Micron</span></a>'
+                 + '<a class="nd-advent" href="earnings-week.html"><b>14–18</b><span>December · Earnings week</span></a>'
                  + '</section>')
     illustration = Path(__file__).resolve().parents[1] / "docs/img/hero.png"
     if illustration.is_file():
         copyfile(illustration, root / "night-desk-hero.png")
-        intro = ('<figure class="nd-landing"><img src="night-desk-hero.png" width="1440" height="900" '
-                 'alt="Night Desk. The lamp stays on. The disk remembers.">'
-                 '<nav aria-label="Enter Night Desk"><a href="earnings.html#call">Replay an earnings night</a>'
-                 '<a href="sealed.html">See what is sealed for Dec 17</a></nav></figure>'
-                 '<a class="nd-landing-back" href="review.html">Open Tonight</a>')
-        (root / "hero.html").write_text(document("Night Desk", intro, "", festive=festive), encoding="utf-8")
+        page = document("Night Desk", cover_markup(report), "", festive=festive, script=COVER_SCRIPT)
+        (root / "hero.html").write_text(page.replace("</style>", COVER_STYLE + "</style>", 1), encoding="utf-8")
         dashboard += '<p><a href="hero.html">About Night Desk</a></p>'
     (root / "review.html").write_text(document("Tonight", dashboard, "review.html", festive=festive, script=countdown + old_review), encoding="utf-8")
     sealed_screen = ('<div class="nd-sealed-intro">'

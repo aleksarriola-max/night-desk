@@ -206,8 +206,8 @@ def display_time(value):
 
 
 def sidebar(active="", *, sections=True):
-    groups = [("Today", (("review.html", "Tonight"), ("review.html#morning-brief", "Morning brief"),
-                         ("review.html#earnings-week", "Earnings week"))),
+    groups = [("Today", (("review.html", "Tonight"), ("morning-brief.html", "Morning brief"),
+                         ("earnings-week.html", "Earnings week"))),
               ("Research", (("replays.html", "Earnings replays"), ("sealed.html", "Sealed before release"),
                             ("compare.html", "Compare events"))),
               ("Trust", (("proof.html", "Proof on Archil"),))] if sections else []
