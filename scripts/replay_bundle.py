@@ -545,33 +545,45 @@ def core_coverage_section(root, case_pages):
 
 
 def micron_analyst_calls(case_pages):
+    q3_remarks = "https://s25.q4cdn.com/621799436/files/doc_events/2026/06/Q3-FY26-Prepared-Remarks.pdf"
+    q4_remarks = "https://s25.q4cdn.com/621799436/files/doc_financials/2026/q4/Q4-FY26-Prepared-Remarks.pdf"
     events = (
         ("mu-fy26q3", "Q3 FY2026", "2026-06-24",
-         "https://investors.micron.com/events-and-presentations/event-details/2026/Microns-Post-Earnings-Analyst-Call/default.aspx",
+         "https://events.q4inc.com/attendee/315432329",
          "Official analyst webcast page",
          "https://stockanalysis.com/stocks/mu/transcripts/695617-q3-2026-post-call/",
          "In response to Jim Schneider, Manish Bhatia said construction would account for most FY2027 "
-         "capital spending and that new sites would begin contributing to bit output in calendar 2028."),
+         "capital spending and that new sites would begin contributing to bit output in calendar 2028.",
+         f"{q3_remarks}#page=10",
+         "The prepared remarks give the comparison with fiscal 2026. They attribute more than half "
+         "of the expected year-over-year capex increase to construction."),
         ("mu-fy26q4", "Q4 FY2026", "2026-09-30",
          "https://investors.micron.com/events-and-presentations/",
          "Official event archive",
          "https://stockanalysis.com/stocks/mu/transcripts/742832-q4-2026-post-call/",
          "In response to Chris Caso, Manish Bhatia said most of the construction spending increase "
-         "versus the prior FY2027 plan was for cleanrooms expected online in late 2028 or later."),
+         "versus the prior FY2027 plan was for cleanrooms expected online in late 2028 or later.",
+         f"{q4_remarks}#page=5",
+         "The prepared remarks confirm the increase versus the prior plan. They distinguish bringing "
+         "cleanroom availability forward from the timing of equipment spending."),
     )
     items = [
         f'<li><a href="{case_pages[case]}">Micron {quarter} replay</a> '
         f'· <a href="{url}">{label}</a> · <time datetime="{date}">{date}</time>, 6:00 p.m. ET'
-        f'<p>{note} <a href="{transcript}">Read the Quartr transcript on Stock Analysis</a>.</p></li>'
-        for case, quarter, date, url, label, transcript, note in events if case in case_pages
+        f'<p>{note} <a href="{transcript}">Read the Quartr transcript on Stock Analysis</a>.</p>'
+        f'<p>{context} <a href="{remarks}">Check Micron’s prepared remarks</a>.</p></li>'
+        for case, quarter, date, url, label, transcript, note, remarks, context in events if case in case_pages
     ]
     if not items:
         return ""
     comparison = ""
     if len(items) == len(events):
-        comparison = ("<p>Q3 discussed total FY2027 capital spending and when new sites would add output. "
-                      "Q4 discussed the increase in construction spending and when those cleanrooms would open. "
-                      "The two answers measure different things, so they do not quantify a schedule revision.</p>")
+        comparison = (
+            "<p>Compare the same project across quarters. Micron kept its first-wafer-output guidance "
+            "for Idaho ID1 at mid-2027 and ID2 at late 2028. "
+            f'<a href="{q3_remarks}#page=6">Q3 manufacturing update</a> · '
+            f'<a href="{q4_remarks}#page=2">Q4 manufacturing update</a>.</p>'
+        )
     return ('<details><summary>Micron post-earnings analyst calls</summary>'
             '<p>These notes cite third-party transcripts of the separate analyst sessions. '
             'Verification against the original webcast audio remains pending.</p>'
