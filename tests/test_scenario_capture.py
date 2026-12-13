@@ -392,8 +392,26 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
 
     registry = tmp_path / "seal-registry.json"
     registry.write_bytes(encode({name: Path(seal["archive_path"]).stem for name, seal in review_seals.items()}))
-    status = review_status(disk, registry=registry, now=now)
+    assert review_status(disk, registry=registry, now=now)["status"] == "awaiting_scheduled_release"
+    before_acceptance = datetime.fromisoformat("2023-03-28T16:01:44-04:00")
+    assert review_status(disk, registry=registry, now=before_acceptance)["status"] == "awaiting_sec_archive"
+    after_acceptance = datetime.fromisoformat("2023-03-28T16:01:45-04:00")
+    status = review_status(disk, registry=registry, now=after_acceptance)
     assert status["status"] == "release_verified" and status["seals_checked"] == 2
+    sealed_release = json.loads(output.read_bytes())
+    issuer = sealed_release["sources"]["release"]
+    candidate = {"accession": issuer["accession"], "edgar_exhibit": issuer["url"],
+                 "edgar_accepted_at": "2023-03-28T20:01:45+00:00",
+                 "fiscal_period_end": sealed_release["quarter_end"]}
+    with monkeypatch.context() as patch:
+        patch.setattr("scripts.advance_micron_review.find_micron_edgar_release",
+                      lambda *args, fetch: fetch())
+        status_options = {"registry": registry, "now": after_acceptance}
+        assert review_status(disk, edgar_fetch=lambda: None, **status_options)["edgar_corroboration"] == "awaiting_edgar_release"
+        confirmed = review_status(disk, edgar_fetch=lambda: candidate, **status_options)
+        assert confirmed["edgar_corroboration"] == "confirmed" and confirmed["edgar"] == candidate
+        with pytest.raises(ValueError, match="Public EDGAR release differs"):
+            review_status(disk, edgar_fetch=lambda: {**candidate, "fiscal_period_end": "2023-01-01"}, **status_options)
     exhibit_bytes = objects.pop(archive)
     assert review_status(disk, registry=registry, now=now)["status"] == "awaiting_scheduled_release"
     after_schedule = datetime.fromisoformat("2023-03-28T17:00:00-04:00")
@@ -676,7 +694,7 @@ def test_micron_edgar_lookup_checks_period_and_cutoff_before_archive():
     assert match["accession"] == accession and match["edgar_exhibit"] == "https://www.sec.gov" + path
     assert match["edgar_accepted_at"] == accepted
     assert match["exhibit_sha256"] == hashlib.sha256(body).hexdigest()
-    assert match["fiscal_period_end"] == "September 3, 2026"
+    assert match["fiscal_period_end"] == "2026-09-03"
     assert find_micron_edgar_release("Q1 FY2027", start, end, fetch=sources.__getitem__) is None
     assert find_micron_edgar_release("Q4 FY2026", start, start, fetch=sources.__getitem__) is None
     sources[f"https://www.sec.gov{path}"] = body.replace(b"fourth quarter", b"third quarter")

@@ -383,8 +383,12 @@ programado, `--check-edgar` distingue entre un comunicado que aún no aparece
 en el índice público y un EX-99.1 ya listado que espera su registro en
 Archil. Para confirmar la coincidencia, comprueba el trimestre en el texto
 del anexo. Devuelve el accession, el cierre fiscal que indica el comunicado
-y las huellas del índice y del anexo HTML consultado. La consulta es de solo
-lectura.
+y las huellas del índice y del anexo HTML consultado. Después de archivar el comunicado,
+`--check-edgar` coteja el accession, la URL del anexo, la hora de
+aceptación y el cierre fiscal con el archivo de Archil. El resultado
+`edgar_corroboration: confirmed` indica que coincidieron. Las consultas
+anteriores a la hora de aceptación conservan el estado de espera.
+La consulta es de solo lectura.
 
 Si todavía no
 hay un comunicado archivado o faltan cierres, los comandos indican la espera

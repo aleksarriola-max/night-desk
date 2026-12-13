@@ -92,7 +92,7 @@ def find_micron_edgar_release(quarter, scheduled, observed, fetch=fetch_edgar):
                             "edgar_index": index, "edgar_exhibit": exhibit,
                             "index_sha256": hashlib.sha256(raw).hexdigest(),
                             "exhibit_sha256": hashlib.sha256(exhibit_raw).hexdigest(),
-                            "fiscal_period_end": result_period.group(1)})
+                            "fiscal_period_end": datetime.strptime(result_period.group(1), "%B %d, %Y").date().isoformat()})
     if len(matches) > 1:
         raise ValueError("Multiple EDGAR exhibits match the Micron quarter")
     return matches[0] if matches else None
@@ -152,12 +152,15 @@ def review_status(disk, *, registry=SEAL_REGISTRY, now=None, edgar_fetch=None, m
     observed = now or datetime.now(timezone.utc)
     result = {"ticker": ticker, "quarter": quarter, "scheduled_at": scheduled,
               "observed_at": observed.isoformat(), "seals_checked": len(receipts)}
+    scheduled_at = timestamp(scheduled)
+    if observed < scheduled_at:
+        return {**result, "status": "awaiting_scheduled_release"}
     try:
         release = json.loads(micron_release_from_archive(next(iter(receipts.values())), None, disk))
+        source = release["sources"]["release"]
+        if timestamp(source["available"]) > observed:
+            raise MicronReleasePending("Archived release is after the observation time")
     except MicronReleasePending:
-        scheduled_at = timestamp(scheduled)
-        if observed < scheduled_at:
-            return {**result, "status": "awaiting_scheduled_release"}
         if edgar_fetch is None:
             return {**result, "status": "awaiting_sec_archive"}
         candidate = find_micron_edgar_release(quarter, scheduled_at, observed, fetch=edgar_fetch)
@@ -167,8 +170,18 @@ def review_status(disk, *, registry=SEAL_REGISTRY, now=None, edgar_fetch=None, m
         if market_fetch is not None:
             result["market"] = market_status(candidate["edgar_accepted_at"], observed, fetch=market_fetch)
         return result
-    source = release["sources"]["release"]
     result.update(status="release_verified", accession=source["accession"], edgar_accepted_at=source["available"])
+    if edgar_fetch is not None:
+        candidate = find_micron_edgar_release(quarter, scheduled_at, observed, fetch=edgar_fetch)
+        if candidate is None:
+            result["edgar_corroboration"] = "awaiting_edgar_release"
+        else:
+            if (candidate["accession"] != source["accession"]
+                    or candidate["edgar_exhibit"] != source["url"]
+                    or timestamp(candidate["edgar_accepted_at"]) != timestamp(source["available"])
+                    or candidate["fiscal_period_end"] != release["quarter_end"]):
+                raise ValueError("Public EDGAR release differs from the archived Micron exhibit")
+            result.update(edgar_corroboration="confirmed", edgar=candidate)
     if market_fetch is not None:
         result["market"] = market_status(source["available"], observed, fetch=market_fetch)
     return result
@@ -261,7 +274,7 @@ def main():
     parser.add_argument("--disk", help="Archil disk holding the pinned seals and SEC exhibit")
     parser.add_argument("--accession", help="select the EDGAR accession when multiple exhibits match")
     parser.add_argument("--calendar-document", type=Path, help="saved official Nasdaq market schedule")
-    parser.add_argument("--check-edgar", action="store_true", help="identify a public release while awaiting the Archil archive")
+    parser.add_argument("--check-edgar", action="store_true", help="identify and cross-check the public EDGAR release")
     parser.add_argument("--check-market", action="store_true", help="check the expected closing window and availability of market inputs")
     parser.add_argument("--public", action="store_true", help="check the public announcement and EDGAR without Archil")
     args = parser.parse_args()
