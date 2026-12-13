@@ -16,7 +16,7 @@ from scripts.review_micron import EXPLORER_SCRIPT, micron_lab, micron_outcome
 from scripts.review_archil_experiment import experiment, incremental_sweep, micron_fork_comparison, micron_recovery
 from scripts.review_workspaces import SCRIPT as WATCH_SCRIPT, STYLE as WATCH_STYLE, CALENDAR, calendar_events, load_calendar, personal_desk, watch_controls, write_workspaces
 from scripts.review_cover import STYLE as COVER_STYLE, SCRIPT as COVER_SCRIPT, cover_markup
-from nightdesk.review_theme import STYLE, display_time, document, festive_decoration, sidebar
+from nightdesk.review_theme import DISPLAY_SCRIPT, STYLE, display_time, document, festive_decoration, sidebar
 from scripts import review_polish as P
 
 
@@ -564,4 +564,4 @@ def restyle_comparison(root, study, *, festive):
         start = source.index('<details class="nd-card nd-table-fold">')
         end = source.index('</table>', start) + len('</table>')
         source = source[:end] + '</details>' + source[end:]
-    path.write_text(source.replace('</body>', '</div></body>', 1), encoding="utf-8")
+    path.write_text(source.replace('</body>', '</div>' + DISPLAY_SCRIPT + '</body>', 1), encoding="utf-8")

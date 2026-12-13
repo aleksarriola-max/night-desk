@@ -217,7 +217,48 @@ body:has(.nd-landing) .nd-snow{display:none}
 
 from nightdesk.review_polish_style import POLISH_STYLE  # noqa: E402
 
-STYLE += POLISH_STYLE
+STYLE += POLISH_STYLE + '''
+.nd-review [data-quiet-toggle]{padding:.55rem .7rem;color:var(--paper);background:transparent;border:1px solid var(--line);border-radius:.55rem;font:inherit;cursor:pointer}
+.nd-review .nd-desktop-nav [data-quiet-toggle]{margin:.7rem .6rem 0}
+.nd-review .nd-mobile-extra [data-quiet-toggle]{grid-column:1/-1;min-height:44px;margin-top:.35rem}
+html[data-quiet] body.nd-review :is(.nd-snow,.nd-garland,.nd-treat){display:none!important}
+html[data-quiet] body.nd-review :is(.nd-festive,.nd-living-cover) *{animation:none!important;transition:none!important}
+html[data-review-background] body.nd-review :is(.nd-festive,.nd-living-cover) *{animation-play-state:paused!important}
+'''
+
+DISPLAY_SCRIPT = """
+<script>
+(() => {
+  const root = document.documentElement;
+  const key = 'night-desk.quiet-display.v1';
+  const controls = [...document.querySelectorAll('[data-quiet-toggle]')];
+  let enabled = false;
+  try { enabled = localStorage.getItem(key) === '1'; } catch {}
+  function sync() {
+    root.toggleAttribute('data-quiet', enabled);
+    for (const button of controls) {
+      button.hidden = false;
+      button.setAttribute('aria-pressed', String(enabled));
+    }
+  }
+  for (const button of controls) button.addEventListener('click', () => {
+    enabled = !enabled;
+    try { localStorage.setItem(key, enabled ? '1' : '0'); } catch {}
+    sync();
+  });
+  window.addEventListener('storage', event => {
+    if (event.key !== key && event.key !== null) return;
+    enabled = event.newValue === '1';
+    sync();
+  });
+  function syncVisibility() { root.toggleAttribute('data-review-background', document.hidden); }
+  document.addEventListener('visibilitychange', syncVisibility);
+  syncVisibility();
+  sync();
+})();
+</script>
+"""
+
 
 
 def display_time(value):
@@ -235,6 +276,7 @@ def sidebar(active="", *, sections=True):
         current = ' aria-current="page"' if href == active else ""
         return f'<a href="{href}"{current}>{label}</a>'
 
+    quiet_toggle = '<button type="button" data-quiet-toggle aria-pressed="false" hidden>Reduce decorations</button>'
     links = []
     for title, pages in groups:
         links.append(f"<h2>{title}</h2>")
@@ -248,11 +290,11 @@ def sidebar(active="", *, sections=True):
             '<nav class="nd-mobile-nav" aria-label="Night Desk navigation">'
             + link("review.html", "Tonight") + link("earnings-week.html", "Week") + link("replays.html", "Replays")
             + f'<details><summary{current}>More</summary><div class="nd-mobile-extra">'
-            + "".join(link(href, label) for href, label in more) + "</div></details></nav>"
+            + "".join(link(href, label) for href, label in more) + quiet_toggle + "</div></details></nav>"
         )
     return ('<a class="nd-skip" href="#nd-main">Skip to content</a><aside class="nd-sidebar">'
             '<a class="nd-brand" href="hero.html">Night Desk</a>'
-            f'<nav class="nd-desktop-nav" aria-label="Night Desk navigation">{"".join(links)}</nav>{mobile}</aside>')
+            f'<nav class="nd-desktop-nav" aria-label="Night Desk navigation">{"".join(links)}{quiet_toggle if sections else ""}</nav>{mobile}</aside>')
 
 
 def festive_decoration(festive):
@@ -264,4 +306,4 @@ def document(title, content, active, *, festive=False, script=""):
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" '
             f'content="width=device-width,initial-scale=1"><title>{escape(title)} · Night Desk</title>'
             f'<style>{STYLE}</style></head><body class="nd-review"><div class="{"nd-festive" if festive else ""}">'
-            f'{decoration}{sidebar(active)}<main id="nd-main" tabindex="-1">{content}</main></div>{script}</body></html>')
+            f'{decoration}{sidebar(active)}<main id="nd-main" tabindex="-1">{content}</main></div>{script}{DISPLAY_SCRIPT}</body></html>')
