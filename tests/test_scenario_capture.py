@@ -106,6 +106,8 @@ def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing(tmp_path)
     assert json.loads(release_path.read_bytes()) == preview
     html = sealed_scenarios_section(tmp_path)
     assert "Reported EPS 1.62 USD/share. Surprise +0.01 USD/share. Outcome: Below +10%" in html
+    assert "Release reconciled · Awaiting market closes" in html
+    assert "The threshold is met at 1.771 USD/share or higher." in html
     assert "Return scoring is pending" in html
     create_manifest(tmp_path)
     verify_manifest(tmp_path)
@@ -126,6 +128,7 @@ def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing(tmp_path)
     with pytest.raises(ValueError, match="no matching seal and replay"):
         verify_bundle_outcomes(tmp_path, {})
     html = sealed_scenarios_section(tmp_path)
+    assert "Market window reconciled" in html
     assert "1.61 USD/share" in html
     assert "Reported EPS 1.62 USD/share. Surprise +0.01 USD/share versus the sealed reference (+0.62%)" in html
     assert "From 2026-02-25 close to 2026-02-26 close, stock -5.46%" in html

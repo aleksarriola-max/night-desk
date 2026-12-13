@@ -30,17 +30,17 @@ def render_release_evidence(root, result):
             raise ValueError(f"Invalid SEC evidence line for {key}")
         excerpt = escape(lines[int(number) - 1])
         amount = escape(f'{fact["value"]} {fact["unit"]}')
-        sections.append(f'<section id="{key}" tabindex="-1"><h2>{title}</h2><p>{amount} Ã‚Â· line {number}</p>'
+        sections.append(f'<section id="{key}" tabindex="-1"><h2>{title}</h2><p>{amount} · line {number}</p>'
                         f'<blockquote>{excerpt}</blockquote></section>')
     source = escape(release["url"])
-    heading = escape(f'{result["ticker"]} Ã‚Â· {result["quarter"]}')
+    heading = escape(f'{result["ticker"]} · {result["quarter"]}')
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>{heading} SEC evidence</title>
 <style>body{{background:#161310;color:#f8eee1;font:1rem/1.6 system-ui;margin:0}}
 main{{width:min(50rem,calc(100% - 2rem));margin:2rem auto;overflow-wrap:anywhere}}
 a{{color:#ffd68c}} section:target,a:focus-visible{{outline:3px solid #ffd68c;outline-offset:4px}}
 section{{padding:.25rem .8rem;margin:1rem 0}} blockquote{{margin:.7rem 0}}</style></head><body><main>
-<h1>{heading} SEC evidence</h1><p><a href="{source}">Official SEC exhibit</a> Ã‚Â·
+<h1>{heading} SEC evidence</h1><p><a href="{source}">Official SEC exhibit</a> ·
 <a href="{escape(exhibit.as_posix())}">Complete archived text</a></p>{"".join(sections)}</main></body></html>'''
 
 
@@ -295,6 +295,11 @@ def sealed_scenarios_section(root):
         condition = f"EPS at least +{threshold}% versus the reference" if threshold is not None else "EPS above the reference"
         reference = scenario["eps_reference"]
         reference_label = escape(f'{reference["value"]} {reference["unit"]}')
+        trigger = ""
+        if threshold is not None:
+            target_eps = Decimal(reference["value"]) * (1 + Decimal(threshold) / 100)
+            target_label = escape(f'{target_eps.normalize():f} {reference["unit"]}')
+            trigger = f' The threshold is met at {target_label} or higher.'
         recorded = receipt["proof"]["observed_by_archil"]
         deadline = escape(schedule["at"])
         timing_basis = escape(schedule.get("timing_basis", ""))
@@ -319,9 +324,11 @@ def sealed_scenarios_section(root):
             outcome = market_outcome
         release_receipt = path.with_name(path.name.replace("-seal.json", "-release-receipt.json"))
         archived_release = None
+        stage = "Awaiting issuer release"
         result_line = ('<br>Awaiting the official release to classify the EPS surprise. '
                        'Return scoring requires the completed market window.')
         if release_receipt.is_file():
+            stage = "Release reconciled · Awaiting market closes"
             result = json.loads(release_receipt.read_bytes())
             archived_release = result["actual_release"].get("archive_path")
             eps = escape(result["reported_adjusted_eps"]["value"])
@@ -334,6 +341,7 @@ def sealed_scenarios_section(root):
                            f'Return scoring is pending the completed market window. '
                            f'<a href="{escape(release_receipt.name)}">Open the release-stage receipt</a>.')
         if outcome.is_file():
+            stage = "Market window reconciled"
             result = json.loads(outcome.read_bytes())
             eps = escape(result["reported_adjusted_eps"]["value"])
             unit = escape(result["reported_adjusted_eps"]["unit"])
@@ -378,11 +386,15 @@ def sealed_scenarios_section(root):
                                    ("reported_gaap_eps", "GAAP EPS line"), ("reported_revenue", "Revenue line")):
                     if result.get(key):
                         result_line += f' <a href="{RELEASE_EVIDENCE}#{key}">{label}</a>.'
-        rows.append(f'<li><strong>{escape(title)}</strong><br>{escape(condition)} ({reference_label}). '
-                    f'{int(sample["stock_n"])} comparable events. {spread}{counts}<br>'
-                    f'Captured <time datetime="{escape(recorded)}">{escape(recorded)}</time> by Archil. '
-                    f'<a href="{escape(path.name)}">Open the seal receipt</a>.<br>{plan}{result_line}</li>')
-    return '<h2 id="pre-release-captures" tabindex="-1">Pre-release captures</h2><ul>' + "".join(rows) + "</ul>" if rows else ""
+        rows.append(f'<li><article><h3>{escape(title)} · {escape(condition)}</h3>'
+                    f'<p class="seal-stage">{escape(stage)}</p>'
+                    f'<p>Sealed EPS reference: {reference_label}.{trigger} '
+                    f'{int(sample["stock_n"])} comparable events. {spread}{counts}</p>'
+                    f'<p>Captured <time datetime="{escape(recorded)}">{escape(recorded)}</time> by Archil. '
+                    f'<a href="{escape(path.name)}">Open the seal receipt</a>.<br>{plan}{result_line}</p></article></li>')
+    return ('<section aria-labelledby="pre-release-captures">'
+            '<h2 id="pre-release-captures" tabindex="-1">Pre-release captures</h2>'
+            '<ul class="sealed-scenarios">' + "".join(rows) + "</ul></section>") if rows else ""
 
 
 def core_coverage_section(root, case_pages):
@@ -515,7 +527,7 @@ def study_score_section(study):
                 baseline = Decimal(scores["baseline"])
                 conditional = Decimal(scores["conditional"])
                 weighted_rows.append(
-                    f'<tr><th scope="row">{label.capitalize()} Ã‚Â· {escape(name)}</th>'
+                    f'<tr><th scope="row">{label.capitalize()} · {escape(name)}</th>'
                     f'<td>{baseline:.2f}</td><td>{conditional:.2f}</td>'
                     f'<td>{conditional - baseline:+.2f}</td></tr>'
                 )
@@ -523,7 +535,7 @@ def study_score_section(study):
             sensitivity = paired_score_sensitivity(study["folds"], stock=stock_flag, omit_issuer=omit_issuer)
             if sensitivity:
                 omission_rows.append(
-                    f'<tr><th scope="row">{label.capitalize()} Ã‚Â· {unit}</th>'
+                    f'<tr><th scope="row">{label.capitalize()} · {unit}</th>'
                     f'<td>{sensitivity["baseline_lower"]}</td><td>{sensitivity["conditional_lower"]}</td>'
                     f'<td>{sensitivity["tied"]}</td><td>{sensitivity["minimum_delta"]:+.2f} to '
                     f'{sensitivity["maximum_delta"]:+.2f}</td></tr>'
@@ -579,7 +591,7 @@ def study_event_section(root, study):
             name = escape(f'{sample["ticker"]} {sample["quarter"]}')
             model = ("Both ranges" if sample["realized_scenario"] == fold["realized_scenario"]
                      else "Issuer history")
-            items.append(f'<li><a href="{source}">{name}</a> Ã‚Â· {model}</li>')
+            items.append(f'<li><a href="{source}">{name}</a> · {model}</li>')
         if items:
             cutoff = escape(fold["cutoff"])
             training = ('<details><summary>Prior events used</summary>'
@@ -753,7 +765,7 @@ def write_review_page(root):
             if call_page is not None and (root / call_page).is_file():
                 parser = ReviewPage((root / call_page).read_text(encoding="utf-8"))
                 if anchor in parser.anchors:
-                    quick_links.append(f'<a href="{escape(call_page.as_posix())}#{anchor}">Check NVIDIAÃ¢â‚¬â„¢s growth outlook evidence</a>')
+                    quick_links.append(f'<a href="{escape(call_page.as_posix())}#{anchor}">Check NVIDIAÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢s growth outlook evidence</a>')
     sealed = sealed_scenarios_section(root)
     if sealed:
         quick_links.append('<a href="#pre-release-captures">Review the sealed Micron scenarios</a>')
@@ -800,14 +812,14 @@ def write_review_page(root):
                 amount = escape(f'{row["value"]} {row["unit"]}')
                 if url.scheme == "https" and url.hostname:
                     location = f'<a href="{escape(row["url"])}">{location}</a>'
-                citations.append(f'<li>{label} Ã‚Â· {amount} Ã‚Â· {location}<br>'
+                citations.append(f'<li>{label} · {amount} · {location}<br>'
                                  f'Available <time datetime="{available}">{available}</time></li>')
             events = []
             if reference_page := case_pages.get(check["reference_case"]):
                 events.append(f'<a href="{reference_page}">Reference replay</a>')
             if check["outcome_case"] != check["reference_case"] and (outcome_page := case_pages.get(check["outcome_case"])):
                 events.append(f'<a href="{outcome_page}">Outcome replay</a>')
-            event_links = f'<p>{" Ã‚Â· ".join(events)}</p>' if events else ""
+            event_links = f'<p>{" · ".join(events)}</p>' if events else ""
             items.append(f'<li><strong>{escape(check["label"])}</strong><br>{statuses[check["status"]]}. '
                          f'{detail}{event_links}<ul>{"".join(citations)}</ul></li>')
         checkpoints = ('<h2>Research checkpoints</h2><ul>' + "".join(items)
@@ -837,6 +849,11 @@ main {{width:min(42rem,calc(100% - 2rem));margin:clamp(1rem,6vw,4rem) auto}}
 h1 {{font:normal clamp(2.5rem,7vw,4rem) Georgia,serif;line-height:1.05}}
 a {{color:#ffd68c;text-underline-offset:.18em}} a:focus-visible,summary:focus-visible {{outline:3px solid currentColor;outline-offset:4px}}
 li {{margin:.45rem 0}}
+.sealed-scenarios {{list-style:none;padding:0}}
+.sealed-scenarios article {{border:1px solid #8b7761;border-radius:.5rem;padding:1rem;overflow-wrap:anywhere}}
+.sealed-scenarios article h3,.sealed-scenarios article p {{margin:0 0 .65rem}}
+.sealed-scenarios article p:last-child {{margin-bottom:0}}
+.seal-stage {{font-weight:700;color:#ffd68c}}
 table {{width:100%;border-collapse:collapse;overflow-wrap:anywhere}}
 th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;vertical-align:top}}
 </style></head><body><main>
@@ -845,6 +862,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 <p><a href="compare.html">Compare {count} earnings events</a></p>
 {showcase}
 {audit_nav}
+{sealed}
 {core_coverage_section(root, case_pages)}
 <h2>Scenario evaluation</h2>
 <p>{result} <a href="return-study.json">See the walk-forward study</a>.</p>
@@ -854,7 +872,6 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 {study_regime_section(study)}
 {study_availability_section(root, study)}
 {threshold_study_section(root)}
-{sealed}
 {checkpoints}
 {transcript_coverage_section(root, count)}
 <h2>Verification receipts</h2>

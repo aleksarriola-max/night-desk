@@ -283,7 +283,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert "6 of 7 matched benchmark-relative intervals differ" in html
     assert "Interval scores after removing events or an issuer" in html
     assert "Interval scores by issuer and with equal issuer weight" in html
-    assert "Stock Ã‚Â· Equal issuer weight" in html
+    assert "Stock · Equal issuer weight" in html
     from decimal import Decimal
 
     weighted = study["issuer_weighted_comparison"]["stock"]
@@ -294,8 +294,8 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert weighted["conditional"] != study["stock_return_comparison"]["scores"]["conditional"]["mean_interval_score_pp"]
     assert "Scored benchmark-relative events by issuer are MU (6), NVDA (1)" in html
     assert "Stock return (%)" in html and "4 of 7" in html
-    assert 'Stock Ã‚Â· one event</th><td>7</td><td>0</td><td>0</td><td>+1.05 to +2.19' in html
-    assert 'Benchmark-relative Ã‚Â· one event</th><td>7</td><td>0</td><td>0</td><td>+1.07 to +1.97' in html
+    assert 'Stock · one event</th><td>7</td><td>0</td><td>0</td><td>+1.05 to +2.19' in html
+    assert 'Benchmark-relative · one event</th><td>7</td><td>0</td><td>0</td><td>+1.07 to +1.97' in html
     issuers = study_issuer_section(study)
     assert 'MU</th><td>16</td><td>6</td><td>6</td>' in issuers
     assert 'NVDA</th><td>12</td><td>1</td><td>1</td>' in issuers
@@ -310,9 +310,9 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert events.count("<br>Inside</td>") == 16
     assert "MU Q3 FY2026" in events and "MU Q4 FY2026" in events
     assert events.count("Prior events used</summary>") == 7
-    assert "MU Q1 FY2023</a> Ã‚Â· Issuer history" in events
-    assert "MU Q2 FY2023</a> Ã‚Â· Issuer history" in events
-    assert "MU Q1 FY2024</a> Ã‚Â· Both ranges" in events
+    assert "MU Q1 FY2023</a> · Issuer history" in events
+    assert "MU Q2 FY2023</a> · Issuer history" in events
+    assert "MU Q1 FY2024</a> · Both ranges" in events
     assert "/market.html" in events
     from nightdesk.return_study import threshold_sensitivity
 
