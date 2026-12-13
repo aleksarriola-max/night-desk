@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from nightdesk.review_theme import display_time, document
+from scripts.review_nightly import FRESHNESS_SCRIPT
 
 
 CALENDAR = Path(__file__).resolve().parents[1] / "examples/earnings-calendar.json"
@@ -539,7 +540,7 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, fest
                  '<button type="button" data-clear-filter>Show all</button></div>')
         content = (f'<header class="nd-hero"><div><div class="nd-label">{label}</div><h1>{title}</h1></div></header>'
                    f'<div class="nd-workspace">{watch_controls()}{body}{empty}</div>')
-        page = document(title, content, filename, festive=festive, script=SCRIPT + P.DRAWER)
+        page = document(title, content, filename, festive=festive, script=SCRIPT + P.DRAWER + FRESHNESS_SCRIPT)
         (root / filename).write_text(page.replace("</style>", STYLE + "</style>", 1), encoding="utf-8")
 
     events = calendar_events(calendar_feed)

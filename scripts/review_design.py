@@ -11,7 +11,7 @@ from nightdesk.return_study import scenario_bucket
 from nightdesk.public_observations import replay_observations
 from nightdesk.micron_forks import RECEIPT_FILE, SEAL_FILE, verify_fork_receipt
 from scripts.review_ask import write_ask_page
-from scripts.review_nightly import nightly_status
+from scripts.review_nightly import FRESHNESS_SCRIPT, nightly_status
 from scripts.review_micron import EXPLORER_SCRIPT, micron_lab
 from scripts.review_archil_experiment import experiment, micron_fork_comparison
 from scripts.review_workspaces import SCRIPT as WATCH_SCRIPT, STYLE as WATCH_STYLE, CALENDAR, calendar_events, load_calendar, personal_desk, watch_controls, write_workspaces
@@ -205,7 +205,7 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
         page = document("Night Desk", cover_markup(report, latest, nightly_run=nightly_state.get("latest_run")), "", festive=festive, script=COVER_SCRIPT)
         (root / "hero.html").write_text(page.replace("</style>", COVER_STYLE + "</style>", 1), encoding="utf-8")
         dashboard += '<p><a href="hero.html">About Night Desk</a></p>'
-    tonight = document("Tonight", dashboard, "review.html", festive=festive, script=countdown + old_review + WATCH_SCRIPT + P.DRAWER)
+    tonight = document("Tonight", dashboard, "review.html", festive=festive, script=countdown + old_review + WATCH_SCRIPT + P.DRAWER + FRESHNESS_SCRIPT)
     (root / "review.html").write_text(tonight.replace("</style>", WATCH_STYLE + "</style>", 1), encoding="utf-8")
     micron_path = Path(__file__).resolve().parents[1] / "docs/evidence" / RECEIPT_FILE
     micron_receipt = None

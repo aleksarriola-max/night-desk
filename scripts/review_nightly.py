@@ -1,6 +1,28 @@
 """Render the promoted public nightly status in the account-free review."""
-from datetime import datetime
+from datetime import UTC, datetime
 from html import escape
+
+from nightdesk.run_report import SOURCE_LABELS
+
+
+# Keep this UTC checkpoint in sync with the scheduled Night Shift workflow.
+FRESHNESS_SCRIPT = """
+<script>
+(() => {
+  const cutoff = document.querySelector('[data-nightly-cutoff]');
+  if (!cutoff) return;
+  const verified = Date.parse(cutoff.dataset.nightlyCutoff);
+  const now = new Date();
+  const due = new Date(now);
+  due.setUTCHours(10, 30, 0, 0);
+  const tolerance = Number(cutoff.dataset.graceHours) * 3600000;
+  if (now - due < tolerance) due.setUTCDate(due.getUTCDate() - 1);
+  cutoff.textContent = !Number.isFinite(verified) || verified > now
+    ? 'Cannot determine freshness from this device clock.'
+    : verified < due ? 'Past the expected refresh window.' : 'Within the expected refresh window.';
+})();
+</script>
+"""
 
 
 def nightly_status(state):
@@ -21,17 +43,29 @@ def nightly_status(state):
     )
 
     def timestamp(record):
-        when = datetime.fromisoformat(record["as_of"])
+        when = datetime.fromisoformat(record["as_of"]).astimezone(UTC)
         return f'<time datetime="{escape(when.isoformat())}">{when:%Y-%m-%d %H:%M UTC}</time>'
 
     latest_brief = timestamp(previous) if previous else "None confirmed in this publication"
+    source_rows = []
+    for key, source in coverage.get("sources", {}).items():
+        status = ("Skipped" if source["status"] == "skipped" else
+                  f'{source["incomplete_ticker_count"]} companies incomplete')
+        source_rows.append(f'<li>{escape(SOURCE_LABELS[key])} · {escape(status)}</li>')
+    sources = (
+        '<details><summary>Review coverage by source</summary><ul>' + "".join(source_rows) + '</ul></details>'
+        if source_rows else ""
+    )
+    cutoff = escape(run["as_of"])
     return (
         '<section class="nd-card nd-nightly-status" aria-label="Verified nightly status">'
         '<h2>Night shift status</h2><dl>'
         f'<dt>Latest verified run</dt><dd>{timestamp(run)}</dd>'
+        f'<dt>Freshness</dt><dd data-nightly-cutoff="{cutoff}" data-grace-hours="2">'
+        'See the verified run time above.</dd>'
         f'<dt>Coverage</dt><dd>{coverage_status} · {coverage["confirmed_tickers"]} of '
         f'{coverage["expected_tickers"]} companies confirmed for attempted sources</dd>'
         f'<dt>Changes</dt><dd>{change_status}</dd>'
         f'<dt>Last complete brief recorded</dt><dd>{latest_brief}</dd></dl>'
-        '<a href="nightly-state.json">Open run metadata</a></section>'
+        + sources + '<a href="nightly-state.json">Open run metadata</a></section>'
     )

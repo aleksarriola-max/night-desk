@@ -3,7 +3,7 @@ from decimal import Decimal
 from html import escape
 
 from nightdesk.review_theme import document
-from scripts.review_nightly import nightly_status
+from scripts.review_nightly import FRESHNESS_SCRIPT, nightly_status
 from scripts.review_workspaces import SCRIPT, STYLE, personal_desk, watch_controls
 
 
@@ -51,5 +51,5 @@ def write_ask_page(root, *, events, nightly_state, micron_receipt, festive):
         '<pre><code>claude mcp add night-desk -- python -m nightdesk.cli mcp</code></pre>'
         '</details></div>'
     )
-    page = document("Ask Night Desk", content, "ask.html", festive=festive, script=SCRIPT)
+    page = document("Ask Night Desk", content, "ask.html", festive=festive, script=SCRIPT + FRESHNESS_SCRIPT)
     (root / "ask.html").write_text(page.replace("</style>", STYLE + "</style>", 1), encoding="utf-8")
