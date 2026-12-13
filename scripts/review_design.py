@@ -194,12 +194,26 @@ for(const node of document.querySelectorAll('[data-countdown]')){
         '<p><a href="research.html#research-checkpoints">Research checkpoints</a></p>'
         if 'id="research-checkpoints"' in (root / "research.html").read_text(encoding="utf-8") else ""
     )
-    proof_body = (proof_intro + micron_forks + experiment(recovery, benchmark, checkpoint, visibility, incremental) + sweep + diagram + P.without_with() + '<div class="nd-grid nd-two">'
+    questions = []
+    if visibility.get("status") == "passed":
+        questions.append(("#reader-visibility", "Did the reader see a broken brief?"))
+    if incremental.get("backend") == "archil":
+        questions.append(("#incremental-replay", "How much work was reused?"))
+    if micron_receipt:
+        questions.append(("#micron-checkpoint-forks", "Can two scenarios stay isolated?"))
+    questions.append(("#verification-receipts", "Can I reproduce a claim?"))
+    proof_index = ('<nav class="nd-card" aria-label="Proof questions"><ul>' + "".join(
+        f'<li><a href="{link}">{label}</a></li>' for link, label in questions
+    ) + '</ul></nav>')
+    proof_body = (proof_intro + proof_index + micron_forks + experiment(recovery, benchmark, checkpoint, visibility, incremental) + sweep + diagram + P.without_with() + '<div class="nd-grid nd-two">'
                   + card("Durable workspace", P.treat("cookies", 56) + " What the disk keeps",
                          '<ul><li>Earlier filings for paragraph-level diffs</li><li>Dated research snapshots</li>'
                          '<li>Pre-release seals and their archived inputs</li></ul>')
                   + card("The tamper test", "Change one character and the claim is dropped.",
                          '<p>The verifier checks the archived bytes before accepting the claim.</p>'
+                         '<dl><dt>Byte integrity</dt><dd>The receipt ties the evidence to a SHA-256.</dd>'
+                         '<dt>Calculation</dt><dd>Replay checks derive values again from the pinned inputs.</dd>'
+                         '<dt>Source quality</dt><dd>Open the original citation to inspect its timing, basis and scope.</dd></dl>'
                          '<a class="nd-stamp" href="bundle-manifest.json">Bundle hashes</a>')
                   + '</div>' + proof + checkpoints_link)
     (root / "proof.html").write_text(document("Proof on Archil", proof_body, "proof.html", festive=festive), encoding="utf-8")

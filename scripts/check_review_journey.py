@@ -368,6 +368,14 @@ def verify_nested_links(page, base_url):
     page.goto(base_url + "sealed.html#micron-lab")
     page.get_by_role("link", name="Inspect checkpoint evidence").click()
     expect(page).to_have_url(base_url + "proof.html#micron-checkpoint-forks")
+    proof_links = page.get_by_role("navigation", name="Proof questions")
+    proof_links.get_by_role("link", name="Did the reader see a broken brief?").click()
+    expect(page).to_have_url(base_url + "proof.html#reader-visibility")
+    receipt = page.request.get(base_url + "brief-reader-visibility.json").json()
+    page.get_by_text("Inspect each recovery probe", exact=True).click()
+    probes = page.get_by_role("table", name="Observed reader results during recovery")
+    expect(probes.locator("tbody tr")).to_have_count(sum(len(entry["polls"]) for entry in receipt["readers"].values()))
+    expect(probes.get_by_text("Recovered brief", exact=False)).to_have_count(2)
     assert not errors, errors
     assert not failures, failures
 

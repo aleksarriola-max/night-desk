@@ -6,6 +6,7 @@ from statistics import median
 
 def reader_visibility(receipt):
     rows = []
+    observations = []
     for key, label in (("mounted", "Mounted disk · fresh microVM"), ("api", "Archil S3 API")):
         reader = receipt["readers"][key]
         old = reader["during_failure"]["brief"]
@@ -16,6 +17,14 @@ def reader_visibility(receipt):
             f'<td>{(receipt["fault_hold_ms"] + reader["first_new_ms"]) / 1000:.3f} s</td>'
             f'<td>{len(reader["polls"])} recovery probes</td></tr>'
         )
+        for number, probe in enumerate(reader["polls"], 1):
+            digest = probe["brief"]["sha256"]
+            state = "Recovered brief" if digest == new["sha256"] else "Previous brief"
+            observations.append(
+                f'<tr><th scope="row">{label} · {number}</th>'
+                f'<td>{probe["start_ms"] / 1000:.3f}</td><td>{probe["result_ms"] / 1000:.3f}</td>'
+                f'<td>{state} <code>{escape(digest[:10])}</code></td></tr>'
+            )
     previews = "".join(
         f'<details><summary>{label}</summary><pre>{escape(receipt["briefs"][key])}</pre></details>'
         for key, label in (("previous", "Open the brief readers saw during the fault"),
@@ -30,6 +39,13 @@ def reader_visibility(receipt):
         '<th scope="col">First new result after recovery dispatch</th><th scope="col">Since fault observed</th>'
         '<th scope="col">Samples</th></tr></thead>'
         f'<tbody>{"".join(rows)}</tbody></table></div>{previews}'
+        '<details><summary>Inspect each recovery probe</summary>'
+        f'<p>Configured delay between probes: {receipt["poll_interval_seconds"]:g} s. '
+        'Each row gives elapsed seconds on the client clock since recovery dispatch.</p>'
+        '<div class="nd-table"><table><caption>Observed reader results during recovery</caption>'
+        '<thead><tr><th scope="col">Reader · probe</th><th scope="col">Started (s)</th>'
+        '<th scope="col">Returned (s)</th><th scope="col">Committed brief read</th></tr></thead>'
+        f'<tbody>{"".join(observations)}</tbody></table></div></details>'
         '<p>Times use the same client clock. They include the probe and transport latency, and the mounted reader '
         'also includes fresh microVM startup. They are observations at sampled times, not the exact instant the '
         'server committed or a browser refreshed. The test uses a synthetic filing.</p>'
