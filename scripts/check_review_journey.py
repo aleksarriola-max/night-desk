@@ -79,10 +79,17 @@ def verify_journey(page, base_url):
     page.get_by_role("link", name="Prepare for Micron").click()
     expect(page).to_have_url(base_url + "sealed.html#micron-lab")
     check_contrast(page, "#micron-lab .nd-label, #micron-lab a, .nd-sealed-intro .nd-envelope i")
+    receipt = page.request.get(base_url + "micron-scenario-forks.json").json()
+    checkpoint = page.locator("[data-copy-checkpoint]")
+    expect(checkpoint).to_have_attribute("data-copy-checkpoint", receipt["checkpoint_sha256"])
+    requests = []
+    collect_request = lambda request: requests.append(request.url)
+    page.on("request", collect_request)
     input_field = page.get_by_label("Hypothetical EPS (USD/share)")
     result = page.locator("#micron-explorer-result")
     for value, label in (("38.14", "(below)"), ("38.15", "(at)"), ("38,16", "(above)"),
-                         ("Infinity", "Enter an EPS"), ("", "Enter an EPS")):
+                         ("99999.99", "(above)"), ("100000.00", "Enter an EPS"),
+                         ("38.151", "Enter an EPS"), ("Infinity", "Enter an EPS"), ("", "Enter an EPS")):
         input_field.fill(value)
         expect(result).to_contain_text(label)
     page.get_by_role("button", name="Use recorded below scenario").click()
@@ -91,6 +98,10 @@ def verify_journey(page, base_url):
     expect(result).to_contain_text("2.62%")
     page.get_by_role("button", name="Restore reference").click()
     expect(input_field).to_have_value("38.15")
+    expect(result).to_contain_text("(at)")
+    expect(checkpoint).to_have_attribute("data-copy-checkpoint", receipt["checkpoint_sha256"])
+    page.remove_listener("request", collect_request)
+    assert not requests, requests
     page.get_by_role("link", name="Inspect checkpoint evidence").click()
     expect(page.locator("#micron-checkpoint-forks")).to_be_visible()
     assert page.locator("html").evaluate("root => root.scrollWidth === root.clientWidth")

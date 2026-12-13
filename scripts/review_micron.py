@@ -2,11 +2,12 @@
 from decimal import Decimal
 from html import escape
 
+from nightdesk.review_theme import display_time
+
 
 def micron_outcome(root, seal_name):
     """Present the separately verified release or market receipt beside the original seal."""
     import json
-    from nightdesk.review_theme import display_time
 
     stem = seal_name.removesuffix("-seal.json")
     release_path = root / f"{stem}-release-receipt.json"
@@ -47,7 +48,7 @@ def micron_outcome(root, seal_name):
     return summary + f'<p><a href="{escape(path.name)}">Open the verified outcome receipt</a></p></section>'
 
 
-def micron_lab(receipt):
+def micron_lab(receipt, seal):
     reference = Decimal(receipt["eps_reference"]["value"])
     cards = []
     presets = []
@@ -74,6 +75,13 @@ def micron_lab(receipt):
             + history + '</article>'
         )
     checkpoint = escape(receipt["checkpoint_sha256"])
+    sealed_at = seal.get("proof", {}).get("observed_by_archil")
+    date = f'<p>Seal observed on Archil <time datetime="{escape(sealed_at)}">{display_time(sealed_at)}</time>.</p>' if sealed_at else ""
+    fork_diagram = (
+        '<svg class="nd-fork-diagram" aria-hidden="true" viewBox="0 0 240 32" width="100%" height="32" '
+        'preserveAspectRatio="none" focusable="false"><path d="M120 0v10m0 0H60v22m60-22h60v22" '
+        'stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" fill="none"/></svg>'
+    )
     return (
         '<section class="nd-card" id="micron-lab" aria-labelledby="micron-lab-heading">'
         '<div class="nd-label">Run recorded on Archil</div><h2 id="micron-lab-heading">Micron scenario lab</h2>'
@@ -84,7 +92,7 @@ def micron_lab(receipt):
         '<span data-checkpoint-copy-status role="status"></span> '
         '<a href="proof.html#micron-checkpoint-forks">Inspect checkpoint evidence</a> · '
         '<a href="micron-scenario-forks.json">Download receipt</a></p>'
-        '<div class="nd-grid nd-two">' + ''.join(cards) + '</div>'
+        + date + fork_diagram + '<div class="nd-grid nd-two">' + ''.join(cards) + '</div>'
         f'<form id="micron-explorer" data-reference="{int(reference * 100)}" hidden>'
         '<h3>Explore locally</h3><label for="micron-eps">Hypothetical EPS (USD/share)</label> '
         f'<input id="micron-eps" inputmode="decimal" autocomplete="off" value="{reference:.2f}" '
@@ -132,7 +140,11 @@ EXPLORER_SCRIPT = """
   };
   input.addEventListener('input', render);
   form.addEventListener('submit', event => { event.preventDefault(); render(); });
-  form.addEventListener('reset', () => queueMicrotask(render));
+  form.addEventListener('reset', event => {
+    event.preventDefault();
+    input.value = input.defaultValue;
+    render();
+  });
   for (const button of form.querySelectorAll('[data-fork]')) {
     button.addEventListener('click', () => {
       input.value = button.dataset.eps;

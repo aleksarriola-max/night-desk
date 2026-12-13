@@ -32,6 +32,8 @@ body.nd-review{margin:0;background:radial-gradient(ellipse at 69% -20%,#2c2017,t
 .nd-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:2rem;margin-bottom:1.65rem}.nd-hero p{max-width:32rem;margin:0;color:var(--muted)}
 .nd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1rem;margin:1.25rem 0}
 .nd-grid.nd-two{grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))}
+.nd-fork-diagram{display:block;color:var(--gold);margin-block:.75rem .25rem}
+@media(max-width:64rem){.nd-fork-diagram{display:none}}
 .nd-card,.nd-review .sealed-scenarios article{padding:1.35rem;background:var(--card);border:1px solid var(--line);border-radius:1rem;min-width:0}
 .nd-review .sealed-scenarios{list-style:none;padding:0}.nd-review .sealed-scenarios li+li{margin-top:1rem}
 .nd-card h2,.nd-card h3{margin:.3rem 0 .65rem}.nd-card p{margin:.55rem 0}.nd-card .nd-value{font:2.55rem/1 var(--display);color:var(--paper);display:block;margin:.35rem 0}

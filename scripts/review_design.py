@@ -206,7 +206,7 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
                      + hero("MU · Q1 FY2027 · After the close",
                             "Micron’s <em>sealed</em> scenario." if micron_released else "Sealed <em>before</em> Micron reports.",
                             seal_summary + days)
-                     + envelope + '</div>' + (micron_outcome(root, SEAL_FILE) if seal else '') + (micron_lab(micron_receipt) if micron_receipt else '') + '<div class="nd-seal-chart">'
+                     + envelope + '</div>' + (micron_outcome(root, SEAL_FILE) if seal else '') + (micron_lab(micron_receipt, seal) if micron_receipt else '') + '<div class="nd-seal-chart">'
                      + card("Seal 1 · Historical next-close return", "If Micron beats its own guidance", seal_range)
                      + '</div>' + P.seal_steps() + (P.humanize_times(sealed) if sealed else '<p>No pre-release seals are included in this bundle.</p>'))
     (root / "sealed.html").write_text(document("Sealed before release", sealed_screen, "sealed.html", festive=festive, script=countdown + EXPLORER_SCRIPT), encoding="utf-8")
