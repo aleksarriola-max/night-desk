@@ -657,6 +657,7 @@ def write_replay_comparison(bundles, destination):
 
     destination = Path(destination).resolve()
     rows, eps_rows, hyperscale_rows = [], [], []
+    observed_stock_cases = percentage_eps_cases = 0
     eps_points = []
     relative_points = []
     directions = Counter()
@@ -676,6 +677,7 @@ def write_replay_comparison(bundles, destination):
         filters = (f'data-issuer="{escape(ticker)}" data-year="{escape(year)}" '
                    f'data-quarter="{escape(quarter)}"')
         metrics = data["metrics"]
+        observed_stock_cases += int(metrics.get("close_to_close_return_pct") is not None)
         current_benchmark = data["benchmark"]
         if not current_benchmark or (benchmark is not None and benchmark != current_benchmark):
             raise ValueError("All replays must use the same benchmark")
@@ -722,6 +724,7 @@ def write_replay_comparison(bundles, destination):
             if eps_key in metrics:
                 surprise += f'<br>{Decimal(metrics[eps_key]):+.2f}%'
                 eps_percent = difference / reference_value * 100
+                percentage_eps_cases += 1
             highest_threshold = max((threshold for threshold in SURPRISE_THRESHOLDS
                                      if reference_value > 0 and difference * 100 >= reference_value * threshold),
                                     default=0)
@@ -1276,6 +1279,22 @@ syncPills();
 <thead><tr><th scope="col">Disclosure</th><th scope="col">Current quarter</th>
 <th scope="col">Prior quarter recast</th></tr></thead><tbody>{body}</tbody></table>
 <p>A recast changes how earlier revenue is classified. Use the recast when comparing across a classification change.</p>"""
+    archive_scope = (
+        '<details class="nd-card" id="compare-coverage"><summary>How many events are covered?</summary>'
+        '<dl><dt>Archived replays</dt>'
+        f'<dd data-archive-count="replays">{len(rows)}</dd>'
+        '<dt>Observed stock return</dt>'
+        f'<dd data-archive-count="stock">{observed_stock_cases}</dd>'
+        '<dt>Comparable EPS in USD/share</dt>'
+        f'<dd data-archive-count="eps">{len(eps_rows)}</dd>'
+        '<dt>Percentage EPS surprise</dt>'
+        f'<dd data-archive-count="percentage">{percentage_eps_cases}</dd></dl>'
+        '<p>Stock returns require verified closing prices for the event window. Comparable EPS requires reported EPS '
+        'and a verified pre-release reference with matching units. Percentage surprise also requires a positive '
+        'reference. Compare uses a separate lane for charted events without that percentage.</p>'
+        '<p>These counts cover the full archive. Filtered EPS and return counts are shown with the selection.</p>'
+        '</details>'
+    )
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -1315,6 +1334,7 @@ summary:focus-visible {{outline:3px solid #98562c;outline-offset:3px}}
 .plot-point:focus-visible,.plot-point:hover {{z-index:2}}
 @media(max-width:450px) {{table {{font-size:.83rem}}}}
 </style></head><body><main><small>NIGHT DESK</small><h1>Compare earnings replays</h1>
+{archive_scope}
 <section class="nd-chart-panel">{charts_markup}</section>
 <section class="nd-chart-data"><h2>Explore the event data</h2><form id="case-filters" hidden>
 <label>Issuer <select name="issuer"><option value="">All issuers</option>{issuer_options}</select></label>

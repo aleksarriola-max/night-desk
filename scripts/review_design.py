@@ -225,7 +225,8 @@ for(const node of document.querySelectorAll('[data-countdown]')){
         link = "earnings.html#before" if path.parent == Path(".") and nvidia_featured else path.with_name("index.html").as_posix()
         listing.append(f'<li><a href="{escape(link)}">{escape(data["ticker"])} · {escape(data["quarter"])}</a></li>')
     catalog = (hero("Research · " + f"{len(cases)} replays", "Earnings <em>replays</em>",
-                    "<p>Every quarter replayed as of its cutoff: what was known, what was published, how the stock closed.</p>")
+                    '<p>Every quarter replayed as of its cutoff: what was known, what was published, how the stock closed.</p>'
+                    '<p><a href="compare.html#compare-coverage">See archive coverage and EPS eligibility</a></p>')
                + P.replay_strips(root, cases, study, featured_replay=nvidia_featured)
                + f'<details class="nd-card"><summary>All replays as a list</summary><ul>{"".join(listing)}</ul></details>')
     (root / "replays.html").write_text(document("Earnings replays", catalog, "replays.html", festive=festive), encoding="utf-8")

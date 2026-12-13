@@ -180,7 +180,14 @@ def verify_journey(page, base_url):
     page.locator("[data-stage=before]").click()
     expect(page.get_by_label("Your hypothesis for this stage")).to_have_value("Practice note")
 
-    page.goto(base_url + "compare.html")
+    page.goto(base_url + "replays.html")
+    page.get_by_role("link", name="See archive coverage and EPS eligibility").click()
+    expect(page).to_have_url(base_url + "compare.html#compare-coverage")
+    scope = page.locator("#compare-coverage")
+    if scope.get_attribute("open") is None:
+        scope.locator("summary").press("Enter")
+    for name, count in (("replays", 53), ("stock", 53), ("eps", 52), ("percentage", 47)):
+        expect(scope.locator(f'[data-archive-count="{name}"]')).to_have_text(str(count))
     stock = page.locator("[data-return-chart=stock]")
     expect(stock.locator("[data-outside-axis]").first).to_be_visible()
     page.get_by_label("EPS chart scale").select_option("full")
