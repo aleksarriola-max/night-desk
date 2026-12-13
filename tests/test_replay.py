@@ -525,6 +525,15 @@ def test_eps_comparison_pairs_stock_reaction_with_both_kinds_of_beat(tmp_path):
     assert exported[1]["eps_surprise_pct"] is None
     assert exported[1]["reference_eps_usd_per_share"].startswith("-")
     assert len(exported[1]["replay_sha256"]) == 64
+    from decimal import Decimal
+
+    for row in exported:
+        for field in ("stock_before_close", "stock_after_close", "benchmark_before_close", "benchmark_after_close"):
+            assert row[f"{field}_source_url"].startswith("https://")
+            assert row[f"{field}_source_locator"]
+        stock = Decimal(row["stock_return_pct"])
+        benchmark = Decimal(row["benchmark_return_pct"])
+        assert stock - benchmark == Decimal(row["benchmark_relative_pp"])
 
 
 def test_nvidia_fy25q4_releases_written_cfo_evidence_after_cutoff(tmp_path):

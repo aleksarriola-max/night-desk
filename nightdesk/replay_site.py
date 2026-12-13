@@ -642,6 +642,22 @@ def write_replay_comparison(bundles, destination):
                     if raw_relative is not None:
                         relative_points.append((float(eps_percent), float(raw_relative), name, market_link, point_filters))
             window = data.get("market_window") or {}
+            closes = {
+                "stock_before_close": observations.get("before_close", {}),
+                "stock_after_close": observations.get("after_close", {}),
+                "benchmark_before_close": observations.get("benchmark_before_close", {}),
+                "benchmark_after_close": observations.get("benchmark_after_close", {}),
+            }
+            market_sources = {
+                f"{name}_{suffix}": observation.get(field)
+                for name, observation in closes.items()
+                for suffix, field in (("value", "value"), ("unit", "unit"),
+                                      ("source_url", "url"), ("source_locator", "locator"))
+            }
+            index_before = closes["benchmark_before_close"].get("value")
+            index_after = closes["benchmark_after_close"].get("value")
+            index_return = ((Decimal(index_after) / Decimal(index_before) - 1) * 100
+                            if index_before is not None and Decimal(index_before) > 0 and index_after is not None else None)
             export = escape(json.dumps({
                 "ticker": ticker, "quarter": data["quarter"], "release_available_at": stages[1]["as_of"],
                 "reference_eps_usd_per_share": reference["value"], "reported_eps_usd_per_share": reported_eps["value"],
@@ -657,6 +673,8 @@ def write_replay_comparison(bundles, destination):
                 "market_window_start": window.get("before_close"), "market_window_end": window.get("after_close"),
                 "market_release_timing": window.get("timing"), "equity_quote_basis": window.get("quote_basis"),
                 "equity_split_factor": window.get("split_factor"),
+                "benchmark_return_pct": str(index_return) if index_return is not None else None,
+                **market_sources,
             }))
             relative_move = f'{Decimal(raw_relative):+.2f} pp' if raw_relative is not None else "Unavailable"
             eps_rows.append(f'<tr data-eps="{direction.lower()}" data-move="{reaction}" {reference_filter} {filters} '
@@ -730,7 +748,7 @@ function saveFilters() {
 }
 function csvCell(value, column) {
     let text = String(value ?? "");
-    const numeric = /(?:_usd_per_share|_pct|_pp)$/.test(column) && Number.isFinite(Number(text));
+    const numeric = /(?:_usd_per_share|_pct|_pp|_close_value)$/.test(column) && Number.isFinite(Number(text));
     if (!numeric && /^\s*[=+@-]/.test(text)) text = "'" + text;
     return `"${text.replaceAll('"', '""')}"`;
 }

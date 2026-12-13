@@ -169,7 +169,8 @@ python scripts/build_replays.py out/workflow/study --local --with-pinned-seals
 En **Compare earnings replays**, combina **Issuer**, **Release year** y
 **Fiscal quarter**. Por ejemplo, AMD Q4 FY2023 se publicó en 2024. La URL
 conserva los filtros y **Export matching EPS events (CSV)** exporta las
-filas de EPS visibles.
+filas de EPS visibles, con los cuatro cierres, el retorno del índice y los
+enlaces y localizadores de las cotizaciones.
 
 En **Scenario evaluation**, descarga **Download the EPS and market
 event rows (CSV)** para revisar los casos elegibles en una hoja de
