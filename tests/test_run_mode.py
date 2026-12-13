@@ -310,6 +310,7 @@ def test_nightly_summary_distinguishes_no_changes_partial_coverage_and_failed_ex
     assert "Execution **Succeeded**" in summary
     assert "**No verified changes**" in summary
     assert "| SEC filings | 2 / 3 |" in summary
+    assert "| SEC filings | AAA |" in summary
     assert "| SEC insider filings | Skipped |" in summary
     assert "| SEC filings | 1 company incomplete · 1 of 2 recovered on retry | 4.125 s |" in summary
     assert "| Publisher transcript locators | 1 of 2 locators verified | 0.250 s |" in summary

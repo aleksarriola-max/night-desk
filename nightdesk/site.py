@@ -2,7 +2,7 @@
 import html, json, pathlib, sys
 
 from . import archil_io as A
-from .run_report import run_stage_rows
+from .run_report import incomplete_source_rows, run_stage_rows
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "remote"))
 import nd_engine as G  # noqa: E402  (single source of truth for priorities and limits)
@@ -163,12 +163,17 @@ def run_diagnostics(report):
         publication = "Publication withheld because coverage was incomplete."
     elif report["dry_run"]:
         publication = "Preview run."
+    elif report["published"] is None:
+        publication = "Publication unconfirmed."
     elif report["published"]:
         publication = "A new brief was published."
     else:
         publication = "No new brief was published."
+    failures = incomplete_source_rows(report)
+    incomplete = chart_data("Incomplete refreshes by source", ("Source", "Companies"), failures) if failures else ""
     return (f'<p class="coverage">{publication} <a href="../run-report.json">Run report (JSON)</a></p>'
             + chart_data("Run stages and timing", ("Stage", "Status", "Time"), run_stage_rows(report))
+            + incomplete
             + transcript_evidence(report))
 
 

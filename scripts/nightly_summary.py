@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 
-from nightdesk.run_report import run_stage_rows
+from nightdesk.run_report import incomplete_source_rows, run_stage_rows
 
 
 def publication_status(report):
@@ -49,6 +49,9 @@ def render_summary(report, brief, outcome):
         if stages := run_stage_rows(report):
             lines.extend(["", "| Stage | Status | Time |", "| --- | --- | --- |"])
             lines.extend(f"| {label} | {status} | {duration} |" for label, status, duration in stages)
+        if failures := incomplete_source_rows(report):
+            lines.extend(["", "| Source with incomplete refreshes | Companies |", "| --- | --- |"])
+            lines.extend(f"| {label} | {tickers} |" for label, tickers in failures)
     if brief:
         lines.extend(["", "<details>", "<summary>Open the brief</summary>", "", brief.strip(), "", "</details>"])
     return "\n".join(lines) + "\n"

@@ -68,6 +68,9 @@ def test_run_diagnostics_distinguishes_skipped_partial_and_withheld_stages():
     assert 'href="../run-report.json">Run report (JSON)</a>' in html
     assert "Publication withheld because coverage was incomplete." in html
     assert "SEC filings</th><td>1 company incomplete</td><td>1.250 s</td>" in html
+    assert "SEC filings</th><td>MU</td>" in html
+    unconfirmed = {**report, "publication_withheld": False, "published": None}
+    assert "Publication unconfirmed." in site.build_html(result, run_report=unconfirmed)
     assert "Earnings data</th><td>Skipped</td><td>—</td>" in html
     assert "Verification and publication</th><td>Completed</td><td>0.500 s</td>" in html
     assert 'href="../run-report.json"' not in site.build_html(result)

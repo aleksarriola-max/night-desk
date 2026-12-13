@@ -1,9 +1,18 @@
 """Presentation values shared by the nightly site and Actions summary."""
 
 
+SOURCE_LABELS = {"filings": "SEC filings", "earnings": "Earnings data", "insiders": "Insider filings"}
+
+
+def incomplete_source_rows(report):
+    failures = report.get("source_failures", {})
+    return [(label, ", ".join(sorted(failures[source])))
+            for source, label in SOURCE_LABELS.items() if failures.get(source)]
+
+
 def run_stage_rows(report):
     rows = []
-    labels = {"filings": "SEC filings", "earnings": "Earnings data", "insiders": "Insider filings",
+    labels = {**SOURCE_LABELS,
               "transcript_discovery": "Publisher transcript discovery",
               "transcripts": "Publisher transcript locators", "publish": "Verification and publication"}
     for stage, label in labels.items():
