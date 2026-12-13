@@ -6,7 +6,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
@@ -21,6 +21,24 @@ ISSUER_HOSTS = {
     "ORCL": "investor.oracle.com",
 }
 MONTH = r"Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?"
+DISCOVERY_INDEXES = {
+    "ACN": "https://newsroom.accenture.com/",
+    "MU": "https://investors.micron.com/news/default.aspx",
+    "NKE": "https://investors.nikeinc.com/Investors/default.aspx",
+    "ORCL": "https://investor.oracle.com/home/default.aspx",
+}
+ANNOUNCEMENT_PATHS = {
+    "ACN": "/news/",
+    "MU": "/news/press-release/",
+    "NKE": "/investors/news-events-and-reports/investor-news/investor-news-details/",
+    "ORCL": "/investor-news/news-details/",
+}
+SCHEDULE_TITLE = re.compile(r"\b(?:sets the date|to announce|to report|schedules|announces)\b", re.I)
+EARNINGS_TITLE = re.compile(r"\b(?:earnings|quarter.{0,40}results)\b", re.I)
+QUARTER_NUMBER = {"first": "1", "second": "2", "third": "3", "fourth": "4"}
+QUARTER = re.compile(r"\b(?:Q([1-4])|(?:fiscal[ -]+)?(first|second|third|fourth)[ -]+quarter)\b", re.I)
+FISCAL = re.compile(r"\b(?:fiscal(?:[ -]+year)?[ -]+|FY[ -]*)(20[0-9]{2}|[0-9]{2})\b", re.I)
+MAX_CANDIDATES = 4
 DATE = re.compile(rf"\b({MONTH})\.? ([0-9]{{1,2}})(?:st|nd|rd|th)?(?:,? (20[0-9]{{2}}))?\b", re.I)
 TIME = re.compile(r"\b([0-9]{1,2})(?::([0-9]{2}))?\s*([ap])\.?m\.?"
                   r"\s*(E\.?T\.?|C\.?T\.?|M\.?T\.?|P\.?T\.?|(?:Eastern|Central|Mountain|Pacific)"
@@ -107,15 +125,126 @@ def refresh(feed, *, checked_at, load=fetch):
     return updated, diagnostics
 
 
+def explicit_period(text):
+    quarter, year = QUARTER.search(text), FISCAL.search(text)
+    if not quarter or not year:
+        return None
+    number = quarter[1] or QUARTER_NUMBER[quarter[2].lower()]
+    fiscal = year[1] if len(year[1]) == 4 else "20" + year[1]
+    return f"Q{number} FY{fiscal}"
+
+
+def announcement_links(index, raw, ticker):
+    """Find bounded issuer-owned announcement links, excluding results and unrelated webcasts."""
+    host = ISSUER_HOSTS[ticker]
+    prefix = ANNOUNCEMENT_PATHS[ticker]
+    links = {}
+    for anchor in BeautifulSoup(raw, "html.parser").find_all("a", href=True):
+        url = urlsplit(urljoin(index, anchor["href"]))
+        if ticker == "NKE" and url.netloc == "investors.nike.com":
+            url = url._replace(netloc=host)
+        if url.scheme != "https" or url.netloc != host or not url.path.lower().startswith(prefix):
+            continue
+        normalized = url._replace(query="", fragment="").geturl()
+        title = " ".join(anchor.get_text(" ", strip=True).split())
+        if ticker == "NKE" and not re.search(r"conference call|sets the date", title, re.I):
+            continue
+        if SCHEDULE_TITLE.search(title) and EARNINGS_TITLE.search(title):
+            links.setdefault(normalized, title)
+        if len(links) >= MAX_CANDIDATES:
+            break
+    return links.items()
+
+
+def discover(feed, *, checked_at, load=fetch, render_index=None):
+    """Append newly confirmed future calls for configured issuers to a review candidate."""
+    if checked_at.utcoffset() is None:
+        raise ValueError("Discovery timestamps require a timezone")
+    updated = deepcopy(feed)
+    existing = {(row["ticker"], row["period"]) for row in updated["events"]}
+    known_urls = {row["source_url"].rstrip("/") for row in updated["events"]}
+    issuers = {row["ticker"]: row["issuer"] for row in updated["events"]}
+    diagnostics = []
+    for ticker, issuer in sorted(issuers.items()):
+        index = DISCOVERY_INDEXES.get(ticker)
+        if index is None:
+            continue
+        try:
+            links = list(announcement_links(index, load(index), ticker))
+            if not links and render_index is not None:
+                rendered = render_index(index, ticker)
+                links = list(announcement_links(index, rendered, ticker))
+        except (OSError, ValueError):
+            diagnostics.append({"ticker": ticker, "status": "index_unavailable"})
+            continue
+        added = 0
+        for url, title in links:
+            if url.rstrip("/") in known_urls:
+                continue
+            try:
+                raw = load(url)
+                soup = BeautifulSoup(raw, "html.parser")
+                headings = " ".join(heading.get_text(" ", strip=True) for heading in soup.find_all("h1", limit=2))
+                period = explicit_period(title) or explicit_period(headings)
+                if not period or (ticker, period) in existing:
+                    continue
+                call_at = parse_announced_call(raw)
+                if datetime.fromisoformat(call_at) <= checked_at:
+                    continue
+            except (OSError, ValueError):
+                continue
+            updated["events"].append({
+                "ticker": ticker, "issuer": issuer, "period": period, "call_at": call_at,
+                "release_note": "See the issuer announcement for release timing",
+                "source_url": url, "checked_at": checked_at.astimezone(UTC).isoformat(),
+                "source_sha256": sha256(raw).hexdigest(), "discovered_from": index,
+            })
+            existing.add((ticker, period))
+            known_urls.add(url.rstrip("/"))
+            added += 1
+        diagnostics.append({"ticker": ticker, "status": "index_checked" if links else "no_parseable_links",
+                            "candidate_links": len(links), "added": added})
+    return updated, diagnostics
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("calendar", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--discover", action="store_true", help="also discover new future calls from issuer indexes")
+    parser.add_argument("--render-index", action="store_true", help="render JavaScript-driven issuer indexes with Chromium")
+    parser.add_argument("--chromium", help="optional path to an installed Chromium executable")
     args = parser.parse_args()
+    if args.render_index and not args.discover:
+        parser.error("--render-index requires --discover")
     if args.calendar.resolve() == args.output.resolve():
         parser.error("Write the candidate calendar to a separate file")
     feed = json.loads(args.calendar.read_bytes())
-    result, diagnostics = refresh(feed, checked_at=datetime.now(UTC))
+    now = datetime.now(UTC)
+    result, diagnostics = refresh(feed, checked_at=now)
+    if args.render_index:
+        from playwright.sync_api import Error, sync_playwright
+
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(executable_path=args.chromium)
+            page = browser.new_page()
+
+            def render_index(url, ticker):
+                try:
+                    page.goto(url, wait_until="domcontentloaded", timeout=12_000)
+                    page.locator(f'a[href*="{ANNOUNCEMENT_PATHS[ticker]}"]').first.wait_for(
+                        state="attached", timeout=5_000)
+                except Error:
+                    pass
+                if urlsplit(page.url).netloc != urlsplit(url).netloc:
+                    return b""
+                return page.content().encode("utf-8")
+
+            result, discovery = discover(result, checked_at=now, render_index=render_index)
+        diagnostics += discovery
+    elif args.discover:
+        result, discovery = discover(result, checked_at=now)
+        diagnostics += discovery
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(diagnostics, indent=2))

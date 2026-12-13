@@ -4,6 +4,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      verify_archil_staging:
+        description: Reproduce the historical EDGAR shift and verify staging
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -216,7 +221,7 @@ jobs:
           path: out/night-cli-verification
 
   archil-nightly-export-smoke:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/night-desk-product'
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_archil_staging && github.repository == 'aleksarriola-max/night-desk' && github.ref == 'refs/heads/codex/night-desk-product'
     needs: test
     permissions:
       contents: read

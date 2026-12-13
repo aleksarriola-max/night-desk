@@ -61,3 +61,35 @@ def test_archived_playback_deadline_cannot_override_the_call():
             b"<p>The conference call is streamed live. An archived version is available through "
             b"9:00 p.m. PT, January 8, 2027.</p>")
     assert parse_announced_call(html) == "2026-12-17T17:00:00-05:00"
+
+
+def test_discovery_checks_first_party_period_and_call_date_without_replacing_known_rows():
+    from scripts.refresh_earnings_calendar import DISCOVERY_INDEXES, discover
+
+    ticker = "ORCL"
+    index = DISCOVERY_INDEXES[ticker]
+    known = {"ticker": ticker, "issuer": "Oracle", "period": "Q2 FY2027",
+             "source_url": "https://investor.oracle.com/investor-news/news-details/2026/known/"}
+    new_base = "https://investor.oracle.com/investor-news/news-details/2027/"
+    valid = new_base + "q3/"
+    past = new_base + "q1/"
+    unknown = new_base + "unlabeled/"
+    pages = {
+        index: f"""
+            <a href="{valid}">Oracle Sets the Date for its Third Quarter Fiscal Year 2027 Earnings Announcement</a>
+            <a href="{past}">Oracle Sets the Date for its First Quarter Fiscal Year 2027 Earnings Announcement</a>
+            <a href="{unknown}">Oracle Sets the Date for its earnings announcement</a>
+            <a href="https://elsewhere.example/"><b>Oracle Announces Q4 FY27 Earnings</b></a>
+        """.encode(),
+        valid: b"<p>Conference call on March 11, 2027 at 4:00 p.m. CT.</p>",
+        past: b"<p>Earnings call on September 10, 2026 at 4:00 p.m. CT.</p>",
+        unknown: b"<p>Earnings call on March 11, 2027 at 4:00 p.m. CT.</p>",
+    }
+    now = datetime(2026, 12, 13, tzinfo=UTC)
+    result, diagnostics = discover({"events": [known]}, checked_at=now, load=pages.__getitem__)
+    assert result["events"][0] == known
+    assert diagnostics == [{"ticker": "ORCL", "status": "index_checked", "candidate_links": 3, "added": 1}]
+    new, = result["events"][1:]
+    assert new["period"] == "Q3 FY2027" and new["call_at"] == "2027-03-11T17:00:00-05:00"
+    repeated, diagnostics = discover(result, checked_at=now, load=pages.__getitem__)
+    assert repeated == result and diagnostics[0]["added"] == 0
