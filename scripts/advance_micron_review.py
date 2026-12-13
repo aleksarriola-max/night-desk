@@ -13,7 +13,7 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from nightdesk import archil_io
-from nightdesk.market_capture import CALENDAR, MarketClosesPending, capture, expected_market_closes, fetch_market_document
+from nightdesk.market_capture import CALENDAR, MarketClosesPending, capture, expected_market_closes, fetch_market_document, read_nasdaq_calendar
 from nightdesk.replay import timestamp
 from nightdesk.scenario_capture import MicronReleasePending, micron_release_from_archive, micron_release_period, read_seal
 from scripts.build_replays import build_collection
@@ -100,7 +100,7 @@ def find_micron_edgar_release(quarter, scheduled, observed, fetch=fetch_edgar):
 
 def market_status(release_at, observed, *, fetch):
     """Distinguish scheduled closes from observed source inputs."""
-    raw_calendar = fetch(CALENDAR)
+    raw_calendar = read_nasdaq_calendar(fetch)
     first, last = expected_market_closes(timestamp(release_at), raw_calendar)
     window = {"before_close": first.isoformat(), "after_close": last.isoformat(),
               "calendar_source": CALENDAR, "calendar_sha256": hashlib.sha256(raw_calendar).hexdigest()}

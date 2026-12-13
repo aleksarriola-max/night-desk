@@ -568,6 +568,15 @@ def test_micron_capture_waits_for_the_next_session_and_both_stock_closes(tmp_pat
         return calendar
 
     release_at = release["sources"]["release"]["available"]
+    from urllib.error import HTTPError
+
+    def calendar_forbidden(url):
+        assert url == CALENDAR
+        raise HTTPError(url, 403, "Forbidden", None, None)
+
+    with pytest.raises(ValueError, match="Nasdaq calendar download failed.*--calendar-document"):
+        market_status(release_at, now, fetch=calendar_forbidden)
+
     before_close = datetime.fromisoformat("2024-06-20T15:59:59-04:00")
     pending = market_status(release_at, before_close, fetch=calendar_only)
     assert pending["status"] == "awaiting_next_regular_close"

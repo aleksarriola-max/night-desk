@@ -120,6 +120,15 @@ def session_close(day, provided, exceptions):
     return scheduled
 
 
+def read_nasdaq_calendar(fetch):
+    try:
+        return fetch(CALENDAR)
+    except (URLError, TimeoutError) as exc:
+        raise ValueError(
+            f"Nasdaq calendar download failed ({exc}). Supply the saved official HTML with --calendar-document."
+        ) from exc
+
+
 def expected_market_closes(release, raw_calendar):
     """Get the expected regular-close window from the issuer's actual release time."""
     release = release.astimezone(EASTERN)
@@ -158,7 +167,7 @@ def capture(case, *, now, fetch=fetch_market_document, release_close=None, next_
         raise MarketClosesPending("The release time is still in the future")
 
     before = day.isoformat()
-    raw_calendar = fetch(CALENDAR) if use_calendar else None
+    raw_calendar = read_nasdaq_calendar(fetch) if use_calendar else None
     if use_calendar:
         expected_first, expected_last = expected_market_closes(release, raw_calendar)
         if expected_last > now:
@@ -177,7 +186,7 @@ def capture(case, *, now, fetch=fetch_market_document, release_close=None, next_
     intervening = [day + timedelta(days=offset) for offset in range(1, (after_day - day).days)]
     weekdays = {candidate.isoformat() for candidate in intervening if candidate.weekday() < 5}
     if weekdays or use_calendar:
-        raw = raw_calendar if use_calendar else fetch(CALENDAR)
+        raw = raw_calendar if use_calendar else read_nasdaq_calendar(fetch)
         exceptions = nasdaq_calendar_exceptions(raw)
         unconfirmed = sorted(weekdays - {key for key, close in exceptions.items() if close is None})
         if unconfirmed:

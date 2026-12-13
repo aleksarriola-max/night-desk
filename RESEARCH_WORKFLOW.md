@@ -407,7 +407,20 @@ los sellos y los recibos sin volver a consultar fuentes. Devuelve
 `reused: true` cuando el paquete coincide. Si el directorio pertenece a
 otra etapa, indica el conflicto y conserva los archivos existentes.
 Puedes agregar `--disk NOMBRE` y, para el mercado, `--calendar-document RUTA`
-si ya conservas una copia oficial del calendario de Nasdaq.
+si ya conservas una copia oficial del calendario de Nasdaq. Si la
+descarga del calendario recibe un HTTP 403, el comando indica cómo usar
+esa copia. El verificador conserva su huella junto a las cotizaciones.
+
+**Ensayo de mercado.** Para Micron Q4 FY2026 se descargaron los cierres de
+septiembre y octubre de la acción y el CSV de FRED. Al usar una copia
+guardada del calendario de Nasdaq, el recibo reprodujo los cuatro precios
+del caso curado para el 30 de septiembre y el 1 de octubre. La acción
+subió 3,03 % y el índice 0,04 %, una diferencia de 2,99 puntos
+porcentuales. El recibo se recalculó sin red desde esos archivos. Con el
+mismo calendario, un comunicado de Q1 FY2027 después del cierre del 17
+de diciembre usaría los cierres regulares del 17 y 18 a las 16:00 ET.
+La ventana definitiva se valida con la aceptación real del anexo.
+[Calendario de Nasdaq](https://www.nasdaq.com/market-activity/stock-market-holiday-schedule) · [Índice de FRED](https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2026-09-30&coed=2026-10-07) · [Micron en septiembre](https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2026-09) · [Micron en octubre](https://quantellect.ai/us/stocks/nasdaq/mu/price-history/2026-10)
 
 Los comandos siguientes permiten reproducir cada paso por separado.
 
