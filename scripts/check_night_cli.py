@@ -366,10 +366,13 @@ def main():
         "--no-insiders", "--shards", str(SHARDS),
     ])
     live_options = ["--lookback", "45", "--shards", str(SHARDS), "--site"]
-    live = run_shift(disk, destination / "live", live_options)
+    live = run_shift(disk, destination / "live", [*live_options, "--discover-transcripts"])
+    assert live["stages"]["transcript_discovery"]["status"] == "completed"
+    assert live["transcript_discovery"]["ticker"] == "AMD"
     assert not live["skipped_sources"] and live["tickers_confirmed_for_attempted_sources"] == len(WATCHLIST)
     live_html = (destination / "live/site/index.html").read_text(encoding="utf-8")
     assert "Coverage by source" in live_html
+    assert "Publisher transcript discovery</th><td>AMD index checked</td>" in live_html
     assert 'href="../run-report.json"' in live_html and "Run stages and timing" in live_html
     assert "Verification and publication</th><td>Completed</td>" in live_html
     assert set(live["source_coverage"]) == {"filings", "earnings", "insiders"}

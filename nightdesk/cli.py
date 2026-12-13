@@ -210,7 +210,7 @@ def cmd_run(a):
             failed.setdefault(ticker, []).append(f"{source}: {reason}")
     over_budget = len(failed) > FAIL_BUDGET * max(1, len(expected))
     preview_only = a.dry or over_budget
-    skipped_sources = sorted(source for source, stage in timings.items() if stage["skipped"])
+    skipped_sources = sorted(source for source in source_failures if timings[source]["skipped"])
     source_coverage = {}
     for source, failures in source_failures.items():
         attempted = 0 if source in skipped_sources else len(expected)

@@ -61,7 +61,7 @@ def test_stage_coverage_marks_missing_and_partial_shard_results():
 def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch, tmp_path):
     import json
 
-    from nightdesk import cli
+    from nightdesk import cli, transcript
 
     disk = Disk()
     disk.objects["watchlist.json"] = b'{"tickers":{"AAA":{},"BBB":{}}}'
@@ -75,6 +75,8 @@ def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch
     monkeypatch.setattr(cli.A, "connect", lambda _: disk)
     monkeypatch.setattr(cli.A, "read", lambda *_: None)
     monkeypatch.setattr(cli, "prepare", lambda *_: None)
+    monkeypatch.setattr(transcript, "read_plan", lambda _: [{"ticker": "AAA"}])
+    monkeypatch.setattr(transcript, "refresh_transcripts", lambda *_, **__: [{"status": "verified"}])
     monkeypatch.setattr(cli, "pexec_retry", lambda *args: [
         {"ok": True, "results": [{"ticker": "AAA", "new": []}]},
         {"ok": False, "error": "exec disappeared"},
@@ -87,7 +89,7 @@ def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch
     monkeypatch.setattr(cli.A, "run_remote", preview_with_changes)
     args = SimpleNamespace(disk="demo", as_of=None, seed_estimates=None, watchlist=None,
                            lookback=45, shards=2, no_earnings=True, no_insiders=True,
-                           dry=False, site=False)
+                           dry=False, site=False, discover_transcripts=True, transcript_plan="plan.json")
     with pytest.raises(SystemExit) as failure:
         cli.cmd_run(args)
     assert failure.value.code == 3
@@ -99,6 +101,9 @@ def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch
         "run": "https://github.com/example/night-desk/actions/runs/12",
     }
     assert report["skipped_sources"] == ["earnings", "insiders"]
+    assert report["stages"]["transcript_discovery"]["status"] == "skipped"
+    assert report["stages"]["transcripts"]["confirmed"] == report["stages"]["transcripts"]["attempted"] == 1
+    assert set(report["source_coverage"]) == {"filings", "earnings", "insiders"}
     assert report["source_coverage"]["filings"] == {"attempted": 2, "confirmed": 1, "skipped": False}
     assert report["source_coverage"]["earnings"] == {"attempted": 0, "confirmed": 0, "skipped": True}
     snapshot = disk.get_object(f'coverage/{report["coverage_sha256"]}.json')
