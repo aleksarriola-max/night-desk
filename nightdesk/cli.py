@@ -2,6 +2,7 @@
 import argparse, concurrent.futures as cf, datetime as dt, hashlib, json, os, pathlib, sys, time
 from collections import Counter
 from . import archil_io as A
+from .brief_archive import read_archive
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "out"
@@ -501,10 +502,14 @@ def cmd_check_run(a):
 
 def cmd_brief(a):
     d = A.connect(a.disk, create=False)
-    keys = sorted(o.key for o in d.list_objects("briefs/").objects if o.key.endswith(".md")) if hasattr(d.list_objects("briefs/"), "objects") else []
-    if not keys:
-        print("no briefs yet (the last run had no changes, or nothing has run)."); return
-    print(A.read(d, a.file or keys[-1]))
+    wanted = a.file if a.file not in (None, "latest") else None
+    if wanted and not wanted.startswith("briefs/"):
+        wanted = f"briefs/{wanted}"
+    archive = read_archive(lambda key: A.read_optional_object(d, key), wanted)
+    if archive is None:
+        print("No committed brief available for that selection." if wanted else "No committed briefs yet.")
+        return
+    print(archive["brief"].decode("utf-8"))
 
 
 def cmd_status(a):

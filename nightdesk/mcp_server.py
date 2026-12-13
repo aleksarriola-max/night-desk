@@ -3,6 +3,7 @@ can research the Night Desk disk: read-only SQL, per-company research packets, t
 No API key and no LLM here: the agent brings the reasoning, the disk brings the evidence."""
 import json, sys
 from . import archil_io as A
+from .brief_archive import read_archive
 
 TOOLS = [
     {"name": "nd_query", "description": "Read-only SQL (single SELECT) over the Night Desk SQLite index. Tables: filings, snapshots, history, facts, insider, claims, runs; views v_latest_consensus, v_insider_buys.",
@@ -38,8 +39,10 @@ def call(d, name, args):
         return cli.get_packet(d, args["ticker"], args.get("eps_as_of"),
                               args.get("transcripts_as_of"), args.get("filings_as_of"), as_of=args.get("as_of"))
     if name == "nd_brief":
-        keys = sorted(o.key for o in d.list_objects("briefs/").objects if o.key.endswith(".md"))
-        return {"brief": A.read(d, keys[-1]) if keys else None, "file": keys[-1] if keys else None}
+        archive = read_archive(lambda key: A.read_optional_object(d, key))
+        if archive is None:
+            return {"brief": None, "file": None}
+        return {"brief": archive["brief"].decode("utf-8"), "file": archive["path"]}
     if name == "nd_read":
         path = args["path"]
         if ".." in path or path.startswith("/") or not path.split("/")[0] in ("corpus", "earnings", "briefs", "notebook"):
