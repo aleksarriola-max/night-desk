@@ -339,8 +339,10 @@ page locators are the evidence for reviewing the observations themselves.
 The scheduled workflow looks up AMD transcripts on the issuer's results index
 and checks two reviewed pages. It also checks a page of Micron's prepared
 remarks from each of Q3 and Q4 FY2026. The Micron rows use the recorded
-verification time and cover prepared remarks. Micron's separate analyst-call
-Q&A remains pending. The plan in `examples/nightly-transcript-plan.json`
+verification time. The review also links third-party transcripts of Micron's
+separate analyst calls and compares management's answers on capacity spending.
+Verification against the original webcast audio remains pending.
+The plan in `examples/nightly-transcript-plan.json`
 pins the PDF, extracted page and matching passage by SHA-256.
 When the publisher changes a document, Night Desk records the failed
 verification and keeps the previously archived receipt available. The

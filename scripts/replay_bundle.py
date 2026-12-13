@@ -548,22 +548,34 @@ def micron_analyst_calls(case_pages):
     events = (
         ("mu-fy26q3", "Q3 FY2026", "2026-06-24",
          "https://investors.micron.com/events-and-presentations/event-details/2026/Microns-Post-Earnings-Analyst-Call/default.aspx",
-         "Official analyst webcast page"),
+         "Official analyst webcast page",
+         "https://stockanalysis.com/stocks/mu/transcripts/695617-q3-2026-post-call/",
+         "In response to Jim Schneider, Manish Bhatia said construction would account for most FY2027 "
+         "capital spending and that new sites would begin contributing to bit output in calendar 2028."),
         ("mu-fy26q4", "Q4 FY2026", "2026-09-30",
          "https://investors.micron.com/events-and-presentations/",
-         "Official event archive"),
+         "Official event archive",
+         "https://stockanalysis.com/stocks/mu/transcripts/742832-q4-2026-post-call/",
+         "In response to Chris Caso, Manish Bhatia said most of the construction spending increase "
+         "versus the prior FY2027 plan was for cleanrooms expected online in late 2028 or later."),
     )
     items = [
         f'<li><a href="{case_pages[case]}">Micron {quarter} replay</a> '
-        f'· <a href="{url}">{label}</a> · <time datetime="{date}">{date}</time>, 6:00 p.m. ET</li>'
-        for case, quarter, date, url, label in events if case in case_pages
+        f'· <a href="{url}">{label}</a> · <time datetime="{date}">{date}</time>, 6:00 p.m. ET'
+        f'<p>{note} <a href="{transcript}">Read the Quartr transcript on Stock Analysis</a>.</p></li>'
+        for case, quarter, date, url, label, transcript, note in events if case in case_pages
     ]
     if not items:
         return ""
+    comparison = ""
+    if len(items) == len(events):
+        comparison = ("<p>Q3 discussed total FY2027 capital spending and when new sites would add output. "
+                      "Q4 discussed the increase in construction spending and when those cleanrooms would open. "
+                      "The two answers measure different things, so they do not quantify a schedule revision.</p>")
     return ('<details><summary>Micron post-earnings analyst calls</summary>'
-            '<p>Use these publisher links to locate the separate analyst sessions. '
-            'Q&amp;A excerpts from these sessions are pending verification.</p>'
-            f'<ul>{"".join(items)}</ul></details>')
+            '<p>These notes cite third-party transcripts of the separate analyst sessions. '
+            'Verification against the original webcast audio remains pending.</p>'
+            f'<ul>{"".join(items)}</ul>{comparison}</details>')
 
 
 def transcript_coverage_section(root, total):

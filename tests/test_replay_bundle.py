@@ -469,7 +469,12 @@ def test_micron_analyst_call_links_are_limited_to_cases_in_the_bundle():
     html = micron_analyst_calls({"mu-fy26q3": "mu-fy26q3/index.html"})
     assert 'href="mu-fy26q3/index.html">Micron Q3 FY2026 replay</a>' in html
     assert "Official analyst webcast page" in html and 'datetime="2026-06-24"' in html
-    assert "Q&amp;A excerpts from these sessions are pending verification" in html
+    assert "Verification against the original webcast audio remains pending" in html
+    assert "695617-q3-2026-post-call/" in html
+    assert "742832-q4-2026-post-call/" not in html
+    both = micron_analyst_calls({f"mu-fy26q{q}": f"mu-fy26q{q}/index.html" for q in (3, 4)})
+    assert "742832-q4-2026-post-call/" in both
+    assert "increase in construction spending" in both
     assert "Q4 FY2026" not in html
 
 
