@@ -718,6 +718,25 @@ def micron_analyst_calls(case_pages):
             f'<ul>{"".join(items)}</ul>{comparison}</details>')
 
 
+def broadcom_webcasts(case_pages):
+    events = (
+        ("avgo-fy26q3", "Q3 FY2026", "2026-09-02T17:00:00-04:00", "q3"),
+        ("avgo-fy26q4", "Q4 FY2026", "2026-12-09T17:00:00-05:00", "q4"),
+    )
+    rows = []
+    for case, quarter, at, slug in events:
+        if case not in case_pages:
+            continue
+        url = f"https://investors.broadcom.com/events/event-details/{slug}-2026-broadcom-earnings-conference-call"
+        rows.append(f'<li><a href="{case_pages[case]}">Broadcom {quarter} replay</a> · '
+                    f'<a href="{url}">Official webcast page</a> · <time datetime="{at}">{at[:10]}</time>, 5:00 p.m. ET</li>')
+    if not rows:
+        return ""
+    return ('<details><summary>Broadcom earnings webcasts</summary>'
+            '<p>Broadcom lists audio replays for these calls. Excerpt verification is pending.</p>'
+            f'<ul>{"".join(rows)}</ul></details>')
+
+
 def transcript_coverage_section(root, total):
     path = root / "evidence-coverage.json"
     if not path.is_file():
@@ -1603,6 +1622,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 {checkpoints}
 {micron_revenue_section(root)}
 {transcript_coverage_section(root, count)}
+{broadcom_webcasts(case_pages)}
 {micron_analyst_calls(case_pages)}
 <h2 id="verification-receipts" tabindex="-1">Verification receipts</h2>
 {review_workflow_links(workflow_provenance())}
