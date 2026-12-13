@@ -111,6 +111,23 @@ def test_collection_discovers_cases_and_uses_only_earlier_cutoffs(tmp_path):
     write_review_page(destination)
     create_manifest(destination)
     verify_manifest(destination)
+    brief = destination / "morning-brief.html"
+    original_brief = brief.read_text(encoding="utf-8")
+    reported = next(row["reported"] for row in json.loads(
+        (destination / "replay-observations.json").read_bytes())["observations"] if row["ticker"] == "NVDA")
+    for original, altered in (
+        ("2.68 USD/share</strong>", "999.99 USD/share</strong>"),
+        (f'href="{reported["url"]}">Reported EPS', 'href="https://example.org/other">Reported EPS'),
+    ):
+        assert original in original_brief
+        brief.write_text(original_brief.replace(original, altered, 1), encoding="utf-8")
+        create_manifest(destination)
+        with pytest.raises(ValueError, match="Morning Brief EPS observations differ"):
+            verify_manifest(destination)
+    brief.write_text(original_brief, encoding="utf-8")
+    create_manifest(destination)
+    verify_manifest(destination)
+
     export = destination / EPS_MARKET_CSV
     export_bytes = export.read_bytes()
     assert b",2.68," in export_bytes

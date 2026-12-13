@@ -2219,9 +2219,19 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
     verify_bundle_replays(root, actual, require_training=require_training)
     if "replay-observations.json" in actual:
         from nightdesk.public_observations import replay_observations
+        from scripts.review_workspaces import observation_section
 
-        if json.loads((root / "replay-observations.json").read_bytes()) != replay_observations(root):
+        expected_feed = replay_observations(root)
+        if json.loads((root / "replay-observations.json").read_bytes()) != expected_feed:
             raise ValueError("Public observations differ from the verified replay phases")
+        expected_section = observation_section(expected_feed)
+        if "morning-brief.html" not in actual:
+            raise ValueError("Morning Brief is missing from the public observations bundle")
+        morning_brief = (root / "morning-brief.html").read_text(encoding="utf-8")
+        marker = 'data-observation-kind="eps"'
+        if (expected_section and expected_section not in morning_brief
+                or morning_brief.count(marker) != expected_section.count(marker)):
+            raise ValueError("Morning Brief EPS observations differ from the verified evidence")
     verify_offline_links(root, actual)
     return manifest
 
