@@ -467,7 +467,9 @@ python -m nightdesk.cli --disk nightdesk check-run out/run-report.json
 
 The command reads the Archil log and prints the matching record, including
 whether a brief was written and its path. When the log includes a response
-hash, the command checks that response on Archil. Older runs can still be
+hash, the command checks that response on Archil. It also compares populated
+report fields, including publication and coverage, with the matching log row.
+Older runs can still be
 confirmed through the log. If the shift exceeded the coverage
 budget, it can confirm the separate hold receipt without treating the
 preview as a published brief. Exit code 1 indicates that the

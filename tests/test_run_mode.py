@@ -264,6 +264,19 @@ def test_check_run_uses_the_local_attempt_without_creating_a_disk(monkeypatch, t
     disk.objects[key] = response
     cli.cmd_check_run(args)
     assert json.loads(capsys.readouterr().out)["archived_response_verified"] is True
+
+    report.write_text(json.dumps({**row, "verified_changes": 0, "published": False}), encoding="utf-8")
+    with pytest.raises(SystemExit) as error:
+        cli.cmd_check_run(args)
+    assert error.value.code == 1
+    mismatch = json.loads(capsys.readouterr().out)
+    assert mismatch["status"] == "run_report_mismatch"
+    assert mismatch["mismatched_report_fields"] == ["verified_changes", "published"]
+    assert mismatch["archived_response_verified"] is True
+
+    report.write_text(json.dumps({**row, "verified_changes": None, "published": None}), encoding="utf-8")
+    cli.cmd_check_run(args)
+    assert json.loads(capsys.readouterr().out)["status"] == "confirmed_from_archil"
     disk.objects[key] = response + b" "
     with pytest.raises(SystemExit) as error:
         cli.cmd_check_run(args)

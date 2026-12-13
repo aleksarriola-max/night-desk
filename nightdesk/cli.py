@@ -411,6 +411,17 @@ def cmd_check_run(a):
     has_result = committed is not None and "result_sha256" in committed
     result = read_committed_result(disk, attempt_id, committed) if has_result else None
     status = "confirmed_from_archil" if committed else "unconfirmed"
+    archive_fields = {
+        "run": "ts", "verified_changes": "changes", "published": "wrote", "ticker_count": "tickers",
+        "source_coverage": "by_source", "skipped_sources": "skipped_sources",
+    }
+    mismatches = [
+        field for field, archive_field in archive_fields.items()
+        if committed is not None and archive_field in committed and report.get(field) is not None
+        and (type(report[field]) is not type(committed[archive_field]) or report[field] != committed[archive_field])
+    ]
+    if mismatches:
+        status = "run_report_mismatch"
     if has_result and result is None:
         status = "archived_response_unverified"
     restored = {}
@@ -425,6 +436,7 @@ def cmd_check_run(a):
         "attempt_id": attempt_id, "coverage_sha256": coverage_id,
         "status": status, "archived_run": committed,
         "archived_response_verified": (result is not None) if has_result else None,
+        "mismatched_report_fields": mismatches,
         **restored,
     }, indent=2))
     if status != "confirmed_from_archil":
