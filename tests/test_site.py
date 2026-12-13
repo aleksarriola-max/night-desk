@@ -119,7 +119,7 @@ def test_archived_eps_check_uses_the_matching_run(monkeypatch, tmp_path):
     }
     disk = SimpleNamespace(list_objects=lambda _: SimpleNamespace(
         objects=[SimpleNamespace(key=key) for key in (latest, old)]))
-    monkeypatch.setattr(site.A, "read", lambda _, key: objects.get(key))
+    monkeypatch.setattr(site.A, "read_optional_object", lambda _, key: objects[key].encode() if key in objects else None)
     monkeypatch.setattr(site.A, "run_remote", lambda *_: pytest.fail("Archive called live engine"))
     monkeypatch.setattr(site.A, "deploy", lambda *_: pytest.fail("Archive deployed code"))
     site.build(disk, tmp_path, brief_file="latest")
@@ -243,7 +243,7 @@ def test_quiet_brief_links_to_latest_published_revision(monkeypatch, tmp_path):
     }
     disk = SimpleNamespace(list_objects=lambda _: SimpleNamespace(
         objects=[SimpleNamespace(key=key) for key in (latest, old)]))
-    monkeypatch.setattr(site.A, "read", lambda _, key: objects.get(key))
+    monkeypatch.setattr(site.A, "read_optional_object", lambda _, key: objects[key].encode() if key in objects else None)
     monkeypatch.setattr(site.A, "deploy", lambda *_: pytest.fail("Archive deployed code"))
     monkeypatch.setattr(site.A, "run_remote", lambda *_: pytest.fail("Archive called live engine"))
     report = {"date": "2026-12-11", "run_ts": "repeat", "tickers": 3, "claims": [], "brief": "No verified changes.",
@@ -261,3 +261,27 @@ def test_quiet_brief_links_to_latest_published_revision(monkeypatch, tmp_path):
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert "Publication held because the coverage failure budget was exceeded" in html
     assert 'href="last-change/index.html"' in html
+
+
+def test_archive_reader_holds_previous_brief_during_pending_publication(monkeypatch, tmp_path):
+    old, next_brief = "briefs/2026-12-11.md", "briefs/2026-12-11-2.md"
+    claim = {"ticker": "NVDA", "kind": "eps_basis", "text": "Verified claim", "data": {}, "evidence": []}
+    old_claims = (json.dumps({**claim, "brief": old, "run": "first"}) + "\n").encode()
+    old_runs = (json.dumps({"ts": "first", "brief": old}) + "\n").encode()
+    objects = {
+        old: b"Previous verified brief",
+        next_brief: b"Next verified brief",
+        "briefs/claims.jsonl": old_claims + json.dumps({**claim, "brief": next_brief, "run": "next"}).encode(),
+        "runs.jsonl": old_runs + json.dumps({"ts": "next", "brief": next_brief}).encode(),
+        ".night-publish.json": json.dumps({"append_files": {
+            "briefs/claims.jsonl": len(old_claims), "runs.jsonl": len(old_runs), next_brief: None,
+        }}).encode(),
+    }
+    monkeypatch.setattr(site.A, "read_optional_object", lambda _, key: objects.get(key))
+    site.build(object(), tmp_path, brief_file="latest")
+    assert (tmp_path / "brief.md").read_bytes() == objects[old]
+    with pytest.raises(SystemExit, match="no archived brief"):
+        site.build(object(), tmp_path, brief_file=next_brief)
+    del objects[".night-publish.json"]
+    site.build(object(), tmp_path, brief_file="latest")
+    assert (tmp_path / "brief.md").read_bytes() == objects[next_brief]

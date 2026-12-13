@@ -82,6 +82,16 @@ def run_remote(disk, args: str, timeout=290, today=None):
     return out
 
 
+def read_optional_object(disk, key):
+    """Read raw bytes, treating only a missing key as absent."""
+    try:
+        return disk.get_object(key)
+    except archil.ArchilS3Error as error:
+        if error.status == 404 and error.code == "NoSuchKey":
+            return None
+        raise
+
+
 def read(disk, key):
     try:
         return disk.get_object(key).decode("utf-8", "replace")

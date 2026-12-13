@@ -209,7 +209,8 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
     if checkpoint_path.is_file():
         checkpoint = json.loads(checkpoint_path.read_bytes())
         copyfile(checkpoint_path, root / checkpoint_path.name)
-    proof_body = (proof_intro + experiment(recovery, benchmark, checkpoint) + diagram + '<div class="nd-grid nd-two">'
+    visibility = read(root, "brief-reader-visibility.json", {})
+    proof_body = (proof_intro + experiment(recovery, benchmark, checkpoint, visibility) + diagram + '<div class="nd-grid nd-two">'
                   + card("Durable workspace", "What the disk keeps",
                          '<ul><li>Earlier filings for paragraph-level diffs</li><li>Dated research snapshots</li>'
                          '<li>Pre-release seals and their archived inputs</li></ul>')
