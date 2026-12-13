@@ -2192,6 +2192,12 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
         observed = verify_evidence_coverage(root, include_transcript="transcript" in recorded["coverage"])
         if recorded != observed:
             raise ValueError("Evidence coverage does not match the bundled source receipts")
+    if "latest-night.json" in actual:
+        from nightdesk.public_latest_night import public_latest_night
+
+        night_summary = json.loads((root / "latest-night.json").read_bytes())
+        if public_latest_night(night_summary) != night_summary:
+            raise ValueError("Public legacy night summary contains unapproved fields")
     if "brief-reader-visibility.json" in actual:
         verify_reader_visibility(json.loads((root / "brief-reader-visibility.json").read_bytes()))
     if "archil-incremental-replay.json" in actual:

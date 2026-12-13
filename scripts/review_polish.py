@@ -10,7 +10,6 @@ from datetime import datetime
 from decimal import Decimal
 from html import escape
 from pathlib import Path
-from shutil import copyfile
 from zoneinfo import ZoneInfo
 
 from nightdesk.review_theme import display_time
@@ -60,8 +59,10 @@ def load_night(root):
     source = ROOT / "docs/evidence/latest-night.json"
     if not source.is_file():
         return None
-    copyfile(source, root / "latest-night.json")
-    data = json.loads(source.read_bytes())
+    from nightdesk.public_latest_night import public_latest_night
+
+    data = public_latest_night(json.loads(source.read_bytes()))
+    (root / "latest-night.json").write_text(json.dumps(data, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     runs = data.get("runs") or []
     if not runs:
         return None
@@ -103,7 +104,8 @@ def stamp_for(claim):
     short = name if len(name) < 22 else name[:9] + "…" + name[-9:]
     return (f'<button type="button" class="nd-stamp" data-evidence-open data-path="{escape(first["path"])}" '
             f'data-line="{first["line"]}" data-sha="{escape(first["line_sha256"])}" '
-            f'data-preview="{escape(first.get("preview", ""))}">{escape(short)} · L{first["line"]}</button>')
+            f'data-preview="Line contents are available through the read-only MCP archive.">'
+            f'{escape(short)} · L{first["line"]}</button>')
 
 
 def revision_rows(claims, limit=8):
@@ -141,7 +143,7 @@ def night_tiles(night):
             '<small>companies refreshed last night</small></div>'
             f'<div class="nd-card"><div class="nd-label">Last night</div><strong class="nd-value">{night["changes"]}</strong>'
             f'<small>{"changes, said once" if night["changes"] == 0 else "verified changes"}</small></div>'
-            f'<div class="nd-card"><div class="nd-label">Latest changes</div><strong class="nd-value nd-up">{len(night["claims"])}</strong>'
+            f'<div class="nd-card"><div class="nd-label">Published revisions</div><strong class="nd-value nd-up">{len(night["claims"])}</strong>'
             f'<small>{last_changes} consensus revisions · {changed_when}</small></div>'
             f'<div class="nd-card"><div class="nd-label">Verifier</div><strong class="nd-value">{night["brief_claims"]}</strong>'
             f'<small>claims re-derived from file:line · {night["dropped"]} dropped</small></div>')
@@ -159,7 +161,7 @@ def night_section(night):
             f'<span class="nd-muted">consensus EPS for the next print · Yahoo Finance, unofficial · {when}</span></header>'
             f'{quiet}<ul class="nd-revs">{rows}</ul>'
             '<p class="nd-muted nd-small">Each line is backed by two dated snapshots on the Archil disk. '
-            'Tap a stamp to see the line.</p></section>')
+            'Tap a stamp to see the source locator and SHA-256.</p></section>')
 
 
 # ---------------------------------------------------------------- evidence drawer (shared)

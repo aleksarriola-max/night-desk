@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from nightdesk.public_latest_night import BRIEF, public_latest_night
 from nightdesk import archil_io as A  # noqa: E402
 from nightdesk.cli import run_query  # noqa: E402
 
@@ -38,15 +39,17 @@ def main():
     claims = []
     if latest:
         brief = latest[0]["brief"]
+        if not BRIEF.fullmatch(brief):
+            raise ValueError("Unexpected archived brief identifier")
         claims = rows(disk, f"SELECT * FROM claims WHERE brief = '{brief}' AND kind IN ({kinds}) "
                             "ORDER BY ticker, kind", limit=400)
     setups = rows(disk, "SELECT * FROM claims WHERE kind = 'setup_verdict' AND brief = "
                         "(SELECT MAX(brief) FROM claims WHERE kind = 'setup_verdict') ORDER BY ticker")
-    result = {"disk": args.disk, "runs": runs, "brief": latest[0]["brief"] if latest else None,
-              "claims": claims, "setups": setups}
+    result = public_latest_night({"runs": runs, "brief": latest[0]["brief"] if latest else None,
+                                  "claims": claims, "setups": setups})
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=1, sort_keys=True, default=str) + "\n", encoding="utf-8")
-    print(f"runs={len(runs)} brief={result['brief']} claims={len(claims)} setups={len(setups)}")
+    print(f"runs={len(runs)} brief={result['brief']} revisions={len(result["claims"])} setups={len(result["setups"])}")
 
 
 if __name__ == "__main__":
