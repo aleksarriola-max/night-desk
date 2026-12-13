@@ -12,6 +12,7 @@ on:
           - checkpoint
           - reader-visibility
           - incremental
+          - incremental-sweep
           - micron
 permissions:
   contents: read
@@ -41,13 +42,16 @@ jobs:
           set -euo pipefail
           mkdir -p out/experiment
           case "$EXPERIMENT" in
-            fan-out|incremental)
+            fan-out|incremental|incremental-sweep)
               if [[ -z "$EXPERIMENT_DISK" || "$EXPERIMENT_DISK" == nightdesk ]]; then
                 echo "Set ARCHIL_EXPERIMENT_DISK to a dedicated scratch disk." >&2
                 exit 1
               fi
               if [[ "$EXPERIMENT" == fan-out ]]; then
                 python scripts/measure_archil_replays.py out/experiment/archil-replay-benchmark.json --disk "$EXPERIMENT_DISK"
+              elif [[ "$EXPERIMENT" == incremental-sweep ]]; then
+                python scripts/measure_archil_incremental.py out/experiment/archil-incremental-sweep.json --disk "$EXPERIMENT_DISK" --sweep --repetitions 1
+                python -c 'import json; from pathlib import Path; from scripts.replay_bundle import verify_incremental_sweep; verify_incremental_sweep(json.loads(Path("out/experiment/archil-incremental-sweep.json").read_bytes()))'
               else
                 python scripts/measure_archil_incremental.py out/experiment/archil-incremental-replay.json --disk "$EXPERIMENT_DISK"
               fi

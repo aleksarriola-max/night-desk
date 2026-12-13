@@ -1,10 +1,12 @@
 """Compare warm Night Desk replay on unchanged and partially revised corpora."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from decimal import Decimal
 from hashlib import sha256
 import json
 import os
+import shlex
 from pathlib import Path
 import subprocess
 import sys
@@ -17,37 +19,63 @@ from measure_archil_replays import ENGINE, ROOT, encoded, file_corpus
 WORKER = Path(__file__).with_name("incremental_replay_worker.py")
 
 
-def fixture():
+def fixture(*, sweep=False):
     original = {path.name: path.read_bytes() for path in file_corpus()}
-    revised = original.copy()
-    # Deterministic test revisions, never used as historical market observations.
-    for name in sorted(original)[::7]:
-        case = json.loads(original[name])
+    mutations = {}
+    for name, raw in sorted(original.items()):
+        case = json.loads(raw)
         close = case["observations"]["after_close"]
         close["value"] = str(Decimal(close["value"]) + Decimal("0.01"))
-        revised[name] = encoded(case)
-    return {"unchanged": original, "partial": revised}
+        mutations[name] = encoded(case)
+    selected = list(mutations)[::7]
+    snapshots = {"unchanged": original}
+    if sweep:
+        first = next(iter(mutations))
+        snapshots["single"] = {**original, first: mutations[first]}
+    snapshots["partial"] = {**original, **{name: mutations[name] for name in selected}}
+    if sweep:
+        snapshots["full"] = mutations
+        snapshots["cold"] = original
+    return snapshots
 
 
-def benchmark(output, disk_name, repetitions):
+def benchmark(output, disk_name, repetitions, *, sweep=False):
     sys.path.insert(0, str(ROOT))
     from nightdesk.replay import phases
 
-    snapshots = fixture()
+    snapshots = fixture(sweep=sweep)
     inputs = {scenario: {name: sha256(raw).hexdigest() for name, raw in cases.items()}
               for scenario, cases in snapshots.items()}
     reference = {scenario: sha256(encoded({name: sha256(encoded(phases(raw))).hexdigest()
                                            for name, raw in cases.items()})).hexdigest()
                  for scenario, cases in snapshots.items()}
-    changed = sorted(name for name in inputs["partial"] if inputs["partial"][name] != inputs["unchanged"][name])
+    change_inventory = {scenario: sorted(name for name in hashes if hashes[name] != inputs["unchanged"][name])
+                        for scenario, hashes in inputs.items()}
+    changed = change_inventory["partial"]
     disk = None
     samples = []
-    with tempfile.TemporaryDirectory(prefix="night-desk-incremental-") as local:
+    with ExitStack() as scope:
+        local = scope.enter_context(tempfile.TemporaryDirectory(prefix="night-desk-incremental-"))
         if disk_name:
             from nightdesk import archil_io
             disk = archil_io.connect(disk_name, create=False)
             prefix = f"benchmarks/night-desk-incremental/{uuid4().hex}"
             remote = f"/mnt/archil/{prefix}"
+
+            def cleanup():
+                program = (
+                    "import pathlib, shutil; "
+                    f"p=pathlib.Path({remote!r}); "
+                    "assert p.parent == pathlib.Path('/mnt/archil/benchmarks/night-desk-incremental'); "
+                    "assert len(p.name) == 32 and all(c in '0123456789abcdef' for c in p.name); "
+                    "shutil.rmtree(p) if p.exists() else None; assert not p.exists()"
+                )
+                command = "python3 -c " + shlex.quote(program)
+                result = disk.exec(command, timeout_seconds=20)
+                if result.exit_code:
+                    raise RuntimeError("Could not confirm cleanup of the isolated benchmark directory")
+
+            scope.callback(cleanup)
 
         def stage(name, raw):
             if disk is not None:
@@ -83,7 +111,7 @@ def benchmark(output, disk_name, repetitions):
                 started = perf_counter()
                 plan = invoke("plan", scenario, attempt)
                 if (plan["input_sha256"] != sha256(encoded(inputs[scenario])).hexdigest()
-                        or plan["dirty"] != (changed if scenario == "partial" else [])):
+                        or plan["dirty"] != (sorted(inputs[scenario]) if scenario == "cold" else change_inventory[scenario])):
                     raise ValueError("Planner invalidation disagrees with independent fixture")
                 active = min(workers, plan["reprocessed"])
                 work = []
@@ -110,6 +138,10 @@ def benchmark(output, disk_name, repetitions):
                "inputs": inputs, "changed_cases": changed, "reference_sha256": reference,
                "seed_seconds_not_timed": seed["wall_seconds"], "samples": samples,
                "default_exec_calls": 1 + sum(2 + s["active_workers"] for s in samples) if disk is not None else 0}
+    if disk is not None:
+        receipt["scratch_cleanup_verified"] = True
+    if sweep:
+        receipt.update(schema=2, repeats=repetitions, changed_cases_by_scenario=change_inventory)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(encoded(receipt) + b"\n")
 
@@ -119,5 +151,6 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--disk")
     parser.add_argument("--repetitions", type=int, choices=(1, 2, 3), default=3)
+    parser.add_argument("--sweep", action="store_true", help="compare warm 0, 1, 8, and all changes plus an empty cache")
     args = parser.parse_args()
-    benchmark(args.output, args.disk, args.repetitions)
+    benchmark(args.output, args.disk, args.repetitions, sweep=args.sweep)

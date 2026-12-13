@@ -2136,6 +2136,47 @@ def verify_incremental_replay(receipt):
         raise ValueError("Incremental benchmark trial matrix is incomplete")
 
 
+def verify_incremental_sweep(receipt):
+    """Check the full workload matrix and parity for the extended pilot."""
+    inputs = receipt["inputs"]
+    sizes = {"unchanged": 0, "single": 1, "partial": 8, "full": None, "cold": 0}
+    if receipt["schema"] != 2 or inputs.keys() != sizes.keys() or receipt["repeats"] not in (1, 2, 3):
+        raise ValueError("Unexpected incremental workload matrix")
+    base = inputs["unchanged"]
+    inventory = receipt["changed_cases_by_scenario"]
+    if len(base) != 53 or inventory.keys() != sizes.keys():
+        raise ValueError("Expected the pinned 53-case incremental corpus")
+    for case, count in sizes.items():
+        snapshot = inputs[case]
+        if snapshot.keys() != base.keys():
+            raise ValueError("Incremental workload changed the case inventory")
+        changed = sorted(name for name in base if base[name] != snapshot[name])
+        if changed != inventory[case] or len(changed) != (len(base) if count is None else count):
+            raise ValueError("Incremental workload changed an unexpected number of inputs")
+    if receipt["reference_sha256"]["cold"] != receipt["reference_sha256"]["unchanged"]:
+        raise ValueError("Cold and warm baselines must match")
+    if receipt["backend"] == "archil" and receipt.get("scratch_cleanup_verified") is not True:
+        raise ValueError("Archil scratch cleanup was not confirmed")
+    completed = set()
+    for row in receipt["samples"]:
+        case, workers, repeat = row["scenario"], row["configured_workers"], row["repeat"]
+        key = (case, workers, repeat)
+        dirty = len(base) if case == "cold" else len(inventory[case])
+        if (workers not in (1, 4) or repeat not in range(1, receipt["repeats"] + 1) or key in completed
+                or row["reused"] != len(base) - dirty or row["reprocessed"] != dirty
+                or row["active_workers"] != min(workers, dirty) or len(row["workers"]) != min(workers, dirty)
+                or sum(worker["reprocessed"] for worker in row["workers"]) != dirty
+                or row["result_sha256"] != receipt["reference_sha256"][case]):
+            raise ValueError("Incremental sweep result disagrees with the independent replay")
+        for worker in row["workers"]:
+            if any(type(worker[metric]) is not int or worker[metric] <= 0 for metric in ("input_bytes", "output_bytes")):
+                raise ValueError("Incremental worker byte counters must be positive integers")
+        completed.add(key)
+    if len(completed) != len(inputs) * 2 * receipt["repeats"]:
+        raise ValueError("Incremental sweep results are incomplete")
+
+
+
 def verify_manifest(root, *, seal_registry=None, require_training=False):
     manifest = json.loads((root / MANIFEST).read_text(encoding="utf-8"))
     expected, actual = manifest["files"], inventory(root)

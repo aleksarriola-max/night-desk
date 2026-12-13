@@ -29,3 +29,7 @@ The test suite simulates rejection of a truncated artifact, retry, a late artifa
 The source integration workflow saves a calendar candidate with per-event diagnostics. Compare its revisions with the archived feed before including it with `--earnings-calendar`. A failed check retains the last known time. The current importer refreshes known announcements.
 
 The manual Archil experiment workflow accepts one named experiment at a time. The fan-out and incremental benchmarks require the configured scratch disk. Each attempted experiment has its own artifact, and Proof only incorporates a receipt after verification and deliberate selection.
+
+### Incremental workload pilot
+
+The optional `incremental-sweep` checks a 53-case corpus with 0, 1, 8 and 53 synthetic closing-price edits and an explicitly cold cache. Each configuration compares one and four workers, verifies complete output hashes against a full replay, and records worker input and output byte counts alongside phase timings. The single-pass workflow is a pilot. Its measurements should be reported as individual observations, not as stable latency estimates. The scratch prefix is removed before the remote receipt is accepted.
