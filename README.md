@@ -18,7 +18,7 @@ captured before its upcoming release.
 - [GitHub Actions verification](https://github.com/aleksarriola-max/night-desk/actions/runs/48995767447)
 - [Download the review bundle](https://github.com/aleksarriola-max/night-desk/actions/runs/48995767447/artifacts/16625489718) with a GitHub sign-in. Extract it and open `review.html` to browse offline.
 
-The current collection has 30 cases. It includes an AMD quarter in line with
+The current collection has 31 cases. It includes an AMD quarter in line with
 consensus and two Micron quarters where a smaller-than-guided loss coincided with
 a falling share price. The links above identify the 21-case package used in the
 recording. The AMD Q3 FY2026 consensus is re-derived in CI from a retained

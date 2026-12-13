@@ -16,6 +16,7 @@ from urllib.request import Request, urlopen
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 DECIMAL = r"(\d+\.\d+)"
 TEXT_PATTERNS = {
+    "nvda-fy25q2": rf"consensus expects Nvidia to report EPS of {DECIMAL} per share",
     "amd-fy26q3": rf"consensus mark for third-quarter 2026 earnings is pegged at [$]{DECIMAL} per share",
     "nvda-fy26q2": rf"Q2 EPS is expected at USD {DECIMAL} with revenue",
     "nvda-fy26q4": rf"For Q4, adj\. EPS is forecast at USD {DECIMAL}, revenue",

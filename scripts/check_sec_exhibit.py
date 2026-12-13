@@ -52,6 +52,7 @@ accession, filing_date, description = {
     'amd-fy24q3': ('0000002488-24-000161', '2024-10-29', 'third quarter of 2024'),
     'amd-fy25q3': ('0000002488-25-000163', '2025-11-04', 'third quarter of 2025'),
     'amd-fy26q3': ('0000002488-26-000188', '2026-11-03', 'third quarter of 2026'),
+    'fy25q2': ('0001045810-24-000262', '2024-08-28', 'second quarter ended July 28, 2024'),
     'fy25q3': ('0001045810-24-000315', '2024-11-20', 'third quarter ended October 27, 2024'),
     'fy25q4': ('0001045810-25-000021', '2025-02-26', 'fourth quarter ended January 26, 2025'),
     'fy26q1': ('0001045810-25-000115', '2025-05-28', 'first quarter ended April 27, 2025'),
@@ -110,7 +111,7 @@ with TemporaryDirectory() as root:
         for name in ('gaap_eps', 'adjusted_eps'):
             pattern, group = patterns[name]
             patterns[name] = ('For the quarter, ' + pattern, group)
-    if period in ('fy25q3', 'fy25q4'):
+    if period in ('fy25q2', 'fy25q3', 'fy25q4'):
         metric_line = r'For the quarter, GAAP earnings per diluted share was \$([0-9.]+), .*?Non-GAAP earnings per diluted share was \$([0-9.]+),'
         guidance_line = r'GAAP and non-GAAP gross margins are expected to be [0-9.]+% and ([0-9.]+)%, respectively, plus or minus ([0-9]+) basis points'
         patterns.update(gaap_eps=(metric_line, 1), adjusted_eps=(metric_line, 2))
@@ -220,7 +221,7 @@ with TemporaryDirectory() as root:
                     'sec_index_sha256': prior['index_sha256'],
                     'body_sha256': exhibit['sha256'], 'matched_evidence_sha256': nd_common.sha(guidance_row),
                     'line_sha256': nd_common.sha(row)}
-    if period == 'q2':
+    if period in ('fy25q2', 'q2'):
         outlook = r'Revenue is expected to be \$([0-9]+\.[0-9]+) billion, plus or minus ([0-9]+(?:\.[0-9]+)?)%'
         patterns.update(revenue_guidance=(outlook, 1), guidance_band_pct=(outlook, 2))
     if period == 'q3':
@@ -244,7 +245,7 @@ with TemporaryDirectory() as root:
     if period == 'fy26q1':
         observations['nvda_adjusted_gross_margin']['basis'] = 'issuer-adjusted-gross-margin'
         observations['nvda_gross_margin_excluding_h20']['basis'] = 'issuer-adjusted-gross-margin-excluding-h20-charge'
-    if period == 'fy25q3':
+    if period in ('fy25q2', 'fy25q3'):
         observations['nvda_next_adjusted_gross_margin_guide']['basis'] = 'issuer-adjusted-gross-margin'
     if period == 'fy25q4':
         commentary = next(row for row in manifest['exhibits'] if row['url'] == f'{base}/q4fy25cfocommentary.htm')
@@ -320,7 +321,7 @@ def main():
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     checks = {}
-    for period in ("mu-fy23q1", "mu-fy23q2", "mu-fy23q3", "mu-fy23q4", "mu-fy24q1", "mu-fy24q2", "mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "avgo-fy25q4", "amd-fy24q3", "amd-fy25q3", "amd-fy26q3", "fy25q3", "fy25q4", "fy26q1", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
+    for period in ("mu-fy23q1", "mu-fy23q2", "mu-fy23q3", "mu-fy23q4", "mu-fy24q1", "mu-fy24q2", "mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "avgo-fy25q4", "amd-fy24q3", "amd-fy25q3", "amd-fy26q3", "fy25q2", "fy25q3", "fy25q4", "fy26q1", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
         result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
                            stream=True, timeout_seconds=150).wait()
         if result.exit_code:
@@ -337,8 +338,9 @@ def main():
             raise SystemExit(f"{period}: SEC acceptance {receipt['accepted_at']} differs from the curated release time")
         for name, extracted in receipt["observations"].items():
             expected_case = case
-            if period == "q2" and name in ("revenue_guidance", "guidance_band_pct"):
-                expected_case = json.loads((ROOT / "examples" / "nvda-fy27q3.json").read_bytes())
+            successor = {"fy25q2": "nvda-fy25q3.json", "q2": "nvda-fy27q3.json"}.get(period)
+            if successor and name in ("revenue_guidance", "guidance_band_pct"):
+                expected_case = json.loads((ROOT / "examples" / successor).read_bytes())
             expected = expected_case["observations"][name]
             if extracted.get("url", receipt["url"]) != expected_case["sources"][expected["source"]]["url"]:
                 raise SystemExit(f"SEC exhibit source disagrees with the curated case for {period} {name}")
