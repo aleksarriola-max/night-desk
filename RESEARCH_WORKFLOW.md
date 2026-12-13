@@ -166,6 +166,11 @@ python scripts/build_replays.py out/workflow/study --local --with-pinned-seals
    `realized_scenario` indica la categoría conocida al publicarse el EPS.
    Usa `replay-cases.json` para resolver cada huella a su replay.
 
+En **Compare earnings replays**, combina **Issuer**, **Release year** y
+**Fiscal quarter**. Por ejemplo, AMD Q4 FY2023 se publicó en 2024. La URL
+conserva los filtros y **Export matching EPS events (CSV)** exporta las
+filas de EPS visibles.
+
 En **Scenario evaluation**, descarga **Download the EPS and market
 event rows (CSV)** para revisar los casos elegibles en una hoja de
 cálculo. Cada fila conserva la base y fuente de referencia de EPS,

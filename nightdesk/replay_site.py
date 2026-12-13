@@ -570,6 +570,7 @@ def write_replay_comparison(bundles, destination):
     relative_points = []
     directions = Counter()
     issuers, years, references = set(), set(), set()
+    fiscal_quarters = set()
     benchmark = None
     for bundle in bundles:
         bundle = Path(bundle).resolve()
@@ -579,7 +580,10 @@ def write_replay_comparison(bundles, destination):
         ticker, year = data["ticker"], release_date[:4]
         issuers.add(ticker)
         years.add(year)
-        filters = f'data-issuer="{escape(ticker)}" data-year="{escape(year)}"'
+        quarter = data["quarter"]
+        fiscal_quarters.add(quarter)
+        filters = (f'data-issuer="{escape(ticker)}" data-year="{escape(year)}" '
+                   f'data-quarter="{escape(quarter)}"')
         metrics = data["metrics"]
         current_benchmark = data["benchmark"]
         if not current_benchmark or (benchmark is not None and benchmark != current_benchmark):
@@ -762,7 +766,7 @@ function match(value, expected) {
     return value === "" || value === expected;
 }
 function showMatches() {
-    const {issuer, year} = caseFilters.elements;
+    const {issuer, year, quarter} = caseFilters.elements;
     const eps = epsFilters?.elements.eps.value ?? "";
     const move = epsFilters?.elements.move.value ?? "";
     const reference = epsFilters?.elements.reference.value ?? "";
@@ -772,6 +776,7 @@ function showMatches() {
     for (const row of rows) {
         const isEps = "eps" in row.dataset;
         row.hidden = !match(issuer.value, row.dataset.issuer) || !match(year.value, row.dataset.year)
+            || !match(quarter.value, row.dataset.quarter)
             || (isEps && (!match(eps, row.dataset.eps) || !match(move, row.dataset.move) || !match(reference, row.dataset.reference)));
         if (!row.hidden && row.closest("#event-comparison")) events += 1;
         if (!row.hidden && row.closest("#eps-comparison")) {
@@ -804,6 +809,9 @@ showMatches();
 </script>"""
     issuer_options = "".join(f'<option>{escape(issuer)}</option>' for issuer in sorted(issuers))
     year_options = "".join(f'<option>{escape(year)}</option>' for year in sorted(years, reverse=True))
+    quarter_options = "".join(f'<option>{escape(quarter)}</option>'
+                             for quarter in sorted(fiscal_quarters, key=lambda quarter: (quarter[-4:], quarter[:2]),
+                                                   reverse=True))
     hyperscale = ""
     if hyperscale_rows:
         body = "".join(hyperscale_rows)
@@ -853,6 +861,7 @@ summary:focus-visible {{outline:3px solid #98562c;outline-offset:3px}}
 <section><form id="case-filters" hidden>
 <label>Issuer <select name="issuer"><option value="">All issuers</option>{issuer_options}</select></label>
 <label>Release year <select name="year"><option value="">All years</option>{year_options}</select></label>
+<label>Fiscal quarter <select name="quarter"><option value="">All fiscal quarters</option>{quarter_options}</select></label>
 <p role="status" id="case-matches"></p></form>
 <table id="event-comparison"><thead><tr><th scope="col">Event</th><th scope="col">Revenue vs. guidance midpoint (%)</th>
 <th scope="col">Window return (%)</th><th scope="col">Vs. {escape(benchmark or "")} (pp)</th></tr></thead>
