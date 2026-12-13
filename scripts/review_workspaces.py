@@ -321,6 +321,9 @@ function renderDesk() {
       upcoming.set(call.dataset.ticker, call);
     }
   }
+  const listedCalls = new Set([...desk.querySelectorAll('template[data-call]')].map(row => row.dataset.ticker));
+  const archivedEps = new Set([...desk.querySelectorAll('template[data-desk-eps]')].map(row => row.dataset.ticker));
+  const briefFilings = new Set([...desk.querySelectorAll('template[data-desk-filing]')].map(row => row.dataset.ticker));
   const unread = new Map();
   for (const change of desk.querySelectorAll('template[data-desk-filing]')) {
     const ticker = change.dataset.ticker;
@@ -360,7 +363,19 @@ function renderDesk() {
     question.textContent = 'Why this is here';
     const detail = document.createElement('p');
     detail.textContent = reasons.join(' ');
-    explanation.append(question, detail);
+    const coverage = document.createElement('ul');
+    const calendarStatus = call ? 'Confirmed upcoming call' : listedCalls.has(ticker)
+      ? 'Archived call only' : 'No company announcement in this feed';
+    const epsStatus = archivedEps.has(ticker) ? 'Verified EPS observations available' : 'No verified EPS observation in this archive';
+    const filingStatus = !desk.hasAttribute('data-has-filing-brief') ? 'No promoted filing brief in this review'
+      : briefFilings.has(ticker) ? 'Verified filings listed in the latest complete brief'
+      : 'No individual filing listed in the latest complete brief';
+    for (const status of ['Calendar · ' + calendarStatus, 'Historical research · ' + epsStatus, 'SEC filings · ' + filingStatus]) {
+      const line = document.createElement('li');
+      line.textContent = status;
+      coverage.append(line);
+    }
+    explanation.append(question, detail, coverage);
     item.append(explanation);
     entries.append(item);
   }
@@ -598,7 +613,7 @@ def calendar_anchor(ticker, period):
     return "event-" + ticker.lower() + "-" + period.lower().replace(" ", "-")
 
 
-def personal_desk(events, *, heading, nightly_state=None):
+def personal_desk(events, *, heading, nightly_state=None, observations_feed=None):
     templates = []
     for ticker, _, period, when, _, _ in events:
         date_of_call = datetime.fromisoformat(when).date()
@@ -609,13 +624,17 @@ def personal_desk(events, *, heading, nightly_state=None):
             f'<a href="earnings-week.html?week={week}&amp;watch=1#{calendar_anchor(ticker, period)}">'
             'Open confirmed call</a></template>'
         )
+    historical_tickers = {row["ticker"] for row in (observations_feed or {}).get("observations", [])}
+    templates.extend(f'<template data-desk-eps data-ticker="{escape(ticker)}"></template>'
+                     for ticker in sorted(historical_tickers))
     last_brief = (nightly_state or {}).get("latest_brief_run") or {}
     for row in last_brief.get("filing_observations", []):
         templates.append(
             f'<template data-desk-filing="{filing_version(row)}" data-ticker="{escape(row["ticker"])}"></template>'
         )
+    filing_brief = ' data-has-filing-brief' if last_brief else ''
     return (
-        f'<section class="nd-card" data-personal-desk><h2>{escape(heading)}</h2>'
+        f'<section class="nd-card" data-personal-desk{filing_brief}><h2>{escape(heading)}</h2>'
         '<p data-desk-summary>Open Earnings Week to browse the calendar.</p>'
         '<ul data-desk-entries></ul>'
         '<p class="nd-muted">Following changes this view on this device. The calendar and verified filing '
@@ -827,5 +846,5 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, fest
                  '<p role="status" data-eps-visit-status>Open the historical evidence below.</p></section>'
                  if observations_feed and observations_feed["observations"] else "")
     save_page("morning-brief.html", "Morning brief", "Verified overnight research",
-              brief_visit_section(nightly_state) + eps_visit + personal_desk(events, heading="Your watchlist brief", nightly_state=nightly_state) + nightly + brief_filters + nightly_filing_section(nightly_state)
+              brief_visit_section(nightly_state) + eps_visit + personal_desk(events, heading="Your watchlist brief", nightly_state=nightly_state, observations_feed=observations_feed) + nightly + brief_filters + nightly_filing_section(nightly_state)
               + ((P.brief_paper(night) if night else brief) if not nightly else "") + (observation_section(observations_feed) if observations_feed else "") + '<p><a href="earnings-week.html?watch=1">See upcoming calls for your watchlist</a></p>')

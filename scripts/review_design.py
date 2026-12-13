@@ -171,7 +171,7 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
     if latest and not nightly:
         coverage = P.night_tiles(latest)
     dashboard = (hero("Night Desk · Overnight research", "Tonight<em>.</em>", status)
-                 + '<div class="nd-workspace" id="your-desk">' + personal_desk(events, heading="Your desk", nightly_state=nightly_state)
+                 + '<div class="nd-workspace" id="your-desk">' + personal_desk(events, heading="Your desk", nightly_state=nightly_state, observations_feed=observations_feed)
                  + watch_controls(filterable=False) + '</div>' + nightly
                  + '<p><a class="nd-outline" href="ask.html">Ask Night Desk</a></p>'
                  + f'<section class="nd-grid nd-coverage" aria-label="Review coverage">{coverage}</section>'
@@ -279,7 +279,8 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
                + f'<details class="nd-card"><summary>All replays as a list</summary><ul>{"".join(listing)}</ul></details>')
     (root / "replays.html").write_text(document("Earnings replays", catalog, "replays.html", festive=festive), encoding="utf-8")
     write_ask_page(root, events=events, nightly_state=nightly_state,
-                   micron_receipt=micron_receipt, festive=festive, featured_replay=nvidia_featured)
+                   micron_receipt=micron_receipt, festive=festive, featured_replay=nvidia_featured,
+                   observations_feed=observations_feed)
     if nvidia_featured:
         write_timeline(root, replay, festive=festive)
     else:

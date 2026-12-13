@@ -61,8 +61,12 @@ def verify_journey(page, base_url):
     for route in ("review.html", "morning-brief.html"):
         page.goto(base_url + route)
         desk = page.locator("[data-personal-desk]")
-        expect(desk.locator("li")).to_contain_text("MU")
+        expect(desk.locator("[data-desk-entries] > li")).to_contain_text("MU")
         expect(desk).to_contain_text("1 with a confirmed upcoming call")
+        desk.get_by_text("Why this is here", exact=True).click()
+        expect(desk.get_by_text("Calendar · Confirmed upcoming call", exact=True)).to_be_visible()
+        expect(desk.get_by_text("Historical research · Verified EPS observations available", exact=True)).to_be_visible()
+        expect(desk.get_by_text("SEC filings · No promoted filing brief in this review", exact=True)).to_be_visible()
     check_contrast(page, ".nd-paper .nd-up, .nd-paper .nd-down, .nd-paper .nd-stamp")
     page.get_by_label("Research type").select_option("filing")
     expect(page.locator("[data-observation-kind=eps]:visible")).to_have_count(0)
@@ -229,7 +233,7 @@ def verify_temporary_watchlist(page, base_url):
     status = page.locator("[data-watch-panel] [role=status]")
     expect(status).to_contain_text("Saved for this tab only")
     page.get_by_role("link", name="Morning brief").first.click()
-    expect(page.locator("[data-personal-desk] li")).to_contain_text("MU")
+    expect(page.locator("[data-desk-entries] > li")).to_contain_text("MU")
     expect(status).to_contain_text("Saved for this tab only")
     assert page.evaluate("localStorage.getItem('night-desk.watchlist.v2')") is None
     page.goto(base_url + "hero.html")
