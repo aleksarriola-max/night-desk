@@ -858,16 +858,36 @@ def study_score_section(study):
                             f'<td>{width:.2f}</td><td>{interval_score:.2f}</td></tr>')
     if not rows:
         return ""
-    from nightdesk.return_study import matched_intervals, paired_score_sensitivity
+    from nightdesk.return_study import matched_intervals, paired_score_sensitivity, score_folds
 
     stats = []
     omission_rows = []
     issuer_omission_rows = []
     weighted_rows = []
+    reference_omission_rows = []
+    method_labels = {"issuer-non-gaap-guidance-midpoint": "Issuer guidance midpoint",
+                     "newsquawk-reported-consensus": "Newsquawk consensus",
+                     "zacks-reported-consensus": "Zacks consensus"}
+    folds = study["folds"]
+    methods = {fold["study_cohort"]["estimate_method"] for fold in folds}
     for stock_flag, label in ((True, "stock"), (False, "benchmark-relative")):
         paired = [(fold["ticker"], pair) for fold in study["folds"]
                   if (pair := matched_intervals(fold, stock=stock_flag)) is not None]
         pairs = [pair for _, pair in paired]
+        if len(methods) > 1:
+            for method in sorted(methods):
+                retained = [fold for fold in folds if fold["study_cohort"]["estimate_method"] != method]
+                scored = [fold for fold in retained if matched_intervals(fold, stock=stock_flag) is not None]
+                delta_label = "Unavailable"
+                if scored:
+                    scores = score_folds(scored, ("baseline", "conditional"), stock=stock_flag)
+                    delta = (Decimal(scores["conditional"]["mean_interval_score_pp"])
+                             - Decimal(scores["baseline"]["mean_interval_score_pp"]))
+                    delta_label = f"{delta:+.2f}"
+                name = escape(method_labels.get(method, method))
+                reference_omission_rows.append(f'<tr><th scope="row">{label.capitalize()} · {name}</th>'
+                                               f'<td>{len(retained)}</td><td>{len(scored)}</td>'
+                                               f'<td>{delta_label}</td></tr>')
         issuers = Counter(issuer for issuer, _ in paired)
         if pairs:
             issuer_counts = ", ".join(f"{escape(issuer)} ({count})" for issuer, count in sorted(issuers.items()))
@@ -927,6 +947,14 @@ def study_score_section(study):
 <th scope="col">Conditional minus issuer history</th></tr>
 </thead><tbody>{"".join(issuer_omission_rows)}</tbody></table>
 <p>Negative values favor the conditional range. The original fitted ranges are reused in every row.</p></details>"""
+    if reference_omission_rows:
+        omissions += f"""<details><summary>Results after dropping each EPS reference method</summary>
+<table><caption>Score difference among events from the remaining reference methods</caption><thead>
+<tr><th scope="col">Return and excluded method</th><th scope="col">Eligible events remaining</th>
+<th scope="col">Matched events scored</th><th scope="col">Conditional minus issuer history</th></tr>
+</thead><tbody>{"".join(reference_omission_rows)}</tbody></table>
+<p>Negative values favor the conditional range. Each range fits earlier events from the same reference method.
+Dropping one method can change which issuers are represented in the scored comparison.</p></details>"""
     weighted_table = ""
     if weighted_rows:
         weighted_table = f"""<table><caption>Interval scores by issuer and with equal issuer weight</caption><thead>
