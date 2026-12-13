@@ -384,11 +384,11 @@ def main():
             extracted["unit"] = expected["unit"]
         if bridge := receipt.get("revenue_bridge"):
             prior_case = json.loads((ROOT / "examples" / "mu-fy26q3.json").read_bytes())
-            for key, reported in (("current", case), ("prior", prior_case)):
+            for position, reported in (("current", case), ("prior", prior_case)):
                 reported_revenue = Decimal(reported["observations"]["revenue"]["value"])
-                consolidated = Decimal(bridge["total"][key]) / 1000
+                consolidated = Decimal(bridge["total"][position]) / 1000
                 if consolidated.quantize(Decimal("0.01")) != reported_revenue:
-                    raise SystemExit(f"Micron business-unit bridge disagrees with reported {key} revenue")
+                    raise SystemExit(f"Micron business-unit bridge disagrees with reported {position} revenue")
         receipt["case"] = Path(filename).stem
         receipt["input_sha256"] = hashlib.sha256(case_raw).hexdigest()
         if guidance := receipt["guidance"]:
