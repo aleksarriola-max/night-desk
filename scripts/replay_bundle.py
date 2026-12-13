@@ -1083,10 +1083,11 @@ def write_review_page(root):
     sealed = sealed_scenarios_section(root)
     if sealed:
         quick_links.append('<a href="#pre-release-captures">Review the sealed Micron scenarios</a>')
-    quick_links.extend((
-        '<a href="#scenario-evaluation">Review scenario evaluation</a>',
-        '<a href="#verification-receipts">Open verification receipts</a>',
-    ))
+    quick_links.append('<a href="#scenario-evaluation">Review scenario evaluation</a>')
+    checks_path = root / "research-checks.json"
+    if checks_path.is_file():
+        quick_links.append('<a href="#research-checkpoints">Open research checkpoints</a>')
+    quick_links.append('<a href="#verification-receipts">Open verification receipts</a>')
     audit_nav = f'<nav aria-label="Review shortcuts"><ul>{"".join(f"<li>{link}</li>" for link in quick_links)}</ul></nav>'
     evaluated = int(study["paired_folds"])
     noun = "event has" if evaluated == 1 else "events have"
@@ -1094,18 +1095,19 @@ def write_review_page(root):
     if not evaluated:
         result = "The sample has no events with ranges from both methods to score."
     checkpoints = ""
-    path = root / "research-checks.json"
-    if path.is_file():
+    if checks_path.is_file():
         statuses = {"above": "Above threshold", "at_or_below": "At or below threshold",
                     "below": "Below threshold", "at_or_above": "At or above threshold"}
         items = []
-        for check in json.loads(path.read_text(encoding="utf-8")):
+        for check in json.loads(checks_path.read_text(encoding="utf-8")):
             threshold = f'{check["threshold"]} {check["unit"]}'
             rows = [("Reference evidence", check["reference_evidence"][0])]
             rows.extend(("Guidance band evidence", item) for item in check["reference_evidence"][1:])
             observed = check.get("outcome_evidence")
             comparator = "&lt;" if check["rule"] == "below_threshold" else "&gt;"
             detail = f'Condition: reported value {comparator} {escape(threshold)}.'
+            reference_time = escape(check["reference_available"])
+            rule_time = f'<p>Reference data available <time datetime="{reference_time}">{reference_time}</time>.</p>'
             if observed:
                 detail += f' Reported: {escape(observed["value"])} {escape(observed["unit"])}.'
                 delta = Decimal(observed["value"]) - Decimal(check["threshold"])
@@ -1145,8 +1147,8 @@ def write_review_page(root):
             else:
                 status = statuses[check["status"]]
             items.append(f'<li><strong>{escape(check["label"])}</strong><br>{status}. '
-                         f'{detail}{event_links}<ul>{"".join(citations)}</ul></li>')
-        checkpoints = ('<h2>Research checkpoints</h2><ul>' + "".join(items)
+                         f'{detail}{rule_time}{event_links}<ul>{"".join(citations)}</ul></li>')
+        checkpoints = ('<h2 id="research-checkpoints" tabindex="-1">Research checkpoints</h2><ul>' + "".join(items)
                        + '</ul><p><a href="research-checks.json">Checkpoint rules and evidence</a></p>')
     receipts = (
         ("sec-exhibit-receipt.json", "SEC figures and disclosure lines"),
