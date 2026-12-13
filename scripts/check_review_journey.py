@@ -5,6 +5,7 @@ from functools import partial
 from gzip import compress
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Thread
 from urllib.parse import urlsplit
 
@@ -394,7 +395,37 @@ def verify_review_layout(browser, base_url, visual_output=None):
     print("Inline JavaScript gzip bytes by route:", script_sizes)
 
 
-def check_review_journey(root, *, chromium=None, visual_output=None):
+def verify_browser_zoom(chromium_browser, base_url, *, executable=None):
+    # Chrome's own setting changes the layout viewport and magnifies text and controls.
+    with TemporaryDirectory(prefix="nightdesk-zoom-") as profile, chromium_browser.launch_persistent_context(
+        profile, executable_path=executable, channel=None if executable else "chromium",
+        no_viewport=True, args=["--window-size=1440,900"], reduced_motion="reduce",
+    ) as context:
+        page = context.pages[0]
+        page.clock.set_fixed_time(datetime(2026, 12, 13, 15, tzinfo=UTC))
+        page.goto(base_url + "review.html")
+        baseline = page.evaluate("({width: innerWidth, ratio: devicePixelRatio})")
+        settings = context.new_page()
+        settings.goto("chrome://settings/appearance")
+        settings.get_by_role("combobox", name="Page zoom").select_option(label="200%")
+        settings.close()
+        for route in ("hero", "review", "earnings-week", "morning-brief", "sealed", "earnings", "compare", "proof"):
+            page.goto(base_url + route + ".html")
+            viewport = page.evaluate("""({width: innerWidth, ratio: devicePixelRatio,
+                client: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth})""")
+            assert abs(viewport["ratio"] / baseline["ratio"] - 2) < 0.05, (route, viewport, baseline)
+            assert abs(viewport["width"] * 2 - baseline["width"]) <= 4, (route, viewport, baseline)
+            assert viewport["scroll"] <= viewport["client"], (route, viewport)
+        page.goto(base_url + "earnings-week.html?week=2026-12-14")
+        page.get_by_role("link", name="Prepare for Micron").focus()
+        page.get_by_role("link", name="Prepare for Micron").press("Enter")
+        expect(page).to_have_url(base_url + "sealed.html#micron-lab")
+        page.get_by_role("button", name="Use recorded above scenario").press("Enter")
+        expect(page.locator("#micron-explorer-result")).to_contain_text("2.62%")
+    print("Verified eight routes at Chromium browser zoom 200%, including calendar-to-Micron by keyboard.")
+
+
+def check_review_journey(root, *, chromium=None, visual_output=None, browser_zoom=False):
     handler = partial(ReviewHandler, directory=root)
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         thread = Thread(target=server.serve_forever, daemon=True)
@@ -426,6 +457,8 @@ def check_review_journey(root, *, chromium=None, visual_output=None):
                     page = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce")
                     verify_journey(page, base_url)
                     page.context.close()
+                if browser_zoom:
+                    verify_browser_zoom(playwright.chromium, base_url, executable=chromium)
         finally:
             server.shutdown()
             thread.join()
@@ -437,5 +470,7 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("--chromium")
     parser.add_argument("--visual-output", type=Path, help="save desktop and mobile screenshots")
+    parser.add_argument("--browser-zoom", action="store_true", help="also verify 2x browser magnification")
     args = parser.parse_args()
-    check_review_journey(args.root, chromium=args.chromium, visual_output=args.visual_output)
+    check_review_journey(args.root, chromium=args.chromium, visual_output=args.visual_output,
+                         browser_zoom=args.browser_zoom)
