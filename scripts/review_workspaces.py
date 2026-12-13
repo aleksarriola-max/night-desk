@@ -40,7 +40,8 @@ def calendar_events(feed):
                 or not fullmatch(r"Q[1-4] FY[0-9]{4}", period) or not issuer.strip()
                 or call.utcoffset() is None or call.astimezone(zone).isoformat() != call.isoformat()
                 or source.scheme != "https" or not source.hostname or source.username
-                or identity in seen):
+                or identity in seen
+                or row.get("release_window", "") not in {"", "before-call", "before-open", "after-close"}):
             raise ValueError(f"Invalid or duplicate earnings call for {identity}")
         seen.add(identity)
         events.append((ticker, issuer, period, when, note, url))
@@ -114,6 +115,7 @@ const weekNav = workspace.querySelector('[data-week-nav]');
 const weekStatus = workspace.querySelector('[data-week-status]');
 const dateJump = workspace.querySelector('[data-week-jump]');
 const deviceTimes = workspace.querySelector('[data-device-times]');
+const releaseWindow = workspace.querySelector('[data-release-window-filter]');
 const calendarQuery = new URL(location.href).searchParams;
 const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const deviceFormatter = new Intl.DateTimeFormat('en-US', {
@@ -138,6 +140,9 @@ if (dateJump) {
   dateJump.hidden = false;
   dateJump.elements.date.value = week;
   deviceTimes.checked = calendarQuery.get('device-time') === '1';
+  const savedWindow = calendarQuery.get('release');
+  releaseWindow.value = [...releaseWindow.options].some(option => option.value === savedWindow) ? savedWindow : '';
+  releaseWindow.addEventListener('change', () => { saveFilters(); render(); });
   dateJump.addEventListener('submit', event => {
     event.preventDefault();
     const nextWeek = monday(dateJump.elements.date.value);
@@ -175,6 +180,8 @@ function saveFilters() {
   if (watchOnly) url.searchParams.set('watch', '1'); else url.searchParams.delete('watch');
   if (typeChoice?.value) url.searchParams.set('research', typeChoice.value); else url.searchParams.delete('research');
   if (unreadOnly?.checked) url.searchParams.set('unread', '1'); else url.searchParams.delete('unread');
+  if (releaseWindow?.value) url.searchParams.set('release', releaseWindow.value);
+  else url.searchParams.delete('release');
   history.replaceState(null, '', url);
 }
 
@@ -307,6 +314,7 @@ function render(message = '') {
     }
     row.hidden = Boolean(read && unreadOnly?.checked)
       || Boolean(typeChoice?.value && row.dataset.observationKind !== typeChoice.value)
+      || Boolean(releaseWindow?.value && row.dataset.releaseWindow !== releaseWindow.value)
       || Boolean(agendaDay && agendaDay.dataset.week !== week) || (watchOnly && !following);
     if (!row.hidden) visible++;
     const toggle = row.querySelector('[data-watch-toggle]');
@@ -317,7 +325,7 @@ function render(message = '') {
     day.hidden = !day.querySelector('[data-watch-row]:not([hidden])');
   }
   const hasWeek = !weekNav || days.some(day => day.dataset.week === week);
-  if (empty) empty.hidden = !hasWeek || (!watchOnly && !typeChoice?.value && !unreadOnly?.checked) || visible > 0;
+  if (empty) empty.hidden = !hasWeek || (!watchOnly && !typeChoice?.value && !unreadOnly?.checked && !releaseWindow?.value) || visible > 0;
   if (briefFilters) {
     const count = briefFilters.querySelector('[data-brief-count]');
     count.textContent = visible + (visible === 1 ? ' matching observation' : ' matching observations');
@@ -424,13 +432,14 @@ filter?.addEventListener('click', () => {
 });
 workspace.querySelector('[data-clear-filter]')?.addEventListener('click', () => {
   watchOnly = false;
+  if (releaseWindow) releaseWindow.value = '';
   if (typeChoice) {
     typeChoice.value = '';
     unreadOnly.checked = false;
   }
   saveFilters();
   render();
-  (typeChoice || filter)?.focus();
+  (typeChoice || releaseWindow || filter)?.focus();
 });
 window.addEventListener('storage', event => {
   if (event.key === readKey || event.key === null) {
@@ -476,15 +485,20 @@ def filing_version(row):
     return sha256(json.dumps(row, sort_keys=True).encode()).hexdigest()
 
 
+def calendar_anchor(ticker, period):
+    return "event-" + ticker.lower() + "-" + period.lower().replace(" ", "-")
+
+
 def personal_desk(events, *, heading, nightly_state=None):
     templates = []
-    for ticker, _, _, when, _, _ in events:
+    for ticker, _, period, when, _, _ in events:
         date_of_call = datetime.fromisoformat(when).date()
         week = date_of_call - timedelta(days=date_of_call.weekday())
         templates.append(
             f'<template data-ticker="{escape(ticker)}" data-call="{escape(when)}">'
             f' · <time datetime="{escape(when)}">{display_time(when)}</time> · '
-            f'<a href="earnings-week.html?week={week}&amp;watch=1">Open confirmed call</a></template>'
+            f'<a href="earnings-week.html?week={week}&amp;watch=1#{calendar_anchor(ticker, period)}">'
+            'Open confirmed call</a></template>'
         )
     last_brief = (nightly_state or {}).get("latest_brief_run") or {}
     for row in last_brief.get("filing_observations", []):
@@ -504,7 +518,9 @@ def event_card(event, micron_reference, metadata):
     ticker, name, quarter, when, note, url = event
     day = datetime.fromisoformat(when).date()
     extra = ""
-    if ticker == "MU" and micron_reference:
+    prepare = ""
+    if ticker == "MU" and quarter == "Q1 FY2027" and micron_reference:
+        prepare = '<a class="nd-outline" href="sealed.html#micron-lab">Prepare for Micron</a>'
         extra = (f'<p>Sealed adjusted EPS reference: <strong>${escape(micron_reference)}</strong> per share. '
                  '<a href="sealed.html">Open the historical return range and its evidence</a>.</p>')
     if checked := metadata.get("checked_at"):
@@ -515,12 +531,14 @@ def event_card(event, micron_reference, metadata):
             f'· checked {display_time(revision["checked_at"])}</li>' for revision in revisions
         ) + '</ul>'
     return (
-        f'<article class="nd-card nd-agenda-event" data-watch-row="{ticker}">'
+        f'<article class="nd-card nd-agenda-event" id="{calendar_anchor(ticker, quarter)}" '
+        f'data-watch-row="{ticker}" data-release-window="{escape(metadata.get("release_window", ""))}">'
         f'<div><div class="nd-label">{ticker} · {quarter}</div><h3>{escape(name)}</h3></div>'
         f'<div><time datetime="{escape(when)}">{display_time(when)}</time>'
         f'<small data-device-time hidden></small><small>{escape(note)}</small></div>'
         f'<div class="nd-agenda-actions"><button type="button" data-watch-toggle="{ticker}" hidden>Follow {ticker}</button>'
-        f'<a class="nd-stamp" href="calendar-{ticker.lower()}-{day.isoformat()}.ics" download>Add to calendar</a></div>'
+        f'<a class="nd-stamp" href="calendar-{ticker.lower()}-{day.isoformat()}.ics" download>Add to calendar</a>'
+        + prepare + '</div>'
         f'<details><summary>Release details</summary><p>Publisher-confirmed earnings call. '
         f'<a href="{escape(url)}">Open the company announcement</a>.</p>{extra}</details></article>'
     )
@@ -660,6 +678,9 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, fest
         '<form data-week-jump hidden><label>Choose a date <input type="date" name="date" '
         'min="1900-01-01" max="9999-12-31" required></label> '
         '<button type="submit">Open week</button> '
+        '<label>Release timing <select data-release-window-filter><option value="">Any announced timing</option>'
+        '<option value="after-close">After market close</option><option value="before-open">Before market open</option>'
+        '<option value="before-call">Before the call</option></select></label> '
         '<label><input type="checkbox" data-device-times>Show call times in my device timezone</label></form>'
         '<p data-week-status role="status"></p>'
     )

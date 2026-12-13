@@ -76,7 +76,8 @@ def verify_journey(page, base_url):
     page.get_by_role("button", name="Undo unfollowing MU").click()
     expect(page.locator("[data-watch-row]:visible")).to_have_count(1)
 
-    page.goto(base_url + "sealed.html#micron-lab")
+    page.get_by_role("link", name="Prepare for Micron").click()
+    expect(page).to_have_url(base_url + "sealed.html#micron-lab")
     check_contrast(page, "#micron-lab .nd-label, #micron-lab a, .nd-sealed-intro .nd-envelope i")
     input_field = page.get_by_label("Hypothetical EPS (USD/share)")
     result = page.locator("#micron-explorer-result")
