@@ -17,6 +17,22 @@ PHASES = (
     ("market.html", "Next session closed"),
     ("call.html", "Call review"),
 )
+SEC_TEXT_FRAGMENTS = {
+    "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm": {
+        "revenue_guidance": "$108.0 billion, plus or minus 2%",
+        "guidance_band_pct": "$108.0 billion, plus or minus 2%",
+        "prior_gaap_eps": "$2.46 and $2.22",
+    },
+    "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm": {
+        "revenue": "reported revenue for the third quarter",
+        "gaap_eps": "$2.70 and $2.68",
+        "adjusted_eps": "$2.70 and $2.68",
+        "gross_margin_q3": "74.8% and 74.9%",
+        "gross_margin_q4_low": "between 71.0% and 72.0%",
+        "gross_margin_q4_high": "between 71.0% and 72.0%",
+        "q4_extra_weeks": "which includes an additional week",
+    },
+}
 OBSERVATIONS = {
     "nvda_blackwell_revenue": "Blackwell architecture revenue",
     "nvda_adjusted_gross_margin": "Quarterly gross margin · adjusted",
@@ -407,8 +423,11 @@ def render_phase(data, phase, timeline, scenario_panel="", *, input_available=Fa
         row = observations[key]
         label = observation_label(key)
         locator = escape(row["locator"])
-        url = urlsplit(row["url"])
-        source = f'<a href="{escape(row["url"])}">{locator}</a>' if url.scheme == "https" and url.hostname else locator
+        href = row["url"]
+        if fragment := SEC_TEXT_FRAGMENTS.get(href, {}).get(key):
+            href += f"#:~:text={quote(fragment, safe='')}"
+        url = urlsplit(href)
+        source = f'<a href="{escape(href)}">{locator}</a>' if url.scheme == "https" and url.hostname else locator
         receipt = row.get("source_receipt")
         if receipt:
             timing_detail = ""
