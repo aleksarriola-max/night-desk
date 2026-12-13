@@ -146,7 +146,7 @@ def verify_consensus_receipt(row, replay, *, primary=False):
             raise ValueError(f"consensus: retained extract differs from the receipt for {row['case']}")
     kind = row["timestamp_kind"]
     timing_ok = (
-        documented < available if kind == "document_creation_before_dated_issue"
+        documented < available if kind in ("document_creation_before_dated_issue", "publisher_link_before_dated_issue")
         else kind in ("publisher_publication", "publisher_revision", "sec_filing_acceptance") and documented == available
     )
     if (Decimal(row["eps_usd"]) != Decimal(reference["value"]) or row["source"] != reference["url"]

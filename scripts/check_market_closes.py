@@ -28,9 +28,11 @@ NVIDIA_MAY_2024_URL = 'https://query1.finance.yahoo.com/v8/finance/chart/NVDA?pe
 NVIDIA_AUGUST_URL = 'https://query1.finance.yahoo.com/v8/finance/chart/NVDA?period1=1724803200&period2=1724976000&interval=1d'
 NVIDIA_NOVEMBER_URL = 'https://query1.finance.yahoo.com/v8/finance/chart/NVDA?period1=1732060800&period2=1732233600&interval=1d'
 NVIDIA_FEBRUARY_URL = "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?period1=1740528000&period2=1740700800&interval=1d"
+AMD_MAY_2026_URL = "https://query1.finance.yahoo.com/v8/finance/chart/AMD?period1=1777939200&period2=1778112000&interval=1d"
+AMD_AUGUST_2026_URL = "https://query1.finance.yahoo.com/v8/finance/chart/AMD?period1=1785801600&period2=1785974400&interval=1d"
 AMD_FEBRUARY_2026_URL = "https://query1.finance.yahoo.com/v8/finance/chart/AMD?period1=1770076800&period2=1770249600&interval=1d"
 AMD_OCTOBER_URL = "https://quantellect.ai/us/stocks/nasdaq/amd/price-history/2024-10"
-PEERS = {"amd-fy25q4": "AMD", "amd-fy26q3": "AMD", "amd-fy24q3": "AMD", "mu-fy23q1": "MU", "mu-fy23q2": "MU", "mu-fy23q3": "MU", "mu-fy23q4": "MU", "mu-fy24q1": "MU", "mu-fy24q2": "MU", "mu-fy24q3": "MU", "mu-fy24q4": "MU", "mu-fy25q1": "MU", "mu-fy25q2": "MU", "mu-fy25q3": "MU", "amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "avgo-fy25q4": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
+PEERS = {"amd-fy26q1": "AMD", "amd-fy26q2": "AMD", "amd-fy25q4": "AMD", "amd-fy26q3": "AMD", "amd-fy24q3": "AMD", "mu-fy23q1": "MU", "mu-fy23q2": "MU", "mu-fy23q3": "MU", "mu-fy23q4": "MU", "mu-fy24q1": "MU", "mu-fy24q2": "MU", "mu-fy24q3": "MU", "mu-fy24q4": "MU", "mu-fy25q1": "MU", "mu-fy25q2": "MU", "mu-fy25q3": "MU", "amd-fy25q3": "AMD", "avgo-fy25q3": "AVGO", "avgo-fy25q4": "AVGO", "mu-fy25q4": "MU", "mu-fy26q1": "MU", "mu-fy26q2": "MU", "mu-fy26q3": "MU", "mu-fy26q4": "MU"}
 PERIODS = ("fy24q3", "fy24q4", "fy25q1", "fy25q2", "fy25q3", "fy25q4", "fy26q1", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3", *PEERS)
 INDEX_SEPTEMBER_2023_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-09-27&coed=2023-09-28"
 INDEX_JUNE_2023_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2023-06-28&coed=2023-06-29"
@@ -113,7 +115,7 @@ def verify_saved(path):
     captured = json.loads(path.read_text(encoding="utf-8-sig"))
     equities, index = {"NVDA": {}, "AMD": {}, "AVGO": {}, "MU": {}}, {}
     periods = tuple(captured["windows"])
-    recent_additions = ("amd-fy25q4", "fy24q3", "fy24q4", "fy25q1", "fy25q2", "fy25q3", "amd-fy26q3", "fy26q1", "fy25q4", "mu-fy23q4", "mu-fy23q3", "mu-fy23q2", "mu-fy23q1", "amd-fy24q3")
+    recent_additions = ("amd-fy26q1", "amd-fy26q2", "amd-fy25q4", "fy24q3", "fy24q4", "fy25q1", "fy25q2", "fy25q3", "amd-fy26q3", "fy26q1", "fy25q4", "mu-fy23q4", "mu-fy23q3", "mu-fy23q2", "mu-fy23q1", "amd-fy24q3")
     if set(periods) not in [set(PERIODS) - set(recent_additions[:count])
                             for count in range(len(recent_additions) + 1)]:
         raise ValueError("Saved market receipt has an unexpected case inventory")
@@ -150,6 +152,11 @@ def main():
     micron_raw = download(MICRON_URL)
     equities = {"MU": equity_closes(micron_raw), "NVDA": equity_closes(equity_raw), "AMD": equity_closes(peer_raw),
                 "AVGO": equity_closes(second_peer_raw)}
+    amd_later_sources = {}
+    for period, url in (("amd-fy26q1", AMD_MAY_2026_URL), ("amd-fy26q2", AMD_AUGUST_2026_URL)):
+        raw = download(url, user_agent="Mozilla/5.0")
+        equities["AMD"].update(yahoo_daily_closes(raw, "AMD"))
+        amd_later_sources[period] = {"url": url, "body_sha256": hashlib.sha256(raw).hexdigest()}
     amd_february_2026_raw = download(AMD_FEBRUARY_2026_URL, user_agent="Mozilla/5.0")
     equities["AMD"].update(yahoo_daily_closes(amd_february_2026_raw, "AMD"))
     amd_october_raw = download(AMD_OCTOBER_URL)
@@ -218,6 +225,7 @@ def main():
     equities["MU"].update(yahoo_daily_closes(december, "MU"))
     supplements["2024-12"] = {"url": MICRON_DECEMBER_URL, "body_sha256": hashlib.sha256(december).hexdigest()}
     print(json.dumps({"early_nvidia_sources": early_nvidia_sources,
+                      "amd_2026_sources": amd_later_sources,
                       "amd_february_2026_source": AMD_FEBRUARY_2026_URL,
                       "amd_february_2026_body_sha256": hashlib.sha256(amd_february_2026_raw).hexdigest(),
                       "amd_october_source": AMD_OCTOBER_URL,

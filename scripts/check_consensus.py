@@ -83,7 +83,7 @@ def article_evidence(raw, case_id):
     return value, evidence, published
 
 
-def weekly_pdf_evidence(raw, page_number, issuer, *, issue_date=None):
+def weekly_pdf_evidence(raw, page_number, issuer, *, issue_date=None, publisher_stamp=None):
     from pypdf import PdfReader
 
     pdf = PdfReader(io.BytesIO(raw))
@@ -99,9 +99,9 @@ def weekly_pdf_evidence(raw, page_number, issuer, *, issue_date=None):
     page = " ".join(pdf.pages[page_number - 1].extract_text().split())
     # This PDF has overlapping text layers. Match the duplicated row without guessing a value.
     pattern = (rf"{issuer} \S+ \d{{2}}:\d{{2}} \d{{2}}:\d{{2}} {DECIMAL}"
-               if issuer in ("AMD Advanced Micro Devices Inc", "NVDA NVIDIA Corp") else rf"{issuer} .*?{DECIMAL} \1")
+               if issuer in ("AMD Advanced Micro Devices Inc", r"AMD Advanced Micro Devices Inc[.]", "NVDA NVIDIA Corp") else rf"{issuer} .*?{DECIMAL} \1")
     match = re.search(pattern, page)
-    created = pdf.metadata.creation_date
+    created = publisher_stamp if publisher_stamp is not None else pdf.metadata.creation_date
     if created is None or created.utcoffset() is None:
         raise ValueError("Consensus PDF creation timestamp requires a UTC offset")
     return match.group(1), match.group(), created
@@ -120,6 +120,18 @@ def retained_article_evidence(case_id, record, url):
     if stamp.utcoffset() is None:
         raise ValueError(f"{case_id}: retained consensus timestamp has no UTC offset")
     return match.group(1), evidence, stamp
+
+
+def linked_calendar_publication(raw, url):
+    from bs4 import BeautifulSoup
+
+    edition = BeautifulSoup(raw, "html.parser")
+    path = urlsplit(url).path
+    links = [urlsplit(a["href"]) for a in edition.find_all("a", href=True)]
+    if not any(link.scheme == "https" and link.netloc in ("newsquawk.com", "www.newsquawk.com")
+               and link.path == path and not link.query and not link.fragment for link in links):
+        raise ValueError("Dated publisher article does not link this earnings calendar")
+    return source_time(edition.find("time")["datetime"])
 
 
 def verify(path, captures, retained=None, *, primary=False):
@@ -153,6 +165,8 @@ def verify(path, captures, retained=None, *, primary=False):
         "avgo-fy25q4": (2, "AVGO AVGO Broadcom Broadcom Inc Inc"),
         "avgo-fy25q3": (2, "AVGO AVGO Broadcom Broadcom Inc Inc"),
         "amd-fy24q3": (2, "AMD Advanced Micro Devices Inc"),
+        "amd-fy26q1": (3, r"AMD AMD Advanced Advanced Micro Devices Micro Devices Inc[.] Inc[.]"),
+        "amd-fy26q2": (3, r"AMD Advanced Micro Devices Inc[.]"),
         "amd-fy25q4": (3, r"AMD AMD Advanced Advanced Micro Devices Micro Devices Inc[.] Inc[.]"),
         "amd-fy25q3": (4, "AMD AMD Advanced Advanced Micro Devices Micro Devices Inc Inc"),
     }
@@ -173,13 +187,27 @@ def verify(path, captures, retained=None, *, primary=False):
         raw = (captures / f"{path.stem}-consensus.{suffix}").read_bytes() if captures else download(url)
         body_sha256 = digest(raw)
         if is_pdf:
-            dated_calendar = path.stem in {"nvda-fy24q3", "nvda-fy24q4", "nvda-fy25q4", "amd-fy25q4"}
+            publisher_stamp = None
+            if index_url := source.get("publisher_index"):
+                index = urlsplit(index_url)
+                if index.scheme != "https" or index.netloc != publisher or not index.path.startswith("/headlines/"):
+                    raise ValueError("Invalid earnings calendar publisher index")
+                index_raw = ((captures / f"{path.stem}-consensus-index.html").read_bytes()
+                             if captures else download(index_url))
+                publisher_stamp = linked_calendar_publication(index_raw, url)
+                provenance = {"publisher_index": index_url, "publisher_index_sha256": digest(index_raw)}
+            dated_calendar = publisher_stamp is not None or path.stem in {
+                "nvda-fy24q3", "nvda-fy24q4", "nvda-fy25q4", "amd-fy25q4",
+            }
             issue_date = available.date() if dated_calendar else None
-            value, evidence, stamp = weekly_pdf_evidence(raw, *pdf_row, issue_date=issue_date)
+            value, evidence, stamp = weekly_pdf_evidence(
+                raw, *pdf_row, issue_date=issue_date, publisher_stamp=publisher_stamp,
+            )
         else:
             value, evidence, stamp = article_evidence(raw, path.stem)
     if is_pdf:
-        timestamp_kind = "document_creation_before_dated_issue"
+        timestamp_kind = ("publisher_link_before_dated_issue" if "publisher_index" in provenance
+                          else "document_creation_before_dated_issue")
         if stamp >= available:
             raise ValueError("PDF creation must predate the recorded issue availability")
     else:

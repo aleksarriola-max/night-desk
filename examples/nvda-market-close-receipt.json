@@ -755,6 +755,46 @@
         "benchmark_return_pct": "-1.51",
         "return_vs_benchmark_pp": "-15.81"
       }
+    },
+    "amd-fy26q1": {
+      "case": "amd-fy26q1",
+      "input_sha256": "1276890e26237c77e3510cf5217f86cad6e31ddc2d54df50a3289721aa5edd1f",
+      "dates": [
+        "2026-05-05",
+        "2026-05-06"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "355.26",
+        "after_close": "421.39",
+        "benchmark_before_close": "25326.130",
+        "benchmark_after_close": "25838.940"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "18.61",
+        "benchmark_return_pct": "2.02",
+        "return_vs_benchmark_pp": "16.59"
+      }
+    },
+    "amd-fy26q2": {
+      "case": "amd-fy26q2",
+      "input_sha256": "80df4ff811a634a334799a233616ca8931a7cdb1fc27d832410706de360202da",
+      "dates": [
+        "2026-08-04",
+        "2026-08-05"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "518.58",
+        "after_close": "482.05",
+        "benchmark_before_close": "26584.990",
+        "benchmark_after_close": "26363.440"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "-7.04",
+        "benchmark_return_pct": "-0.83",
+        "return_vs_benchmark_pp": "-6.21"
+      }
     }
   },
   "early_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-06-26&coed=2024-06-27",
@@ -822,5 +862,17 @@
   "nvidia_fy24q4_index_body_sha256": "1a26d02019f9013fb764405ba0e70e7d32e4114b788327e7ec52c26f2e762779",
   "amd_february_2026_source": "https://query1.finance.yahoo.com/v8/finance/chart/AMD?period1=1770076800&period2=1770249600&interval=1d",
   "amd_february_2026_body_sha256": "1e4305f69a48be321630dbe67366e0b4cb289b6141fa5fbce654b6319760e4c5",
-  "amd_february_2026_index_source": "https://fred.stlouisfed.org/data/NASDAQCOM"
+  "amd_february_2026_index_source": "https://fred.stlouisfed.org/data/NASDAQCOM",
+  "amd_2026_sources": {
+    "amd-fy26q1": {
+      "url": "https://query1.finance.yahoo.com/v8/finance/chart/AMD?period1=1777939200&period2=1778112000&interval=1d",
+      "body_sha256": "365758b2a58c6c0202181d950f73164519b22105368a1bb9bfe192519e5a959d",
+      "index_source": "https://fred.stlouisfed.org/data/NASDAQCOM"
+    },
+    "amd-fy26q2": {
+      "url": "https://query1.finance.yahoo.com/v8/finance/chart/AMD?period1=1785801600&period2=1785974400&interval=1d",
+      "body_sha256": "3ff7b91e0711cc25fc9a38046700615722b78e784db23cfc82a0710ef777a38e",
+      "index_source": "https://fred.stlouisfed.org/data/NASDAQCOM"
+    }
+  }
 }

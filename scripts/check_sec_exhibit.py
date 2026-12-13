@@ -50,6 +50,8 @@ accession, filing_date, description = {
     'avgo-fy25q4': ('0001730168-25-000116', '2025-12-11', 'fourth quarter'),
     'avgo-fy25q3': ('0001730168-25-000094', '2025-09-04', 'third quarter of 2025'),
     'amd-fy24q3': ('0000002488-24-000161', '2024-10-29', 'third quarter of 2024'),
+    'amd-fy26q1': ('0000002488-26-000072', '2026-05-05', 'first quarter of 2026'),
+    'amd-fy26q2': ('0000002488-26-000121', '2026-08-04', 'second quarter of 2026'),
     'amd-fy25q4': ('0000002488-26-000014', '2026-02-03', 'fourth quarter of 2025'),
     'amd-fy25q3': ('0000002488-25-000163', '2025-11-04', 'third quarter of 2025'),
     'amd-fy26q3': ('0000002488-26-000188', '2026-11-03', 'third quarter of 2026'),
@@ -71,6 +73,8 @@ ticker, cik = {
     'amd-fy24q3': ('AMD', '2488'),
     'amd-fy25q3': ('AMD', '2488'),
     'amd-fy25q4': ('AMD', '2488'),
+    'amd-fy26q1': ('AMD', '2488'),
+    'amd-fy26q2': ('AMD', '2488'),
     'amd-fy26q3': ('AMD', '2488'),
     'avgo-fy25q4': ('AVGO', '1730168'),
     'avgo-fy25q3': ('AVGO', '1730168'),
@@ -146,6 +150,13 @@ with TemporaryDirectory() as root:
             'revenue': (r'Fourth quarter revenue was a record \$([0-9.]+) billion', 1),
             'gaap_eps': (r'net income was \$1\.5 billion and diluted earnings per share was \$([0-9]+\.[0-9]+)', 1),
             'adjusted_eps': (r'net income was a record \$2\.5 billion and diluted earnings per share was a record \$([0-9]+\.[0-9]+)', 1),
+        }
+    if period in ('amd-fy26q1', 'amd-fy26q2'):
+        label, gaap_income, adjusted_income = ('First', '1.4', '2.3') if period.endswith('q1') else ('Second', '2.3', '2.8')
+        patterns = {
+            'revenue': (rf'{label} quarter revenue was [$]([0-9.]+) billion', 1),
+            'gaap_eps': (rf'net income was [$]{re.escape(gaap_income)} billion and diluted earnings per share was [$]([0-9]+[.][0-9]+)', 1),
+            'adjusted_eps': (rf'net income was [$]{re.escape(adjusted_income)} billion and diluted earnings per share was [$]([0-9]+[.][0-9]+)', 1),
         }
     if period == 'amd-fy26q3':
         patterns = {
@@ -371,7 +382,7 @@ def main():
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     checks = {}
-    for period in ("mu-fy23q1", "mu-fy23q2", "mu-fy23q3", "mu-fy23q4", "mu-fy24q1", "mu-fy24q2", "mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "avgo-fy25q4", "amd-fy24q3", "amd-fy25q3", "amd-fy25q4", "amd-fy26q3", "fy24q3", "fy24q4", "fy25q1", "fy25q2", "fy25q3", "fy25q4", "fy26q1", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
+    for period in ("mu-fy23q1", "mu-fy23q2", "mu-fy23q3", "mu-fy23q4", "mu-fy24q1", "mu-fy24q2", "mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q3", "avgo-fy25q4", "amd-fy24q3", "amd-fy25q3", "amd-fy25q4", "amd-fy26q1", "amd-fy26q2", "amd-fy26q3", "fy24q3", "fy24q4", "fy25q1", "fy25q2", "fy25q3", "fy25q4", "fy26q1", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
         result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
                            stream=True, timeout_seconds=150).wait()
         if result.exit_code:

@@ -277,7 +277,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     examples = Path(__file__).resolve().parents[1] / "examples"
     study = validate([replay(path) for path in sorted(examples.glob("*-fy??q?.json"))])
     html = study_score_section(study)
-    assert "34 eligible events" in html
+    assert "36 eligible events" in html
     amd = next(fold for fold in study["folds"] if fold["ticker"] == "AMD" and fold["quarter"] == "Q3 FY2024")
     assert amd["realized_scenario"] == "meet_or_miss"
     micron = next(fold for fold in study["folds"] if fold["ticker"] == "MU" and fold["quarter"] == "Q1 FY2023")
@@ -307,7 +307,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     issuers = study_issuer_section(study)
     assert 'MU</th><td>16</td><td>6</td><td>6</td>' in issuers
     assert 'NVDA</th><td>12</td><td>1</td><td>1</td>' in issuers
-    assert 'AMD</th><td>4</td><td>0</td><td>0</td>' in issuers
+    assert 'AMD</th><td>6</td><td>0</td><td>0</td>' in issuers
     assert 'AVGO</th><td>2</td><td>0</td><td>0</td>' in issuers
 
     cases = [{"input_sha256": row["input_sha256"], "replay": f'case-{i}/replay.json'}
@@ -496,3 +496,14 @@ def test_nvidia_split_receipt_cross_checks_original_share_basis():
     case["observations"]["adjusted_eps_reference"]["share_basis"] = "Post-split shares"
     with pytest.raises(ValueError, match="share basis disagrees"):
         verify_nvidia_split(receipts, {example.stem: case})
+
+def test_consensus_calendar_timestamp_requires_the_publisher_to_link_its_pdf():
+    from scripts.check_consensus import linked_calendar_publication
+
+    raw = (b'<time datetime="2026-05-01T20:29:00Z"></time>'
+           b'<a href="https://newsquawk.com/research_sheets/41124/download">Report</a>')
+    assert linked_calendar_publication(
+        raw, "https://www.newsquawk.com/research_sheets/41124/download",
+    ).isoformat() == "2026-05-01T20:29:00+00:00"
+    with pytest.raises(ValueError, match="does not link this earnings calendar"):
+        linked_calendar_publication(raw, "https://www.newsquawk.com/research_sheets/41834/download")
