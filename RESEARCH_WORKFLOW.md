@@ -170,7 +170,9 @@ En **Compare earnings replays**, combina **Issuer**, **Release year** y
 **Fiscal quarter**. Por ejemplo, AMD Q4 FY2023 se publicó en 2024. La URL
 conserva los filtros y **Export matching EPS events (CSV)** exporta las
 filas de EPS visibles, con los cuatro cierres, el retorno del índice y los
-enlaces y localizadores de las cotizaciones.
+enlaces y localizadores de las cotizaciones. Combina **Stock move** y
+**Relative move** para aislar casos que subieron pero quedaron por debajo
+del Nasdaq Composite. La gráfica relativa y el CSV usan la misma selección.
 
 En **Scenario evaluation**, descarga **Download the EPS and market
 event rows (CSV)** para revisar los casos elegibles en una hoja de

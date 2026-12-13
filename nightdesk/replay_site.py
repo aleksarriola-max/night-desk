@@ -632,12 +632,18 @@ def write_replay_comparison(bundles, destination):
             reaction = "unavailable"
             raw_return = metrics.get("stock_return_unrounded_pct", metrics.get("close_to_close_return_pct"))
             raw_relative = metrics.get("return_vs_benchmark_unrounded_pp", metrics.get("return_vs_benchmark_pp"))
+            relative_move_filter = "unavailable"
+            if raw_relative is not None:
+                relative_value = Decimal(raw_relative)
+                relative_move_filter = ("outperformed" if relative_value > 0 else
+                                        "underperformed" if relative_value < 0 else "matched")
+            relative_filter = f'data-relative-move="{relative_move_filter}"'
             if price_move != "Unavailable":
                 raw_return = Decimal(raw_return)
                 reaction = "up" if raw_return > 0 else "down" if raw_return < 0 else "flat"
                 price_move = f'<a aria-label="{name} market evidence, {price_move}%" href="{market_link}">{price_move}%</a>'
                 if eps_percent is not None:
-                    point_filters = f'data-eps="{direction.lower()}" data-move="{reaction}" {reference_filter} {filters}'
+                    point_filters = f'data-eps="{direction.lower()}" data-move="{reaction}" {relative_filter} {reference_filter} {filters}'
                     eps_points.append((float(eps_percent), float(raw_return), name, market_link, point_filters))
                     if raw_relative is not None:
                         relative_points.append((float(eps_percent), float(raw_relative), name, market_link, point_filters))
@@ -677,7 +683,7 @@ def write_replay_comparison(bundles, destination):
                 **market_sources,
             }))
             relative_move = f'{Decimal(raw_relative):+.2f} pp' if raw_relative is not None else "Unavailable"
-            eps_rows.append(f'<tr data-eps="{direction.lower()}" data-move="{reaction}" {reference_filter} {filters} '
+            eps_rows.append(f'<tr data-eps="{direction.lower()}" data-move="{reaction}" {relative_filter} {reference_filter} {filters} '
                             f'data-export="{export}"><th scope="row"><a href="{escape(link)}">{name}</a></th>'
                             f'<td>{estimate}<br>{reference_link}</td>'
                             f'<td>{actual}{basis_note}</td><td>{surprise}</td>'
@@ -703,6 +709,9 @@ def write_replay_comparison(bundles, destination):
 <label>Stock move <select name="move"><option value="">All stock moves</option>
 <option value="up">Up</option><option value="flat">Flat</option><option value="down">Down</option>
 <option value="unavailable">Unavailable</option></select></label>
+<label>Relative move <select name="relative"><option value="">All relative moves</option>
+<option value="outperformed">Outperformed</option><option value="matched">Matched benchmark</option>
+<option value="underperformed">Underperformed</option><option value="unavailable">Unavailable</option></select></label>
 <label>EPS reference <select name="reference"><option value="">All EPS references</option>
 {reference_options}</select></label>
 {chart_picker}
@@ -787,6 +796,7 @@ function showMatches() {
     const {issuer, year, quarter} = caseFilters.elements;
     const eps = epsFilters?.elements.eps.value ?? "";
     const move = epsFilters?.elements.move.value ?? "";
+    const relative = epsFilters?.elements.relative.value ?? "";
     const reference = epsFilters?.elements.reference.value ?? "";
     let events = 0;
     let epsEvents = 0;
@@ -795,7 +805,8 @@ function showMatches() {
         const isEps = "eps" in row.dataset;
         row.hidden = !match(issuer.value, row.dataset.issuer) || !match(year.value, row.dataset.year)
             || !match(quarter.value, row.dataset.quarter)
-            || (isEps && (!match(eps, row.dataset.eps) || !match(move, row.dataset.move) || !match(reference, row.dataset.reference)));
+            || (isEps && (!match(eps, row.dataset.eps) || !match(move, row.dataset.move)
+                || !match(relative, row.dataset.relativeMove) || !match(reference, row.dataset.reference)));
         if (!row.hidden && row.closest("#event-comparison")) events += 1;
         if (!row.hidden && row.closest("#eps-comparison")) {
             epsEvents += 1;
