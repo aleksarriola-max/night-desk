@@ -892,7 +892,7 @@ Its release and closing prices were known before the target cutoff.</p>"""
 <p>Coverage uses full-precision returns and bounds. Values here are rounded for display.</p>"""
 
 
-def study_regime_section(study):
+def study_regime_section(study, market_pages):
     from nightdesk.return_study import direction_counts, matched_intervals, score_folds
 
     folds = study.get("folds")
@@ -917,6 +917,7 @@ def study_regime_section(study):
     rows = []
     direction_rows = []
     method_rows = []
+    event_details = []
     for regime, label in regimes:
         events = [fold for fold in folds if fold["realized_scenario"] == regime]
         by_method = {}
@@ -938,6 +939,27 @@ def study_regime_section(study):
                 for method in ("baseline", "conditional")
             )
             rows.append(f'<tr>{heading}<td>{len(paired)} of {len(events)}</td>{cells}</tr>')
+        if events and market_pages:
+            event_rows = []
+            for fold in events:
+                target = escape(market_pages[fold["input_sha256"]])
+                event_title = escape(f'{fold["ticker"]} {fold["quarter"]}')
+                method = fold.get("study_cohort", {}).get("estimate_method", "Unspecified")
+                method_label = escape(methods.get(method, method))
+                equity = fold["observed_stock_return_pct"]
+                stock = f"{Decimal(equity):+.2f}%" if equity is not None else "Unavailable"
+                relative = Decimal(fold["observed_return_pp"])
+                event_rows.append(
+                    f'<tr><th scope="row"><a href="{target}">{event_title}</a></th>'
+                    f'<td>{method_label}</td><td>{stock}</td><td>{relative:+.2f} pp</td></tr>'
+                )
+            event_details.append(
+                f'<details><summary>Review events · {label} ({len(events)})</summary>'
+                f'<table><caption>Market closes for events · {label}</caption><thead>'
+                '<tr><th scope="col">Event</th><th scope="col">EPS reference</th>'
+                '<th scope="col">Stock</th><th scope="col">Relative</th></tr></thead>'
+                f'<tbody>{"".join(event_rows)}</tbody></table></details>'
+            )
     return f"""<table><caption>Observed market direction by EPS outcome</caption><thead>
 <tr><th scope="col">EPS outcome and return</th><th scope="col">Events with a return</th>
 <th scope="col">Up</th><th scope="col">Flat</th><th scope="col">Down</th></tr>
@@ -945,6 +967,7 @@ def study_regime_section(study):
 <p>Counts use the sign of the full-precision return. Relative means the stock return minus the benchmark return
 over the same window. EPS references include dated consensus estimates and issuer guidance.
 The counts describe the observed cases across issuers.</p>
+{"".join(event_details)}
 <details><summary>Observed moves by type of EPS reference</summary>
 <table><caption>Observed market direction by EPS reference method</caption><thead>
 <tr><th scope="col">Reference, EPS outcome and return</th><th scope="col">Events with a return</th>
@@ -1145,10 +1168,15 @@ def write_review_page(root):
     showcase = ""
     quick_links = []
     case_pages = {}
+    market_pages = {}
     cases_path = root / "replay-cases.json"
     if cases_path.is_file():
         cases = json.loads(cases_path.read_bytes())
         case_pages = {case["case"]: escape(Path(case["replay"]).with_name("index.html").as_posix()) for case in cases}
+        market_pages = {
+            case["input_sha256"]: Path(case["replay"]).with_name("market.html").as_posix()
+            for case in cases if "input_sha256" in case
+        }
         if target := case_pages.get("nvda-fy27q3"):
             showcase = f'<p><a href="{target}">Open NVIDIA Q3 FY2027, the demo replay</a></p>'
             call_page = next((Path(case["replay"]).with_name("call.html") for case in cases
@@ -1279,7 +1307,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 {nvidia_split_section(root)}
 <h2 id="scenario-evaluation" tabindex="-1">Scenario evaluation</h2>
 <p>{result} <a href="return-study.json">See the walk-forward study</a>.</p>
-{study_regime_section(study)}
+{study_regime_section(study, market_pages)}
 {study_score_section(study)}
 {study_issuer_section(study)}
 {study_event_section(root, study)}

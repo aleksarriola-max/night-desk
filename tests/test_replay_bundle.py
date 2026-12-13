@@ -376,8 +376,13 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert "Stock return (%)" in html and "4 of 11" in html
     assert 'Stock · one event</th><td>3</td><td>8</td><td>0</td><td>-0.54 to +0.06' in html
     assert 'Benchmark-relative · one event</th><td>0</td><td>11</td><td>0</td><td>-0.67 to -0.08' in html
-    regimes = study_regime_section(study)
+    market_pages = {fold["input_sha256"]: f'case-{i}/market.html' for i, fold in enumerate(study["folds"])}
+    regimes = study_regime_section(study, market_pages)
     assert "Observed market direction by EPS outcome" in regimes
+    assert "Review events · Above EPS reference (47)" in regimes
+    assert "Review events · At or below EPS reference (4)" in regimes
+    assert f'href="{market_pages[amd["input_sha256"]]}">AMD Q3 FY2024</a>' in regimes
+    assert "AMD Q3 FY2024" not in regimes.split("Review events · At or below EPS reference", 1)[0]
     assert "Above EPS reference<br>Stock (%)</th><td>47</td><td>20</td><td>0</td><td>27</td>" in regimes
     assert "Above EPS reference<br>Relative (pp)</th><td>47</td><td>19</td><td>0</td><td>28</td>" in regimes
     assert "At or below EPS reference<br>Stock (%)</th><td>4</td><td>2</td><td>0</td><td>2</td>" in regimes
