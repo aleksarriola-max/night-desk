@@ -32,6 +32,8 @@ OBSERVATIONS = {
     "amd_data_center_gpu_prior_outlook": "July GPU revenue outlook · recalled in Q3",
     "amd_gpu_inference_emphasis": "Primary use behind early GPU adoption",
     "amd_data_center_growth": "AMD Data Center revenue growth year over year",
+    "amd_mi308_q4_china_revenue": "Reported Q4 MI308 China revenue",
+    "amd_mi308_q1_china_guidance": "Q1 outlook for MI308 China revenue",
     "amd_mi308_revenue_in_guidance": "MI308 revenue included in Q4 guidance",
     "next_quarter_adjusted_eps_guidance": "Next-quarter adjusted EPS guidance midpoint",
     "revenue_guidance": "Revenue guidance midpoint",
@@ -60,6 +62,7 @@ OBSERVATIONS = {
 }
 PREPARED_REMARKS = {
     "amd_data_center_gpu_outlook_floor", "amd_data_center_gpu_prior_outlook", "amd_data_center_growth",
+    "amd_mi308_q4_china_revenue",
     "hyperscale_revenue", "next_quarter_adjusted_eps_guidance", "preliminary_fy28_growth",
 }
 

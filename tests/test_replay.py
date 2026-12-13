@@ -517,3 +517,22 @@ def test_replay_requires_a_common_split_basis_for_eps_comparison():
     case["observations"]["adjusted_eps_reference"]["share_basis"] = "Post-split shares"
     with pytest.raises(ValueError, match="different share bases"):
         evaluate(json.dumps(case).encode())
+
+def test_amd_q4_call_distinguishes_revenue_reported_and_discussed_in_qa(tmp_path):
+    from nightdesk.replay import replay
+    from nightdesk.replay_site import build_replay_site
+
+    case = CASE.with_name("amd-fy25q4.json")
+    market = replay(case, as_of="2026-02-04T16:00:00-05:00")
+    assert "amd_mi308_q4_china_revenue" not in market["observations"]
+    call = replay(case)
+    actual = call["observations"]["amd_mi308_q4_china_revenue"]
+    outlook = call["observations"]["amd_mi308_q1_china_guidance"]
+    assert actual["value"] == "390" and actual["source_receipt"]["page"] == 5
+    assert outlook["value"] == "100" and outlook["source_receipt"]["page"] == 8
+    assert actual["source_timing"]["basis"] == "first_verified"
+    build_replay_site(case, tmp_path)
+    html = (tmp_path / "call.html").read_text(encoding="utf-8")
+    assert '<h3>Prepared remarks</h3>' in html and '<h3>Questions and answers</h3>' in html
+    assert 'href="#obs-amd_mi308_q4_china_revenue"' in html
+    assert 'href="#obs-amd_mi308_q1_china_guidance"' in html

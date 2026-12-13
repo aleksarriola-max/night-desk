@@ -31,6 +31,44 @@
     },
     "benchmark": {
       "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+    },
+    "current_call": {
+      "url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9223/webcast_transcript/AMD+Fiscal+Fourth+Quarter+and+Full+Year+2025+Financial+Results.pdf#page=5",
+      "available": "2026-12-13T02:11:29.072179+00:00",
+      "receipt": {
+        "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9223/webcast_transcript/AMD+Fiscal+Fourth+Quarter+and+Full+Year+2025+Financial+Results.pdf",
+        "available_at": "2026-12-13T02:11:29.072179+00:00",
+        "page": 5,
+        "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9223/webcast_transcript/AMD+Fiscal+Fourth+Quarter+and+Full+Year+2025+Financial+Results.pdf#page=5",
+        "pdf_sha256": "e919451baf015c18a73fcf0d0078d09cf5d1f3a2e1131758c24e1ed9b31d3384",
+        "page_text_sha256": "973b51bad4f1c8aa49b6752697d6e67eeac08c0431fbdb8df7a8e409b48c8ec5",
+        "matched_text_sha256": "edc27000b1f3d0d4e4e1d37341278b99f7fc878089fd682ab98775a06b597d06",
+        "extractor": "pypdf/6.21.4"
+      },
+      "timing": {
+        "basis": "first_verified",
+        "call_at": "2026-02-03T17:00:00-05:00",
+        "call_source": "https://ir.amd.com/news-events/press-releases/detail/1276/amd-reports-fourth-quarter-and-full-year-2025-financial-results"
+      }
+    },
+    "call_qa": {
+      "url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9223/webcast_transcript/AMD+Fiscal+Fourth+Quarter+and+Full+Year+2025+Financial+Results.pdf#page=8",
+      "available": "2026-12-13T02:11:29.072179+00:00",
+      "receipt": {
+        "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9223/webcast_transcript/AMD+Fiscal+Fourth+Quarter+and+Full+Year+2025+Financial+Results.pdf",
+        "available_at": "2026-12-13T02:11:29.072179+00:00",
+        "page": 8,
+        "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9223/webcast_transcript/AMD+Fiscal+Fourth+Quarter+and+Full+Year+2025+Financial+Results.pdf#page=8",
+        "pdf_sha256": "e919451baf015c18a73fcf0d0078d09cf5d1f3a2e1131758c24e1ed9b31d3384",
+        "page_text_sha256": "fa43d83cd67151865e128a8beab5adba219e49b94daef546bb45ae65afa763f1",
+        "matched_text_sha256": "b24cfc765c090b2c1f9df46478abdaff607ba2f8b9f4a719755e38742f5811cd",
+        "extractor": "pypdf/6.21.4"
+      },
+      "timing": {
+        "basis": "first_verified",
+        "call_at": "2026-02-03T17:00:00-05:00",
+        "call_source": "https://ir.amd.com/news-events/press-releases/detail/1276/amd-reports-fourth-quarter-and-full-year-2025-financial-results"
+      }
     }
   },
   "observations": {
@@ -101,6 +139,18 @@
       "value": "22904.580",
       "unit": "index points",
       "available": "2026-02-04T16:00:00-05:00"
+    },
+    "amd_mi308_q4_china_revenue": {
+      "source": "current_call",
+      "locator": "Page 5, prepared remarks on MI308 sales to China",
+      "value": "390",
+      "unit": "USD millions"
+    },
+    "amd_mi308_q1_china_guidance": {
+      "source": "call_qa",
+      "locator": "Page 8, Lisa Su on MI308 China sales in the Q1 outlook",
+      "value": "100",
+      "unit": "USD millions"
     }
   },
   "market_window": {
@@ -112,5 +162,21 @@
     "quote_basis": "split-adjusted-close",
     "split_factor": "1",
     "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
-  }
+  },
+  "research_notes": [
+    {
+      "kind": "Reported contribution",
+      "text": "AMD reported approximately $390 million in Q4 MI308 sales to China, outside its original Q4 outlook.",
+      "evidence": [
+        "amd_mi308_q4_china_revenue"
+      ]
+    },
+    {
+      "kind": "Guidance assumption",
+      "text": "In Q&A, AMD confirmed approximately $100 million of MI308 China sales in its Q1 outlook. Management described licensing as a source of uncertainty for additional revenue.",
+      "evidence": [
+        "amd_mi308_q1_china_guidance"
+      ]
+    }
+  ]
 }
