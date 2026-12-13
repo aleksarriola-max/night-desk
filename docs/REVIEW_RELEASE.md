@@ -8,11 +8,11 @@ Pull request CI builds the account-free review from the pinned examples and uplo
 python scripts/build_replays.py out/judge-current --local --with-pinned-seals
 python scripts/replay_bundle.py verify out/judge-current --seal-registry examples/upcoming/verified-seals.json --require-training
 python scripts/check_replay_accessibility.py out/judge-current
-python scripts/check_review_journey.py out/judge-current
+python scripts/check_review_journey.py out/judge-current --visual-output out/review-screens
 python -m http.server 8000 --directory out/judge-current
 ```
 
-The browser journey serves the bundle locally under the Pages path `/night-desk/review/` and checks ten routes for links that escape that prefix, script errors, and failed document or asset requests. It also exercises tab-only favorites, Tokyo calendar grouping, the Micron calendar download and Proof link, local-only scenario controls, Replay Practice and shared Compare selections. A browser context with JavaScript disabled checks the archived agenda and links to the static replay evidence. Archived Archil receipts verify without rerunning the experiments.
+The browser journey serves the bundle locally under the Pages path `/night-desk/review/` and checks ten routes for links that escape that prefix, script errors, and failed document or asset requests. It also exercises tab-only favorites, Tokyo calendar grouping, the Micron calendar download and Proof link, local-only scenario controls, Replay Practice and shared Compare selections. A browser context with JavaScript disabled checks the archived agenda and links to the static replay evidence. The layout pass checks eight routes at 320, 390, 768, 1280 and 1440 CSS pixels and reports per-route gzip sizes for inline scripts. The optional visual output captures mobile and desktop with a fixed clock and reduced motion. Archived Archil receipts verify without rerunning the experiments.
 
 ## Nightly staging and publication
 

@@ -7,6 +7,10 @@ from html import escape
 STYLE = """
 .nd-living-cover{position:relative;isolation:isolate;container-type:inline-size}
 .nd-living-cover>img{position:relative;z-index:0}
+.nd-review .nd-living-cover nav a{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box}
+@media(min-width:761px){
+.nd-living-cover>img{mask-image:linear-gradient(#000 88%,transparent 89.6%)}
+}
 .nd-scene{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .nd-cat-tail{position:absolute;left:35.35%;top:75.8%;width:2.44%;height:2%;transform-origin:9% 65%;transform:rotate(-9deg)}
 .nd-cat-ear{position:absolute;left:33.68%;top:74.08%;width:.72%;height:1.3%;background:#403835;clip-path:polygon(2% 0,100% 76%,0 100%);transform-origin:25% 98%}

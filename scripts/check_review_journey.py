@@ -2,6 +2,7 @@
 import argparse
 from datetime import UTC, datetime
 from functools import partial
+from gzip import compress
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -370,7 +371,30 @@ def verify_nested_links(page, base_url):
     assert not failures, failures
 
 
-def check_review_journey(root, *, chromium=None):
+def verify_review_layout(browser, base_url, visual_output=None):
+    routes = ("hero", "review", "earnings-week", "morning-brief", "sealed", "earnings", "compare", "proof")
+    script_sizes = {}
+    if visual_output:
+        visual_output.mkdir(parents=True, exist_ok=True)
+    for width in (320, 390, 768, 1280, 1440):
+        page = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce")
+        page.clock.set_fixed_time(datetime(2026, 12, 13, 15, tzinfo=UTC))
+        for route in routes:
+            page.goto(base_url + route + ".html")
+            visible_width, scroll_width = page.locator("html").evaluate(
+                "root => [root.clientWidth, root.scrollWidth]")
+            assert scroll_width <= visible_width, (route, width, scroll_width)
+            if width == 1440:
+                inline = page.locator("script:not([src])").all_text_contents()
+                script_sizes[route] = len(compress("\n".join(inline).encode("utf-8")))
+            if visual_output and width in (390, 1440):
+                page.screenshot(path=visual_output / f"{route}-{width}.png", full_page=True, animations="disabled")
+        page.context.close()
+    print("Checked 40 viewport and route combinations for horizontal overflow.")
+    print("Inline JavaScript gzip bytes by route:", script_sizes)
+
+
+def check_review_journey(root, *, chromium=None, visual_output=None):
     handler = partial(ReviewHandler, directory=root)
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         thread = Thread(target=server.serve_forever, daemon=True)
@@ -388,10 +412,7 @@ def check_review_journey(root, *, chromium=None):
                 nested = browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
                 verify_nested_links(nested, base_url)
                 nested.context.close()
-                tablet = browser.new_page(viewport={"width": 768, "height": 900}, reduced_motion="reduce")
-                tablet.goto(base_url + "morning-brief.html")
-                assert tablet.locator("html").evaluate("root => root.scrollWidth === root.clientWidth")
-                tablet.context.close()
+                verify_review_layout(browser, base_url, visual_output)
                 temporary = browser.new_page(viewport={"width": 1440, "height": 900})
                 verify_temporary_watchlist(temporary, base_url)
                 temporary.context.close()
@@ -415,5 +436,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("--chromium")
+    parser.add_argument("--visual-output", type=Path, help="save desktop and mobile screenshots")
     args = parser.parse_args()
-    check_review_journey(args.root, chromium=args.chromium)
+    check_review_journey(args.root, chromium=args.chromium, visual_output=args.visual_output)
