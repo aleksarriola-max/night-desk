@@ -158,6 +158,7 @@ def night_section(night):
                    'so nothing new was written. The most recent changes are below.</p></div>')
     rows = revision_rows(night["claims"])
     return ('<section id="nd-night" class="nd-card nd-brief"><header><h2>What changed overnight</h2>'
+            '<a href="morning-brief.html">Open Morning brief</a>'
             f'<span class="nd-muted">consensus EPS for the next print · Yahoo Finance, unofficial · {when}</span></header>'
             f'{quiet}<ul class="nd-revs">{rows}</ul>'
             '<p class="nd-muted nd-small">Each line is backed by two dated snapshots on the Archil disk. '

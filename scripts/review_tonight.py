@@ -1,0 +1,92 @@
+"""Compose the Tonight review page from verified dashboard inputs."""
+
+from datetime import date
+from decimal import Decimal
+
+from nightdesk.review_theme import document
+from scripts import review_polish as P
+from scripts.review_components import card, hero, tile
+from scripts.review_nightly import FRESHNESS_SCRIPT
+from scripts.review_workspaces import SCRIPT as WATCH_SCRIPT, STYLE as WATCH_STYLE, personal_desk, watch_controls
+
+
+LEGACY_REVIEW_LINKS = """<script>
+const oldSections={'#pre-release-captures':'sealed.html#pre-release-captures','#verification-receipts':'proof.html#verification-receipts','#research-checkpoints':'research.html#research-checkpoints','#scenario-evaluation':'research.html#scenario-evaluation'};
+if(oldSections[location.hash])location.replace(oldSections[location.hash]);
+</script>"""
+
+
+def featured_card(replay, eligible_cases):
+    featured = card("Earnings archive", "Choose a replay", '<a href="replays.html">Browse verified replays</a>')
+    if replay:
+        close = next(stage for stage in replay if "close_to_close_return_pct" in stage["metrics"])
+        observations = replay[-1]["observations"]
+        metrics = close["metrics"]
+        revenue = Decimal(observations["revenue"]["value"])
+        midpoint = Decimal(observations["revenue_guidance"]["value"])
+        band = Decimal(observations["guidance_band_pct"]["value"]) / 100
+        stock = Decimal(metrics["close_to_close_return_pct"])
+        direction = "fell" if stock < 0 else "rose" if stock > 0 else "was flat"
+        stock_narration = f"{direction} {abs(stock):.1f}%." if stock else "was flat."
+        news = f"Beat the top of its guidance by ${revenue - midpoint * (1 + band):.1f}B. The stock {stock_narration}"
+        mini = '<ol class="nd-mini-time">' + "".join(
+            f'<li><a href="earnings.html#{key}"><strong>{label}</strong><small>{value}</small></a></li>'
+            for key, label, value in (
+                ("before", "cutoff", "consensus " + observations["study_eps_reference"]["value"]),
+                ("release", "release", f"${revenue:.1f}B"),
+                ("close", "next close", f"{stock:+.2f}%"),
+                ("call", "call", "review"),
+            )) + '</ol>'
+        featured = card("Featured replay · NVDA Q3 FY2027", news, mini
+                        + '<a class="nd-outline" href="earnings.html#call">Replay it</a> '
+                        f'<a href="compare.html">Compare all {eligible_cases} events</a>')
+    return featured
+
+
+def write_tonight(root, *, report, latest, nightly, nightly_state, events, observations_feed,
+                  replay, case_count, eligible_cases, seal_count, envelope, seal_summary, days,
+                  countdown, festive, has_cover):
+    report_state = "Verified snapshot" if report else "Historical review bundle"
+    report_date = date.fromisoformat(report["cutoff"]) if report else None
+    report_label = (f'<time datetime="{report_date.isoformat()}">{report_date:%a %b} {report_date.day}</time>'
+                    if report_date else "Earnings archive")
+    coverage = (
+        tile("Coverage", report.get("verified_exhibits", case_count), "verified SEC exhibits" if report else "earnings replays")
+        + tile("Changed", report.get("changes", eligible_cases), "filing changes" if report else "comparable events")
+        + tile("Verifier", report.get("verified_claims", seal_count), "verified claims" if report else "archived seals")
+        + '<div class="nd-card nd-status-key"><div class="nd-label">Run states</div>'
+          '<div><b>Complete</b> · sources confirmed</div><div><b>Partial</b> · coverage gap named</div>'
+          '<div><b>Quiet</b> · no verified changes</div></div>'
+    )
+    brief = ('<div class="nd-shift-row"><strong>Batch total</strong><span>SEC filing evidence</span>'
+             f'<strong>{report["changes"]} verified filing changes</strong>'
+             '<a class="nd-stamp" href="sec-night-shift-receipt.json">Run receipt</a></div>' if report
+             else '<p>Open the public proof page to inspect the verified night shift.</p>')
+    status = (P.night_pill(latest) if latest and not nightly else
+              f'<a class="nd-status" href="proof.html"><span aria-hidden="true">●</span> {report_state}'
+              f'<small>{report_label} · Archil</small></a>')
+    if latest and not nightly:
+        coverage = P.night_tiles(latest)
+    dashboard = (hero("Night Desk · Overnight research", "Tonight<em>.</em>", status)
+                 + '<div class="nd-workspace" id="your-desk">' + personal_desk(events, heading="Your desk", nightly_state=nightly_state, observations_feed=observations_feed)
+                 + watch_controls(filterable=False) + '</div>' + nightly
+                 + '<p><a class="nd-outline" href="ask.html">Ask Night Desk</a></p>'
+                 + f'<section class="nd-grid nd-coverage" aria-label="Review coverage">{coverage}</section>'
+                 + '<div class="nd-grid nd-two nd-featured">'
+                 + card("Sealed before release", "Micron’s range is already <em>sealed.</em>", envelope + seal_summary
+                        + '<div class="nd-seal-action">' + days
+                        + '<a class="nd-button" href="sealed.html">Open the seal</a></div>')
+                 + featured_card(replay, eligible_cases)
+                 + '</div>'
+                 + (P.night_section(latest)
+                    if latest and not nightly else '<section id="morning-brief" class="nd-card nd-brief"><header>'
+                    '<h2>What changed overnight</h2><a href="morning-brief.html">Open Morning brief</a></header>'
+                    + brief + '</section>')
+                 + '<section id="earnings-week"><h2>Earnings week</h2>'
+                 + '<a class="nd-advent" href="earnings-week.html"><b>14–18</b><span>December · Earnings week</span></a>'
+                 + '</section>')
+    if has_cover:
+        dashboard += '<p><a href="hero.html">About Night Desk</a></p>'
+    script = countdown + LEGACY_REVIEW_LINKS + WATCH_SCRIPT + P.DRAWER + FRESHNESS_SCRIPT
+    page = document("Tonight", dashboard, "review.html", festive=festive, script=script, extra_style=WATCH_STYLE)
+    (root / "review.html").write_text(page, encoding="utf-8")

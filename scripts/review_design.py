@@ -1,6 +1,5 @@
 """Build the public dashboard from the verified review inputs."""
 import json
-from datetime import date
 from decimal import Decimal
 from html import escape
 from pathlib import Path
@@ -11,12 +10,13 @@ from nightdesk.return_study import scenario_bucket
 from nightdesk.public_observations import replay_observations
 from nightdesk.micron_forks import RECEIPT_FILE, RECOVERY_FILE, SEAL_FILE, verify_fork_receipt
 from scripts.review_ask import write_ask_page
-from scripts.review_nightly import FRESHNESS_SCRIPT, nightly_status
+from scripts.review_nightly import nightly_status
 from scripts.review_micron import EXPLORER_SCRIPT, micron_lab, micron_outcome
 from scripts.review_archil_experiment import experiment, incremental_sweep, micron_fork_comparison, micron_recovery
-from scripts.review_workspaces import SCRIPT as WATCH_SCRIPT, STYLE as WATCH_STYLE, CALENDAR, calendar_events, load_calendar, personal_desk, watch_controls, write_workspaces
+from scripts.review_workspaces import CALENDAR, calendar_events, load_calendar, write_workspaces
 from scripts.review_components import card, hero, range_track, tile
 from scripts.review_timeline import write_timeline
+from scripts.review_tonight import write_tonight
 from scripts.review_cover import STYLE as COVER_STYLE, SCRIPT as COVER_SCRIPT, cover_markup
 from nightdesk.review_theme import DISPLAY_SCRIPT, STYLE, display_time, document, festive_decoration, sidebar
 from scripts import review_polish as P
@@ -110,34 +110,7 @@ for(const node of document.querySelectorAll('[data-countdown]')){
   tick();
 }
 </script>"""
-    old_review = """<script>
-const oldSections={'#pre-release-captures':'sealed.html#pre-release-captures','#verification-receipts':'proof.html#verification-receipts','#research-checkpoints':'research.html#research-checkpoints','#scenario-evaluation':'research.html#scenario-evaluation'};
-if(oldSections[location.hash])location.replace(oldSections[location.hash]);
-</script>"""
     envelope = '<div class="nd-envelope" aria-hidden="true"><i>ND</i></div>'
-    featured = card("Earnings archive", "Choose a replay", '<a href="replays.html">Browse verified replays</a>')
-    if nvidia_featured:
-        close = next(stage for stage in replay if "close_to_close_return_pct" in stage["metrics"])
-        observations = replay[-1]["observations"]
-        metrics = close["metrics"]
-        revenue = Decimal(observations["revenue"]["value"])
-        midpoint = Decimal(observations["revenue_guidance"]["value"])
-        band = Decimal(observations["guidance_band_pct"]["value"]) / 100
-        stock = Decimal(metrics["close_to_close_return_pct"])
-        direction = "fell" if stock < 0 else "rose" if stock > 0 else "was flat"
-        stock_narration = f"{direction} {abs(stock):.1f}%." if stock else "was flat."
-        news = f"Beat the top of its guidance by ${revenue - midpoint * (1 + band):.1f}B. The stock {stock_narration}"
-        mini = '<ol class="nd-mini-time">' + "".join(
-            f'<li><a href="earnings.html#{key}"><strong>{label}</strong><small>{value}</small></a></li>'
-            for key, label, value in (
-                ("before", "cutoff", "consensus " + observations["study_eps_reference"]["value"]),
-                ("release", "release", f"${revenue:.1f}B"),
-                ("close", "next close", f"{stock:+.2f}%"),
-                ("call", "call", "review"),
-            )) + '</ol>'
-        featured = card("Featured replay · NVDA Q3 FY2027", news, mini
-                        + '<a class="nd-outline" href="earnings.html#call">Replay it</a> '
-                        f'<a href="compare.html">Compare all {study["eligible_cases"]} events</a>')
     report = night.get("report", {})
     latest = P.load_night(root)
     nightly_state = read(root, "nightly-state.json", {})
@@ -149,53 +122,16 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
     events = calendar_events(calendar_feed)
     write_workspaces(root, report, calendar_feed=calendar_feed, micron_reference=ref if seal else None, festive=festive,
                      nightly=nightly, observations_feed=observations_feed, nightly_state=nightly_state, night=latest)
-    report_state = "Verified snapshot" if report else "Historical review bundle"
-    report_date = date.fromisoformat(report["cutoff"]) if report else None
-    report_label = (f'<time datetime="{report_date.isoformat()}">{report_date:%a %b} {report_date.day}</time>'
-                    if report_date else "Earnings archive")
-    coverage = (
-        tile("Coverage", report.get("verified_exhibits", len(cases)), "verified SEC exhibits" if report else "earnings replays")
-        + tile("Changed", report.get("changes", study["eligible_cases"]), "filing changes" if report else "comparable events")
-        + tile("Verifier", report.get("verified_claims", len(seal_paths)), "verified claims" if report else "archived seals")
-        + '<div class="nd-card nd-status-key"><div class="nd-label">Run states</div>'
-          '<div><b>Complete</b> · sources confirmed</div><div><b>Partial</b> · coverage gap named</div>'
-          '<div><b>Quiet</b> · no verified changes</div></div>'
-    )
-    brief = ('<div class="nd-shift-row"><strong>Batch total</strong><span>SEC filing evidence</span>'
-             f'<strong>{report["changes"]} verified filing changes</strong>'
-             '<a class="nd-stamp" href="sec-night-shift-receipt.json">Run receipt</a></div>' if report
-             else '<p>Open the public proof page to inspect the verified night shift.</p>')
-    status = (P.night_pill(latest) if latest and not nightly else
-              f'<a class="nd-status" href="proof.html"><span aria-hidden="true">●</span> {report_state}'
-              f'<small>{report_label} · Archil</small></a>')
-    if latest and not nightly:
-        coverage = P.night_tiles(latest)
-    dashboard = (hero("Night Desk · Overnight research", "Tonight<em>.</em>", status)
-                 + '<div class="nd-workspace" id="your-desk">' + personal_desk(events, heading="Your desk", nightly_state=nightly_state, observations_feed=observations_feed)
-                 + watch_controls(filterable=False) + '</div>' + nightly
-                 + '<p><a class="nd-outline" href="ask.html">Ask Night Desk</a></p>'
-                 + f'<section class="nd-grid nd-coverage" aria-label="Review coverage">{coverage}</section>'
-                 + '<div class="nd-grid nd-two nd-featured">'
-                 + card("Sealed before release", "Micron’s range is already <em>sealed.</em>", envelope + seal_summary
-                        + '<div class="nd-seal-action">' + days
-                        + '<a class="nd-button" href="sealed.html">Open the seal</a></div>')
-                 + featured
-                 + '</div>'
-                 + (P.night_section(latest).replace('</h2>', '</h2><a href="morning-brief.html">Open Morning brief</a>', 1)
-                    if latest and not nightly else '<section id="morning-brief" class="nd-card nd-brief"><header>'
-                    '<h2>What changed overnight</h2><a href="morning-brief.html">Open Morning brief</a></header>'
-                    + brief + '</section>')
-                 + '<section id="earnings-week"><h2>Earnings week</h2>'
-                 + '<a class="nd-advent" href="earnings-week.html"><b>14–18</b><span>December · Earnings week</span></a>'
-                 + '</section>')
     illustration = Path(__file__).resolve().parents[1] / "docs/img/hero.png"
     if illustration.is_file():
         copyfile(illustration, root / "night-desk-hero.png")
         page = document("Night Desk", cover_markup(report, latest, nightly_run=nightly_state.get("latest_run"), featured_replay=nvidia_featured), "", festive=festive, script=COVER_SCRIPT)
         (root / "hero.html").write_text(page.replace("</style>", COVER_STYLE + "</style>", 1), encoding="utf-8")
-        dashboard += '<p><a href="hero.html">About Night Desk</a></p>'
-    tonight = document("Tonight", dashboard, "review.html", festive=festive, script=countdown + old_review + WATCH_SCRIPT + P.DRAWER + FRESHNESS_SCRIPT)
-    (root / "review.html").write_text(tonight.replace("</style>", WATCH_STYLE + "</style>", 1), encoding="utf-8")
+    write_tonight(root, report=report, latest=latest, nightly=nightly, nightly_state=nightly_state,
+                  events=events, observations_feed=observations_feed, replay=replay if nvidia_featured else (),
+                  case_count=len(cases), eligible_cases=study["eligible_cases"], seal_count=len(seal_paths),
+                  envelope=envelope, seal_summary=seal_summary, days=days, countdown=countdown,
+                  festive=festive, has_cover=illustration.is_file())
     micron_path = Path(__file__).resolve().parents[1] / "docs/evidence" / RECEIPT_FILE
     micron_receipt = None
     if micron_path.is_file() and seal:
