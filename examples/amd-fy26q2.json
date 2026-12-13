@@ -32,6 +32,44 @@
     },
     "benchmark": {
       "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+    },
+    "current_call": {
+      "url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9237/webcast_transcript/AMD2Q26EarningsCallTranscript.pdf#page=3",
+      "available": "2026-12-13T13:48:27+00:00",
+      "receipt": {
+        "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9237/webcast_transcript/AMD2Q26EarningsCallTranscript.pdf",
+        "available_at": "2026-12-13T13:48:27+00:00",
+        "page": 3,
+        "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9237/webcast_transcript/AMD2Q26EarningsCallTranscript.pdf#page=3",
+        "pdf_sha256": "271d63d96f015c07c7e1dd76eebeff52f1f2b2a603c2526b28463ee0215553b5",
+        "page_text_sha256": "5f8dcb8ed497b2ad1304389b2ddb32f2a323032eb46e26e09ac8e73db9dedf1c",
+        "matched_text_sha256": "950dfaef8a57fdf7ee2347b564f9059d3ae9f4cbdc63b38dbc844f8249a41504",
+        "extractor": "pypdf/6.21.4"
+      },
+      "timing": {
+        "basis": "first_verified",
+        "call_at": "2026-08-04T17:00:00-04:00",
+        "call_source": "https://ir.amd.com/news-events/press-releases/detail/1289/amd-to-report-fiscal-second-quarter-2026-financial-results"
+      }
+    },
+    "call_qa": {
+      "url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9237/webcast_transcript/AMD2Q26EarningsCallTranscript.pdf#page=9",
+      "available": "2026-12-13T13:48:27+00:00",
+      "receipt": {
+        "source": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9237/webcast_transcript/AMD2Q26EarningsCallTranscript.pdf",
+        "available_at": "2026-12-13T13:48:27+00:00",
+        "page": 9,
+        "page_url": "https://d1io3yog0oux5.cloudfront.net/_a1f509c1e220d5c28f1d2dcf24bab29b/amd/db/841/9237/webcast_transcript/AMD2Q26EarningsCallTranscript.pdf#page=9",
+        "pdf_sha256": "271d63d96f015c07c7e1dd76eebeff52f1f2b2a603c2526b28463ee0215553b5",
+        "page_text_sha256": "611a11d4e17a6c7990142f742c4ba06c068d48de0b29563683ac554bee909b1f",
+        "matched_text_sha256": "13e445097c8702e47c830f8931700602f956a648daa3d6d3be1dde07b7935c3a",
+        "extractor": "pypdf/6.21.4"
+      },
+      "timing": {
+        "basis": "first_verified",
+        "call_at": "2026-08-04T17:00:00-04:00",
+        "call_source": "https://ir.amd.com/news-events/press-releases/detail/1289/amd-to-report-fiscal-second-quarter-2026-financial-results"
+      }
     }
   },
   "observations": {
@@ -102,6 +140,18 @@
       "value": "26363.440",
       "unit": "index points",
       "available": "2026-08-05T16:00:00-04:00"
+    },
+    "amd_anthropic_helios_deployment": {
+      "source": "current_call",
+      "locator": "Page 3, prepared remarks on Anthropic and Helios",
+      "value": "First gigawatt deployment to begin in H1 2027",
+      "unit": "Management timetable"
+    },
+    "amd_helios_ramp_timing": {
+      "source": "call_qa",
+      "locator": "Page 9, Q&A on the larger Helios ramp",
+      "value": "Initial ramp at the end of Q3, substantially larger in Q4",
+      "unit": "Management timetable"
     }
   },
   "market_window": {
@@ -113,5 +163,23 @@
     "quote_basis": "split-adjusted-close",
     "split_factor": "1",
     "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
-  }
+  },
+  "research_notes": [
+    {
+      "kind": "Initial deployment and follow-up",
+      "text": "Management described an initial Helios ramp late in Q3 and a larger one in Q4. Its initial deployment timetable for Anthropic began in the first half of 2027.",
+      "evidence": [
+        "amd_helios_ramp_timing",
+        "amd_anthropic_helios_deployment"
+      ]
+    },
+    {
+      "kind": "What would change the view",
+      "text": "Reassess the ramp if AMD pushes the larger Helios deployment beyond Q4 or delays the start of the Anthropic deployment from the first half of 2027.",
+      "evidence": [
+        "amd_helios_ramp_timing",
+        "amd_anthropic_helios_deployment"
+      ]
+    }
+  ]
 }

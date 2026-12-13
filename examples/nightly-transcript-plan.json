@@ -182,5 +182,31 @@
       "page_text_sha256": "4d732c28495778109d634e41b596fe66b41ef0f55d29790baef0c7079b3e81e4",
       "pdf_sha256": "ef5b7d1918b88e522de0f87ef2876609ec65d767f72292ef3c5bc3febb0badae"
     }
+  },
+  {
+    "ticker": "AMD",
+    "fiscal_quarter": "2026Q2",
+    "available_at": "2026-12-13T13:48:27+00:00",
+    "page": 3,
+    "evidence": "deployment of the first gigawatt beginning in the first half of 2027",
+    "verification": {
+      "timing_basis": "verified_at",
+      "matched_text_sha256": "950dfaef8a57fdf7ee2347b564f9059d3ae9f4cbdc63b38dbc844f8249a41504",
+      "page_text_sha256": "5f8dcb8ed497b2ad1304389b2ddb32f2a323032eb46e26e09ac8e73db9dedf1c",
+      "pdf_sha256": "271d63d96f015c07c7e1dd76eebeff52f1f2b2a603c2526b28463ee0215553b5"
+    }
+  },
+  {
+    "ticker": "AMD",
+    "fiscal_quarter": "2026Q2",
+    "available_at": "2026-12-13T13:48:27+00:00",
+    "page": 9,
+    "evidence": "it will be much more substantial in Q4",
+    "verification": {
+      "timing_basis": "verified_at",
+      "matched_text_sha256": "13e445097c8702e47c830f8931700602f956a648daa3d6d3be1dde07b7935c3a",
+      "page_text_sha256": "611a11d4e17a6c7990142f742c4ba06c068d48de0b29563683ac554bee909b1f",
+      "pdf_sha256": "271d63d96f015c07c7e1dd76eebeff52f1f2b2a603c2526b28463ee0215553b5"
+    }
   }
 ]
