@@ -100,6 +100,8 @@ if __name__ == "__main__":
         verify_bundle_seals(receipt_directory, registry)
         for name in json.loads(registry.read_bytes()):
             (args.destination / name).write_bytes((receipt_directory / name).read_bytes())
+        market_receipt = examples / "nvda-market-close-receipt.json"
+        (args.destination / "market-close-receipt.json").write_bytes(market_receipt.read_bytes())
         write_review_page(args.destination)
         create_manifest(args.destination)
         manifest = verify_manifest(args.destination, seal_registry=registry)

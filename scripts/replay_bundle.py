@@ -216,6 +216,16 @@ def verify_nvidia_split(receipts, replays):
                 raise ValueError(f"{case}: EPS share basis disagrees with the issuer split date")
 
 
+def verify_receipt_inventory(name, rows, expected):
+    captured = {row["case"]: row["input_sha256"] for row in rows}
+    if len(captured) != len(rows):
+        raise ValueError(f"{name}: duplicate case receipts")
+    mismatched = sorted(case for case in expected.keys() | captured.keys()
+                        if expected.get(case) != captured.get(case))
+    if mismatched:
+        raise ValueError(f"{name}: missing, unexpected or stale receipts for " + ", ".join(mismatched))
+
+
 def verify_evidence_coverage(root, *, include_transcript=True):
     index = json.loads((root / "replay-cases.json").read_text(encoding="utf-8"))
     expected = {case["case"]: case["input_sha256"] for case in index}
@@ -244,22 +254,16 @@ def verify_evidence_coverage(root, *, include_transcript=True):
             rows = list(document["windows"].values())
         else:
             rows = document
-        captured = {row["case"]: row["input_sha256"] for row in rows}
-        if len(captured) != len(rows):
-            raise ValueError(f"{name}: duplicate case receipts")
-        mismatched = sorted(case for case in expected.keys() | captured.keys()
-                            if expected.get(case) != captured.get(case))
-        if mismatched:
-            raise ValueError(f"{name}: missing, unexpected or stale receipts for " + ", ".join(mismatched))
+        verify_receipt_inventory(name, rows, expected)
         validate_receipt = {"sec": verify_sec_receipt, "market": verify_market_receipt,
                             "consensus": verify_consensus_receipt}[name]
         for row in rows:
             validate_receipt(row, last_phase[row["case"]])
         if name == "sec":
             verify_nvidia_split(document, last_phase)
-        coverage[name] = {"verified": len(captured), "status": "complete"}
+        coverage[name] = {"verified": len(rows), "status": "complete"}
         if name == "consensus" and (unavailable := sorted(row["case"] for row in rows if row.get("status") == "unavailable")):
-            coverage[name] = {"verified": len(captured) - len(unavailable), "status": "partial", "unavailable": unavailable}
+            coverage[name] = {"verified": len(rows) - len(unavailable), "status": "partial", "unavailable": unavailable}
         if name == "consensus" and (retained := sorted(
             row["case"] for row in rows if row.get("evidence_mode") == "retained_extract"
         )):
@@ -1070,6 +1074,10 @@ def write_review_page(root):
         if (root / name).is_file() else f"<li>{escape(label)} (not included in this run)</li>"
         for name, label in receipts
     )
+    market_note = ""
+    if (root / "market-close-receipt.json").is_file() and not (root / "evidence-coverage.json").is_file():
+        market_note = ('<p>The local bundle compares each replay with retained stock and Nasdaq Composite closing rows. '
+                       'The verifier checks the dates, prices and returns against those rows offline.</p>')
     (root / "review.html").write_text(f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1109,6 +1117,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 {transcript_coverage_section(root, count)}
 {micron_analyst_calls(case_pages)}
 <h2>Verification receipts</h2>
+{market_note}
 <ul>{links}</ul>
 <p><a href="{MANIFEST}">Bundle manifest with the workflow run, commit and file hashes</a></p>
 </main></body></html>
@@ -1164,6 +1173,14 @@ def verify_bundle_replays(root, files):
         if identity in inputs:
             raise ValueError(f"Duplicate replay for {' '.join(identity)}")
         inputs[identity] = raw
+
+    if "market-close-receipt.json" in files and "evidence-coverage.json" not in files:
+        market = json.loads((root / "market-close-receipt.json").read_bytes())
+        rows = list(market["windows"].values())
+        expected = {name: replay["input_sha256"] for name, replay in completed.items()}
+        verify_receipt_inventory("market", rows, expected)
+        for row in rows:
+            verify_market_receipt(row, completed[row["case"]])
 
     study = json.loads((root / "return-study.json").read_bytes())
     if study != validate(list(completed.values())):
