@@ -838,7 +838,7 @@
     },
     "amd-fy24q4": {
       "case": "amd-fy24q4",
-      "input_sha256": "43099a395f70224f5329a872e4f92257dd47f45394df59d11444564fa9e55c02",
+      "input_sha256": "64255ec0c3586e0360bd6debd65d49258c87c2d1a31e227bb99277552d38ddee",
       "dates": [
         "2025-02-04",
         "2025-02-05"
@@ -1118,7 +1118,7 @@
     },
     "amd-fy23q4": {
       "case": "amd-fy23q4",
-      "input_sha256": "bef42685e660fe459cb18e9e7bb30f5809f943f634fb9e5a43288c1be744938f",
+      "input_sha256": "1a18e52ea6cd7a6b15c2d7ad7a1a18a1ab048474f69cd519f5226b68b71dee43",
       "dates": [
         "2024-01-30",
         "2024-01-31"

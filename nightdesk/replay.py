@@ -3,7 +3,7 @@ import hashlib
 import json
 import re
 from datetime import date, datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 
@@ -118,6 +118,18 @@ def evaluate(raw, as_of=None):
 
     visible = {}
     for key, row in case["observations"].items():
+        if "value_relation" in row:
+            if key in PRE_RELEASE_OBSERVATIONS or key in RELEASE_OBSERVATIONS or key in {
+                "after_close", "benchmark_after_close", "current_fy28_growth", "preliminary_fy28_growth",
+                "next_quarter_adjusted_eps_guidance",
+            }:
+                raise ValueError(f"Expected an exact observation for {key}")
+            try:
+                valid_bound = row["value_relation"] == "greater_than" and Decimal(row["value"]).is_finite()
+            except (InvalidOperation, TypeError):
+                valid_bound = False
+            if not valid_bound:
+                raise ValueError(f"Invalid observation bound for {key}")
         if key in EPS_BASES and (case["schema"] == 2 or "basis" in row):
             if row.get("basis") != EPS_BASES[key] or row["unit"] != "USD/share":
                 raise ValueError(f"Incompatible EPS basis or unit for {key}")

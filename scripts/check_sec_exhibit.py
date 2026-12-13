@@ -397,7 +397,9 @@ with TemporaryDirectory() as root:
         if period in ('amd-fy25q4', 'amd-fy26q1') and name in ('revenue_guidance', 'guidance_band_pct'):
             observations[name]['accepted_at'] = acceptance(manifest)
     if period == 'amd-fy24q4':
-        observations['amd_fy24_instinct_accelerator_revenue_lower_bound']['basis'] = 'issuer-instinct-accelerator-revenue-lower-bound'
+        observations['amd_fy24_instinct_accelerator_revenue_lower_bound'].update(
+            basis='issuer-instinct-accelerator-revenue-lower-bound', value_relation='greater_than',
+        )
     if period == 'avgo-fy26q4':
         observations['avgo_next_operating_margin']['basis'] = 'issuer-adjusted-operating-margin'
     observations['gaap_eps']['basis'] = 'gaap-diluted'
@@ -525,7 +527,8 @@ def main():
             if "accepted_at" in extracted and timestamp(extracted["accepted_at"]) != timestamp(expected_case["sources"][expected["source"]]["available"]):
                 raise SystemExit(f"SEC prior exhibit timing disagrees with {period} {name}")
             if (Decimal(extracted["value"]) != Decimal(expected["value"])
-                    or extracted.get("basis") != expected.get("basis")):
+                    or extracted.get("basis") != expected.get("basis")
+                    or extracted.get("value_relation") != expected.get("value_relation")):
                 raise SystemExit(f"SEC exhibit disagrees with the curated case on {period} {name}")
             extracted["unit"] = expected["unit"]
         if bridge := receipt.get("revenue_bridge"):

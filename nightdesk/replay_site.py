@@ -414,7 +414,7 @@ def render_phase(data, phase, timeline, scenario_panel="", *, input_available=Fa
                        f'<p>PDF SHA-256 <code>{escape(receipt["pdf_sha256"])}</code></p>'
                        f'<p>Page text SHA-256 <code>{escape(receipt["page_text_sha256"])}</code></p>'
                        f'<p>Extractor {escape(receipt["extractor"])}</p>{timing_detail}</details>')
-        rows.append(f'<tr id="obs-{escape(key)}" tabindex="-1"><th scope="row">{label}</th><td>{escape(row["value"])} '
+        rows.append(f'<tr id="obs-{escape(key)}" tabindex="-1"><th scope="row">{label}</th><td>{observation_value(row)} '
                     f'<span>{escape(row["unit"])}</span></td><td>{source}</td></tr>')
     notes = []
     for note in research_notes:
@@ -495,10 +495,15 @@ code {{overflow-wrap:anywhere}}
 <p>{after}</p></footer></article></main></body></html>"""
 
 
+def observation_value(row):
+    prefix = "More than " if row.get("value_relation") == "greater_than" else ""
+    return prefix + escape(row["value"])
+
+
 def comparison_value(row, unit):
     if row is None or row["unit"] != unit:
         return "Unavailable"
-    value = escape(row["value"])
+    value = observation_value(row)
     url = urlsplit(row["url"])
     if url.scheme == "https" and url.hostname:
         return f'<a href="{escape(row["url"])}">{value}</a>'

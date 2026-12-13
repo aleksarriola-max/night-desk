@@ -9,6 +9,8 @@ def evaluate_checks(specifications, replays):
     for spec in specifications:
         source = replays[spec["reference_case"]]
         reference = source["observations"][spec["reference_observation"]]
+        if reference.get("value_relation"):
+            raise ValueError("Research checkpoints require an exact reference threshold")
         value = Decimal(reference["value"])
         available = timestamp(reference["available"])
         inputs = [reference]
@@ -52,6 +54,8 @@ def evaluate_checks(specifications, replays):
                 basis = spec.get("outcome_basis")
                 if basis is not None and observed.get("basis") != basis:
                     raise ValueError("Checkpoint outcome has a different accounting basis")
+                if observed.get("value_relation"):
+                    raise ValueError("Research checkpoints require an exact outcome")
                 actual = Decimal(observed["value"])
                 if rule == "above_threshold":
                     meets = actual > value

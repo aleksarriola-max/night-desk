@@ -128,7 +128,8 @@
       "source": "current_call",
       "locator": "Page 2, Lisa Su prepared remarks",
       "value": "5",
-      "unit": "USD billions"
+      "unit": "USD billions",
+      "value_relation": "greater_than"
     },
     "amd_fy24_gpu_ramp_qa": {
       "source": "call_qa",
@@ -141,7 +142,8 @@
       "locator": "CEO remarks, full-year AMD Instinct accelerator revenue",
       "value": "5",
       "unit": "USD billions",
-      "basis": "issuer-instinct-accelerator-revenue-lower-bound"
+      "basis": "issuer-instinct-accelerator-revenue-lower-bound",
+      "value_relation": "greater_than"
     }
   },
   "market_window": {

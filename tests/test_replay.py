@@ -9,6 +9,23 @@ from nightdesk.replay import replay
 CASE = Path(__file__).resolve().parents[1] / "examples" / "nvda-fy27q3.json"
 
 
+def test_observation_bounds_survive_the_replay_without_becoming_exact(tmp_path):
+    from nightdesk.replay_site import observation_value
+
+    path = CASE.with_name("amd-fy24q4.json")
+    key = "amd_fy24_instinct_accelerator_revenue_lower_bound"
+    release = replay(path)["observations"][key]
+    assert release["value_relation"] == "greater_than"
+    assert observation_value(release) == "More than 5"
+
+    case = json.loads(path.read_bytes())
+    case["observations"]["adjusted_eps"]["value_relation"] = "greater_than"
+    invalid = tmp_path / "bounded-eps.json"
+    invalid.write_text(json.dumps(case), encoding="utf-8")
+    with pytest.raises(ValueError, match="Expected an exact observation for adjusted_eps"):
+        replay(invalid)
+
+
 def test_replay_reveals_reporting_and_market_data_in_order():
     before = replay(CASE, "2026-11-17T16:00:00-05:00")
     assert set(before["observations"]) == {
@@ -365,6 +382,10 @@ def test_q4_replay_shows_why_two_real_peer_events_yield_no_range(tmp_path):
     assert "Peer history includes 2 issuers (AMD, AVGO)." in html
     assert "Each range requires at least 8 comparable events." in html
     assert "A peer range requires at least 2 distinct issuers." in html
+    assert "Historical events used for this preview" in html
+    assert "Comparable issuers (2)" in html
+    assert "AMD Q3 FY2025 · EPS surprise" in html
+    assert "AVGO Q3 FY2025 · EPS surprise" in html
 
 
 def test_scenario_table_distinguishes_peer_diversity_and_missing_stock_returns():
