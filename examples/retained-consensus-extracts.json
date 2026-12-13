@@ -10,5 +10,11 @@
     "document_timestamp": "2025-01-08T08:49:50+00:00",
     "body_sha256": "9a03ecd0e2bfb0c7b02768341466395b2d9d4a0b5056a3ad77290249e96abc5a",
     "matched_text": "The consensus calls for $0.85 in non-GAAP EPS"
+  },
+  "amd-fy23q4": {
+    "source": "https://finance.yahoo.com/news/awaits-advanced-micro-devices-amd-121800145.html",
+    "body_sha256": "c37106b4de142480c519dcfa2d88287400ea1aadae987765749104e71b2bf9cb",
+    "matched_text": "The consensus estimate for fourth-quarter earnings is pegged at 77 cents per share",
+    "document_timestamp": "2024-01-26T12:18:00+00:00"
   }
 }

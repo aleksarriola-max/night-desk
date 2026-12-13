@@ -1115,6 +1115,26 @@
         "benchmark_return_pct": "-0.33",
         "return_vs_benchmark_pp": "-8.57"
       }
+    },
+    "amd-fy23q4": {
+      "case": "amd-fy23q4",
+      "input_sha256": "9b8d6d76a95ffe3fa7af2eb75322608f05d18f75e92cd3d8cee16933d56bfdd3",
+      "dates": [
+        "2024-01-30",
+        "2024-01-31"
+      ],
+      "intervening_closed_weekdays": {},
+      "source_rows": {
+        "before_close": "172.06",
+        "after_close": "167.69",
+        "benchmark_before_close": "15509.900",
+        "benchmark_after_close": "15164.010"
+      },
+      "metrics": {
+        "close_to_close_return_pct": "-2.54",
+        "benchmark_return_pct": "-2.23",
+        "return_vs_benchmark_pp": "-0.31"
+      }
     }
   },
   "early_index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-06-26&coed=2024-06-27",
@@ -1221,6 +1241,12 @@
       "body_sha256": "43a9d2896a867a92ea2faf898f6a9047c48743394a9d0088cd3e6374bb1cfd16",
       "index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-04-30&coed=2024-05-01",
       "index_body_sha256": "a29d6df56b48d435e138ba1681f76bdc7b4d64eec7f6da693e0393594f5edd56"
+    },
+    "amd-fy23q4": {
+      "url": "https://query1.finance.yahoo.com/v8/finance/chart/AMD?period1=1706572800&period2=1706745600&interval=1d",
+      "body_sha256": "dd3346e85fbc27496dafb897263d0730ca2ec58f9d2bd9ab4dbcdc693c93ef59",
+      "index_source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2024-01-30&coed=2024-01-31",
+      "index_body_sha256": "35c423f52ece5ac08a83b40136de04687aad2e1454475975ae4e45ff6b565655"
     }
   },
   "avgo_early_sources": {

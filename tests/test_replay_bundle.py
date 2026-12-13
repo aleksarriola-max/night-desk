@@ -353,7 +353,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     replays = [replay(path) for path in sorted(examples.glob("*-fy??q?.json"))]
     study = validate(replays)
     html = study_score_section(study)
-    assert "51 eligible events" in html
+    assert "52 eligible events" in html
     amd = next(fold for fold in study["folds"] if fold["ticker"] == "AMD" and fold["quarter"] == "Q3 FY2024")
     assert amd["realized_scenario"] == "meet_or_miss"
     micron = next(fold for fold in study["folds"] if fold["ticker"] == "MU" and fold["quarter"] == "Q1 FY2023")
@@ -369,7 +369,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert "Stock return (%)" in html and "Benchmark-relative return (pp)" in html
     assert "Issuer history by EPS outcome" in html
     assert html.count("5 of 11 (45.5%)") == 3
-    assert "11 of 51" in html and "Observed coverage" in html
+    assert "11 of 52" in html and "Observed coverage" in html
     assert "which becomes known at the release" in html
     assert "10 of 11 matched stock intervals differ" in html
     assert "10 of 11 matched benchmark-relative intervals differ" in html
@@ -393,7 +393,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     regimes = study_regime_section(study, market_pages, observations)
     assert "Observed market direction by EPS outcome" in regimes
     assert "Review events · Above EPS reference (47)" in regimes
-    assert "Review events · At or below EPS reference (4)" in regimes
+    assert "Review events · At or below EPS reference (5)" in regimes
     nvda = next(fold for fold in study["folds"] if fold["ticker"] == "NVDA" and fold["quarter"] == "Q4 FY2025")
     target = market_pages[nvda["input_sha256"]]
     assert f'href="{target}#obs-study_eps_reference" aria-label="Reference EPS 0.83 US dollars per share">0.83</a>' in regimes
@@ -407,14 +407,14 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert "AMD Q3 FY2024" not in regimes.split("Review events · At or below EPS reference", 1)[0]
     assert "Above EPS reference<br>Stock (%)</th><td>47</td><td>20</td><td>0</td><td>27</td>" in regimes
     assert "Above EPS reference<br>Relative (pp)</th><td>47</td><td>19</td><td>0</td><td>28</td>" in regimes
-    assert "At or below EPS reference<br>Stock (%)</th><td>4</td><td>2</td><td>0</td><td>2</td>" in regimes
+    assert "At or below EPS reference<br>Stock (%)</th><td>5</td><td>2</td><td>0</td><td>3</td>" in regimes
     assert "Newsquawk consensus<br>Above EPS reference · Stock (%)</th><td>29</td><td>12</td><td>0</td><td>17</td>" in regimes
     assert "Issuer guidance midpoint<br>Above EPS reference · Stock (%)</th><td>17</td><td>7</td><td>0</td><td>10</td>" in regimes
     assert "Zacks consensus<br>Above EPS reference · Stock (%)</th><td>1</td><td>1</td><td>0</td><td>0</td>" in regimes
     issuers = study_issuer_section(study)
     assert 'MU</th><td>20</td><td>9</td><td>9</td>' in issuers
     assert 'NVDA</th><td>12</td><td>1</td><td>1</td>' in issuers
-    assert 'AMD</th><td>11</td><td>1</td><td>1</td>' in issuers
+    assert 'AMD</th><td>12</td><td>1</td><td>1</td>' in issuers
     assert 'AVGO</th><td>8</td><td>0</td><td>0</td>' in issuers
 
     cases = [{"input_sha256": row["input_sha256"], "replay": f'case-{i}/replay.json'}

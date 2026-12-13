@@ -59,7 +59,7 @@ byte for byte.
 
 In the [current research branch](https://github.com/aleksarriola-max/night-desk/tree/codex/nvidia-earnings-replay),
 run `python scripts/build_replays.py out/judge-current --local --with-pinned-seals` after
-installing the requirements. Open `out/judge-current/review.html` for 52 cases and
+installing the requirements. Open `out/judge-current/review.html` for 53 cases and
 both pinned Micron seal receipts. This source build verifies the seals against
 the registry and matches the stock and Nasdaq Composite closing rows, dates,
 and returns for every case to the retained market receipt. The Actions workflow also compares the public copies with the

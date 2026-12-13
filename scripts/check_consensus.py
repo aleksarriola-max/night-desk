@@ -17,6 +17,7 @@ EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 DECIMAL = r"(\d+\.\d+)"
 PRIMARY_RETAINED_PATTERNS = {"nvda-fy25q4": rf"The consensus calls for [$]{DECIMAL} in non-GAAP EPS"}
 TEXT_PATTERNS = {
+    "amd-fy23q4": rf"The consensus estimate for fourth-quarter earnings is pegged at (\d+) cents per share",
     "avgo-fy26q3": rf"Broadcom Inc[.] [(]AVGO[)] EPS [(]exp[.] {DECIMAL}[)]",
     "nvda-fy25q2": rf"consensus expects Nvidia to report EPS of {DECIMAL} per share",
     "amd-fy26q3": rf"consensus mark for third-quarter 2026 earnings is pegged at [$]{DECIMAL} per share",
@@ -83,7 +84,11 @@ def article_evidence(raw, case_id):
                    for raw_text in soup.stripped_strings
                    for match in re.finditer(pattern, " ".join(raw_text.split()))]
     [(value, evidence)] = sorted(set(matches))
-    return value, evidence, published
+    return article_eps_usd(case_id, value), evidence, published
+
+
+def article_eps_usd(case_id, value):
+    return str(Decimal(value).scaleb(-2)) if case_id == "amd-fy23q4" else value
 
 
 def weekly_pdf_evidence(raw, page_number, issuer, *, issue_date=None, publisher_stamp=None):
@@ -123,7 +128,7 @@ def retained_article_evidence(case_id, record, url, *, primary=False):
     stamp = source_time(record["document_timestamp"])
     if stamp.utcoffset() is None:
         raise ValueError(f"{case_id}: retained consensus timestamp has no UTC offset")
-    return match.group(1), evidence, stamp
+    return article_eps_usd(case_id, match.group(1)), evidence, stamp
 
 
 def linked_calendar_publication(raw, url):
@@ -153,6 +158,8 @@ def verify(path, captures, retained=None, *, primary=False, retained_primary=Non
     parts = urlsplit(url)
     if primary:
         publisher = "www.interactivebrokers.com"
+    elif path.stem == "amd-fy23q4":
+        publisher = "finance.yahoo.com"
     elif path.stem == "amd-fy26q3":
         publisher = "www.metatrader.com"
     else:
