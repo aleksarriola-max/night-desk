@@ -3,6 +3,7 @@ import argparse
 import json
 import re
 import sys
+from os.path import relpath
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,7 +46,11 @@ def build_collection(source, destination, disk=None):
                 raise ValueError("Independent Archil execs disagree on the showcase replay")
         published = case_dir / "replay.json"
         earlier = [previous for known_cutoff, previous in history if known_cutoff < cutoff]
-        write_replay_site(result, case_dir, earlier, case_input=raw)
+        history_links = {
+            entry["input_sha256"]: Path(relpath(destination / Path(entry["replay"]).with_name("market.html"), case_dir)).as_posix()
+            for entry in cases_index
+        }
+        write_replay_site(result, case_dir, earlier, case_input=raw, history_links=history_links)
         case_input = case_dir / "input.json"
         report = json.loads(published.read_text(encoding="utf-8"))
         verify_phases(raw, report)
@@ -77,6 +82,10 @@ def build_collection(source, destination, disk=None):
         (destination / "research-checks.json").write_text(
             json.dumps(evaluate_checks(specifications, by_case), indent=2) + "\n", encoding="utf-8",
         )
+    for version in (source / "upcoming" / "training-versions").glob("*.json"):
+        archived = destination / "training-versions" / version.name
+        archived.parent.mkdir(exist_ok=True)
+        archived.write_bytes(version.read_bytes())
     return len(bundles)
 
 

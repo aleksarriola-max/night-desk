@@ -798,10 +798,12 @@ def test_pinned_seals_rederive_ranges_from_their_exact_training_versions():
 
     from nightdesk.replay import replay
     from nightdesk.scenario_capture import verify_training_history
+    from scripts.replay_bundle import archived_training_replays
 
     examples = Path(__file__).resolve().parents[1] / "examples"
     replays = {result["input_sha256"]: result
                for result in (replay(path) for path in examples.glob("mu-fy*.json"))}
+    replays.update(archived_training_replays(examples / "upcoming"))
     for name in ("micron-pre-release-seal.json", "micron-any-beat-pre-release-seal.json"):
         scenario = json.loads((examples / "upcoming" / name).read_bytes())["packet"]["scenario"]
         assert set(scenario["training_inputs"]) <= replays.keys()

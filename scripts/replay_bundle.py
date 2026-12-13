@@ -368,6 +368,18 @@ def sealed_ranges_table(scenario, buckets):
             f'<tbody>{"".join(rows)}</tbody></table>')
 
 
+def archived_training_replays(root):
+    from nightdesk.replay import replay
+
+    archived = {}
+    for path in sorted((root / "training-versions").glob("*.json")):
+        result = replay(path)
+        if result["input_sha256"] != path.stem:
+            raise ValueError(f"Archived training version has the wrong content hash: {path.name}")
+        archived[path.stem] = result
+    return archived
+
+
 def sealed_training_section(scenario, buckets, market_pages, market_replays):
     from nightdesk.return_study import scenario_bucket
 
@@ -1402,7 +1414,11 @@ def write_review_page(root):
     if market_pages and study.get("folds"):
         (root / EPS_MARKET_CSV).write_bytes(eps_market_events_csv(study, market_pages, market_replays))
         market_export = f' <a href="{EPS_MARKET_CSV}" download>Download the EPS and market event rows (CSV)</a>.'
-    sealed = sealed_scenarios_section(root, market_pages, market_replays)
+    archived_training = archived_training_replays(root)
+    sealed = sealed_scenarios_section(
+        root, {**{digest: f"training-versions/{digest}.json" for digest in archived_training}, **market_pages},
+        {**archived_training, **market_replays},
+    )
     if sealed:
         quick_links.append('<a href="#pre-release-captures">Review the sealed Micron scenarios</a>')
     quick_links.append('<a href="#scenario-evaluation">Review scenario evaluation</a>')
@@ -1611,9 +1627,10 @@ def verify_bundle_replays(root, files):
     from nightdesk.scenario_capture import verify_training_history
 
     replays = {result["input_sha256"]: result for result in completed.values()}
+    sealed_training = {**archived_training_replays(root), **replays}
     for seal in root.glob("*-pre-release-seal.json"):
         scenario = json.loads(seal.read_bytes())["packet"]["scenario"]
-        verify_training_history(scenario, replays)
+        verify_training_history(scenario, sealed_training)
 
     study = json.loads((root / "return-study.json").read_bytes())
     if study != validate(list(completed.values())):

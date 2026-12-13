@@ -411,12 +411,12 @@ with TemporaryDirectory() as root:
         start = lines.index('Business Outlook')
         end = lines.index('Product Highlights', start)
         band = r'\$\s*([0-9]+\.[0-9]+)\s*±\s*\$\s*([0-9]+\.[0-9]+)'
-        [(number, line, match)] = [(number, line, match)
-                                   for number, line in enumerate(lines[start:end], start + 1)
-                                   if (match := re.fullmatch(r'Diluted earnings per share\s+' + band + r'\s+' + band, line))]
+        outlook = '\n'.join(lines[start:end])
+        [match] = re.finditer(r'Diluted earnings per share\s+' + band + r'\s+' + band, outlook)
+        number = start + outlook.count('\n', 0, match.start()) + 1
         midpoint, width = map(Decimal, match.groups()[2:])
         observations['next_quarter_adjusted_eps_guidance_low'] = {
-            'value': str(midpoint - width), 'line': number, 'line_sha256': nd_common.sha(line),
+            'value': str(midpoint - width), 'line': number, 'line_sha256': nd_common.sha(lines[number - 1]),
             'basis': 'issuer-adjusted-diluted',
         }
     observations['gaap_eps']['basis'] = 'gaap-diluted'
