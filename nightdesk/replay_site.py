@@ -577,8 +577,8 @@ def surprise_scatter(points, *, benchmark=None):
 
     lane = any(point[0] is None for point in points)
     offset = 8 if lane else 0
-    x_low, x_high = limits([point[0] for point in points if point[0] is not None] or [0])
-    x_low, x_high = max(-15, x_low), min(50, x_high)
+    full_low, full_high = limits([point[0] for point in points if point[0] is not None] or [0])
+    x_low, x_high = max(-15, full_low), min(50, full_high)
     y_low, y_high = limits([point[1] for point in points])
     x_zero = offset + (100 - offset) * -x_low / (x_high - x_low)
     y_zero = 100 * y_high / (y_high - y_low)
@@ -594,11 +594,13 @@ def surprise_scatter(points, *, benchmark=None):
         featured = ' data-featured' if name.startswith("NVDA") and "Q3 FY2027" in name else ""
         outside = ' data-outside-axis' if surprise is not None and not x_low <= surprise <= x_high else ""
         marker_direction = "up" if move > 0 else "down" if move < 0 else "flat"
-        markers.append(f'<a class="plot-point" data-eps-point data-chart-direction="{marker_direction}"{featured}{outside} {attributes} href="{href}" '
+        eps_value = "" if surprise is None else format(surprise, ".12g")
+        markers.append(f'<a data-eps-value="{eps_value}" class="plot-point" data-eps-point data-chart-direction="{marker_direction}"{featured}{outside} {attributes} href="{href}" '
                        f'aria-label="{label}" title="{label}" style="--x:{x:.4f}%;--y:{y:.4f}%"></a>')
     hidden = " hidden" if benchmark else ""
     lane_label = '<span class="eps-missing-lane" aria-hidden="true">no %</span>' if lane else ""
-    return f'''<figure class="surprise-chart" data-return-chart="{kind}" aria-label="EPS surprise and {label_prefix.lower()} chart"{hidden}>
+    return f'''<figure class="surprise-chart" data-return-chart="{kind}" data-compact-low="{x_low}" data-compact-high="{x_high}"
+ data-full-low="{full_low}" data-full-high="{full_high}" data-lane="{offset}" aria-label="EPS surprise and {label_prefix.lower()} chart"{hidden}>
 <figcaption>{label_prefix} by EPS surprise</figcaption>
 <div class="plot-label">{label_prefix} ({unit.strip()})</div>
 <div class="plot" style="--zero-x:{x_zero:.4f}%;--zero-y:{y_zero:.4f}%">{lane_label}
@@ -609,6 +611,8 @@ def surprise_scatter(points, *, benchmark=None):
 <p>Dashed lines mark zero. The “no %” lane shows events with an observed return and no percentage surprise. Edge markers identify events beyond the displayed EPS scale.
 Choose a point to add or remove it from the comparison. The comparison links to replay evidence.</p>
 <p class="eps-point-detail" hidden></p>
+<details data-axis-exceptions hidden><summary>Events outside the EPS scale or without a percentage</summary>
+<ul></ul></details>
 <p class="eps-plot-empty" hidden>No matching events can be plotted.</p></figure>'''
 
 
@@ -807,6 +811,7 @@ def write_replay_comparison(bundles, destination):
 <label>EPS reference <select name="reference"><option value="">All EPS references</option>
 {reference_options}</select></label>
 {chart_picker}
+<label>EPS chart scale <select name="scale"><option value="compact">Compact scale</option><option value="full">Full EPS scale</option></select></label>
 <button id="export-eps" type="button">Export matching EPS events (CSV)</button>
 <p role="status" id="eps-matches"></p>
 <p id="eps-observed-returns" hidden></p></form>
@@ -1069,6 +1074,36 @@ function updateFilteredSummary(counts, epsEvents, relative) {
     document.querySelector("[data-summary-scope]").textContent =
         `${epsEvents} matching EPS events · ${epsEvents - missing} with observed ${metric}`;
 }
+function updateChartScale(chart, useFullScale) {
+    const plot = chart.querySelector(".plot");
+    const low = Number(useFullScale ? chart.dataset.fullLow : chart.dataset.compactLow);
+    const high = Number(useFullScale ? chart.dataset.fullHigh : chart.dataset.compactHigh);
+    const lane = Number(chart.dataset.lane);
+    const coordinate = value => lane + (100 - lane) * (value - low) / (high - low);
+    plot.style.setProperty("--zero-x", coordinate(0) + "%");
+    const label = value => (value > 0 ? "+" : "") + value + "%";
+    plot.querySelector(".plot-x-low").textContent = label(low);
+    plot.querySelector(".plot-x-high").textContent = label(high);
+    const exceptions = chart.querySelector("[data-axis-exceptions]");
+    const list = exceptions.querySelector("ul");
+    list.replaceChildren();
+    for (const point of plot.querySelectorAll("[data-eps-value]")) {
+        const unavailable = point.dataset.epsValue === "";
+        const value = Number(point.dataset.epsValue);
+        const outside = !unavailable && (value < low || value > high);
+        point.style.setProperty("--x", (unavailable ? 3 : coordinate(Math.min(high, Math.max(low, value)))) + "%");
+        point.toggleAttribute("data-outside-axis", outside);
+        if (!point.hidden && (outside || unavailable)) {
+            const item = document.createElement("li");
+            const link = document.createElement("a");
+            link.href = point.href;
+            link.textContent = point.getAttribute("aria-label");
+            item.append(link);
+            list.append(item);
+        }
+    }
+    exceptions.hidden = list.childElementCount === 0;
+}
 function showMatches() {
     const {issuer, year, quarter} = caseFilters.elements;
     const eps = epsFilters?.elements.eps.value ?? "";
@@ -1126,6 +1161,7 @@ function showMatches() {
     updateComparisonChoices();
     for (const chart of charts) {
         chart.hidden = chart.dataset.returnChart !== returnMetric;
+        updateChartScale(chart, epsFilters?.elements.scale.value === "full");
         chart.querySelector(".eps-plot-empty").hidden = chart.querySelector("[data-eps-point]:not([hidden])") !== null;
         if (activePoints.get(chart)?.hidden) chart.querySelector(".eps-point-detail").hidden = true;
     }

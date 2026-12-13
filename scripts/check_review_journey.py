@@ -83,6 +83,9 @@ def verify_journey(page, base_url):
 
     page.goto(base_url + "compare.html")
     stock = page.locator("[data-return-chart=stock]")
+    expect(stock.locator("[data-outside-axis]").first).to_be_visible()
+    page.get_by_label("EPS chart scale").select_option("full")
+    expect(stock.locator("[data-outside-axis]")).to_have_count(0)
     stock.locator("[data-compare-id][data-issuer=NVDA]").first.press("Space")
     stock.locator("[data-compare-id][data-issuer=MU]").first.press("Enter")
     table = page.get_by_role("table", name="Selected earnings events")
@@ -92,6 +95,7 @@ def verify_journey(page, base_url):
     share = page.get_by_role("link", name="Link to this comparison").get_attribute("href")
     page.goto(share)
     expect(page.locator("[data-return-chart=relative]")).to_be_visible()
+    expect(page.get_by_label("EPS chart scale")).to_have_value("full")
     expect(table).to_contain_text("NVDA")
     expect(table).to_contain_text("MU")
 
