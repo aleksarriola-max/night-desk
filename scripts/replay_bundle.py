@@ -758,14 +758,25 @@ def transcript_coverage_section(root, total):
         return ""
     coverage = json.loads(path.read_bytes())["coverage"]["transcript"]
     count = coverage["verified"]
+    cases = json.loads((root / "replay-cases.json").read_bytes())
+    names = {}
+    missing = []
+    coverage_by_issuer = {}
+    for case in cases:
+        report = json.loads((root / case["replay"]).read_bytes())[-1]
+        ticker = report["ticker"]
+        name = escape(f'{ticker} {report["quarter"]}')
+        names[case["case"]] = name
+        roles = coverage["cases"].get(case["case"], [])
+        tally = coverage_by_issuer.setdefault(ticker, Counter())
+        tally["total"] += 1
+        tally.update(roles)
+        if not roles:
+            link = escape(Path(case["replay"]).with_name("market.html").as_posix())
+            missing.append(f'<li><a href="{link}">{name}</a></li>')
     rows = []
     cases_by_role = {"current_call": set(), "call_qa": set(), "prior_call": set()}
     if count:
-        cases = json.loads((root / "replay-cases.json").read_bytes())
-        names = {}
-        for case in cases:
-            report = json.loads((root / case["replay"]).read_bytes())[-1]
-            names[case["case"]] = escape(f'{report["ticker"]} {report["quarter"]}')
         labels = {"current_call": "Current call or prepared remarks", "prior_call": "Prior call",
                   "call_qa": "Questions and answers"}
         receipts = json.loads((root / "transcript-receipts.json").read_bytes())
@@ -786,13 +797,22 @@ def transcript_coverage_section(root, total):
             rows.append(f'<li>{names[row["case"]]} &middot; <a href="{escape(url)}">'
                         f'{label}, page {int(receipt["page"])}</a>{date_note}</li>')
     listing = "<ul>" + "".join(rows) + "</ul>" if rows else ""
+    issuer_rows = "".join(f'<tr><th scope="row">{escape(ticker)}</th><td>{tally["total"]}</td>'
+                          f'<td>{tally["current_call"]}</td><td>{tally["call_qa"]}</td><td>{tally["prior_call"]}</td></tr>'
+                          for ticker, tally in sorted(coverage_by_issuer.items()))
+    issuer_table = ('<table><caption>Verified call evidence by issuer</caption><thead><tr>'
+                    '<th scope="col">Issuer</th><th scope="col">Cases</th><th scope="col">Current call</th>'
+                    '<th scope="col">Q&amp;A</th><th scope="col">Prior call</th></tr></thead>'
+                    f'<tbody>{issuer_rows}</tbody></table>')
+    unavailable = (f'<details><summary>Cases awaiting publisher evidence ({len(missing)})</summary>'
+                   f'<ul>{"".join(missing)}</ul></details>') if missing else ""
     return (f"<h2>Publisher call evidence</h2><p>Verified pages for {count} of {total} cases. "
             '<a href="evidence-coverage.json">Open coverage for every case</a>.</p>'
             f'<ul><li>Current call or prepared remarks: {len(cases_by_role["current_call"])} of {total}</li>'
             f'<li>Questions and answers: {len(cases_by_role["call_qa"])} of {total}</li>'
             f'<li>Prior call: {len(cases_by_role["prior_call"])} of {total}</li></ul>'
             '<p>Counts refer to verified excerpts. A webcast or a prepared-remarks PDF alone '
-            'provides no verified Q&amp;A excerpt.</p>' + listing)
+            'provides no verified Q&amp;A excerpt.</p>' + issuer_table + unavailable + listing)
 
 
 def study_score_section(study):

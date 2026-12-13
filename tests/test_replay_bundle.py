@@ -336,9 +336,13 @@ def test_review_indexes_verified_publisher_pages(tmp_path):
     from scripts.replay_bundle import transcript_coverage_section
 
     files = {
-        "evidence-coverage.json": {"coverage": {"transcript": {"verified": 1}}},
-        "replay-cases.json": [{"case": "mu", "replay": "replay.json"}],
+        "evidence-coverage.json": {"coverage": {"transcript": {
+            "verified": 1, "cases": {"mu": ["call_qa", "current_call"], "avgo": []},
+        }}},
+        "replay-cases.json": [{"case": "mu", "replay": "replay.json"},
+                              {"case": "avgo", "replay": "avgo-replay.json"}],
         "replay.json": [{"ticker": "MU", "quarter": "Q3 FY2026"}],
+        "avgo-replay.json": [{"ticker": "AVGO", "quarter": "Q3 FY2026"}],
         "transcript-receipts.json": {"qa": {
             "case": "mu", "source_key": "call_qa",
             "receipt": {"page_url": "https://example.com/call.pdf#page=10", "page": 10},
@@ -356,6 +360,9 @@ def test_review_indexes_verified_publisher_pages(tmp_path):
     assert ">Prepared remarks, page 3</a>" in html
     assert "MU Q3 FY2026" in html
     assert 'href="https://example.com/call.pdf#page=10">Questions and answers, page 10</a>' in html
+    assert '<th scope="row">AVGO</th><td>1</td><td>0</td><td>0</td><td>0</td>' in html
+    assert 'Cases awaiting publisher evidence (1)' in html
+    assert 'href="market.html">AVGO Q3 FY2026</a>' in html
 
 def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path):
     import json

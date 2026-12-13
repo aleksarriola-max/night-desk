@@ -432,6 +432,8 @@ def render_phase(data, phase, timeline, scenario_panel="", *, input_available=Fa
                      f'<p class="note-sources">{refs}</p></li>')
     commentary = f'<section class="research"><h2>Analyst notes</h2><ul>{"".join(notes)}</ul></section>' if notes else ""
     call_contents = call_evidence_nav(observations) if title == "Call review" else ""
+    if title == "Next session closed" and not any(label == "Call review" for _, label in timeline):
+        call_contents = '<p>Publisher call evidence is unavailable in this replay.</p>'
     after = f'<a class="next" href="{timeline[phase + 1][0]}">{timeline[phase + 1][1]} &rarr;</a>' if phase + 1 < len(timeline) else ""
     window_note = ""
     if window and "close_to_close_return_pct" in metrics:
