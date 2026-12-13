@@ -50,6 +50,8 @@ def run_stage_rows(report):
             status = f'{failures} {"company" if failures == 1 else "companies"} incomplete' if failures else "Completed"
             if retried := details.get("retried_tickers"):
                 status += f' · {details["recovered_tickers"]} of {retried} recovered on retry'
+                if recovered := details.get("retry_recovered_tickers"):
+                    status += f' ({", ".join(recovered)})'
             remote_failures = details.get("remote_failures", {})
             for kind, description in (("transport", "Archil transport failure"),
                                       ("invalid_response", "invalid Archil response")):

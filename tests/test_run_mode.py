@@ -113,7 +113,10 @@ def test_retry_recovers_only_issuers_with_confirmed_results(monkeypatch):
     monkeypatch.setattr(cli.A, "run_remote", retry)
     expected = ("AAA", "BBB", "CCC", "DDD")
     outcomes, attempts = cli.pexec_retry(object(), "fetch-filings", "", 1, expected)
-    assert attempts == {"deferred_rounds": 1, "deferred_ticker_attempts": 1, "retried_tickers": 3, "recovered_tickers": 1}
+    assert attempts == {
+        "deferred_rounds": 1, "deferred_ticker_attempts": 1, "retried_tickers": 3, "recovered_tickers": 1,
+        "retry_tickers": ["AAA", "BBB", "CCC"], "retry_recovered_tickers": ["BBB"],
+    }
     assert cli.stage_coverage(expected, outcomes) == {
         "AAA": "no confirmed result from this source", "CCC": "partial result (TimeoutError)",
     }
@@ -399,6 +402,7 @@ def test_nightly_summary_distinguishes_no_changes_partial_coverage_and_failed_ex
         "ticker_count": 3, "tickers_confirmed_for_attempted_sources": 2, "seconds": 8.123,
         "stages": {
             "filings": {"skipped": False, "seconds": 4.125, "retried_tickers": 2, "recovered_tickers": 1,
+                        "retry_recovered_tickers": ["BBB"],
                         "remote_failures": {"transport": 1, "invalid_response": 2}},
             "insiders": {"skipped": True, "seconds": 0},
             "transcripts": {"attempted": 2, "confirmed": 1, "seconds": 0.25},
@@ -420,7 +424,7 @@ def test_nightly_summary_distinguishes_no_changes_partial_coverage_and_failed_ex
     assert "| SEC filings | 2 / 3 |" in summary
     assert "| SEC filings | AAA |" in summary
     assert "| SEC insider filings | Skipped |" in summary
-    assert "| SEC filings | 1 company incomplete · 1 of 2 recovered on retry · 1 Archil transport failure · 2 invalid Archil responses | 4.125 s |" in summary
+    assert "| SEC filings | 1 company incomplete · 1 of 2 recovered on retry (BBB) · 1 Archil transport failure · 2 invalid Archil responses | 4.125 s |" in summary
     assert "| Publisher transcript locators | 1 of 2 locators verified | 0.250 s |" in summary
     assert "| Verification and publication | Confirmed from Archil | 1.800 s |" in summary
     assert "Sample brief" in summary

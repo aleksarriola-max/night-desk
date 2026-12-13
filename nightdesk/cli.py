@@ -77,12 +77,15 @@ def pexec_retry(d, stage, extra, n, expected, today=None, rounds=12):
         outs.append({"ok": False, "errors": [{"ticker": t, "error": "out of time budget after all rounds"} for t in left]})
     bad = stage_coverage(expected, outs)
     if bad:
-        attempts["retried_tickers"] = len(bad)
+        retry_tickers = sorted(bad)
+        attempts["retried_tickers"] = len(retry_tickers)
+        attempts["retry_tickers"] = retry_tickers
         time.sleep(20)
-        retries = fetch_groups(sorted(bad))
+        retries = fetch_groups(retry_tickers)
         still = stage_coverage(bad, retries)
         recovered = bad.keys() - still.keys()
         attempts["recovered_tickers"] = len(recovered)
+        attempts["retry_recovered_tickers"] = sorted(recovered)
         for outcome in outs:
             outcome["errors"] = [error for error in outcome.get("errors", []) if error.get("ticker") not in recovered]
         for retry in retries:
