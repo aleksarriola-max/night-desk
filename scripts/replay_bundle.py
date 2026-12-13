@@ -893,7 +893,7 @@ Its release and closing prices were known before the target cutoff.</p>"""
 
 
 def study_regime_section(study):
-    from nightdesk.return_study import matched_intervals, score_folds
+    from nightdesk.return_study import direction_counts, matched_intervals, score_folds
 
     folds = study.get("folds")
     if not folds:
@@ -904,17 +904,33 @@ def study_regime_section(study):
         label = escape(str(threshold))
         regimes = (("at_least_threshold", f"At least +{label}%"), ("below_threshold", f"Below +{label}%"))
     rows = []
+    direction_rows = []
     for regime, label in regimes:
         events = [fold for fold in folds if fold["realized_scenario"] == regime]
         for stock, unit in ((True, "Stock (%)"), (False, "Relative (pp)")):
+            key = "observed_stock_return_pct" if stock else "observed_return_pp"
+            values = [Decimal(fold[key]) for fold in events if fold[key] is not None]
+            counts = direction_counts(values)
+            heading = f'<th scope="row">{label}<br>{unit}</th>'
+            direction_rows.append(
+                f'<tr>{heading}<td>{len(values)}</td><td>{counts["up"]}</td>'
+                f'<td>{counts["flat"]}</td><td>{counts["down"]}</td></tr>'
+            )
             paired = [fold for fold in events if matched_intervals(fold, stock=stock) is not None]
             scores = score_folds(paired, ("baseline", "conditional"), stock=stock)
             cells = "".join(
                 f'<td>{float(scores[method]["mean_interval_score_pp"]):.2f}</td>' if paired else "<td>Unavailable</td>"
                 for method in ("baseline", "conditional")
             )
-            rows.append(f'<tr><th scope="row">{label}<br>{unit}</th><td>{len(paired)} of {len(events)}</td>{cells}</tr>')
-    return f"""<details><summary>Walk-forward scores by EPS outcome</summary>
+            rows.append(f'<tr>{heading}<td>{len(paired)} of {len(events)}</td>{cells}</tr>')
+    return f"""<table><caption>Observed market direction by EPS outcome</caption><thead>
+<tr><th scope="col">EPS outcome and return</th><th scope="col">Events with a return</th>
+<th scope="col">Up</th><th scope="col">Flat</th><th scope="col">Down</th></tr>
+</thead><tbody>{"".join(direction_rows)}</tbody></table>
+<p>Counts use the sign of the full-precision return. Relative means the stock return minus the benchmark return
+over the same window. EPS references include dated consensus estimates and issuer guidance.
+The counts describe the observed cases across issuers.</p>
+<details><summary>Walk-forward scores by EPS outcome</summary>
 <table><caption>Mean interval scores on events with both ranges available</caption><thead>
 <tr><th scope="col">EPS outcome and return</th><th scope="col">Scored events</th>
 <th scope="col">Issuer history</th><th scope="col">History by EPS outcome</th></tr>
@@ -1243,10 +1259,10 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 {nvidia_split_section(root)}
 <h2 id="scenario-evaluation" tabindex="-1">Scenario evaluation</h2>
 <p>{result} <a href="return-study.json">See the walk-forward study</a>.</p>
+{study_regime_section(study)}
 {study_score_section(study)}
 {study_issuer_section(study)}
 {study_event_section(root, study)}
-{study_regime_section(study)}
 {study_availability_section(root, study)}
 {threshold_study_section(root)}
 {checkpoints}

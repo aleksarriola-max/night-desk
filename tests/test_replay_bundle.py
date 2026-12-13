@@ -334,7 +334,7 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     from nightdesk.replay import replay
     from nightdesk.return_study import validate
     from scripts.replay_bundle import (
-        study_availability_section, study_event_section, study_issuer_section, study_score_section,
+        study_availability_section, study_event_section, study_issuer_section, study_regime_section, study_score_section,
         threshold_study_section,
     )
 
@@ -376,6 +376,11 @@ def test_review_shows_walk_forward_counts_and_scores_on_matched_events(tmp_path)
     assert "Stock return (%)" in html and "4 of 11" in html
     assert 'Stock · one event</th><td>3</td><td>8</td><td>0</td><td>-0.54 to +0.06' in html
     assert 'Benchmark-relative · one event</th><td>0</td><td>11</td><td>0</td><td>-0.67 to -0.08' in html
+    regimes = study_regime_section(study)
+    assert "Observed market direction by EPS outcome" in regimes
+    assert "Above EPS reference<br>Stock (%)</th><td>47</td><td>20</td><td>0</td><td>27</td>" in regimes
+    assert "Above EPS reference<br>Relative (pp)</th><td>47</td><td>19</td><td>0</td><td>28</td>" in regimes
+    assert "At or below EPS reference<br>Stock (%)</th><td>4</td><td>2</td><td>0</td><td>2</td>" in regimes
     issuers = study_issuer_section(study)
     assert 'MU</th><td>20</td><td>9</td><td>9</td>' in issuers
     assert 'NVDA</th><td>12</td><td>1</td><td>1</td>' in issuers
