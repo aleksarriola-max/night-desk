@@ -13,7 +13,7 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from nightdesk import archil_io
-from nightdesk.market_capture import CALENDAR, MarketClosesPending, capture, fetch_market_document
+from nightdesk.market_capture import CALENDAR, MarketClosesPending, capture, expected_market_closes, fetch_market_document
 from nightdesk.replay import timestamp
 from nightdesk.scenario_capture import MicronReleasePending, micron_release_from_archive, read_seal
 from scripts.build_replays import build_collection
@@ -90,7 +90,30 @@ def find_micron_edgar_release(quarter, scheduled, observed, fetch=fetch_edgar):
     return matches[0] if matches else None
 
 
-def public_status(*, now=None, edgar_fetch=fetch_edgar):
+def market_status(release_at, observed, *, fetch):
+    """Distinguish scheduled closes from observed source inputs."""
+    raw_calendar = fetch(CALENDAR)
+    first, last = expected_market_closes(timestamp(release_at), raw_calendar)
+    window = {"before_close": first.isoformat(), "after_close": last.isoformat(),
+              "calendar_source": CALENDAR, "calendar_sha256": hashlib.sha256(raw_calendar).hexdigest()}
+    if observed < last:
+        return {**window, "status": "awaiting_next_regular_close"}
+
+    def retained_fetch(url):
+        return raw_calendar if url == CALENDAR else fetch(url)
+
+    case = {"ticker": "MU", "benchmark": "Nasdaq Composite",
+            "sources": {"release": {"available": release_at}}}
+    try:
+        result = capture(case, now=observed, fetch=retained_fetch, use_calendar=True)
+    except MarketClosesPending as exc:
+        return {**window, "status": "awaiting_market_closes", "detail": str(exc)}
+    if any(result["window"][key] != window[key] for key in ("before_close", "after_close")):
+        raise ValueError("Published price window disagrees with the scheduled Nasdaq window")
+    return {**window, "status": "market_inputs_available", "source_rows": result["source_rows"]}
+
+
+def public_status(*, now=None, edgar_fetch=fetch_edgar, market_fetch=None):
     """Check release evidence independently of the archival and seal state."""
     scenario = json.loads(PUBLIC_SCENARIO.read_bytes())
     schedule = scenario["scheduled_release"]
@@ -107,10 +130,13 @@ def public_status(*, now=None, edgar_fetch=fetch_edgar):
     candidate = find_micron_edgar_release(scenario["quarter"], cutoff, observed, fetch=edgar_fetch)
     if candidate is None:
         return {**result, "status": "awaiting_edgar_release"}
-    return {**result, "status": "edgar_release_found", **candidate}
+    result.update(status="edgar_release_found", **candidate)
+    if market_fetch is not None:
+        result["market"] = market_status(candidate["edgar_accepted_at"], observed, fetch=market_fetch)
+    return result
 
 
-def review_status(disk, *, registry=SEAL_REGISTRY, now=None, edgar_fetch=None):
+def review_status(disk, *, registry=SEAL_REGISTRY, now=None, edgar_fetch=None, market_fetch=None):
     """Read both pinned seals and the committed exhibit without writing to the disk."""
     inventory = json.loads(registry.read_bytes())
     receipts = {name: read_seal(disk, digest) for name, digest in inventory.items()}
@@ -129,10 +155,15 @@ def review_status(disk, *, registry=SEAL_REGISTRY, now=None, edgar_fetch=None):
         candidate = find_micron_edgar_release(quarter, scheduled_at, observed, fetch=edgar_fetch)
         if candidate is None:
             return {**result, "status": "awaiting_edgar_release"}
-        return {**result, "status": "awaiting_sec_archive", **candidate}
+        result.update(status="awaiting_sec_archive", **candidate)
+        if market_fetch is not None:
+            result["market"] = market_status(candidate["edgar_accepted_at"], observed, fetch=market_fetch)
+        return result
     source = release["sources"]["release"]
-    return {**result, "status": "release_verified", "accession": source["accession"],
-            "edgar_accepted_at": source["available"]}
+    result.update(status="release_verified", accession=source["accession"], edgar_accepted_at=source["available"])
+    if market_fetch is not None:
+        result["market"] = market_status(source["available"], observed, fetch=market_fetch)
+    return result
 
 
 def build_review(destination, disk, *, stage, registry=SEAL_REGISTRY, accession=None,
@@ -187,28 +218,39 @@ def main():
     parser.add_argument("--accession", help="select the EDGAR accession when multiple exhibits match")
     parser.add_argument("--calendar-document", type=Path, help="saved official Nasdaq market schedule")
     parser.add_argument("--check-edgar", action="store_true", help="identify a public release while awaiting the Archil archive")
+    parser.add_argument("--check-market", action="store_true", help="check the expected closing window and availability of market inputs")
     parser.add_argument("--public", action="store_true", help="check the public announcement and EDGAR without Archil")
     args = parser.parse_args()
     if args.public and (args.stage != "status" or args.disk or args.check_edgar):
         parser.error("--public applies to status and already includes the EDGAR check after the cutoff")
     if args.stage != "status" and args.check_edgar:
         parser.error("--check-edgar applies to status")
-    if args.stage != "market" and args.calendar_document:
-        parser.error("--calendar-document applies to the market stage")
+    if args.stage != "status" and args.check_market:
+        parser.error("--check-market applies to status")
+    if args.stage != "market" and not args.check_market and args.calendar_document:
+        parser.error("--calendar-document applies to market or status --check-market")
     if args.stage == "status" and (args.destination or args.accession):
         parser.error("status uses the pinned registry and takes no destination or accession")
     if args.stage != "status" and args.destination is None:
         parser.error("release and market require a destination")
     try:
         archil_io.load_env()
+
+        def fetch_status_document(url):
+            if args.calendar_document and url == CALENDAR:
+                return args.calendar_document.read_bytes()
+            return fetch_market_document(url)
+
+        market_fetch = fetch_status_document if args.check_market else None
         if args.public:
-            print(json.dumps(public_status(), indent=2))
+            print(json.dumps(public_status(market_fetch=market_fetch), indent=2))
             return
         if not os.environ.get("ARCHIL_API_KEY"):
             raise ValueError("Set ARCHIL_API_KEY to verify the archive, or use status --public to check the public release")
         disk = archil_io.connect(args.disk, create=False)
         if args.stage == "status":
-            result = review_status(disk, edgar_fetch=fetch_edgar if args.check_edgar else None)
+            result = review_status(disk, edgar_fetch=fetch_edgar if args.check_edgar else None,
+                                   market_fetch=market_fetch)
         else:
             result = build_review(args.destination, disk, stage=args.stage, accession=args.accession,
                                   calendar_document=args.calendar_document)

@@ -259,7 +259,7 @@ primera operación cuando el comunicado esté archivado en Archil y la
 segunda al publicarse los cierres de la ventana.
 
 ```sh
-python scripts/advance_micron_review.py status --public
+python scripts/advance_micron_review.py status --public --check-market
 python scripts/advance_micron_review.py status --check-edgar
 python scripts/advance_micron_review.py release out/micron-release-review
 python scripts/advance_micron_review.py market out/micron-market-review
@@ -267,7 +267,11 @@ python scripts/advance_micron_review.py market out/micron-market-review
 
 El modo `status --public` devuelve el corte y el enlace del emisor sin
 credenciales de Archil. Tras el corte consulta EDGAR con `SEC_CONTACT`
-y marca el estado del archivo como `unchecked`.
+y marca el estado del archivo como `unchecked`. Con `--check-market`, el
+resultado incorpora la ventana esperada según el calendario de Nasdaq a
+partir de la hora de aceptación del comunicado. Después del cierre distingue
+si todavía faltan los precios o si ambos cierres ya están disponibles. Esa
+consulta no publica un informe ni registra un resultado en Archil.
 
 El modo `status --check-edgar` consulta los dos sellos en Archil y devuelve JSON. Tras el corte
 programado, `--check-edgar` distingue entre un comunicado que aún no aparece

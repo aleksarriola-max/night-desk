@@ -471,6 +471,7 @@ def test_micron_fourth_quarter_archive_excludes_full_year_highlights():
 def test_micron_capture_waits_for_the_next_session_and_both_stock_closes(tmp_path):
     from hashlib import sha256
     from nightdesk.market_capture import CALENDAR, capture, verify_documents
+    from scripts.advance_micron_review import market_status
 
     release = {"ticker": "MU", "benchmark": "Nasdaq Composite",
                "sources": {"release": {"available": "2024-06-18T16:02:00-04:00"}}}
@@ -486,6 +487,19 @@ def test_micron_capture_waits_for_the_next_session_and_both_stock_closes(tmp_pat
             return calendar
         return fred if "fred.stlouisfed.org" in url else equity
 
+    def calendar_only(url):
+        assert url == CALENDAR
+        return calendar
+
+    release_at = release["sources"]["release"]["available"]
+    before_close = datetime.fromisoformat("2024-06-20T15:59:59-04:00")
+    pending = market_status(release_at, before_close, fetch=calendar_only)
+    assert pending["status"] == "awaiting_next_regular_close"
+    assert pending["after_close"] == "2024-06-20T16:00:00-04:00"
+    assert "source_rows" not in pending
+    ready = market_status(release_at, now, fetch=fetch)
+    assert ready["status"] == "market_inputs_available"
+    assert ready["source_rows"]["after_close"] == "105.00"
     receipt = capture(release, now=now, fetch=fetch)
     assert receipt["window"]["after_close"] == "2024-06-20T16:00:00-04:00"
     assert receipt["intervening_closed_weekdays"] == {"2024-06-19": "."}
@@ -507,6 +521,7 @@ def test_micron_capture_waits_for_the_next_session_and_both_stock_closes(tmp_pat
     with pytest.raises(ValueError, match="Requested close differs from the Nasdaq calendar on 2024-06-20"):
         capture(release, now=now, fetch=fetch, next_close=datetime.strptime("16:00", "%H:%M").time())
     equity = equity.replace(b"<tr><th>Jun 20</th><td>105.00</td></tr>", b"")
+    assert market_status(release_at, now, fetch=fetch)["status"] == "awaiting_market_closes"
     with pytest.raises(ValueError, match="Awaiting Micron stock closes"):
         capture(release, now=now, fetch=fetch)
     fred = fred.split(b"2024-06-20")[0]

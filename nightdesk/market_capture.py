@@ -120,6 +120,27 @@ def session_close(day, provided, exceptions):
     return scheduled
 
 
+def expected_market_closes(release, raw_calendar):
+    """Get the expected regular-close window from the issuer's actual release time."""
+    release = release.astimezone(EASTERN)
+    day = release.date()
+    exceptions = nasdaq_calendar_exceptions(raw_calendar)
+    years = {int(key[:4]) for key in exceptions}
+    if day.year not in years or day.weekday() >= 5:
+        raise ValueError("The Nasdaq calendar does not cover a regular release session")
+    first = datetime.combine(day, session_close(day.isoformat(), None, exceptions), EASTERN)
+    if release <= first:
+        raise ValueError("This capture requires an after-close release")
+    for offset in range(1, 8):
+        candidate = day + timedelta(days=offset)
+        if candidate.year not in years:
+            raise ValueError("The Nasdaq calendar does not cover the next session")
+        if candidate.weekday() < 5 and exceptions.get(candidate.isoformat(), time(16)) is not None:
+            close = session_close(candidate.isoformat(), None, exceptions)
+            return first, datetime.combine(candidate, close, EASTERN)
+    raise ValueError("The Nasdaq calendar has no next regular session within one week")
+
+
 class MarketClosesPending(ValueError):
     """The release or one of the regular closing observations is still pending."""
 
