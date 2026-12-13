@@ -42,6 +42,26 @@ def test_historical_run_rejects_a_legacy_disk_with_live_data():
     assert disk.objects == before
 
 
+def test_remote_exec_classifies_transport_and_invalid_response(monkeypatch):
+    from types import SimpleNamespace
+
+    from nightdesk import archil_io
+
+    monkeypatch.setenv("SEC_CONTACT", "contact@example.test")
+    monkeypatch.setattr(archil_io.time, "sleep", lambda _: None)
+
+    def offline(*args, **kwargs):
+        raise TimeoutError("connection dropped")
+
+    unavailable = SimpleNamespace(exec=offline)
+    assert archil_io.run_remote(unavailable, "fetch-filings")["remote_failure"] == "transport"
+
+    for stdout in ("", "gateway returned non-JSON", "null", "[]"):
+        response = SimpleNamespace(exit_code=0, stdout=stdout, stderr="")
+        disk = SimpleNamespace(exec=lambda *args, **kwargs: SimpleNamespace(wait=lambda: response))
+        assert archil_io.run_remote(disk, "fetch-filings")["remote_failure"] == "invalid_response"
+
+
 def test_stage_coverage_marks_missing_and_partial_shard_results():
     from nightdesk.cli import stage_coverage
 
@@ -121,7 +141,7 @@ def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch
     monkeypatch.setattr(transcript, "refresh_transcripts", lambda *_, **__: [{"status": "verified"}])
     monkeypatch.setattr(cli, "pexec_retry", lambda *args: ([
         {"ok": True, "results": [{"ticker": "AAA", "new": []}]},
-        {"ok": False, "error": "exec disappeared"},
+        {"ok": False, "error": "exec disappeared", "remote_failure": "transport"},
     ], {}))
     def preview_with_changes(_, command, **kwargs):
         assert "--no-write" in command
@@ -138,6 +158,7 @@ def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch
     assert "BBB" in json.loads(disk.get_object("coverage.json"))["failed"]
     report = json.loads((tmp_path / "run-report.json").read_text(encoding="utf-8"))
     assert report["stages"]["earnings"]["skipped"]
+    assert report["stages"]["filings"]["remote_failures"] == {"transport": 1}
     assert report["workflow"] == {
         "event": "schedule", "attempt": "1", "commit": "revision",
         "run": "https://github.com/example/night-desk/actions/runs/12",
@@ -313,7 +334,8 @@ def test_nightly_summary_distinguishes_no_changes_partial_coverage_and_failed_ex
         "published": False, "publication_withheld": False, "dry_run": False, "verified_changes": 0,
         "ticker_count": 3, "tickers_confirmed_for_attempted_sources": 2, "seconds": 8.123,
         "stages": {
-            "filings": {"skipped": False, "seconds": 4.125, "retried_tickers": 2, "recovered_tickers": 1},
+            "filings": {"skipped": False, "seconds": 4.125, "retried_tickers": 2, "recovered_tickers": 1,
+                        "remote_failures": {"transport": 1, "invalid_response": 2}},
             "insiders": {"skipped": True, "seconds": 0},
             "transcripts": {"attempted": 2, "confirmed": 1, "seconds": 0.25},
             "publish": {"status": "confirmed_from_archil", "seconds": 1.8},
@@ -330,7 +352,7 @@ def test_nightly_summary_distinguishes_no_changes_partial_coverage_and_failed_ex
     assert "| SEC filings | 2 / 3 |" in summary
     assert "| SEC filings | AAA |" in summary
     assert "| SEC insider filings | Skipped |" in summary
-    assert "| SEC filings | 1 company incomplete · 1 of 2 recovered on retry | 4.125 s |" in summary
+    assert "| SEC filings | 1 company incomplete · 1 of 2 recovered on retry · 1 Archil transport failure · 2 invalid Archil responses | 4.125 s |" in summary
     assert "| Publisher transcript locators | 1 of 2 locators verified | 0.250 s |" in summary
     assert "| Verification and publication | Confirmed from Archil | 1.800 s |" in summary
     assert "Sample brief" in summary

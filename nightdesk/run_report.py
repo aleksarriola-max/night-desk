@@ -36,6 +36,11 @@ def run_stage_rows(report):
             status = f'{failures} {"company" if failures == 1 else "companies"} incomplete' if failures else "Completed"
             if retried := details.get("retried_tickers"):
                 status += f' · {details["recovered_tickers"]} of {retried} recovered on retry'
+            remote_failures = details.get("remote_failures", {})
+            for kind, description in (("transport", "Archil transport failure"),
+                                      ("invalid_response", "invalid Archil response")):
+                if count := remote_failures.get(kind):
+                    status += f' · {count} {description}{"s" if count != 1 else ""}'
             if deferred := details.get("deferred_ticker_attempts"):
                 status += f' · {deferred} deferred ticker attempts'
         rows.append((label, status, duration))

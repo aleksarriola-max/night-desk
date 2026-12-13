@@ -66,13 +66,16 @@ def run_remote(disk, args: str, timeout=290, today=None):
             break
         except Exception as e:
             if attempt == 1 or not idempotent:
-                return {"ok": False, "error": f"exec failed: {type(e).__name__}: {str(e)[:200]}"}
+                return {"ok": False, "remote_failure": "transport", "error": f"exec failed: {type(e).__name__}: {str(e)[:200]}"}
             time.sleep(10)
     lines = [l for l in (res.stdout or "").splitlines() if l.strip()]
     try:
-        out = json.loads(lines[-1])
-    except Exception:
-        out = {"ok": False, "error": "no JSON from remote", "stdout_tail": (res.stdout or "")[-400:]}
+        out = json.loads(lines[-1]) if lines else None
+    except json.JSONDecodeError:
+        out = None
+    if not isinstance(out, dict):
+        out = {"ok": False, "remote_failure": "invalid_response",
+               "error": "no JSON object from remote", "stdout_tail": (res.stdout or "")[-400:]}
     if res.exit_code != 0:
         out["ok"] = False
         out["stderr_tail"] = (res.stderr or "")[-600:]

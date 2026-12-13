@@ -1,5 +1,6 @@
 """nightdesk — one command runs the whole night shift on an Archil disk."""
 import argparse, concurrent.futures as cf, datetime as dt, hashlib, json, os, pathlib, sys, time
+from collections import Counter
 from . import archil_io as A
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -198,6 +199,9 @@ def cmd_run(a):
             d, f"fetch-{source}", args, a.shards, expected, a.as_of,
         )
         timings[source] = {"skipped": bool(skipped), "seconds": round(time.monotonic() - start, 3), **attempts}
+        remote_failures = Counter(result["remote_failure"] for result in outcomes[source] if "remote_failure" in result)
+        if remote_failures:
+            timings[source]["remote_failures"] = dict(remote_failures)
         source_failures[source] = {} if skipped else stage_coverage(expected, outcomes[source])
 
     transcript_discovery = None
