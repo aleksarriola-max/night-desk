@@ -175,6 +175,8 @@ def test_reconcile_keeps_the_sealed_reference_and_validates_the_timing(tmp_path)
 
 
 def test_micron_has_opposite_moves_after_large_guidance_beats():
+    import json
+
     examples = Path(__file__).resolve().parents[1] / "examples"
     target = (examples / "upcoming/mu-fy27q1.json").read_bytes()
     history = sorted(examples.glob("mu-fy??q?.json"))
@@ -183,7 +185,9 @@ def test_micron_has_opposite_moves_after_large_guidance_beats():
     high = scenarios["at_least_threshold"]
     assert high["stock_directions"] == {"up": 2, "flat": 0, "down": 4}
     assert high["stock_range_pct"] is None
-    assert scenarios["below_threshold"]["stock_n"] == 5
+    assert scenarios["below_threshold"]["stock_n"] == 6
+    pinned = json.loads((examples / "upcoming/micron-pre-release-seal.json").read_bytes())
+    assert pinned["packet"]["scenario"]["scenarios"]["below_threshold"]["stock_n"] == 4
 
     from nightdesk.replay import replay
     from nightdesk.return_study import validate
