@@ -111,6 +111,20 @@ def json_bytes(payload):
     return (json.dumps(payload, sort_keys=True, indent=2) + "\n").encode("utf-8")
 
 
+def write_public_artifact(snapshot, destination):
+    destination.mkdir(parents=True, exist_ok=False)
+    raw = json_bytes(snapshot)
+    snapshot_name = "nightly-public.json"
+    (destination / snapshot_name).write_bytes(raw)
+    (destination / "manifest.json").write_bytes(json_bytes({
+        "schema_version": 1,
+        "run_id": snapshot["run_id"],
+        "run_attempt": snapshot["run_attempt"],
+        "commit": snapshot["commit"],
+        "files": {snapshot_name: {"sha256": sha256(raw).hexdigest(), "bytes": len(raw)}},
+    }))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)
@@ -120,17 +134,7 @@ def main():
     args = parser.parse_args()
     snapshot = public_snapshot(json.loads(args.report.read_bytes()), repository=args.repository,
                                commit=args.commit, run_id=args.run_id, run_attempt=args.run_attempt)
-    args.destination.mkdir(parents=True, exist_ok=False)
-    raw = json_bytes(snapshot)
-    snapshot_name = "nightly-public.json"
-    (args.destination / snapshot_name).write_bytes(raw)
-    (args.destination / "manifest.json").write_bytes(json_bytes({
-        "schema_version": 1,
-        "run_id": args.run_id,
-        "run_attempt": args.run_attempt,
-        "commit": args.commit,
-        "files": {snapshot_name: {"sha256": sha256(raw).hexdigest(), "bytes": len(raw)}},
-    }))
+    write_public_artifact(snapshot, args.destination)
 
 
 if __name__ == "__main__":

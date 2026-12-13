@@ -214,3 +214,40 @@ jobs:
         with:
           name: night-desk-live-cli-verification
           path: out/night-cli-verification
+
+  archil-nightly-export-smoke:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/night-desk-product'
+    needs: test
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    env:
+      ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
+      ARCHIL_REGION: aws-us-east-1
+      SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v5
+        with:
+          name: night-desk-account-free-review-${{ github.run_attempt }}
+          path: out/judge-current
+      - name: Reproduce an EDGAR shift and stage only the public projection
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out/nightly-smoke
+          python scripts/check_sec_shift.py --public-artifact out/nightly-smoke/public > out/nightly-smoke/sec-receipt.json
+          digest="$(sha256sum out/nightly-smoke/public/manifest.json | cut -d ' ' -f 1)"
+          python -m scripts.stage_nightly_review out/judge-current out/nightly-smoke/public out/nightly-smoke/review \
+            --seal-registry examples/upcoming/verified-seals.json --manifest-sha256 "$digest" \
+            --commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: night-desk-archil-nightly-smoke-${{ github.run_attempt }}
+          path: out/nightly-smoke
+          if-no-files-found: error
