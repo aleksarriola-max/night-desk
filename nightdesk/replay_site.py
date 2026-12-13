@@ -746,7 +746,8 @@ def write_replay_comparison(bundles, destination):
 <th scope="col">Reported EPS</th><th scope="col">EPS surprise</th>
 <th scope="col">Market reaction</th></tr></thead>
 <tbody>{"".join(eps_rows)}</tbody></table>
-<p>Percentage surprise requires a positive reference. Each row identifies its EPS reference source.</p>"""
+<p>Percentage surprise requires a positive reference. The filter uses the unrounded surprise.
+Each row identifies its EPS reference source.</p>"""
     filters_script = r"""<script>
 const caseFilters = document.getElementById("case-filters");
 const epsFilters = document.getElementById("eps-filters");

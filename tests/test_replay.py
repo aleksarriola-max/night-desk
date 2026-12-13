@@ -530,6 +530,7 @@ def test_eps_comparison_pairs_stock_reaction_with_both_kinds_of_beat(tmp_path):
     assert exported[0]["estimate_method"] == "newsquawk-reported-consensus"
     assert 'data-reference="Newsquawk consensus"' in output
     assert '<option>Newsquawk consensus</option>' in output
+
     assert 'class="relative-return">Vs. index ' in output
     html = BeautifulSoup(output, "html.parser")
     assert html.select_one('#eps-comparison a[href^="https://www.newsquawk.com/"]') is not None
@@ -545,6 +546,29 @@ def test_eps_comparison_pairs_stock_reaction_with_both_kinds_of_beat(tmp_path):
         stock = Decimal(row["stock_return_pct"])
         benchmark = Decimal(row["benchmark_return_pct"])
         assert stock - benchmark == Decimal(row["benchmark_relative_pp"])
+
+
+def test_minimum_surprise_uses_unrounded_values_at_the_boundary(tmp_path):
+    from bs4 import BeautifulSoup
+
+    from nightdesk.replay import phases
+    from nightdesk.replay_site import write_replay_comparison, write_replay_site
+
+    source = json.loads(CASE.with_name("avgo-fy25q4.json").read_bytes())
+    source["observations"]["adjusted_eps_reference"]["value"] = "200"
+    bundles = []
+    for name, reported in (("below", "219.99"), ("exact", "220")):
+        source["observations"]["adjusted_eps"]["value"] = reported
+        raw = json.dumps(source).encode()
+        directory = tmp_path / name
+        write_replay_site(phases(raw), directory, case_input=raw)
+        bundles.append(directory / "replay.json")
+
+    page = write_replay_comparison(bundles, tmp_path / "compare.html")
+    table = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
+    rows = table.select("#eps-comparison tr[data-export]")
+    assert [row["data-surprise-threshold"] for row in rows] == ["5", "10"]
+    assert all("+10.00%" in row.get_text() for row in rows)
 
 
 def test_nvidia_fy25q4_releases_written_cfo_evidence_after_cutoff(tmp_path):
