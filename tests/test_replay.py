@@ -409,7 +409,14 @@ def test_replay_threshold_panels_use_the_same_point_in_time_history(tmp_path):
     assert alternatives["10"]["scenarios"]["at_least_threshold"]["n"] == 0
     assert alternatives["20"]["scenarios"]["at_least_threshold"]["stock_range_pct"] is None
     assert all(row["training_inputs"] == study["training_inputs"] for row in alternatives.values())
-    assert "Other surprise thresholds" not in (tmp_path / "release.html").read_text(encoding="utf-8")
+    released = (tmp_path / "release.html").read_text(encoding="utf-8")
+    assert "Other surprise thresholds" not in released
+    assert "Observed return versus the pre-release ranges" not in before
+    assert "Observed return versus the pre-release ranges" not in released
+    market = (tmp_path / "market.html").read_text(encoding="utf-8")
+    assert "Observed return versus the pre-release ranges" in market
+    assert '<th scope="row">Any beat</th><td>Range unavailable (2 comparable events)' in market
+    assert '<th scope="row">Below +10% EPS surprise</th>' in market
 
 
 def test_micron_call_precedes_the_next_session_close(tmp_path):

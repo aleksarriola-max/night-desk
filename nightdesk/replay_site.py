@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import quote, urlsplit
 
 from .replay import phases, replay
-from .return_study import SURPRISE_THRESHOLDS, scenario_preview
+from .return_study import SURPRISE_THRESHOLDS, event, scenario_bucket, scenario_preview, surprise_threshold
 
 PHASES = (
     ("index.html", "Before the release"),
@@ -124,6 +124,8 @@ def write_replay_site(results, outdir, history=None, *, case_input=None):
                          for page, label in timeline)
     for phase, ((filename, _), data) in enumerate(zip(timeline, results, strict=True)):
         panel = render_scenarios(scenarios, alternatives) if phase == 0 else ""
+        if filename == "market.html" and scenarios is not None:
+            panel = render_scenario_outcome(data, (scenarios, *alternatives))
         if phase == 0 and not has_reference:
             panel = '<p>No pre-release EPS reference has been verified on a comparable basis for this event.</p>'
         html = render_phase(data, phase, timeline, panel, input_available=case_input is not None)
@@ -132,6 +134,46 @@ def write_replay_site(results, outdir, history=None, *, case_input=None):
         (outdir / "input.json").write_bytes(case_input)
     (outdir / "replay.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     return outdir / PHASES[0][0]
+
+
+def render_scenario_outcome(data, previews):
+    observed, _ = event(data)
+    if observed is None:
+        return ""
+
+    def result_cell(value, bounds, count, unit):
+        if value is None:
+            return "Observed return unavailable"
+        if bounds is None:
+            return f"Range unavailable ({count} comparable events)"
+        low, high = map(Decimal, bounds)
+        status = "Inside" if low <= value <= high else "Outside"
+        return f"{low:+.2f} to {high:+.2f} {unit}<br>{status} · {count} prior events"
+
+    rows = []
+    for preview in previews:
+        threshold = surprise_threshold(preview["surprise_threshold_pct"])
+        bucket = scenario_bucket(observed["actual_eps"], observed["reference_eps"], threshold)
+        if threshold is None:
+            label = "Any beat" if bucket == "beat" else "At or below the EPS reference"
+        else:
+            relation = "At least" if bucket == "at_least_threshold" else "Below"
+            label = f"{relation} +{threshold}% EPS surprise"
+        sample = preview["scenarios"][bucket]
+        stock = result_cell(observed["stock_return"], sample["stock_range_pct"], sample["stock_n"], "%")
+        relative = result_cell(observed["return"], sample["range_pp"], sample["n"], "pp")
+        rows.append(f'<tr><th scope="row">{escape(label)}</th><td>{stock}</td><td>{relative}</td></tr>')
+    stock_return = observed["stock_return"]
+    stock_label = f"Observed {stock_return:+.2f}%" if stock_return is not None else "Observed return unavailable"
+    relative_label = f'Observed {observed["return"]:+.2f} pp'
+    return ('<section class="research"><h2>Observed return versus the pre-release ranges</h2>'
+            '<p>These ranges use only comparable events whose outcomes were already known before this release. '
+            'Reported EPS selects the row for each threshold.</p>'
+            '<table><caption>Historical intervals for the realized EPS outcome</caption><thead>'
+            f'<tr><th scope="col">EPS outcome</th><th scope="col">Stock return range<br>{stock_label}</th>'
+            f'<th scope="col">Range versus {escape(previews[0]["benchmark"])}<br>{relative_label}</th></tr>'
+            f'</thead><tbody>{"".join(rows)}</tbody></table>'
+            '<p><a href="index.html">Open the pre-release scenarios</a></p></section>')
 
 
 def unavailable_range(count, minimum):
