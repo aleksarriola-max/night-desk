@@ -1,4 +1,4 @@
-"""Interrupt a synthetic publication on Archil and recover in a fresh exec."""
+"""Test interruption recovery and concurrent publication on Archil."""
 import hashlib
 import io
 import json
@@ -19,12 +19,40 @@ PROGRAM = """
 import json
 import os
 import sys
+import time
 from pathlib import Path
 import nd_engine as engine
 from helpers import filing, watch
 
 root = Path(os.environ['ND_ROOT'])
-if sys.argv[1] == 'interrupt':
+mode, coverage_id = sys.argv[1:]
+signal = root / 'writer-ready'
+if mode == 'hold':
+    original = engine.calculate_night
+
+    def hold_publication(*args, **kwargs):
+        signal.touch()
+        deadline = time.monotonic() + 45
+        try:
+            while signal.exists() and time.monotonic() < deadline:
+                time.sleep(.2)
+            assert not signal.exists(), "Competing publisher did not respond"
+        finally:
+            signal.unlink(missing_ok=True)
+        return original(*args, **kwargs)
+
+    engine.calculate_night = hold_publication
+    print(json.dumps(engine.night(attempt_id='3' * 32, coverage_id=coverage_id)))
+elif mode == 'compete':
+    deadline = time.monotonic() + 30
+    while not signal.exists() and time.monotonic() < deadline:
+        time.sleep(.2)
+    assert signal.exists(), "First publisher never entered the critical section"
+    try:
+        print(json.dumps(engine.night(attempt_id='4' * 32, coverage_id=coverage_id)))
+    finally:
+        signal.unlink(missing_ok=True)
+elif mode == 'interrupt':
     root.mkdir(exist_ok=True)
     watch('AAA')
     filing('AAA', '0001-26-000001', '8-K', '2026-12-10', '2.02,9.01')
@@ -38,14 +66,14 @@ if sys.argv[1] == 'interrupt':
             os._exit(75)
 
     engine.jl_append = interrupt_after_log
-    engine.night(attempt_id='1' * 32, coverage_id=sys.argv[2])
+    engine.night(attempt_id='1' * 32, coverage_id=coverage_id)
     raise RuntimeError('Fault injection did not hit the publication')
-else:
+elif mode == 'recover':
     journal = root / '.night-publish.json'
     assert journal.exists()
     assert len(engine.jl_read(root / 'briefs' / 'claims.jsonl')) == 2
     (root / '.night-publish').rmdir()
-    recovered = engine.night(attempt_id='2' * 32, coverage_id=sys.argv[2])
+    recovered = engine.night(attempt_id='2' * 32, coverage_id=coverage_id)
     assert recovered['wrote']
     assert not journal.exists()
     claims = engine.jl_read(root / 'briefs' / 'claims.jsonl')
@@ -56,6 +84,8 @@ else:
     assert not engine.night()['wrote']
     print(json.dumps({'interrupted_exit': 75, 'recovered_claims': len(claims),
                       'retry_published': True, 'repeat_published': False}))
+else:
+    raise ValueError(f'Unknown mode: {mode}')
 """
 
 
@@ -96,7 +126,23 @@ def main():
     recovered_journal = publication_journal_status(disk, prefix=prefix)
     if recovered_journal != "absent":
         raise SystemExit(f"Recovered publication journal status: {recovered_journal}")
+    holder = disk.exec(f"{command} hold {COVERAGE_ID}", env=env, stream=True, timeout_seconds=75)
+    try:
+        contender = disk.exec(f"{command} compete {COVERAGE_ID}", env=env, stream=True, timeout_seconds=75).wait()
+    finally:
+        held = holder.wait()
+    if contender.exit_code or held.exit_code:
+        raise SystemExit(f"Concurrent publication check failed: {contender.stderr} {held.stderr}")
+    competing = json.loads(contender.stdout)
+    held_result = json.loads(held.stdout)
+    if competing.get("ok") is not False or "already publishing" not in competing.get("error", ""):
+        raise SystemExit(f"Competing publisher did not report lock contention: {competing}")
+    if not held_result["ok"] or held_result["wrote"]:
+        raise SystemExit(f"Unexpected result from the first publisher: {held_result}")
+    if find_committed_run(disk, "4" * 32, COVERAGE_ID, prefix=prefix) is not None:
+        raise SystemExit("Competing attempt unexpectedly recorded a publication")
     print(json.dumps({**result, "confirmed_from_archil": True, "rolled_back_unconfirmed": True,
+                      "concurrent_attempt_rejected": True,
                       "journal_after_interrupt": interrupted_journal, "journal_after_recovery": recovered_journal}, indent=2))
 
 
