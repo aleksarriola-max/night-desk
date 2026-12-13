@@ -275,6 +275,30 @@ def verify_static_review(page, base_url):
     expect(page.get_by_role("table", name="Available observations and sources")).to_be_visible()
 
 
+def verify_brief_evidence_revision(page, base_url):
+    page.goto(base_url + "morning-brief.html?research=eps&unread=1")
+    rows = page.locator("[data-observation-kind=eps]")
+    row = rows.first
+    ticker = row.get_attribute("data-watch-row")
+    latest = row.get_attribute("data-observation")
+    previous = "a" * 64
+    assert latest != previous
+    versions = rows.evaluate_all("rows => rows.map(row => row.dataset.observation)")
+    page.evaluate("""({versions, previous}) => {
+      localStorage.setItem('night-desk.read-observations.v1', JSON.stringify([previous]));
+      localStorage.setItem('night-desk.brief-eps-visit.v1', JSON.stringify([previous, ...versions]));
+      sessionStorage.removeItem('night-desk.brief-eps-visit.v1');
+    }""", {"versions": versions[1:], "previous": previous})
+    page.reload()
+    note = page.locator("[data-eps-visit-status]")
+    expect(note).to_contain_text("1 new or updated EPS observation")
+    expect(note).to_contain_text(ticker)
+    expect(row).to_be_visible()
+    expect(row.get_by_role("button", name="Mark read", exact=True)).to_be_visible()
+    page.reload()
+    expect(note).to_contain_text("1 new or updated EPS observation")
+
+
 def verify_keyboard_drawer(page, base_url):
     page.goto(base_url + "earnings.html#close")
     skip = page.get_by_role("link", name="Skip to content")
@@ -351,6 +375,9 @@ def check_review_journey(root, *, chromium=None):
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch(executable_path=chromium)
                 base_url = f"http://127.0.0.1:{server.server_port}{REVIEW_PREFIX}"
+                revision = browser.new_page(viewport={"width": 390, "height": 900}, reduced_motion="reduce")
+                verify_brief_evidence_revision(revision, base_url)
+                revision.context.close()
                 compact = browser.new_page(viewport={"width": 320, "height": 740}, reduced_motion="reduce")
                 verify_keyboard_drawer(compact, base_url)
                 compact.context.close()

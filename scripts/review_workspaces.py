@@ -260,6 +260,37 @@ if (visitPanel?.dataset.briefRun) {
   } catch {}
   try { localStorage.setItem(visitKey, JSON.stringify(current)); } catch {}
 }
+const epsVisit = workspace.querySelector('[data-eps-visit]');
+const epsRows = rows.filter(row => row.dataset.observationKind === 'eps');
+let priorEpsVersions = null;
+if (epsVisit && epsRows.length) {
+  const latest = epsRows.map(row => row.dataset.observation).sort();
+  const key = 'night-desk.brief-eps-visit.v1';
+  const signature = latest.join(':');
+  try { priorEpsVersions = JSON.parse(localStorage.getItem(key) || 'null'); } catch {}
+  try {
+    const tab = JSON.parse(sessionStorage.getItem(key) || 'null');
+    if (tab?.current === signature) priorEpsVersions = tab.previous;
+    sessionStorage.setItem(key, JSON.stringify({current: signature, previous: priorEpsVersions}));
+  } catch {}
+  try { localStorage.setItem(key, JSON.stringify(latest)); } catch {}
+}
+function renderEpsVisit() {
+  if (!epsVisit) return;
+  const status = epsVisit.querySelector('[data-eps-visit-status]');
+  if (!Array.isArray(priorEpsVersions)) {
+    status.textContent = 'This device has no earlier EPS evidence snapshot to compare.';
+    return;
+  }
+  const seen = new Set(priorEpsVersions);
+  const changes = epsRows.filter(row => !seen.has(row.dataset.observation)
+    && (!watchOnly || saved.has(row.dataset.watchRow)));
+  const scope = watchOnly ? ' for followed companies' : '';
+  status.textContent = changes.length
+    ? changes.length + (changes.length === 1 ? ' new or updated EPS observation' : ' new or updated EPS observations')
+      + scope + ' since your previous visit. ' + [...new Set(changes.map(row => row.dataset.watchRow))].join(', ') + '.'
+    : 'No new or updated EPS observations' + scope + ' since your previous visit.';
+}
 function renderBriefVisit() {
   if (!visitPanel?.dataset.briefRun) return;
   const status = visitPanel.querySelector('[data-brief-visit-summary]');
@@ -340,6 +371,7 @@ function render(message = '') {
   list.replaceChildren();
   renderDesk();
   renderBriefVisit();
+  renderEpsVisit();
   undo.hidden = !lastRemoved;
   if (lastRemoved) undo.textContent = 'Undo unfollowing ' + lastRemoved;
   for (const ticker of [...saved].sort()) {
@@ -791,6 +823,9 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, fest
         '<button type="button" data-undo-read hidden>Undo read status change</button> '
         '<span data-brief-count role="status"></span></section>'
     )
+    eps_visit = ('<section class="nd-card" data-eps-visit><h2>Historical EPS updates</h2>'
+                 '<p role="status" data-eps-visit-status>Open the historical evidence below.</p></section>'
+                 if observations_feed and observations_feed["observations"] else "")
     save_page("morning-brief.html", "Morning brief", "Verified overnight research",
-              brief_visit_section(nightly_state) + personal_desk(events, heading="Your watchlist brief", nightly_state=nightly_state) + nightly + brief_filters + nightly_filing_section(nightly_state)
+              brief_visit_section(nightly_state) + eps_visit + personal_desk(events, heading="Your watchlist brief", nightly_state=nightly_state) + nightly + brief_filters + nightly_filing_section(nightly_state)
               + ((P.brief_paper(night) if night else brief) if not nightly else "") + (observation_section(observations_feed) if observations_feed else "") + '<p><a href="earnings-week.html?watch=1">See upcoming calls for your watchlist</a></p>')
