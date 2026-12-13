@@ -61,3 +61,13 @@ python scripts/measure_archil_incremental.py out/incremental.json --disk YOUR_SC
 ```
 
 Compare three trials per configuration, alternating the execution order. Detection hashes every snapshot input and matches the cache by input and replay engine hash. Replay starts up to the configured number of workers and writes only changed output. Verification checks all result bytes on Archil, including the reused results, and commits a complete manifest. Its digest must equal the independent full recomputation of that snapshot. Stage and seed costs are excluded; they are not savings per trial. The phase timings include fresh exec overhead. Worker rows in the receipt separately record their compute and result write time. An unchanged run starts zero replay workers at either concurrency setting. [Initial Archil run](https://github.com/aleksarriola-max/night-desk/actions/runs/49164719552)
+
+## Micron EPS scenarios from one checkpoint
+
+Both forks start from the verified any-beat seal for Micron Q1 FY2027. The shared reference is the company's $38.15 non-GAAP diluted EPS guidance midpoint, rather than an analyst consensus. The fork inputs are hypothetical $39.15 and $37.15. The above-reference cohort has 11 comparable events. The below-reference input falls into the sealed meet-or-miss bucket, which has no qualified cases. The worker reports the existing historical figures or abstains; it does not create a forecast.
+
+```bash
+python scripts/check_micron_scenario_forks.py out/micron-scenario-forks.json
+```
+
+The experiment checks the disk's original seal against the pinned registry before staging the scratch sandbox. Both forks start from one paused checkpoint and write distinct output bytes. Each output hash stays unchanged after its sibling runs, and the resumed parent has the same seal hash and no scenario output. The downloadable receipt includes the seal ID, checkpoint fingerprint, measured times, and full output hashes. [Archil run](https://github.com/aleksarriola-max/night-desk/actions/runs/49165926002) · [Scenario receipt](evidence/micron-scenario-forks.json)
