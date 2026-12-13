@@ -457,6 +457,8 @@ def expected_transcript_receipts(plan):
     cases = {
         ("AMD", "2023Q4", 3): ("amd-fy23q4", "current_call"),
         ("AMD", "2023Q4", 15): ("amd-fy23q4", "call_qa"),
+        ("AMD", "2024Q1", 3): ("amd-fy24q1", "current_call"),
+        ("AMD", "2024Q1", 10): ("amd-fy24q1", "call_qa"),
         ("AMD", "2024Q4", 2): ("amd-fy24q4", "current_call"),
         ("AMD", "2024Q4", 8): ("amd-fy24q4", "call_qa"),
         ("AMD", "2024Q3", 4): ("amd-fy24q3", "current_call"),

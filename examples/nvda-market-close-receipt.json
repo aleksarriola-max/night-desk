@@ -1098,7 +1098,7 @@
     },
     "amd-fy24q1": {
       "case": "amd-fy24q1",
-      "input_sha256": "d2e2df6deb63e3cadd4592a19d1c8abf82b9cae81c3d7da1b6021db11ce721bb",
+      "input_sha256": "67c5ec03a93fc97be17b2d941fe4e73425a96ff5812ae2084041fc79edede5a9",
       "dates": [
         "2024-04-30",
         "2024-05-01"
