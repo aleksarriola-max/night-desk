@@ -299,8 +299,13 @@ def test_check_run_confirms_a_held_publication_by_digest(monkeypatch, tmp_path, 
     import json
     from nightdesk import cli
 
-    attempt, coverage = "a" * 32, "b" * 64
+    attempt = "a" * 32
+    stages = {"earnings": {"retried_tickers": 2, "recovered_tickers": 0,
+                          "retry_tickers": ["AMD", "AVGO"], "retry_recovered_tickers": []}}
+    coverage_raw = json.dumps({"retries_by_source": stages}).encode()
+    coverage = hashlib.sha256(coverage_raw).hexdigest()
     disk = Disk()
+    disk.objects[f"coverage/{coverage}.json"] = coverage_raw
     key = f"attempts/held/{attempt}.json"
     original = {"attempt_id": attempt, "coverage_sha256": coverage,
                 "reason": "coverage_budget_exceeded", "published": False,
@@ -309,6 +314,7 @@ def test_check_run_confirms_a_held_publication_by_digest(monkeypatch, tmp_path, 
     report = tmp_path / "run-report.json"
     report_data = {"attempt_id": attempt, "coverage_sha256": coverage, "run": original["run"], "ticker_count": 3,
                    "publication_withheld": True, "published": False,
+                   "stages": stages,
                    "source_failures": {"earnings": {"AMD": "timeout", "AVGO": "timeout"}},
                    "held_receipt_sha256": hashlib.sha256(disk.objects[key]).hexdigest()}
     report.write_text(json.dumps(report_data), encoding="utf-8")
@@ -317,6 +323,10 @@ def test_check_run_confirms_a_held_publication_by_digest(monkeypatch, tmp_path, 
     cli.cmd_check_run(args)
     confirmed = json.loads(capsys.readouterr().out)
     assert confirmed["status"] == "publication_withheld" and not confirmed["mismatched_report_fields"]
+    report.write_text(json.dumps({**report_data, "stages": {}}), encoding="utf-8")
+    with pytest.raises(SystemExit, match="1"):
+        cli.cmd_check_run(args)
+    assert json.loads(capsys.readouterr().out)["mismatched_report_fields"] == ["stages.retry_diagnostics"]
     changed = {**report_data, "ticker_count": 4, "source_failures": {"earnings": {"AMD": "timeout"}}}
     report.write_text(json.dumps(changed), encoding="utf-8")
     with pytest.raises(SystemExit, match="1"):

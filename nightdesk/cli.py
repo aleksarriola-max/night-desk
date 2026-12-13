@@ -262,8 +262,10 @@ def cmd_run(a):
     ambiguous_eps = {row["ticker"]: row["ambiguous_history_dates"]
                      for result in outcomes["earnings"] for row in result.get("results", [])
                      if row.get("ambiguous_history_dates")}
+    retries_by_source = retry_diagnostics(timings)
     cov = json.dumps({"failed": {ticker: " | ".join(reasons) for ticker, reasons in failed.items()},
                       "skipped_sources": skipped_sources, "by_source": source_coverage,
+                      **({"retries_by_source": retries_by_source} if retries_by_source else {}),
                       **({"ambiguous_eps": ambiguous_eps} if ambiguous_eps else {})},
                      sort_keys=True, indent=1)
     errs = [error for stage in outcomes.values() for error in errs_of(stage)]
@@ -391,6 +393,12 @@ def restore_run_artifacts(disk, destination, report, result):
     return str(destination)
 
 
+def retry_diagnostics(stages):
+    fields = ("retried_tickers", "recovered_tickers", "retry_tickers", "retry_recovered_tickers")
+    return {source: {key: details.get(key) for key in fields}
+            for source, details in stages.items() if details.get("retry_tickers") is not None}
+
+
 def cmd_check_run(a):
     """Inspect the exact attempt named in a local run report."""
     import re
@@ -402,22 +410,29 @@ def cmd_check_run(a):
             or not isinstance(coverage_id, str) or not re.fullmatch(r"[0-9a-f]{64}", coverage_id)):
         raise SystemExit("Run report requires a valid attempt ID and coverage SHA-256.")
     disk = A.connect(a.disk, create=False)
+    expected_retries = retry_diagnostics(report.get("stages", {}))
+    archived_coverage = A.read(disk, f"coverage/{coverage_id}.json")
+    archive_matches = archived_coverage and hashlib.sha256(archived_coverage.encode()).hexdigest() == coverage_id
+    archived_retries = json.loads(archived_coverage).get("retries_by_source", {}) if archive_matches else {}
+    retry_mismatches = ["stages.retry_diagnostics"] if expected_retries != archived_retries else []
+    if archived_coverage and not archive_matches:
+        retry_mismatches.append("coverage_sha256")
     destination = getattr(a, "restore_to", None)
     if report.get("publication_withheld") is True:
         if destination is not None:
             raise SystemExit("A held preview has no committed result to restore.")
         archived = A.read(disk, f"attempts/held/{attempt_id}.json")
         receipt = None
-        mismatches = []
+        mismatches = retry_mismatches.copy()
         if archived and hashlib.sha256(archived.encode()).hexdigest() == report.get("held_receipt_sha256"):
             candidate = json.loads(archived)
             if (isinstance(candidate, dict) and candidate.get("attempt_id") == attempt_id
                     and candidate.get("coverage_sha256") == coverage_id and candidate.get("published") is False
                     and candidate.get("reason") == "coverage_budget_exceeded"):
                 receipt = candidate
-                mismatches = [field for field in ("run", "published", "ticker_count")
+                mismatches.extend(field for field in ("run", "published", "ticker_count")
                               if report.get(field) is not None and (type(report[field]) is not type(receipt.get(field))
-                                                                   or report[field] != receipt[field])]
+                                                                   or report[field] != receipt[field]))
                 if (failures := report.get("source_failures")) is not None:
                     if (not isinstance(failures, dict) or any(not isinstance(rows, dict) for rows in failures.values())
                             or sorted({ticker for rows in failures.values() for ticker in rows}) != receipt.get("failed_tickers")):
@@ -442,6 +457,7 @@ def cmd_check_run(a):
         if committed is not None and archive_field in committed and report.get(field) is not None
         and (type(report[field]) is not type(committed[archive_field]) or report[field] != committed[archive_field])
     ]
+    mismatches.extend(retry_mismatches)
     if mismatches:
         status = "run_report_mismatch"
     if has_result and result is None:
