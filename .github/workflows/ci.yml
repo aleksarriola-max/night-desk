@@ -127,6 +127,9 @@ jobs:
           fi
           python scripts/check_consensus.py "${args[@]}" > out/replay/consensus-receipts.tmp
           mv out/replay/consensus-receipts.tmp out/replay/consensus-receipts.json
+      - name: Benchmark replay fan-out on the verified corpus
+        if: steps.replay.outputs.checked == 'true' && github.ref == 'refs/heads/main'
+        run: python scripts/measure_archil_replays.py out/replay/archil-replay-benchmark.json --disk nightdesk
       - name: Seal the replay bundle and verify its inventory
         if: steps.replay.outputs.checked == 'true'
         env:
@@ -166,10 +169,12 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Measure mounted replay fan-out and verify the result in a fresh microVM
         run: python scripts/measure_archil_replays.py out/benchmark/archil.json --disk nightdesk
+      - name: Recover and time a controlled interruption
+        run: python scripts/check_publish_recovery.py > out/benchmark/publication-recovery.json
       - uses: actions/upload-artifact@v5
         with:
           name: night-desk-archil-replay-benchmark
-          path: out/benchmark/archil.json
+          path: out/benchmark/*.json
           if-no-files-found: error
 
   deploy-review:

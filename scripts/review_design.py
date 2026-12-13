@@ -8,6 +8,7 @@ from shutil import copyfile
 from statistics import median
 
 from nightdesk.return_study import scenario_bucket
+from scripts.review_archil_experiment import experiment
 from scripts.review_workspaces import write_workspaces
 from scripts.review_cover import STYLE as COVER_STYLE, SCRIPT as COVER_SCRIPT, cover_markup
 from nightdesk.review_theme import STYLE, display_time, document, festive_decoration, sidebar
@@ -202,7 +203,8 @@ if(oldSections[location.hash])location.replace(oldSections[location.hash]);
                    f'<div class="nd-verified"><small>ARCHIVED STATE</small><strong>{verified}</strong>'
                    '<a class="nd-stamp" href="publication-recovery-receipt.json">Open recovery receipt</a>'
                    '</div></div></section>')
-    proof_body = (proof_intro + diagram + '<div class="nd-grid nd-two">'
+    benchmark = read(root, "archil-replay-benchmark.json", {})
+    proof_body = (proof_intro + experiment(recovery, benchmark) + diagram + '<div class="nd-grid nd-two">'
                   + card("Durable workspace", "What the disk keeps",
                          '<ul><li>Earlier filings for paragraph-level diffs</li><li>Dated research snapshots</li>'
                          '<li>Pre-release seals and their archived inputs</li></ul>')
