@@ -16,7 +16,8 @@ def case(i, *, delayed=False):
                     "return_vs_benchmark_pp": str(3 if i % 2 else -3)},
         "observations": {
             "adjusted_eps": {"available": known.isoformat(), "value": "3" if i % 2 else "1"},
-            "adjusted_eps_reference": {"available": cutoff.isoformat(), "value": "2"},
+            "adjusted_eps_reference": {"available": cutoff.isoformat(), "value": "2",
+                                       "unit": "USD/share", "url": "https://example.com/eps-reference"},
             "after_close": {"available": known.isoformat()},
             "benchmark_after_close": {"available": known.isoformat()},
         },
