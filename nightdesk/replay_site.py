@@ -239,9 +239,11 @@ def render_scenarios(data, alternatives=()):
         return ""
     pooled = data["pooled_baseline"]
     minimum = data["minimum_comparables"]
+    reference = data["eps_reference"]
+    label = escape(reference.get("label", "Pre-release EPS reference"))
     table = scenario_table((
-        ("EPS beats the estimate", data["scenarios"]["beat"]),
-        ("EPS meets or misses the estimate", data["scenarios"]["meet_or_miss"]),
+        ("Reported EPS above reference", data["scenarios"]["beat"]),
+        ("Reported EPS at or below reference", data["scenarios"]["meet_or_miss"]),
         ("Company history", data["baseline"]),
         ("Peer history", pooled),
     ), minimum)
@@ -256,7 +258,7 @@ def render_scenarios(data, alternatives=()):
             f'<details><summary>EPS surprise of at least +{escape(threshold)}%</summary>{table_at_threshold}</details>'
         )
     threshold_panel = '<h3>Other surprise thresholds</h3>' + "".join(thresholds) if thresholds else ""
-    if Decimal(data["eps_reference"]["value"]) <= 0:
+    if Decimal(reference["value"]) <= 0:
         threshold_panel = "<p>Percentage thresholds require a positive EPS reference.</p>"
     elif any(item["reasons"] == ["nonpositive_eps_reference_for_percentage_threshold"]
              for alternative in alternatives for item in alternative["excluded_input_cases"]):
@@ -291,6 +293,7 @@ def render_scenarios(data, alternatives=()):
     if items:
         excluded += f"<h3>Excluded historical events</h3><ul>{''.join(items)}</ul>"
     return (f'<section class="research"><h2>Pre-release scenarios</h2>'
+            f'<p>{label} · {comparison_value(reference, "USD/share")} USD per share</p>'
             f'<p>Middle 50% of historical stock returns and returns relative to {benchmark}. '
             f'Each range requires at least {data["minimum_comparables"]} comparable events. '
             'Direction counts describe observed stock moves.</p>'
