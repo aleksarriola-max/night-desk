@@ -173,6 +173,7 @@ def verify(path, captures, retained=None, *, primary=False):
         "amd-fy24q3": (2, "AMD Advanced Micro Devices Inc"),
         "amd-fy26q1": (3, r"AMD AMD Advanced Advanced Micro Devices Micro Devices Inc[.] Inc[.]"),
         "amd-fy26q2": (3, r"AMD Advanced Micro Devices Inc[.]"),
+        "amd-fy24q1": (4, "AMD Advanced Micro Devices Inc"),
         "amd-fy24q2": (3, "AMD Advanced Micro Devices Inc"),
         "amd-fy24q4": (3, "AMD Advanced Micro Devices Inc"),
         "amd-fy25q1": (3, "AMD AMD Advanced Advanced Micro Devices Micro Devices Inc Inc"),
@@ -209,7 +210,7 @@ def verify(path, captures, retained=None, *, primary=False):
             dated_calendar = publisher_stamp is not None or path.stem in {
                 "avgo-fy26q1", "avgo-fy26q2",
                 "nvda-fy24q3", "nvda-fy24q4", "nvda-fy25q4", "avgo-fy25q1", "avgo-fy25q2",
-                "amd-fy24q2", "amd-fy24q4", "amd-fy25q1", "amd-fy25q2", "amd-fy25q4",
+                "amd-fy24q1", "amd-fy24q2", "amd-fy24q4", "amd-fy25q1", "amd-fy25q2", "amd-fy25q4",
             }
             issue_date = available.date() if dated_calendar else None
             value, evidence, stamp = weekly_pdf_evidence(

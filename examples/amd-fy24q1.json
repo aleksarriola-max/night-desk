@@ -1,0 +1,100 @@
+{
+  "schema": 2,
+  "ticker": "AMD",
+  "cik": "0000002488",
+  "quarter": "Q1 FY2024",
+  "quarter_end": "2024-03-30",
+  "cutoff": "2024-04-30T16:00:00-04:00",
+  "benchmark": "Nasdaq Composite",
+  "study_cohort": {
+    "eps_basis": "issuer-adjusted-diluted",
+    "eps_adjustment_policy": "excludes-stock-based-compensation",
+    "estimate_method": "newsquawk-reported-consensus",
+    "market_window": "regular-close-to-next-regular-close",
+    "price_basis": "regular-close-split-adjusted"
+  },
+  "sources": {
+    "release": {
+      "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248824000054/q12024991.htm",
+      "available": "2024-04-30T16:16:31-04:00"
+    },
+    "newsquawk": {
+      "url": "https://www.newsquawk.com/research_sheets/35418/download#page=4",
+      "available": "2024-04-29T23:59:59Z"
+    },
+    "prices": {
+      "url": "https://query1.finance.yahoo.com/v8/finance/chart/AMD?period1=1714435200&period2=1714608000&interval=1d"
+    },
+    "benchmark": {
+      "url": "https://fred.stlouisfed.org/data/NASDAQCOM"
+    }
+  },
+  "observations": {
+    "adjusted_eps_reference": {
+      "source": "newsquawk",
+      "locator": "Weekly US Earnings Estimates, page 4, AMD row",
+      "value": "0.61",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted",
+      "label": "Newsquawk consensus"
+    },
+    "revenue": {
+      "source": "release",
+      "locator": "Condensed Consolidated Statements of Operations, March 30, 2024, Net revenue",
+      "value": "5.473",
+      "unit": "USD billions"
+    },
+    "gaap_eps": {
+      "source": "release",
+      "locator": "Lead paragraph, diluted GAAP EPS",
+      "value": "0.07",
+      "unit": "USD/share",
+      "basis": "gaap-diluted"
+    },
+    "adjusted_eps": {
+      "source": "release",
+      "locator": "Lead paragraph, diluted non-GAAP EPS",
+      "value": "0.62",
+      "unit": "USD/share",
+      "basis": "issuer-adjusted-diluted"
+    },
+    "before_close": {
+      "source": "prices",
+      "locator": "2024-04-30 regular close",
+      "value": "158.38",
+      "unit": "USD/share",
+      "available": "2024-04-30T16:00:00-04:00"
+    },
+    "after_close": {
+      "source": "prices",
+      "locator": "2024-05-01 regular close",
+      "value": "144.27",
+      "unit": "USD/share",
+      "available": "2024-05-01T16:00:00-04:00"
+    },
+    "benchmark_before_close": {
+      "source": "benchmark",
+      "locator": "2024-04-30 regular close",
+      "value": "15657.820",
+      "unit": "index points",
+      "available": "2024-04-30T16:00:00-04:00"
+    },
+    "benchmark_after_close": {
+      "source": "benchmark",
+      "locator": "2024-05-01 regular close",
+      "value": "15605.480",
+      "unit": "index points",
+      "available": "2024-05-01T16:00:00-04:00"
+    }
+  },
+  "market_window": {
+    "timing": "after_close",
+    "before_close": "2024-04-30T16:00:00-04:00",
+    "after_close": "2024-05-01T16:00:00-04:00",
+    "release_session_open": "2024-04-30T09:30:00-04:00",
+    "release_session_close": "2024-04-30T16:00:00-04:00",
+    "quote_basis": "split-adjusted-close",
+    "split_factor": "1",
+    "calendar_source": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+  }
+}

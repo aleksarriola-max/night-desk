@@ -62,6 +62,7 @@ accession, filing_date, description = {
     'amd-fy24q3': ('0000002488-24-000161', '2024-10-29', 'third quarter of 2024'),
     'amd-fy26q1': ('0000002488-26-000072', '2026-05-05', 'first quarter of 2026'),
     'amd-fy26q2': ('0000002488-26-000121', '2026-08-04', 'second quarter of 2026'),
+    'amd-fy24q1': ('0000002488-24-000054', '2024-04-30', 'first quarter of 2024'),
     'amd-fy24q2': ('0000002488-24-000121', '2024-07-30', 'second quarter of 2024'),
     'amd-fy24q4': ('0000002488-25-000009', '2025-02-04', 'fourth quarter of 2024'),
     'amd-fy25q1': ('0000002488-25-000045', '2025-05-06', 'first quarter of 2025'),
@@ -86,6 +87,7 @@ accession, filing_date, description = {
 ticker, cik = {
     'amd-fy24q3': ('AMD', '2488'),
     'amd-fy25q3': ('AMD', '2488'),
+    'amd-fy24q1': ('AMD', '2488'),
     'amd-fy24q2': ('AMD', '2488'),
     'amd-fy24q4': ('AMD', '2488'),
     'amd-fy25q1': ('AMD', '2488'),
@@ -191,6 +193,12 @@ with TemporaryDirectory() as root:
             'revenue': (rf'{lead} [$]([0-9.]+) billion', 1),
             'gaap_eps': (rf'net income (?:was|of) [$]{re.escape(gaap_income)} and diluted earnings per share (?:was|of) [$]([0-9]+[.][0-9]+)', 1),
             'adjusted_eps': (rf'net income was (?:a record )?[$]{re.escape(adjusted_income)} and diluted earnings per share was [$]([0-9]+[.][0-9]+)', 1),
+        }
+    if period == 'amd-fy24q1':
+        patterns = {
+            'revenue': (r'^Net revenue\s+[$]\s*([0-9,]+)\s+[$]\s*[0-9,]+\s+[$]\s*[0-9,]+\s+Cost of sales', 1),
+            'gaap_eps': (r'net income of [$]123 million and diluted earnings per share of [$]([0-9.]+)[.]', 1),
+            'adjusted_eps': (r'net income was [$]1[.]0 billion and diluted earnings per share was [$]([0-9.]+)[.]', 1),
         }
     if period == 'amd-fy25q4':
         patterns = {
@@ -361,10 +369,18 @@ with TemporaryDirectory() as root:
         matches = [(number, match.group(group), nd_common.sha(line))
                    for number, line in enumerate(text.decode('utf-8').splitlines(), start=1)
                    for match in re.finditer(pattern, line)]
+        if period == 'amd-fy24q1' and name == 'revenue':
+            normalized = text.decode('utf-8')
+            matches = []
+            for match in re.finditer(pattern, normalized, flags=re.MULTILINE):
+                offset = match.start(1)
+                number = normalized.count('\n', 0, offset) + 1
+                line = normalized.splitlines()[number - 1]
+                matches.append((number, match.group(group), nd_common.sha(line)))
         if len(matches) != 1:
             raise ValueError(f'{name}: expected one matching line in the SEC exhibit, got {len(matches)}')
         number, value, line_hash = matches[0]
-        if (ticker == 'AVGO' or period in ('amd-fy26q1', 'amd-fy26q2')) and name == 'revenue':
+        if (ticker == 'AVGO' or period in ('amd-fy24q1', 'amd-fy26q1', 'amd-fy26q2')) and name == 'revenue':
             value = str(Decimal(value.replace(',', '')) / 1000)
         if period in ('mu-fy23q1', 'mu-fy23q2', 'mu-fy23q3', 'mu-fy23q4', 'mu-fy24q1') and name in ('gaap_eps', 'adjusted_eps'):
             value = '-' + value
@@ -471,7 +487,7 @@ def main():
     disk.put_object(key, raw, "application/zip")
     env = {"PYTHONPATH": archil_io.PYLIB, "SEC_UA": "NightDesk-hackathon " + os.environ["SEC_CONTACT"]}
     checks = {}
-    for period in ("mu-fy22q1", "mu-fy22q2", "mu-fy22q3", "mu-fy22q4", "mu-fy23q1", "mu-fy23q2", "mu-fy23q3", "mu-fy23q4", "mu-fy24q1", "mu-fy24q2", "mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q1", "avgo-fy25q2", "avgo-fy25q3", "avgo-fy25q4", "avgo-fy26q1", "avgo-fy26q2", "avgo-fy26q3", "avgo-fy26q4", "amd-fy24q2", "amd-fy24q3", "amd-fy24q4", "amd-fy25q1", "amd-fy25q2", "amd-fy25q3", "amd-fy25q4", "amd-fy26q1", "amd-fy26q2", "amd-fy26q3", "fy24q3", "fy24q4", "fy25q1", "fy25q2", "fy25q3", "fy25q4", "fy26q1", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
+    for period in ("mu-fy22q1", "mu-fy22q2", "mu-fy22q3", "mu-fy22q4", "mu-fy23q1", "mu-fy23q2", "mu-fy23q3", "mu-fy23q4", "mu-fy24q1", "mu-fy24q2", "mu-fy24q3", "mu-fy24q4", "mu-fy25q1", "mu-fy25q2", "mu-fy25q3", "mu-fy25q4", "mu-fy26q1", "mu-fy26q2", "mu-fy26q3", "mu-fy26q4", "avgo-fy25q1", "avgo-fy25q2", "avgo-fy25q3", "avgo-fy25q4", "avgo-fy26q1", "avgo-fy26q2", "avgo-fy26q3", "avgo-fy26q4", "amd-fy24q1", "amd-fy24q2", "amd-fy24q3", "amd-fy24q4", "amd-fy25q1", "amd-fy25q2", "amd-fy25q3", "amd-fy25q4", "amd-fy26q1", "amd-fy26q2", "amd-fy26q3", "fy24q3", "fy24q4", "fy25q1", "fy25q2", "fy25q3", "fy25q4", "fy26q1", "fy26q2", "fy26q3", "q4", "q1", "q2", "q3"):
         result = disk.exec(f"python3 /mnt/archil/{key} {period}", env=env,
                            stream=True, timeout_seconds=150).wait()
         if result.exit_code:
