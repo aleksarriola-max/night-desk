@@ -69,6 +69,14 @@ def test_collection_discovers_cases_and_uses_only_earlier_cutoffs(tmp_path):
     assert (destination / "input.json").read_bytes() == (source / "nvda-fy27q3.json").read_bytes()
     create_manifest(destination)
     verify_manifest(destination)
+    original = before.read_bytes()
+    preview = json.loads(original)
+    preview["pooled_training_inputs"].pop()
+    before.write_text(json.dumps(preview), encoding="utf-8")
+    create_manifest(destination)
+    with pytest.raises(ValueError, match="nvda-fy26q4: pre-release scenarios differ"):
+        verify_manifest(destination)
+    before.write_bytes(original)
     replay_path = destination / "replay.json"
     report = json.loads(replay_path.read_bytes())
     report[-1]["metrics"]["close_to_close_return_pct"] = "9000.00"

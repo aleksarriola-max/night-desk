@@ -1151,11 +1151,11 @@ def verify_bundle_replays(root, files):
         return
     if {case.get("input") for case in cases} != embedded or len(cases) != len(embedded):
         raise ValueError("Replay input inventory does not match the bundled cases")
-    from nightdesk.replay import verify_phases
+    from nightdesk.replay import timestamp, verify_phases
     from nightdesk.research_checks import evaluate_checks
-    from nightdesk.return_study import threshold_sensitivity, validate
+    from nightdesk.return_study import scenario_preview_with_thresholds, threshold_sensitivity, validate
 
-    completed, inputs = {}, {}
+    completed, inputs, setups = {}, {}, {}
     for case in cases:
         name = case["case"]
         if name in completed or case.get("input") not in files or case.get("replay") not in files:
@@ -1169,10 +1169,26 @@ def verify_bundle_replays(root, files):
         if actual != case["input_sha256"]:
             raise ValueError(f"Replay input hash differs for {name}")
         completed[name] = report[-1]
+        setups[name] = report[0]
         identity = report[-1]["ticker"], report[-1]["quarter"]
         if identity in inputs:
             raise ValueError(f"Duplicate replay for {' '.join(identity)}")
         inputs[identity] = raw
+
+    previews = {name for name in files if Path(name).name == "pre-release-scenarios.json"}
+    cutoffs = {name: timestamp(setup["cutoff"]) for name, setup in setups.items()}
+    for case in cases:
+        path = Path(case["replay"]).with_name("pre-release-scenarios.json").as_posix()
+        if path not in previews:
+            continue
+        name = case["case"]
+        prior = [result for key, result in completed.items() if cutoffs[key] < cutoffs[name]]
+        expected = scenario_preview_with_thresholds(setups[name], prior)
+        if json.loads((root / path).read_bytes()) != expected:
+            raise ValueError(f"{name}: pre-release scenarios differ from the prior bundled replays")
+        previews.remove(path)
+    if previews:
+        raise ValueError("Unmatched pre-release scenario files in the bundle")
 
     if "market-close-receipt.json" in files and "evidence-coverage.json" not in files:
         market = json.loads((root / "market-close-receipt.json").read_bytes())

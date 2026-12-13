@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import quote, urlsplit
 
 from .replay import phases, replay
-from .return_study import SURPRISE_THRESHOLDS, event, scenario_bucket, scenario_preview, surprise_threshold
+from .return_study import event, scenario_bucket, scenario_preview_with_thresholds, surprise_threshold
 
 PHASES = (
     ("index.html", "Before the release"),
@@ -97,24 +97,22 @@ def build_replay_site(case_path, outdir, history=None):
     return write_replay_site(phases(raw), outdir, history, case_input=raw)
 
 
-def write_replay_site(results, outdir, history=None, *, case_input=None):
+def write_replay_site(results, outdir, history=None, *, case_input=None, history_links=None):
     if case_input is not None:
         digest = sha256(case_input).hexdigest()
         if any(result["input_sha256"] != digest for result in results):
             raise ValueError("Replay input differs from the recorded stage hashes")
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
-    scenarios, alternatives = None, []
+    scenarios, alternatives, prior = None, [], []
     before = results[0]["observations"]
     has_reference = "study_eps_reference" in before or "adjusted_eps_reference" in before
     if history is not None and has_reference:
         prior = [replay(path) for path in history]
-        scenarios = scenario_preview(results[0], prior)
-        if Decimal(scenarios["eps_reference"]["value"]) > 0:
-            alternatives = [scenario_preview(results[0], prior, threshold_pct=pct) for pct in SURPRISE_THRESHOLDS]
+        scenarios = scenario_preview_with_thresholds(results[0], prior)
+        alternatives = scenarios["threshold_alternatives"]
         (outdir / "pre-release-scenarios.json").write_text(
-            json.dumps({**scenarios, "threshold_alternatives": alternatives}, indent=2) + "\n",
-            encoding="utf-8",
+            json.dumps(scenarios, indent=2) + "\n", encoding="utf-8",
         )
     timeline = PHASES[:len(results)]
     if len(results) == len(PHASES) and "after_close" not in results[2]["observations"]:
@@ -123,7 +121,10 @@ def write_replay_site(results, outdir, history=None, *, case_input=None):
         timeline = tuple((page, "Release session closed" if page == "market.html" else label)
                          for page, label in timeline)
     for phase, ((filename, _), data) in enumerate(zip(timeline, results, strict=True)):
-        panel = render_scenarios(scenarios, alternatives) if phase == 0 else ""
+        panel = ""
+        if phase == 0 and scenarios is not None:
+            panel = render_scenarios(scenarios, alternatives)
+            panel += render_scenario_history(scenarios, prior, history_links or {})
         if filename == "market.html" and scenarios is not None:
             panel = render_scenario_outcome(data, (scenarios, *alternatives))
         if phase == 0 and not has_reference:
@@ -134,6 +135,34 @@ def write_replay_site(results, outdir, history=None, *, case_input=None):
         (outdir / "input.json").write_bytes(case_input)
     (outdir / "replay.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     return outdir / PHASES[0][0]
+
+
+def render_scenario_history(preview, prior, links):
+    own, peers = preview["training_inputs"], preview["pooled_training_inputs"]
+    if not own and not peers:
+        return ""
+    records = {result["input_sha256"]: result for result in prior}
+    groups = []
+    for label, hashes in (("Issuer history", own), ("Comparable issuers", peers)):
+        if not hashes:
+            continue
+        rows = []
+        for digest in hashes:
+            row, _ = event(records[digest])
+            name = escape(f'{row["ticker"]} {row["quarter"]}')
+            if path := links.get(digest):
+                name = f'<a href="{escape(path)}">{name}</a>'
+            known = row["known"].isoformat()
+            eps = row["actual_eps"] - row["reference_eps"]
+            stock = row["stock_return"]
+            stock_text = f"{stock:+.2f}%" if stock is not None else "unavailable"
+            rows.append(f'<li>{name} · EPS surprise {eps:+.2f} USD/share<br>'
+                        f'Stock {stock_text} · relative {row["return"]:+.2f} pp<br>'
+                        f'Outcome known by <time datetime="{known}">{known}</time></li>')
+        groups.append(f'<h3>{label} ({len(hashes)})</h3><ul>{"".join(rows)}</ul>')
+    return ('<details class="research"><summary>Historical events used for this preview</summary>'
+            '<p>These completed events were observable before this release cutoff.</p>'
+            + "".join(groups) + '</details>')
 
 
 def render_scenario_outcome(data, previews):

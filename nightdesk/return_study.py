@@ -203,6 +203,14 @@ def scenario_preview(setup, results, *, threshold_pct=None):
     }
 
 
+def scenario_preview_with_thresholds(setup, history):
+    preview = scenario_preview(setup, history)
+    alternatives = []
+    if Decimal(preview["eps_reference"]["value"]) > 0:
+        alternatives = [scenario_preview(setup, history, threshold_pct=pct) for pct in SURPRISE_THRESHOLDS]
+    return {**preview, "threshold_alternatives": alternatives}
+
+
 def matched_intervals(fold, *, stock=False):
     """Return the realized issuer-history and conditional intervals on the same event."""
     range_key = "stock_range_pct" if stock else "range_pp"
