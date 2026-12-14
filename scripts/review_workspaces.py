@@ -244,8 +244,9 @@ def event_card(event, micron_reference, metadata, *, micron_deadline=None, calen
     status = '<small>Latest source check could not reconfirm this time</small>' if failed_check else ""
     provenance = "Last known call time from the company announcement." if failed_check else "Publisher-confirmed earnings call."
     download_label = "Add tentative call to calendar" if failed_check else "Add to calendar"
-    if checked := metadata.get("checked_at"):
-        extra += f'<p>Last confirmed <time datetime="{escape(checked)}">{display_time(checked)}</time>.</p>'
+    checked = metadata.get("checked_at")
+    confirmed = (f'<small>Last confirmed <time datetime="{escape(checked)}">{display_time(checked)}</time></small>'
+                 if checked else "")
     if failed_check:
         extra += (f'<p>Latest check <time datetime="{escape(failed_check)}">{display_time(failed_check)}</time>. '
                   'The calendar kept the last known time.</p>')
@@ -259,7 +260,7 @@ def event_card(event, micron_reference, metadata, *, micron_deadline=None, calen
         f'data-watch-row="{ticker}" data-release-window="{escape(metadata.get("release_window", ""))}">'
         f'<div><div class="nd-label">{ticker} · {quarter}</div><h3>{escape(name)}</h3></div>'
         f'<div><strong>Earnings call</strong> <time datetime="{escape(when)}">{display_time(when)}</time>'
-        f'<small data-device-time hidden></small><small>{escape(release)}</small>{status}</div>'
+        f'<small data-device-time hidden></small><small>{escape(release)}</small>{confirmed}{status}</div>'
         f'<div class="nd-agenda-actions"><button type="button" data-watch-toggle="{ticker}" hidden>Follow {ticker}</button>'
         f'<a class="nd-stamp" data-calendar-file="{calendar_integrity}" href="{calendar_filename(ticker, day)}" download>{download_label}</a>'
         + prepare + '</div>'
