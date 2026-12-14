@@ -5,7 +5,10 @@ from scripts.check_nightly_pages import wait_for_release
 
 @pytest.mark.parametrize("with_state", [False, True])
 def test_pages_comparison_requires_each_staged_file(tmp_path, with_state):
-    filenames = ["bundle-manifest.json", "review.html", "morning-brief.html", "proof.html", "hero.html"]
+    filenames = [
+        "bundle-manifest.json", "review.html", "morning-brief.html", "proof.html", "hero.html",
+        "compare.html", "brief-reader-visibility-repeat.json", "micron-any-beat-pre-release-market-receipt.json",
+    ]
     if with_state:
         filenames.append("nightly-state.json")
     for name in filenames:
@@ -26,8 +29,10 @@ def test_pages_comparison_requires_each_staged_file(tmp_path, with_state):
         return fetch(name)
 
     assert wait_for_release(tmp_path, attempts=2, fetch=after_cache_refresh, pause=lambda _: None) == 2
-    with pytest.raises(RuntimeError, match="exact staged review files"):
-        wait_for_release(tmp_path, attempts=1, fetch=lambda name: b"old" if name == "review.html" else fetch(name))
+    for stale in ("review.html", "compare.html", "brief-reader-visibility-repeat.json",
+                  "micron-any-beat-pre-release-market-receipt.json"):
+        with pytest.raises(RuntimeError, match="exact staged review files"):
+            wait_for_release(tmp_path, attempts=1, fetch=lambda name: b"old" if name == stale else fetch(name))
 
 
 

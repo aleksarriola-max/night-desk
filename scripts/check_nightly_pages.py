@@ -12,7 +12,13 @@ from scripts.carry_pages_nightly_state import STATE_FILE, fetch_public
 def wait_for_release(root, *, attempts=12, interval=5, fetch=fetch_public, pause=time.sleep):
     manifest = "bundle-manifest.json"
     filenames = [manifest, "review.html", "morning-brief.html", "proof.html"]
-    requested = ("hero.html", "earnings-week.html", "sealed.html", "earnings-calendar.json", "replay-observations.json", STATE_FILE)
+    requested = (
+        "hero.html", "earnings-week.html", "sealed.html", "compare.html", "ask.html",
+        "earnings-calendar.json", "replay-observations.json", STATE_FILE,
+        "brief-reader-visibility.json", "brief-reader-visibility-repeat.json",
+        "archil-incremental-sweep.json", "micron-scenario-forks.json",
+        "micron-any-beat-pre-release-release-receipt.json", "micron-any-beat-pre-release-market-receipt.json",
+    )
     filenames += [name for name in requested if (root / name).is_file()]
     expected = {name: (root / name).read_bytes() for name in filenames}
     for attempt in range(attempts):
