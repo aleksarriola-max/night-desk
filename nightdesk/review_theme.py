@@ -107,6 +107,8 @@ radial-gradient(4px 5px at 133px 17px,#f7dc9a 85%,transparent 100%) 0 0/144px 31
 .nd-hero h1{font-size:clamp(3.5rem,5.5vw,5.2rem)}
 .nd-hero p{line-height:1.55}
 .nd-review .nd-status{display:grid;grid-template-columns:auto 1fr;column-gap:.55rem;text-decoration:none;color:var(--sage);min-width:min(23rem,100%);box-sizing:border-box}
+.nd-review .nd-status[data-coverage="partial"]{color:var(--gold)}
+.nd-review .nd-status[data-coverage="unavailable"]{color:var(--muted)}
 .nd-status span{grid-row:span 2}.nd-status small{font-family:ui-monospace,monospace;color:var(--muted)}
 .nd-review .nd-coverage{grid-template-columns:repeat(4,minmax(0,1fr))}
 .nd-coverage .nd-card{min-height:5.8rem}.nd-status-key b{color:var(--sage)}.nd-status-key div:nth-child(3) b{color:var(--gold)}

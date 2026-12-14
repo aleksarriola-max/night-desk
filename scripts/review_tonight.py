@@ -93,8 +93,9 @@ def write_tonight(root, *, report, latest, nightly, nightly_state, calendar_feed
     archived_link = ""
     run = (nightly_state or {}).get("latest_run")
     if run and nightly:
+        coverage_state = run["coverage"]["status"]
         outcome = {"complete": "Complete coverage", "partial": "Partial coverage",
-                   "unavailable": "Coverage unavailable"}[run["coverage"]["status"]]
+                   "unavailable": "Coverage unavailable"}[coverage_state]
         brief_run = nightly_state["latest_brief_run"]
         if brief_run and brief_run != run:
             brief_label = "Earlier complete brief available"
@@ -107,7 +108,8 @@ def write_tonight(root, *, report, latest, nightly, nightly_state, calendar_feed
         else:
             brief_label = "No complete nightly brief available"
         status = (
-            f'<a class="nd-status" href="#night-shift-status"><span aria-hidden="true">●</span> {outcome}'
+            f'<a class="nd-status" data-coverage="{coverage_state}" href="#night-shift-status">'
+            f'<span aria-hidden="true">●</span> {outcome}'
             f'<small>{brief_label}</small></a>'
         )
     if latest and not nightly:

@@ -292,6 +292,8 @@ def verify_journey(page, base_url):
         coverage = {"complete": "Complete coverage", "partial": "Partial coverage",
                     "unavailable": "Coverage unavailable"}[latest["coverage"]["status"]]
         expect(pill).to_contain_text(coverage)
+        expect(pill).to_have_attribute("data-coverage", latest["coverage"]["status"])
+        check_contrast(page, '.nd-status[data-coverage], .nd-status[data-coverage] small')
         if state["latest_brief_run"] and state["latest_brief_run"] != latest:
             expect(pill).to_contain_text("Earlier complete brief available")
         pill.press("Enter")
