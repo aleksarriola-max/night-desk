@@ -41,6 +41,8 @@ def test_calendar_revisions_and_failed_refresh_retains_known_call():
     event = ("MU", "Micron", "Q1 FY2027", row["call_at"], "After the close", source)
     html = event_card(event, None, retained["events"][0])
     assert "Latest source check could not reconfirm this time" in html
+    assert "Last known call time from the company announcement." in html
+    assert "Publisher-confirmed earnings call." not in html
     assert f'datetime="{clock.isoformat()}"' in html
     assert f'datetime="{failed_at.isoformat()}"' in html
     recovered, _ = refresh(retained, checked_at=failed_at + timedelta(hours=1), load=lambda url:

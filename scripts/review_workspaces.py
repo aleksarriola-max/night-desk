@@ -779,6 +779,7 @@ def event_card(event, micron_reference, metadata, *, micron_deadline=None):
                       '<p>Return evaluation uses the next regular close after the verified release.</p>')
     failed_check = metadata.get("last_failed_check_at")
     status = '<small>Latest source check could not reconfirm this time</small>' if failed_check else ""
+    provenance = "Last known call time from the company announcement." if failed_check else "Publisher-confirmed earnings call."
     if checked := metadata.get("checked_at"):
         extra += f'<p>Last confirmed <time datetime="{escape(checked)}">{display_time(checked)}</time>.</p>'
     if failed_check:
@@ -798,7 +799,7 @@ def event_card(event, micron_reference, metadata, *, micron_deadline=None):
         f'<div class="nd-agenda-actions"><button type="button" data-watch-toggle="{ticker}" hidden>Follow {ticker}</button>'
         f'<a class="nd-stamp" href="calendar-{ticker.lower()}-{day.isoformat()}.ics" download>Add to calendar</a>'
         + prepare + '</div>'
-        f'<details><summary>Release details</summary><p>Publisher-confirmed earnings call. '
+        f'<details><summary>Release details</summary><p>{provenance} '
         f'<a href="{escape(url)}">Open the company announcement</a>.</p>{extra}</details></article>'
     )
 
@@ -962,8 +963,10 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
         '<p id="calendar-week-status" data-week-status role="status" tabindex="-1">Showing all confirmed calls in the archive, in Eastern time.</p>'
     )
     save_page("earnings-week.html", "Earnings week", "Company-confirmed calls · Eastern time",
-              navigation + calendar_discovery(calendar_feed) + (P.advent(events) if festive else "") + '<p class="nd-muted">Selected company-confirmed earnings calls. '
-              'Follow a ticker to make this your agenda. <a href="earnings-calendar.json">Download the source feed</a>.</p>'
+              navigation + '<p class="nd-muted">This calendar covers selected companies. '
+              'Check the company announcement if a call could not be reconfirmed. '
+              '<a href="earnings-calendar.json">Download the source feed</a>.</p>'
+              + calendar_discovery(calendar_feed) + (P.advent(events) if festive else "")
               + calendar_agenda(calendar_feed, micron_reference=micron_reference, micron_deadline=micron_deadline))
 
     brief = '<p class="nd-muted">This bundle has no verified night shift receipt.</p>'
