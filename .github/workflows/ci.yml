@@ -5,6 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      publish_review:
+        description: Publish this verified main revision to GitHub Pages
+        type: boolean
+        default: false
       verify_live_replay:
         description: Verify live sources and replay receipts without deploying
         type: boolean
@@ -69,7 +73,7 @@ jobs:
   archil-replay:
     if: >-
       github.repository == 'aleksarriola-max/night-desk' && github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.verify_live_replay))
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.verify_live_replay || inputs.publish_review)))
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:
@@ -188,7 +192,9 @@ jobs:
           path: out/replay/publication-recovery-receipt.json
 
   deploy-review:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'aleksarriola-max/night-desk' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && inputs.publish_review
     needs: [test, archil-replay]
     runs-on: ubuntu-24.04
     permissions:
