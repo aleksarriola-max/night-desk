@@ -58,14 +58,26 @@ def state_order(data):
     return latest
 
 
-def most_recent_snapshot(staged, published):
-    if staged is None or published is None:
-        return staged if published is None else published
-    staged_order = snapshot_order(staged)
-    published_order = snapshot_order(published)
-    if staged_order[1:] == published_order[1:] and staged != published:
-        raise ValueError("Conflicting nightly state for the same run")
-    return max((staged, published), key=snapshot_order)
+def merge_nightly_state(staged, published):
+    fields = ("latest_run", "latest_brief_run")
+    by_attempt = {}
+    for state in (staged, published):
+        for field in fields:
+            snapshot = state[field]
+            if snapshot is None:
+                continue
+            attempt = snapshot_order(snapshot)[1:]
+            if by_attempt.setdefault(attempt, snapshot) != snapshot:
+                raise ValueError("Conflicting nightly state for the same run")
+
+    return {
+        "schema_version": 1,
+        **{
+            field: max((state[field] for state in (staged, published) if state[field] is not None),
+                       key=snapshot_order, default=None)
+            for field in fields
+        },
+    }
 
 
 def carry_pages_state(root, *, seal_registry, fetch=fetch_public):
@@ -94,11 +106,7 @@ def carry_pages_state(root, *, seal_registry, fetch=fetch_public):
             current_order = state_order(current)
             staged = json.loads(current)
             published = json.loads(public)
-            combined = {
-                **(staged if current_order >= incoming_order else published),
-                "latest_run": most_recent_snapshot(staged["latest_run"], published["latest_run"]),
-                "latest_brief_run": most_recent_snapshot(staged["latest_brief_run"], published["latest_brief_run"]),
-            }
+            combined = merge_nightly_state(staged, published)
             if combined == staged:
                 return "staged state is newer" if current_order > incoming_order else "staged state already current"
             if combined != published:

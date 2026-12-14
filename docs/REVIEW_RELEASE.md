@@ -48,6 +48,8 @@ When both copies have structured state, the upgrade carries the newest verified
 run and the newest complete brief independently. A staging candidate can
 contain a newer partial run built from an older baseline. The public brief
 survives that upgrade if it is newer than the complete brief in the candidate.
+If those copies assign different snapshots to the same workflow run and
+attempt, the upgrade fails before it rewrites the candidate.
 
 The isolated EDGAR staging smoke covers the structured-state path. Its
 December 14 receipt verified one filing change and marked the batch partial

@@ -68,6 +68,22 @@ def test_carry_forward_cannot_use_a_manifest_superseded_during_the_read():
         read_public_state(fetch)
 
 
+def test_carry_forward_rejects_conflicting_attempt_across_run_and_brief():
+    from scripts.carry_pages_nightly_state import merge_nightly_state
+
+    complete = {"run_id": "124", "run_attempt": "1", "as_of": "2026-12-14T10:30:00+00:00",
+                "brief_written": True, "coverage": {"status": "complete"}}
+    partial = {**complete, "run_id": "125", "as_of": "2026-12-15T10:30:00+00:00",
+               "brief_written": False, "coverage": {"status": "partial"}}
+    staged = {"schema_version": 1, "latest_run": partial, "latest_brief_run": complete}
+    published = {"schema_version": 1, "latest_run": complete, "latest_brief_run": complete}
+    assert merge_nightly_state(staged, published) == staged
+    conflicting = {**complete, "as_of": "2026-12-14T10:30:01+00:00"}
+    published["latest_run"] = published["latest_brief_run"] = conflicting
+    with pytest.raises(ValueError, match="Conflicting nightly state for the same run"):
+        merge_nightly_state(staged, published)
+
+
 def test_carry_forward_retains_newer_legacy_run_with_the_same_archived_brief(tmp_path):
     import json
     from hashlib import sha256
