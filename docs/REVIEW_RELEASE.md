@@ -16,6 +16,8 @@ The browser journey serves the bundle locally under the Pages path `/night-desk/
 
 ## Five-person usability review
 
+Participants are independent test readers who try the product. A single-person project team can conduct these sessions.
+
 Pin the commit and serve its verified review bundle over HTTP. Use a fresh browser profile per participant so prior watchlists, scenario practice and read history do not affect the session. Include phone and desktop sessions, and record the device and input method. Start at the landing page.
 
 Give each participant these tasks without specifying where to click.
@@ -72,6 +74,8 @@ Pull requests run the offline review checks. All workflow installations use the 
 3. Inspect Morning Brief and Tonight. The newest run can be partial while the last complete brief remains available. Check the rendered date, published state JSON and bundle manifest.
 4. Approve publication only after staging passes. Nightly Pages promotion requires `NIGHTDESK_PUBLISH_NIGHTLY=true` and a successful verified CI bundle for the same commit. Code and nightly deployments use the same Pages concurrency group.
 5. The production smoke check reads the deployed manifest before and after comparing the nightly state, HTML views and public feeds byte for byte. The workflow summary reports time from verification start and from the deployment request to the first successful probe. If a deployed release must be reversed, use the prior release’s source revision and make a copy of its verified code artifact. Run `python -m scripts.carry_pages_nightly_state <copy> --seal-registry examples/upcoming/verified-seals.json` at that revision and verify the candidate again before requesting deployment. This carries the current valid nightly state into the copy. Reverting the review leaves the Archil research archive intact.
+
+For an operator check, open the **Public Morning Brief** section of the Night Shift summary. If promotion was skipped, it reports the gate that prevented it. If promotion failed, check whether the Pages deployment step or the subsequent public verification step failed before identifying the visible edition. After a verified promotion, open Morning Brief and compare the displayed edition with `latest_brief_run` in `nightly-state.json`. `latest_run` can advance during a quiet or partial turn while the reader continues to see the earlier brief. Record both run IDs and use the workflow's elapsed time as the time to the first verified Pages response.
 
 The test suite stages complete review bundles with pinned seals and exercises the exact Pages reader over local HTTP. It checks the visible GitHub run ID and verifies that the previous brief remains available after a truncated artifact, a valid retry replaces it, and a late older artifact is rejected. The HTTP test also stages a prior code artifact with the current brief and checks that every original seal remains byte-for-byte unchanged. A separate case covers partial source coverage. CDN visibility and actual nightly timings still require an authorized run.
 
