@@ -274,10 +274,13 @@ function renderEpsVisit() {
     : 'No new or updated EPS observations' + scope + ' since your previous visit.';
   renderObservationLinks(epsVisit, changes, 'eps');
 }
+let initialBriefAnnouncement;
 function renderBriefVisit() {
   if (!visitPanel?.dataset.briefRun) return;
   const status = visitPanel.querySelector('[data-brief-visit-summary]');
   if (seenNewerBrief(lastSeenBrief())) {
+    clearTimeout(initialBriefAnnouncement);
+    initialBriefAnnouncement = null;
     status.textContent = 'You already opened a newer complete brief on this device.';
     renderObservationLinks(visitPanel, [], 'filing');
     return;
@@ -288,9 +291,19 @@ function renderBriefVisit() {
   const count = changes.length;
   const label = count === 1 ? '1 filing' : count + ' filings';
   const scope = watchOnly ? ' for followed companies' : '';
-  status.textContent = previousBrief
+  const summary = previousBrief
     ? label + scope + (count === 1 ? ' is' : ' are') + ' new in the latest complete brief compared with your previous visit.'
     : label + scope + ' in the latest complete brief. This device has no earlier visit to compare.';
+  // Let assistive technology register the initially empty status before the first update.
+  if (initialBriefAnnouncement === undefined && previousBrief && count > 0 && !location.hash) {
+    initialBriefAnnouncement = setTimeout(() => {
+      status.textContent = summary;
+    }, 750);
+  } else {
+    clearTimeout(initialBriefAnnouncement);
+    initialBriefAnnouncement = null;
+    if (status.textContent !== summary) status.textContent = summary;
+  }
   renderObservationLinks(visitPanel, changes, 'filing');
 }
 function renderDesk() {
