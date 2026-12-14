@@ -499,6 +499,30 @@ def verify_nested_links(page, base_url):
     assert not failures, failures
 
 
+def verify_cover_motion_controls(page, base_url):
+    page.goto(base_url + "hero.html")
+    cover = page.locator(".nd-living-cover")
+    terminal = page.get_by_role("region", name="Night shift snapshot")
+    evidence = terminal.get_by_role("link", name="Archived Archil run metadata")
+    content = terminal.locator("li").all_text_contents()
+    expect(cover).to_have_attribute("data-typing", "")
+    page.get_by_role("button", name="Pause animation").press("Enter")
+    expect(cover).to_have_attribute("data-paused", "")
+    page.get_by_role("button", name="Resume animation").press("Enter")
+    expect(cover).to_have_attribute("data-typing", "")
+    skip = page.get_by_role("button", name="Skip terminal animation")
+    skip.press("Enter")
+    expect(skip).to_be_hidden()
+    expect(evidence).to_be_focused()
+    assert cover.get_attribute("data-typing") is None
+    assert terminal.locator("li").all_text_contents() == content
+    page.emulate_media(reduced_motion="reduce")
+    expect(cover).to_have_attribute("data-paused", "")
+    expect(page.get_by_role("button", name="Pause animation")).to_be_hidden()
+    assert terminal.locator("li").all_text_contents() == content
+    assert page.request.get(base_url + evidence.get_attribute("href")).ok
+
+
 def verify_catalog_coverage(page, base_url):
     page.goto(base_url + "replays.html")
     index = page.request.get(base_url + "replay-cases.json").json()
@@ -622,6 +646,9 @@ def check_review_journey(root, *, chromium=None, visual_output=None, browser_zoo
                                          reduced_motion="reduce")
                 verify_proof_navigation(touch, base_url)
                 touch.context.close()
+                motion = browser.new_page(viewport={"width": 390, "height": 900})
+                verify_cover_motion_controls(motion, base_url)
+                motion.context.close()
                 verify_review_layout(browser, base_url, visual_output)
                 first_visit = browser.new_page(viewport={"width": 390, "height": 900}, reduced_motion="reduce")
                 verify_first_visit_setup(first_visit, base_url)
