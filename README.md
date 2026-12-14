@@ -427,6 +427,29 @@ replays' issue-date availability convention. AMD and Broadcom Q3 FY2025 add two 
 
 ### Recovering an interrupted publication
 
+The local build above includes the recorded Archil experiment. Open
+[Proof → What did the reader see?](http://127.0.0.1:8000/proof.html#reader-visibility)
+to expand the brief served during the fault and the brief served after recovery.
+The [original receipt](docs/evidence/brief-reader-visibility.json) and
+[repeat receipt](docs/evidence/brief-reader-visibility-repeat.json) contain the
+full hashes and sampled read times. The build validates both receipts. This
+offline check uses the recorded evidence and requires no Archil credentials.
+
+To collect new observations, configure an Archil API key for a disposable
+environment and run the same experiment as the
+[reader-recovery CI job](.github/workflows/ci.yml):
+
+```bash
+python scripts/check_brief_reader_visibility.py out/reader-recovery.json --temporary-pilot-disk
+```
+
+The experiment uses a synthetic filing and a temporary Archil disk. Compare
+the previous, staged and recovered hashes before comparing times. Recovery
+times measure the first completed probe that returned the new brief, including
+transport and, for the mounted reader, microVM startup.
+
+#### Recover a journaled run
+
 An exclusive directory on the Archil disk serializes publication. A journal
 records the research files and state before changes are attempted. Catchable
 errors restore those files immediately. If an exec is terminated abruptly,
