@@ -168,7 +168,7 @@ def calendar_anchor(ticker, period):
 
 
 def personal_desk(calendar_feed, *, heading, nightly_state=None, observations_feed=None, show_upcoming=False,
-                  starter_symbols=False, daily_actions=False):
+                  starter_symbols=False, daily_actions=False, micron_reference=None):
     templates = []
     retained = {(row["ticker"], row["period"]) for row in calendar_feed["events"] if row.get("last_failed_check_at")}
     for ticker, issuer, period, when, _, _ in calendar_events(calendar_feed):
@@ -183,6 +183,11 @@ def personal_desk(calendar_feed, *, heading, nightly_state=None, observations_fe
             f' · {time_label}<time datetime="{escape(when)}">{display_time(when)}</time> · '
             f'<a data-call-link href="earnings-week.html?week={week}&amp;watch=1#{calendar_anchor(ticker, period)}">'
             f'{link_label}</a></template>'
+        )
+    if micron_reference:
+        templates.append(
+            '<template data-desk-result data-ticker="MU">'
+            '<a href="sealed.html#micron-outcome">Check Micron result</a></template>'
         )
     latest_eps = {}
     for row in (observations_feed or {}).get("observations", []):
@@ -501,7 +506,7 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
     save_page("morning-brief.html", "Morning brief", "Verified overnight research",
               brief_visit_section(nightly_state, has_archived_brief=bool(archived_brief))
               + personal_desk(calendar_feed, heading="Your watchlist brief", nightly_state=nightly_state,
-                              observations_feed=observations_feed, show_upcoming=True)
+                              observations_feed=observations_feed, show_upcoming=True, micron_reference=micron_reference)
               + coverage_gaps(nightly_state) + eps_visit + nightly + brief_filters + nightly_filing_section(nightly_state)
               + (archived_brief or (brief if not nightly else ""))
               + (observation_section(observations_feed) if observations_feed else "")

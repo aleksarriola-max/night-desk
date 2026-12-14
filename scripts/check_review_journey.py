@@ -526,6 +526,15 @@ def verify_first_visit_setup(page, base_url):
     daily.get_by_role("link", name="Open my Morning Brief").press("Enter")
     expect(page).to_have_url(base_url + "morning-brief.html?watch=1")
     expect(page.get_by_role("button", name="Following only")).to_have_attribute("aria-pressed", "true")
+    page.clock.set_fixed_time(datetime(2026, 12, 18, 23, tzinfo=UTC))
+    page.reload()
+    expect(page.locator("[data-desk-entries] [data-call-link]")).to_have_count(0)
+    page.get_by_role("link", name="Check Micron result").press("Enter")
+    expect(page).to_have_url(base_url + "sealed.html#micron-outcome")
+    expect(page.locator("#micron-outcome")).to_be_focused()
+    page.go_back()
+    page.clock.set_fixed_time(datetime(2026, 12, 13, 15, tzinfo=UTC))
+    page.reload()
     filing = page.locator('#nightly-filings [data-watch-row="MU"]').first
     filing_version = filing.get_attribute("data-observation") if filing.count() else None
     page.go_back()

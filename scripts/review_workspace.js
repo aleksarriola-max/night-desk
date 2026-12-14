@@ -365,6 +365,7 @@ function renderDesk() {
   }
   const listedCalls = new Set([...desk.querySelectorAll('template[data-call]')].map(row => row.dataset.ticker));
   const archivedEps = new Map([...desk.querySelectorAll('template[data-desk-eps]')].map(row => [row.dataset.ticker, row]));
+  const results = new Map([...desk.querySelectorAll('template[data-desk-result]')].map(row => [row.dataset.ticker, row]));
   const briefFilings = new Set([...desk.querySelectorAll('template[data-desk-filing]')].map(row => row.dataset.ticker));
   const unread = new Map();
   for (const change of desk.querySelectorAll('template[data-desk-filing]')) {
@@ -405,6 +406,8 @@ function renderDesk() {
       const replay = archivedEps.get(ticker);
       if (replay) item.append(' ', replay.content.cloneNode(true));
     }
+    const result = results.get(ticker);
+    if (result) item.append(' · ', result.content.cloneNode(true));
     const explanation = document.createElement('details');
     const question = document.createElement('summary');
     question.textContent = 'Why this is here';
