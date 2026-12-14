@@ -13,7 +13,7 @@ def micron_outcome(root, seal_name):
     release_path = root / f"{stem}-release-receipt.json"
     market_path = root / f"{stem}-market-receipt.json"
     if not release_path.is_file() and not market_path.is_file():
-        return ('<section class="nd-card" id="micron-outcome" data-micron-state="awaiting-release">'
+        return ('<section class="nd-card" id="micron-outcome" tabindex="-1" data-micron-state="awaiting-release">'
                 '<h2>Reported result</h2>'
                 '<p>No verified release is included yet. Return scoring requires the next regular market close.</p></section>')
     complete = market_path.is_file()
@@ -27,7 +27,7 @@ def micron_outcome(root, seal_name):
     accepted = result["actual_release"]["available"]
     state = "scored" if complete else "awaiting-close"
     summary = (
-        f'<section class="nd-card" id="micron-outcome" data-micron-state="{state}"><h2>Reported result</h2>'
+        f'<section class="nd-card" id="micron-outcome" tabindex="-1" data-micron-state="{state}"><h2>Reported result</h2>'
         f'<p><strong>{branch}</strong> · ${reported:.2f} adjusted diluted EPS per share · '
         f'{delta:+.2f} USD/share versus the sealed reference{percentage}.</p>'
         f'<p>Release available <time datetime="{escape(accepted)}">{display_time(accepted)}</time>.</p>'

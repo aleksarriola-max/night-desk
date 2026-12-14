@@ -337,15 +337,14 @@ def humanize_times(html):
 
 
 def seal_steps():
-    steps = (("Dec 17 · after the close", "Micron publishes. Night Desk reads the release and classifies EPS against the sealed reference."),
-             ("Dec 17 · calls at 4:30 and 6:00 PM ET", "Both calls are archived as evidence, page by page."),
-             ("Dec 18 · 4:00 PM ET", "The next regular close is recorded and the move is scored against the sealed range."),
-             ("Dec 18 · evening", "The result is published next to the untouched seal, with its receipts."))
+    steps = (("Issuer release", "Night Desk checks the release and classifies the reported EPS against the sealed reference."),
+             ("Call evidence", "Official call material can be added when its source and availability are verified."),
+             ("Next regular close", "Once the closing prices are verified, Night Desk compares the stock and Nasdaq-relative returns with their sealed ranges."))
     items = "".join(f'<li><span>{i + 1}</span><div><small>{escape(w)}</small><p>{escape(t)}</p></div></li>'
                     for i, (w, t) in enumerate(steps))
-    return ('<div class="nd-grid nd-two"><section class="nd-card nd-steps"><h2>How Dec 17 plays out</h2>'
+    return ('<div class="nd-grid nd-two"><section class="nd-card nd-steps"><h2>How Micron’s result is verified</h2>'
             f'<ol>{items}</ol></section><section class="nd-card nd-gift-card">' + treat("gift", 96, "nd-bob")
-            + '<p class="nd-hand">opened together on Dec 18,<br>after the close.</p>'
+            + '<p class="nd-hand"><a href="#micron-outcome">Check the reported result</a></p>'
             '<p class="nd-muted nd-small">The ranges describe history. The real move can land outside them, '
             'and the page will say so.</p></section></div>')
 
