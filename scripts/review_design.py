@@ -1,6 +1,7 @@
 """Build the public dashboard from the verified review inputs."""
 import json
 from decimal import Decimal
+from hashlib import sha256
 from html import escape
 from pathlib import Path
 from shutil import copyfile
@@ -21,7 +22,7 @@ from scripts.review_components import card, hero, range_track
 from scripts.review_timeline import write_timeline
 from scripts.review_tonight import write_tonight
 from scripts.review_cover import STYLE as COVER_STYLE, SCRIPT as COVER_SCRIPT, cover_markup
-from nightdesk.review_theme import display_time, document
+from nightdesk.review_theme import STYLE as THEME_STYLE, display_time, document
 from scripts import review_polish as P
 
 
@@ -299,3 +300,14 @@ for(const node of document.querySelectorAll('[data-countdown]')){
                                             encoding="utf-8", newline="\n")
     write_comparison_review(root, cases, study, festive=festive)
     (root / "agent.html").write_text(document("Ask your agent", P.agent_page(latest), "agent.html", festive=festive), encoding="utf-8", newline="\n")
+
+    # Keep each page's style order while sharing the common bytes across routes.
+    theme_bytes = THEME_STYLE.encode("utf-8")
+    theme_name = f"theme-{sha256(theme_bytes).hexdigest()[:16]}.css"
+    (root / theme_name).write_bytes(theme_bytes)
+    theme_link = f'</style><link rel="stylesheet" href="{theme_name}"><style>'
+    for path in root.glob("*.html"):
+        html = path.read_text(encoding="utf-8")
+        if THEME_STYLE in html:
+            path.write_text(html.replace(THEME_STYLE, theme_link, 1).replace("<style></style>", ""),
+                            encoding="utf-8", newline="\n")

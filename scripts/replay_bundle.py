@@ -91,6 +91,8 @@ class ReviewPage(HTMLParser):
             self.anchors.add(attrs["id"])
         if tag == "a" and attrs.get("href"):
             self.links.append(attrs["href"])
+        if tag == "link" and attrs.get("rel") == "stylesheet" and attrs.get("href"):
+            self.links.append(attrs["href"])
         if tag == "tr":
             self.links.extend(attrs[key] for key in ("data-reference-evidence", "data-release-evidence") if attrs.get(key))
 
