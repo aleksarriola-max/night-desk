@@ -2241,7 +2241,12 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
         if public_latest_night(night_summary) != night_summary:
             raise ValueError("Public legacy night summary contains unapproved fields")
     if "brief-reader-visibility.json" in actual:
-        verify_reader_visibility(json.loads((root / "brief-reader-visibility.json").read_bytes()))
+        from scripts.review_archil_experiment import reader_visibility
+
+        visibility = json.loads((root / "brief-reader-visibility.json").read_bytes())
+        verify_reader_visibility(visibility)
+        if "proof.html" not in actual or reader_visibility(visibility) not in (root / "proof.html").read_text(encoding="utf-8"):
+            raise ValueError("Proof does not display the verified reader visibility results")
     if "brief-reader-visibility-repeat.json" in actual:
         repeat = json.loads((root / "brief-reader-visibility-repeat.json").read_bytes())
         verify_reader_visibility(repeat)
