@@ -276,6 +276,8 @@ def main():
     elif args.discover:
         result, discovery = discover(result, checked_at=now)
         diagnostics += discovery
+    if args.discover:
+        result["discovery"] = {"checked_at": now.isoformat(), "issuers": discovery}
     from scripts.review_workspaces import calendar_events
 
     calendar_events(result)

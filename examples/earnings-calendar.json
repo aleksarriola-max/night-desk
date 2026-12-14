@@ -45,5 +45,34 @@
       "source_sha256": "fe0398769a3b087cfa1aff337914ca7dc326b5b792cbfcff004905ea93ae4a8c",
       "release_window": "after-close"
     }
-  ]
+  ],
+  "discovery": {
+    "checked_at": "2026-12-14T06:24:58.606238+00:00",
+    "issuers": [
+      {
+        "ticker": "ACN",
+        "status": "no_parseable_links",
+        "candidate_links": 0,
+        "added": 0
+      },
+      {
+        "ticker": "MU",
+        "status": "no_parseable_links",
+        "candidate_links": 0,
+        "added": 0
+      },
+      {
+        "ticker": "NKE",
+        "status": "index_checked",
+        "candidate_links": 1,
+        "added": 0
+      },
+      {
+        "ticker": "ORCL",
+        "status": "no_parseable_links",
+        "candidate_links": 0,
+        "added": 0
+      }
+    ]
+  }
 }

@@ -23,6 +23,39 @@ def load_calendar(path=CALENDAR):
     return feed
 
 
+DISCOVERY_LABELS = {
+    "index_checked": "Announcement links reviewed",
+    "no_parseable_links": "Announcement links could not be read",
+    "index_unavailable": "Issuer index unavailable",
+}
+
+
+def calendar_discovery(feed):
+    if "discovery" not in feed:
+        return ""
+    report = feed["discovery"]
+    checked = report["checked_at"]
+    if datetime.fromisoformat(checked).utcoffset() is None:
+        raise ValueError("Calendar discovery time requires a timezone")
+    issuers = {event["ticker"] for event in feed["events"]}
+    seen = set()
+    rows = []
+    for source in report["issuers"]:
+        ticker, status = source["ticker"], source["status"]
+        if ticker not in issuers or ticker in seen or status not in DISCOVERY_LABELS:
+            raise ValueError("Invalid or duplicate calendar discovery source")
+        seen.add(ticker)
+        rows.append(f'<li><strong>{escape(ticker)}</strong> · {DISCOVERY_LABELS[status]}</li>')
+    if not rows:
+        return ""
+    return (
+        '<details class="nd-card"><summary>Coverage of new call discovery</summary>'
+        f'<p>Issuer indexes checked <time datetime="{escape(checked)}">{display_time(checked)}</time>. '
+        'Known calls are confirmed separately against their announcements.</p>'
+        f'<ul>{"".join(rows)}</ul></details>'
+    )
+
+
 def calendar_events(feed):
     if feed["schema"] != 1 or feed["timezone"] != "America/New_York":
         raise ValueError("Unsupported earnings calendar schema or timezone")
@@ -913,7 +946,7 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
         '<p data-week-status role="status">Showing all confirmed calls in the archive, in Eastern time.</p>'
     )
     save_page("earnings-week.html", "Earnings week", "Company-confirmed calls · Eastern time",
-              navigation + (P.advent(events) if festive else "") + '<p class="nd-muted">Selected company-confirmed earnings calls. '
+              navigation + calendar_discovery(calendar_feed) + (P.advent(events) if festive else "") + '<p class="nd-muted">Selected company-confirmed earnings calls. '
               'Follow a ticker to make this your agenda. <a href="earnings-calendar.json">Download the source feed</a>.</p><div data-agenda>' + ("".join(days) or '<p>No confirmed calls in this feed.</p>') + '</div>')
 
     brief = '<p class="nd-muted">This bundle has no verified night shift receipt.</p>'
