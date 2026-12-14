@@ -28,7 +28,7 @@ The test suite stages complete review bundles with pinned seals and exercises th
 
 ## Calendar and Archil experiments
 
-The source integration workflow saves a calendar candidate with per-event diagnostics. Compare its revisions with the archived feed before including it with `--earnings-calendar`. A failed check retains the last known time. The importer refreshes known announcements and optionally searches bounded issuer indexes for new calls. An index with no usable announcements is recorded as such.
+The source integration workflow saves a calendar candidate with per-event diagnostics and lists confirmed, revised and retained calls in the run summary. It also retains NVIDIA’s transcript discovery output independently. Compare its revisions with the archived feed before including it with `--earnings-calendar`. A failed check retains the last known time. The importer refreshes known announcements and optionally searches bounded issuer indexes for new calls. An index with no usable announcements is recorded as such.
 
 The manual Archil experiment workflow accepts one named experiment at a time. The fan-out and incremental benchmarks require the configured scratch disk. Experiments emit separate receipts. Fan-out checks removal of its generated scratch prefix even if staging or a worker fails, and writes a separate diagnostic on failure. Checkpoint and Micron forks record cleanup per scratch sandbox and require confirmed removal for a new passed receipt. The workflow retains available diagnostics, and Proof incorporates a receipt after verification and deliberate selection.
 

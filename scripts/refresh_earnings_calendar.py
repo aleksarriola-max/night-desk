@@ -3,7 +3,9 @@ import argparse
 from copy import deepcopy
 from datetime import UTC, datetime
 from hashlib import sha256
+from html import escape
 import json
+import os
 from pathlib import Path
 import re
 from urllib.parse import urljoin, urlsplit
@@ -111,9 +113,11 @@ def refresh(feed, *, checked_at, load=fetch):
             raw = load(row["source_url"])
             proposed = parse_announced_call(raw, known_date=datetime.fromisoformat(row["call_at"]).date())
         except (OSError, ValueError) as problem:
-            diagnostics.append({"event_id": identity, "status": "retained", "reason": type(problem).__name__})
+            diagnostics.append({"event_id": identity, "status": "retained", "reason": type(problem).__name__,
+                                "call_at": row["call_at"], "last_confirmed_at": row.get("checked_at")})
             continue
-        if proposed != row["call_at"]:
+        previous_at = row["call_at"]
+        if proposed != previous_at:
             row.setdefault("revisions", []).append({
                 "previous_call_at": row["call_at"], "call_at": proposed, "checked_at": clock,
                 "source_sha256": sha256(raw).hexdigest(),
@@ -121,7 +125,8 @@ def refresh(feed, *, checked_at, load=fetch):
             row["call_at"] = proposed
         row["checked_at"] = clock
         row["source_sha256"] = sha256(raw).hexdigest()
-        diagnostics.append({"event_id": identity, "status": "confirmed"})
+        diagnostics.append({"event_id": identity, "status": "revised" if proposed != previous_at else "confirmed",
+                            "previous_call_at": previous_at, "call_at": proposed, "last_confirmed_at": clock})
     return updated, diagnostics
 
 
@@ -207,6 +212,30 @@ def discover(feed, *, checked_at, load=fetch, render_index=None):
     return updated, diagnostics
 
 
+def refresh_summary(diagnostics):
+    """Give operators enough context to review a candidate without promoting it."""
+    rows = ["### Earnings calendar candidate", "",
+            "| Event or issuer | Outcome | Publication evidence |",
+            "| --- | --- | --- |"]
+    for item in diagnostics:
+        identity = item.get("event_id") or item["ticker"]
+        status = item["status"]
+        if status == "revised":
+            details = f'{item["previous_call_at"]} → {item["call_at"]}'
+        elif status == "retained":
+            confirmed = item.get("last_confirmed_at") or "confirmation time unavailable"
+            details = f'{item["call_at"]} retained. Last confirmed {confirmed}. {item["reason"]}.'
+        elif status == "confirmed":
+            details = f'{item["call_at"]} confirmed at {item["last_confirmed_at"]}.'
+        elif status == "index_checked":
+            details = f'{item["candidate_links"]} announcement links reviewed, {item["added"]} calls added.'
+        elif status == "no_parseable_links":
+            details = "No announcement links parsed from this issuer index."
+        else:
+            details = "Issuer index unavailable. Existing events were retained."
+        cells = [escape(str(value)).replace("|", "&#124;") for value in (identity, status.replace("_", " "), details)]
+        rows.append("| " + " | ".join(cells) + " |")
+    return "\n".join(rows) + "\n"
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("calendar", type=Path)
@@ -245,8 +274,14 @@ def main():
     elif args.discover:
         result, discovery = discover(result, checked_at=now)
         diagnostics += discovery
+    from scripts.review_workspaces import calendar_events
+
+    calendar_events(result)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    if summary_path := os.environ.get("GITHUB_STEP_SUMMARY"):
+        with Path(summary_path).open("a", encoding="utf-8") as log:
+            log.write(refresh_summary(diagnostics))
     print(json.dumps(diagnostics, indent=2))
 
 

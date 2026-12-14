@@ -29,6 +29,12 @@ jobs:
           assert result["documents"][0]["source"] == case["sources"]["current_call"]["receipt"]["source"], result
           print(result["publisher_index"], result["index_representation"], result["index_sha256"])
           PY
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() && hashFiles('out/nvidia-transcript-index.json') != '' }}
+        with:
+          name: night-desk-nvidia-transcript-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/nvidia-transcript-index.json
+          if-no-files-found: error
   earnings-calendar:
     runs-on: ubuntu-24.04
     timeout-minutes: 5

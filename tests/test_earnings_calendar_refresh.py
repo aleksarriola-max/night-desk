@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from scripts.refresh_earnings_calendar import parse_announced_call, refresh
+from scripts.refresh_earnings_calendar import parse_announced_call, refresh, refresh_summary
 
 
 @pytest.mark.parametrize("publisher, snippet, expected", [
@@ -23,7 +23,9 @@ def test_calendar_revisions_and_failed_refresh_retains_known_call():
     updated, status = refresh(feed, checked_at=clock, load=lambda url:
         b"<p>Conference call on December 17, 2026 at 5:30 p.m. ET</p>")
     row = updated["events"][0]
-    assert status[0]["status"] == "confirmed"
+    assert status[0]["status"] == "revised"
+    assert initial in refresh_summary(status)
+    assert "2026-12-17T17:30:00-05:00" in refresh_summary(status)
     assert row["revisions"][0]["previous_call_at"] == initial
     assert row["call_at"] == "2026-12-17T17:30:00-05:00"
     assert row["checked_at"] == clock.isoformat()
@@ -32,6 +34,8 @@ def test_calendar_revisions_and_failed_refresh_retains_known_call():
         b"<p>Conference call replay will be available on December 20, 2026 at 5:00 p.m. ET.</p>")
     assert retained == updated
     assert status[0]["status"] == "retained"
+    assert status[0]["last_confirmed_at"] == clock.isoformat()
+    assert "retained. Last confirmed" in refresh_summary(status)
 
 
 def test_ambiguous_call_is_not_imported():
