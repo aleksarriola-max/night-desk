@@ -475,6 +475,27 @@ def verify_nested_links(page, base_url):
     assert not failures, failures
 
 
+def verify_proof_navigation(page, base_url):
+    page.goto(base_url + "proof.html")
+    index = page.get_by_role("navigation", name="Proof questions")
+    header = page.locator(".nd-sidebar")
+    checks = (
+        ("Did the reader see a broken brief?", "reader-visibility"),
+        ("How much work was reused?", "incremental-replay"),
+        ("Can two scenarios stay isolated?", "micron-checkpoint-forks"),
+        ("Can I reproduce a claim?", "verification-receipts"),
+    )
+    for label, target in checks:
+        link = index.get_by_role("link", name=label)
+        assert link.bounding_box()["height"] >= 44
+        link.tap()
+        expect(page).to_have_url(base_url + "proof.html#" + target)
+        heading = page.locator("#" + target).get_by_role("heading", level=2).first
+        expect(heading).to_be_in_viewport()
+        header_box = header.bounding_box()
+        assert heading.bounding_box()["y"] >= max(0, header_box["y"] + header_box["height"])
+
+
 def verify_review_layout(browser, base_url, visual_output=None):
     routes = ("hero", "review", "earnings-week", "morning-brief", "sealed", "earnings", "compare", "proof")
     script_sizes = {}
@@ -546,6 +567,10 @@ def check_review_journey(root, *, chromium=None, visual_output=None, browser_zoo
                 nested = browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
                 verify_nested_links(nested, base_url)
                 nested.context.close()
+                touch = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True,
+                                         reduced_motion="reduce")
+                verify_proof_navigation(touch, base_url)
+                touch.context.close()
                 verify_review_layout(browser, base_url, visual_output)
                 first_visit = browser.new_page(viewport={"width": 390, "height": 900}, reduced_motion="reduce")
                 verify_first_visit_setup(first_visit, base_url)
