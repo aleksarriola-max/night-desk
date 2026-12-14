@@ -115,6 +115,39 @@ def nightly_status(state):
 
 
 
+def scheduled_publication_proof(receipt):
+    run = receipt["run"]
+    before = receipt["brief_before"]
+    after = receipt["brief_after"]
+    coverage = run["coverage"]
+    changes = run["changes"]
+
+    def edition(brief):
+        if brief is None:
+            return "No complete edition recorded"
+        when = datetime.fromisoformat(brief["as_of"]).astimezone(UTC)
+        return f'{when:%Y-%m-%d %H:%M UTC} · run {escape(brief["run_id"])}'
+
+    if changes["status"] == "none" and before is not None and before == after:
+        result = "No verified changes. The same complete brief remained available."
+    elif changes["status"] == "unknown":
+        result = "Coverage was incomplete. This run cannot establish that there were no changes."
+    else:
+        result = f'{changes["verified_count"]} verified changes. Compare the editions below.'
+    return (
+        '<section class="nd-card" id="scheduled-publication-proof" tabindex="-1" aria-labelledby="scheduled-publication-title">'
+        '<div class="nd-label">GITHUB ACTIONS SCHEDULE · PRODUCTION</div>'
+        '<h2 id="scheduled-publication-title">The latest scheduled publication</h2>'
+        f'<p>{result}</p><dl>'
+        f'<dt>Scheduled run</dt><dd>{edition(run)}</dd>'
+        f'<dt>Coverage</dt><dd>{coverage["confirmed_tickers"]} of {coverage["expected_tickers"]} companies</dd>'
+        f'<dt>Complete brief before publication</dt><dd>{edition(before)}</dd>'
+        f'<dt>Complete brief after publication</dt><dd>{edition(after)}</dd></dl>'
+        f'<p><a class="nd-stamp" href="{escape(run["run_url"])}">Open the scheduled run receipt on GitHub</a> '
+        '<a href="nightly-state.json">Inspect the publication state</a></p></section>'
+    )
+
+
 def coverage_gaps(state):
     run = (state or {}).get("latest_run")
     if not run:

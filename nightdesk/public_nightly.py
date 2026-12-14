@@ -124,6 +124,7 @@ def public_snapshot(report, *, repository, commit, run_id, run_attempt):
         "run_attempt": run_attempt,
         "commit": commit,
         "run_url": run_url,
+        **({"trigger": "schedule"} if workflow.get("event") == "schedule" else {}),
         "archil_attempt_id": checked_id(report["attempt_id"], r"[a-f0-9]{32}", "Archil attempt ID"),
         "coverage_sha256": checked_id(report["coverage_sha256"], r"[a-f0-9]{64}", "coverage hash"),
         "as_of": as_of.astimezone(UTC).isoformat(),
