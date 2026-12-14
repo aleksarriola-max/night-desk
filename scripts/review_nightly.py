@@ -16,9 +16,17 @@ FRESHNESS_SCRIPT = """
     due.setUTCHours(10, 30, 0, 0);
     const tolerance = Number(cutoff.dataset.graceHours) * 3600000;
     if (now - due < tolerance) due.setUTCDate(due.getUTCDate() - 1);
-    cutoff.textContent = !Number.isFinite(verified) || verified > now
-      ? 'Cannot determine freshness from this device clock.'
-      : verified < due ? 'Past the expected refresh window.' : 'Within the expected refresh window.';
+    if (!Number.isFinite(verified) || verified > now) {
+      cutoff.dataset.refreshState = 'unknown';
+      cutoff.textContent = 'Cannot determine freshness from this device clock.';
+      continue;
+    }
+    const checkpoint = due.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+    const overdue = verified < due;
+    cutoff.dataset.refreshState = overdue ? 'overdue' : 'current';
+    cutoff.textContent = overdue
+      ? 'The latest verified run predates the expected checkpoint of ' + checkpoint + '.'
+      : 'The latest verified run is at or after the expected checkpoint of ' + checkpoint + '.';
   }
 })();
 </script>
@@ -92,7 +100,7 @@ def nightly_status(state):
         '<h2>Night shift status</h2><dl>'
         f'<dt>Latest verified run</dt><dd>{timestamp(run)}</dd>{provenance}'
         f'<dt>Run freshness</dt><dd data-nightly-cutoff="{cutoff}" data-grace-hours="2">'
-        'See the verified run time above.</dd>'
+        'Expected checkpoint daily at 10:30 UTC. See the verified run time above.</dd>'
         f'<dt>Coverage</dt><dd>{coverage_status} · {coverage["confirmed_tickers"]} of '
         f'{coverage["expected_tickers"]} companies confirmed for attempted sources</dd>'
         f'<dt>Changes</dt><dd>{change_status}</dd>'

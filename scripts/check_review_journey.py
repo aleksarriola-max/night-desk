@@ -2,7 +2,7 @@
 import argparse
 import csv
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from functools import partial
 from gzip import compress
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -791,6 +791,25 @@ def verify_brief_evidence_revision(page, base_url):
         )
 
 
+def verify_run_freshness(page, base_url):
+    response = page.request.get(base_url + "nightly-state.json")
+    if not response.ok:
+        return
+    verified = datetime.fromisoformat(response.json()["latest_run"]["as_of"]).astimezone(UTC)
+    label = page.locator("[data-nightly-cutoff]")
+    for clock, state in ((verified - timedelta(seconds=1), "unknown"),
+                         (verified + timedelta(seconds=1), "current"),
+                         (verified + timedelta(days=2), "overdue")):
+        page.clock.set_fixed_time(clock)
+        page.goto(base_url + "morning-brief.html")
+        expect(label).to_have_attribute("data-refresh-state", state)
+        if state != "unknown":
+            due = clock.replace(hour=10, minute=30, second=0, microsecond=0)
+            if clock - due < timedelta(hours=2):
+                due -= timedelta(days=1)
+            expect(label).to_contain_text(due.strftime("%Y-%m-%d %H:%M UTC"))
+
+
 def verify_keyboard_drawer(page, base_url):
     page.goto(base_url + "earnings.html#close")
     skip = page.get_by_role("link", name="Skip to content")
@@ -1143,6 +1162,9 @@ def check_review_journey(root, *, chromium=None, visual_output=None, browser_zoo
                 revision = browser.new_page(viewport={"width": 390, "height": 900}, reduced_motion="reduce")
                 verify_brief_evidence_revision(revision, base_url)
                 revision.context.close()
+                freshness = browser.new_page()
+                verify_run_freshness(freshness, base_url)
+                freshness.context.close()
                 compact = browser.new_page(viewport={"width": 320, "height": 740}, reduced_motion="reduce")
                 verify_keyboard_drawer(compact, base_url)
                 compact.context.close()
