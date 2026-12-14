@@ -709,6 +709,14 @@ def verify_proof_navigation(page, base_url):
         header_box = header.bounding_box()
         assert heading.bounding_box()["y"] >= max(0, header_box["y"] + header_box["height"])
 
+    page.get_by_text("Compare every workload and phase", exact=True).press("Enter")
+    workloads = page.get_by_role("region", name="Incremental workload measurements")
+    expect(workloads.get_by_role("columnheader", name="Output bytes")).to_be_visible()
+    workloads.focus()
+    workloads.press("ArrowRight")
+    page.wait_for_function("document.querySelector('.nd-workload-table').scrollLeft > 0")
+    assert page.locator("html").evaluate("root => root.scrollWidth === root.clientWidth")
+
 
 def verify_review_layout(browser, base_url, visual_output=None):
     routes = ("hero", "review", "earnings-week", "morning-brief", "sealed", "earnings", "compare", "proof")
