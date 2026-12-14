@@ -9,17 +9,17 @@ from nightdesk.run_report import SOURCE_LABELS
 FRESHNESS_SCRIPT = """
 <script>
 (() => {
-  const cutoff = document.querySelector('[data-nightly-cutoff]');
-  if (!cutoff) return;
-  const verified = Date.parse(cutoff.dataset.nightlyCutoff);
   const now = new Date();
-  const due = new Date(now);
-  due.setUTCHours(10, 30, 0, 0);
-  const tolerance = Number(cutoff.dataset.graceHours) * 3600000;
-  if (now - due < tolerance) due.setUTCDate(due.getUTCDate() - 1);
-  cutoff.textContent = !Number.isFinite(verified) || verified > now
-    ? 'Cannot determine freshness from this device clock.'
-    : verified < due ? 'Past the expected refresh window.' : 'Within the expected refresh window.';
+  for (const cutoff of document.querySelectorAll('[data-nightly-cutoff]')) {
+    const verified = Date.parse(cutoff.dataset.nightlyCutoff);
+    const due = new Date(now);
+    due.setUTCHours(10, 30, 0, 0);
+    const tolerance = Number(cutoff.dataset.graceHours) * 3600000;
+    if (now - due < tolerance) due.setUTCDate(due.getUTCDate() - 1);
+    cutoff.textContent = !Number.isFinite(verified) || verified > now
+      ? 'Cannot determine freshness from this device clock.'
+      : verified < due ? 'Past the expected refresh window.' : 'Within the expected refresh window.';
+  }
 })();
 </script>
 """
@@ -47,6 +47,13 @@ def nightly_status(state):
         return f'<time datetime="{escape(when.isoformat())}">{when:%Y-%m-%d %H:%M UTC}</time>'
 
     latest_brief = timestamp(previous) if previous else "None confirmed in this publication"
+    brief_freshness = ""
+    if previous:
+        brief_cutoff = escape(previous["as_of"])
+        brief_freshness = (
+            f'<dt>Complete brief freshness</dt><dd data-nightly-cutoff="{brief_cutoff}" '
+            'data-grace-hours="2">See the complete brief time above.</dd>'
+        )
     source_rows = []
     for key, source in coverage.get("sources", {}).items():
         status = ("Skipped" if source["status"] == "skipped" else
@@ -82,12 +89,12 @@ def nightly_status(state):
         '<section class="nd-card nd-nightly-status" aria-label="Verified nightly status">'
         '<h2>Night shift status</h2><dl>'
         f'<dt>Latest verified run</dt><dd>{timestamp(run)}</dd>{provenance}'
-        f'<dt>Freshness</dt><dd data-nightly-cutoff="{cutoff}" data-grace-hours="2">'
+        f'<dt>Run freshness</dt><dd data-nightly-cutoff="{cutoff}" data-grace-hours="2">'
         'See the verified run time above.</dd>'
         f'<dt>Coverage</dt><dd>{coverage_status} · {coverage["confirmed_tickers"]} of '
         f'{coverage["expected_tickers"]} companies confirmed for attempted sources</dd>'
         f'<dt>Changes</dt><dd>{change_status}</dd>'
-        f'<dt>Last complete brief recorded</dt><dd>{latest_brief}</dd></dl>'
+        f'<dt>Last complete brief recorded</dt><dd>{latest_brief}</dd>{brief_freshness}</dl>'
         + sources + timing_details + '<a href="nightly-state.json">Open run metadata</a></section>'
     )
 

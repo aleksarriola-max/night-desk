@@ -19,6 +19,13 @@ def test_status_reports_partial_run_and_previous_complete_brief():
     assert "0 verified changes" not in html
     assert 'href="nightly-state.json"' in html
 
+    assert "Run freshness" in html and 'data-nightly-cutoff="2026-12-14T10:30:00+00:00"' in html
+    assert "Complete brief freshness" in html and 'data-nightly-cutoff="2026-12-13T10:30:00+00:00"' in html
+    state["latest_brief_run"] = None
+    without_brief = nightly_status(state)
+    assert "None confirmed in this publication" in without_brief
+    assert "Complete brief freshness" not in without_brief
+
 
 def test_cover_uses_promoted_run_and_keeps_snapshot_fallback():
     from scripts.review_cover import cover_markup
