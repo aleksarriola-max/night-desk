@@ -418,9 +418,12 @@ def verify_journey(page, base_url):
         expect(evidence).to_have_count(2)
         for link in evidence.all():
             href = link.get_attribute("href")
-            assert href.endswith(phase + "#observations"), href
-            response = page.request.get(base_url + href)
-            assert response.ok and '<table id="observations"' in response.text(), href
+            destination, observation = href.split("#", 1)
+            assert destination.endswith(phase), href
+            expected = {"obs-study_eps_reference", "obs-adjusted_eps_reference"} if phase == "index.html" else {"obs-adjusted_eps"}
+            assert observation in expected, href
+            response = page.request.get(base_url + destination)
+            assert response.ok and f'<tr id="{observation}"' in response.text(), href
     delta_row = table.get_by_role("row").filter(has=page.get_by_role("rowheader", name="EPS surprise in dollars"))
     expect(delta_row.get_by_role("cell").first).to_contain_text("USD/share")
     expect(delta_row.get_by_role("cell").last).to_contain_text("USD/share")
