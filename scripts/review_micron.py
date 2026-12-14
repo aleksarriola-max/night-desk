@@ -118,6 +118,7 @@ def micron_lab(receipt, seal):
         '<div class="nd-label">Run recorded on Archil</div><h2 id="micron-lab-heading">Micron scenario lab</h2>'
         f'<p>Both forks started from one checkpoint. Reference <strong>${reference:.2f}</strong> per share, '
         'the midpoint of Micron’s adjusted diluted EPS guidance.</p>'
+        '<p><a href="#micron-outcome">See Micron&#39;s reported EPS</a>.</p>'
         f'<p>Checkpoint <code title="{checkpoint}">{checkpoint[:12]}…</code> '
         f'<button type="button" data-copy-checkpoint="{checkpoint}" hidden>Copy checkpoint SHA-256</button> '
         '<span data-checkpoint-copy-status role="status"></span> '

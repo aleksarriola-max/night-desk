@@ -176,7 +176,7 @@ def verify_journey(page, base_url):
     expect(event.get_by_text("Return evaluation uses the next regular close", exact=False)).to_be_visible()
     page.get_by_role("link", name="Prepare for Micron").click()
     expect(page).to_have_url(base_url + "sealed.html#micron-lab")
-    page.get_by_role("link", name="Check the reported result").press("Enter")
+    page.locator("#micron-lab").get_by_role("link", name="See Micron's reported EPS").press("Enter")
     expect(page).to_have_url(base_url + "sealed.html#micron-outcome")
     expect(page.locator("#micron-outcome")).to_be_focused()
     expect(page.locator("#micron-outcome")).to_contain_text("No verified release is included yet")
