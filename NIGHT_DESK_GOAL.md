@@ -36,6 +36,17 @@ En cada vuelta, revisar todas las áreas de la tabla con la revisión y los arte
 | Workflows y operación | El staging local validó un turno parcial tras el rollback, preservó el último brief completo y mostró las dos fechas por separado. | Medir esa distinción en la entrega pública cuando se autorice. |
 | Entrega | La rama de revisión y su ZIP de código son públicos. El video local corresponde a una revisión anterior fijada. | Mantener explícita la referencia del video y verificar los enlaces externos si se autoriza publicarlos. |
 
+### Segunda vuelta, base f3e1e89
+
+| Área | Evidencia de esta vuelta | Siguiente verificación |
+| --- | --- | --- |
+| Experiencia y frontend | El calendario restaura zona horaria y filtros al volver del laboratorio. Desde un punto seleccionado en Compare se puede llegar con teclado a su evidencia de mercado y volver a la misma selección. | Observar el recorrido completo con una persona que abra Night Desk por primera vez. |
+| UI y accesibilidad | El laboratorio de Micron comunica el estado del formulario y la selección del escenario con controles de teclado. | Revisar los anuncios y el orden de lectura con un lector de pantalla. |
+| Investigación | El trabajo de fuentes validó cuatro eventos del calendario. Los índices de ACN y NKE se pudieron interpretar. MU y ORCL siguen señalados como fuentes sin extracción verificada en esa corrida. [Corrida de fuentes](https://github.com/aleksarriola-max/night-desk/actions/runs/49227417810) | Confirmar el EPS ajustado de Micron y los cierres regulares con evidencia fechada. |
+| Backend y workflows | El comando de estado conserva el resultado de la consulta al emisor cuando el calendario de Nasdaq devuelve HTTP 403. La captura de mercado sigue exigiendo evidencia del calendario. | Conseguir el documento oficial aceptado por el verificador y repetir la captura cuando existan los cierres. |
+| Archil | Esta vuelta conservó los sellos y los recibos históricos. | Repetir la reconstrucción desde el paquete final y conservar las observaciones y la limpieza del espacio de prueba. |
+| Operación y entrega | La rama del PR contiene esta revisión. | Medir la recuperación pública y comprobar la entrega externa cuando se autoricen. |
+
 ## Resultado
 
 Un analista puede abrir el brief de la mañana y reconstruir qué sabía Night Desk antes del reporte, qué publicó la compañía, qué dijo la dirección, qué hizo la acción y qué evidencia cambiaría la tesis. Un segundo analista puede repetir el flujo con los mismos insumos y comprobar cada afirmación material.
