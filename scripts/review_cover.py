@@ -38,15 +38,17 @@ STYLE = """
 .nd-review .nd-scene-tools button{border:1px solid var(--line);border-radius:1rem;padding:.35rem .8rem;cursor:pointer;font:inherit}
 .nd-scene-tools .nd-landing-back{padding:.35rem}
 @media(prefers-reduced-motion:no-preference){
-.nd-living-cover:not([data-paused]) .nd-cat-tail{animation:nd-tail 6s ease-in-out infinite}
-.nd-living-cover:not([data-paused]) .nd-cat-ear{animation:nd-ear 7s ease-in-out infinite}
-.nd-living-cover:not([data-paused]) .nd-cat-dream{animation:nd-dream 4.8s ease-out infinite}
-.nd-living-cover:not([data-paused]) .nd-mouse{animation:nd-mouse 12s ease-in-out infinite}
-.nd-living-cover:not([data-paused]) .nd-moth{animation:nd-moth 8s ease-in-out infinite}
-.nd-living-cover:not([data-paused]) .nd-flake-layer{animation:nd-flurry 9s linear infinite}
-.nd-living-cover:not([data-paused]) .nd-flake-layer:nth-child(2){animation-duration:14s;animation-delay:-5s}
-.nd-living-cover:not([data-paused]) .nd-terminal-cursor{animation:nd-cursor 1.2s step-end 5}
-.nd-living-cover[data-typing]:not([data-paused]) .nd-terminal li{animation:nd-type .62s steps(26,end) both;animation-delay:calc(var(--row) * .46s)}
+.nd-living-cover .nd-cat-tail{animation:nd-tail 6s ease-in-out infinite}
+.nd-living-cover .nd-cat-ear{animation:nd-ear 7s ease-in-out infinite}
+.nd-living-cover .nd-cat-dream{animation:nd-dream 4.8s ease-out infinite}
+.nd-living-cover .nd-mouse{animation:nd-mouse 12s ease-in-out infinite}
+.nd-living-cover .nd-moth{animation:nd-moth 8s ease-in-out infinite}
+.nd-living-cover .nd-flake-layer{animation:nd-flurry 9s linear infinite}
+.nd-living-cover .nd-flake-layer:nth-child(2){animation-duration:14s;animation-delay:-5s}
+.nd-living-cover .nd-terminal-cursor{animation:nd-cursor 1.2s step-end 5}
+.nd-living-cover[data-typing] .nd-terminal li{animation:nd-type .62s steps(26,end) both;animation-delay:calc(var(--row) * .46s)}
+.nd-living-cover[data-paused] :is(.nd-cat-tail,.nd-cat-ear,.nd-cat-dream,.nd-mouse,.nd-moth,.nd-flake-layer,.nd-terminal-cursor),
+.nd-living-cover[data-paused][data-typing] .nd-terminal li{animation-play-state:paused}
 @keyframes nd-tail{0%,42%,75%,100%{transform:rotate(-9deg)}52%,64%{transform:rotate(-29deg)}58%{transform:rotate(4deg)}}
 @keyframes nd-ear{0%,54%,70%,100%{transform:none}58%,66%{transform:rotate(-22deg)}}
 @keyframes nd-dream{0%,20%,100%{opacity:0;transform:translate(0,0)}36%{opacity:.6}72%{opacity:0;transform:translate(55%,-190%)}}
@@ -90,13 +92,14 @@ let skipped = false;
 function syncCoverMotion() {
   const paused = userPaused || document.hidden || reduced.matches;
   cover.toggleAttribute('data-paused', paused);
-  cover.toggleAttribute('data-typing', !paused && !skipped);
+  cover.toggleAttribute('data-typing', !reduced.matches && !skipped);
   motion.hidden = reduced.matches;
   skip.hidden = reduced.matches || skipped;
   motion.textContent = userPaused ? 'Resume animation' : 'Pause animation';
 }
 motion.addEventListener('click', () => {
   userPaused = !userPaused;
+  if (userPaused) skipped = true;
   syncCoverMotion();
 });
 skip.addEventListener('click', () => {
