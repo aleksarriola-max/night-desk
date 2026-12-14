@@ -1766,10 +1766,12 @@ def write_review_page(root):
     if (root / "market-close-receipt.json").is_file() and not (root / "evidence-coverage.json").is_file():
         market_note = ('<p>The local bundle compares each replay with retained stock and Nasdaq Composite closing rows. '
                        'The verifier checks the dates, prices and returns against those rows offline.</p>')
+    from nightdesk.review_theme import FAVICON
+
     (root / "review.html").write_text(f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Review Night Desk</title>
+<title>Review Night Desk</title>{FAVICON}
 <style>
 :root {{color-scheme:dark;background:#161310;color:#f8eee1;font:18px/1.55 system-ui,sans-serif}}
 main {{width:min(42rem,calc(100% - 2rem));margin:clamp(1rem,6vw,4rem) auto;overflow-wrap:anywhere}}

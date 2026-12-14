@@ -1,7 +1,18 @@
 """Shared presentation for the static Night Desk review."""
 from datetime import datetime
 from html import escape
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
+
+
+_LAMP_ICON = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+    '<rect width="32" height="32" rx="7" fill="#1e1918"/>'
+    '<path d="M20 26H9m8 0-4-9 5-7" fill="none" stroke="#ecc06b" stroke-width="2.5" stroke-linecap="round"/>'
+    '<path d="m14 7 8-3 4 10-10 3z" fill="#ffd88b"/>'
+    '</svg>'
+)
+FAVICON = f'<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,{quote(_LAMP_ICON, safe="")}">'
 
 
 STYLE = """
@@ -327,6 +338,6 @@ def festive_decoration(festive):
 def document(title, content, active, *, festive=False, script="", extra_style="", leading_style=""):
     decoration = festive_decoration(festive)
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" '
-            f'content="width=device-width,initial-scale=1"><title>{escape(title)} · Night Desk</title>'
+            f'content="width=device-width,initial-scale=1"><title>{escape(title)} · Night Desk</title>{FAVICON}'
             f'<style>{leading_style}{STYLE}{extra_style}</style></head><body class="nd-review"><div class="{"nd-festive" if festive else ""}">'
             f'{decoration}{sidebar(active)}<main id="nd-main" tabindex="-1">{content}</main></div>{script}{DISPLAY_SCRIPT}</body></html>')

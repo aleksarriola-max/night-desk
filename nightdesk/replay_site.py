@@ -8,6 +8,7 @@ from html import escape
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
+from .review_theme import FAVICON
 from .replay import phases, replay
 from .return_study import SURPRISE_THRESHOLDS, event, scenario_bucket, scenario_preview_with_thresholds, surprise_threshold
 
@@ -565,7 +566,7 @@ def render_phase(data, phase, timeline, scenario_panel="", *, input_available=Fa
     article = render_phase_article(data, phase, timeline, scenario_panel, input_available=input_available)
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{ticker} {quarter} · {title} · Night Desk</title>
+<title>{ticker} {quarter} · {title} · Night Desk</title>{FAVICON}
 <style>{PHASE_STYLE}</style></head><body><main>
 <header><div class="brand">NIGHT DESK</div><h1>{ticker} · {quarter}</h1>
 <p class="subtitle">Historical earnings replay · CIK {escape(data["cik"])}</p></header>
@@ -1312,7 +1313,7 @@ syncPills();
     destination.write_text(f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Earnings comparison · Night Desk</title>
+<title>Earnings comparison · Night Desk</title>{FAVICON}
 <style>
 :root {{background:#161310;color:#f8eee1;font:16px/1.5 system-ui,sans-serif}}
 main {{width:min(62rem,calc(100% - 2rem));margin:3rem auto}}
