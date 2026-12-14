@@ -18,6 +18,13 @@ on:
         description: SHA-256 printed in the Night Shift summary
         required: true
         type: string
+      publish:
+        description: Publish the verified recovery to GitHub Pages
+        type: boolean
+        default: false
+concurrency:
+  group: ${{ inputs.publish && 'night-desk-public-review' || github.run_id }}
+  cancel-in-progress: false
 permissions:
   contents: read
   actions: read
@@ -47,7 +54,8 @@ jobs:
           [[ "$NIGHT_RUN_ATTEMPT" =~ ^[1-9][0-9]*$ ]]
           [[ "$NIGHT_MANIFEST_SHA256" =~ ^[a-f0-9]{64}$ ]]
           gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$NIGHT_RUN_ID/attempts/$NIGHT_RUN_ATTEMPT" > night-run.json
-          commit="$(python -m scripts.verify_nightly_producer night-run.json --repo "$GITHUB_REPOSITORY" --run-id "$NIGHT_RUN_ID" --attempt "$NIGHT_RUN_ATTEMPT")"
+          gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$NIGHT_RUN_ID/attempts/$NIGHT_RUN_ATTEMPT/jobs" > night-jobs.json
+          commit="$(python -m scripts.verify_nightly_producer night-run.json --jobs night-jobs.json --repo "$GITHUB_REPOSITORY" --run-id "$NIGHT_RUN_ID" --attempt "$NIGHT_RUN_ATTEMPT")"
           gh run download "$NIGHT_RUN_ID" --repo "$GITHUB_REPOSITORY" \
             --name "night-desk-public-$NIGHT_RUN_ID-$NIGHT_RUN_ATTEMPT" --dir out/verified-nightly
           gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$BASELINE_RUN_ID" > baseline-run.json
@@ -70,3 +78,60 @@ jobs:
           name: night-desk-staged-review-${{ github.run_id }}-${{ github.run_attempt }}
           path: out/staged-review
           if-no-files-found: error
+      - name: Require the dispatch revision as the publication baseline
+        if: inputs.publish
+        shell: bash
+        run: jq -e --arg sha "$GITHUB_SHA" '.head_sha == $sha' baseline-run.json > /dev/null
+  publish:
+    needs: stage
+    if: inputs.publish && github.repository == 'aleksarriola-max/night-desk' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v5
+        with:
+          name: night-desk-staged-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/public/review
+      - run: python -m scripts.write_pages_entry out/public
+      - uses: actions/upload-pages-artifact@v3
+        id: pages-artifact
+        with:
+          name: night-desk-nightly-recovery-${{ github.run_attempt }}
+          path: out/public
+      - name: Require current main and wait for Pages artifact discovery
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_ARTIFACT_ID: ${{ steps.pages-artifact.outputs.artifact_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$PAGES_ARTIFACT_ID" =~ ^[0-9]+$ ]]
+          for attempt in {1..12}; do
+            if gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
+              | jq -e --arg id "$PAGES_ARTIFACT_ID" '.artifacts | any((.id | tostring) == $id and .expired == false)' > /dev/null; then
+              [[ "$(gh api "/repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]]
+              echo "NIGHTDESK_PAGES_REQUEST_EPOCH=$(date +%s.%N)" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            if [[ "$attempt" -lt 12 ]]; then sleep 5; fi
+          done
+          echo "::error::Pages artifact $PAGES_ARTIFACT_ID was uploaded but is still missing from the workflow artifact listing."
+          exit 1
+      - uses: actions/deploy-pages@v4
+        id: deploy
+        with:
+          artifact_name: night-desk-nightly-recovery-${{ github.run_attempt }}
+      - name: Verify the recovered Morning Brief on Pages
+        run: python -m scripts.check_nightly_pages out/public/review

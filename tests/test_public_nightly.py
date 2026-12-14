@@ -280,6 +280,17 @@ def test_staging_checks_github_producer_before_accepting_artifact(field, value):
     assert verified_commit(good, **identity) == "a" * 40
     with pytest.raises(ValueError, match="successful Night Shift"):
         verified_commit({**good, field: value}, **identity)
+    jobs = {"jobs": [{"name": "night", "conclusion": "success", "steps": [{
+        "name": "Store the separately verified publication inputs", "conclusion": "success",
+    }]}]}
+    if (field, value) == ("conclusion", "failure"):
+        assert verified_commit({**good, field: value}, jobs=jobs, **identity) == "a" * 40
+        jobs["jobs"][0]["steps"][0]["conclusion"] = "failure"
+        with pytest.raises(ValueError, match="successful Night Shift"):
+            verified_commit({**good, field: value}, jobs=jobs, **identity)
+    else:
+        with pytest.raises(ValueError, match="successful Night Shift"):
+            verified_commit({**good, field: value}, jobs=jobs, **identity)
 
 
 def test_nightly_sec_filing_rows_are_public_evidence_only(report):
