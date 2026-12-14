@@ -1758,7 +1758,7 @@ def write_review_page(root):
         'and verifies the cited paths. The local verification command uses the archived bundle.</p></details>'
     )
     proof = (
-        '<section id="verification-receipts" class="nd-card"><h2>Verification receipts</h2>'
+        '<section id="verification-receipts" class="nd-card" tabindex="-1"><h2>Verification receipts</h2>'
         f'{review_workflow_links(workflow_provenance())}<ul>{links}</ul>{unavailable}'
         f'<p><a href="{MANIFEST}" download>Bundle manifest and file hashes</a></p>{reproduce}</section>'
     )

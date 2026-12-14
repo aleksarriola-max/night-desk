@@ -568,7 +568,10 @@ def verify_proof_navigation(page, base_url):
         assert link.bounding_box()["height"] >= 44
         link.tap()
         expect(page).to_have_url(base_url + "proof.html#" + target)
-        heading = page.locator("#" + target).get_by_role("heading", level=2).first
+        destination = page.locator("#" + target)
+        link.press("Enter")
+        expect(destination).to_be_focused()
+        heading = destination.get_by_role("heading", level=2).first
         expect(heading).to_be_in_viewport()
         header_box = header.bounding_box()
         assert heading.bounding_box()["y"] >= max(0, header_box["y"] + header_box["height"])

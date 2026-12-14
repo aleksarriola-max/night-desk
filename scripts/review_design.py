@@ -196,7 +196,7 @@ for(const node of document.querySelectorAll('[data-countdown]')){
         run_url = receipt_run(document_bytes)
         run_link = f' · <a href="{escape(run_url)}">Open the original Archil run</a>' if run_url else ""
         visibility_repeat = (
-            '<section class="nd-card nd-proof" id="reader-visibility-repeat"><h2>Repeat on a temporary Archil disk</h2>'
+            '<section class="nd-card nd-proof" id="reader-visibility-repeat" tabindex="-1"><h2>Repeat on a temporary Archil disk</h2>'
             f'<p>During the interruption both readers returned <code>{escape(mounted["during_failure"]["brief"]["path"])}</code>. '
             f'The first reads of <code>{escape(mounted["after_retry"]["brief"]["path"])}</code> after recovery dispatch were '
             f'<strong>{mounted["first_new_ms"] / 1000:.3f} s</strong> on a fresh microVM and '
