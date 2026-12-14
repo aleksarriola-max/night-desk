@@ -801,6 +801,14 @@ def verify_proof_navigation(page, base_url):
     expect(page).to_have_url(base_url + "proof.html#reader-visibility")
     expect(page.get_by_role("heading", name="What did the reader see?")).to_be_in_viewport()
     expect(page.get_by_role("region", name="What did the reader see?")).to_be_focused()
+    page.get_by_text("Inspect each recovery probe", exact=True).press("Enter")
+    for name in ("Publication recovery by reader", "Observed reader results during recovery"):
+        table_region = page.get_by_role("region", name=name)
+        table_region.focus()
+        expect(table_region).to_be_focused()
+        table_region.press("ArrowRight")
+        assert table_region.evaluate("node => node.scrollWidth > node.clientWidth")
+        page.wait_for_function("document.activeElement.scrollLeft > 0")
     index = page.get_by_role("navigation", name="Proof questions")
     header = page.locator(".nd-sidebar")
     checks = (
