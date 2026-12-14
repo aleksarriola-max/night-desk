@@ -58,6 +58,7 @@ STYLE = """
 .nd-workspace button{border:1px solid #61473e;border-radius:.55rem;padding:.48rem .72rem;font:inherit;cursor:pointer}
 .nd-workspace button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
 .nd-workspace button:focus-visible,.nd-watch-panel input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.nd-desk-start{display:flex;flex-wrap:wrap;gap:.45rem}.nd-desk-start button{min-height:44px}
 .nd-watch-list{display:flex;gap:.45rem;flex-wrap:wrap;width:100%}.nd-watch-list button{border-radius:2rem}
 .nd-watch-panel [data-watch-backup]{width:100%}.nd-watch-panel [data-watch-backup] input{width:min(100%,16rem)}
 .nd-watch-feedback{flex-basis:100%;margin:0;font-size:.87rem;color:var(--muted)}
@@ -316,6 +317,24 @@ function renderDesk() {
   entries.replaceChildren();
   const calls = [...desk.querySelectorAll('template[data-call]')]
     .filter(call => Date.parse(call.dataset.call) >= Date.now());
+  const starters = desk.querySelector('[data-desk-starters]');
+  if (starters) {
+    starters.replaceChildren();
+    if (!saved.size) {
+      const suggestions = new Map();
+      for (const call of calls) {
+        if (!suggestions.has(call.dataset.ticker)) suggestions.set(call.dataset.ticker, call.dataset.issuer);
+      }
+      for (const [ticker, issuer] of [...suggestions].slice(0, 4)) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.watchToggle = ticker;
+        button.textContent = 'Follow ' + issuer;
+        starters.append(button);
+      }
+    }
+    starters.hidden = starters.childElementCount === 0;
+  }
   const agenda = desk.querySelector('[data-desk-upcoming]');
   if (agenda) {
     const list = agenda.querySelector('ul');
@@ -568,9 +587,12 @@ workspace.addEventListener('click', event => {
   const toggle = event.target.closest('[data-watch-toggle]');
   if (toggle) {
     const ticker = toggle.dataset.watchToggle;
+    const fromStarter = toggle.closest('[data-desk-starters]');
     const removedFromList = list.contains(toggle);
     change(ticker, !saved.has(ticker));
-    if (removedFromList || toggle.closest('[hidden]')) form.querySelector('input').focus();
+    if (fromStarter) {
+      (desk.querySelector('[data-desk-entries] a') || form.querySelector('input')).focus();
+    } else if (removedFromList || toggle.closest('[hidden]')) form.querySelector('input').focus();
   }
 });
 filter?.addEventListener('click', () => {
@@ -649,13 +671,13 @@ def calendar_anchor(ticker, period):
     return "event-" + ticker.lower() + "-" + period.lower().replace(" ", "-")
 
 
-def personal_desk(events, *, heading, nightly_state=None, observations_feed=None, show_upcoming=False):
+def personal_desk(events, *, heading, nightly_state=None, observations_feed=None, show_upcoming=False, starter_symbols=False):
     templates = []
-    for ticker, _, period, when, _, _ in events:
+    for ticker, issuer, period, when, _, _ in events:
         date_of_call = datetime.fromisoformat(when).date()
         week = date_of_call - timedelta(days=date_of_call.weekday())
         templates.append(
-            f'<template data-ticker="{escape(ticker)}" data-call="{escape(when)}">'
+            f'<template data-ticker="{escape(ticker)}" data-call="{escape(when)}" data-issuer="{escape(issuer)}">'
             f' · <time datetime="{escape(when)}">{display_time(when)}</time> · '
             f'<a href="earnings-week.html?week={week}&amp;watch=1#{calendar_anchor(ticker, period)}">'
             'Open confirmed call</a></template>'
@@ -672,10 +694,12 @@ def personal_desk(events, *, heading, nightly_state=None, observations_feed=None
     upcoming = ('<section data-desk-upcoming><h3>Upcoming</h3>'
                 '<p data-upcoming-status><a href="earnings-week.html">Open the confirmed earnings calendar</a></p>'
                 '<ul></ul></section>' if show_upcoming else '')
+    starter = ('<div class="nd-desk-start" data-desk-starters aria-label="Companies with confirmed upcoming calls" '
+               'role="group" hidden></div>' if starter_symbols else '')
     return (
         f'<section class="nd-card" data-personal-desk{filing_brief}><h2>{escape(heading)}</h2>'
         + upcoming + '<p data-desk-summary>Open Earnings Week to browse the calendar.</p>'
-        '<ul data-desk-entries></ul>'
+        + starter + '<ul data-desk-entries></ul>'
         '<p class="nd-muted">Following changes this view on this device. The calendar and verified filing '
         'snapshot cover different sets of companies.</p>' + "".join(templates) + '</section>'
     )

@@ -268,6 +268,31 @@ def verify_journey(page, base_url):
 
 
 
+def verify_first_visit_setup(page, base_url):
+    page.clock.set_fixed_time(datetime(2026, 12, 13, 15, tzinfo=UTC))
+    page.goto(base_url + "hero.html")
+    page.get_by_role("link", name="Set up my desk").click()
+    starters = page.get_by_role("group", name="Companies with confirmed upcoming calls")
+    starters.get_by_role("button", name="Follow Micron Technology").press("Enter")
+    expect(starters).to_be_hidden()
+    confirmed = page.locator("[data-desk-entries]").get_by_role("link", name="Open confirmed call")
+    expect(confirmed).to_be_focused()
+    confirmed.press("Enter")
+    expect(page.locator("[data-watch-row]:visible")).to_have_count(1)
+    expect(page.locator("[data-watch-row=MU]")).to_be_visible()
+    page.get_by_role("link", name="Prepare for Micron").press("Enter")
+    expect(page).to_have_url(base_url + "sealed.html#micron-lab")
+    simulation = page.locator("#micron-explorer-result")
+    page.get_by_role("button", name="Use recorded above scenario").press("Enter")
+    expect(simulation).to_contain_text("2.62%")
+    page.get_by_role("button", name="Use recorded below scenario").press("Enter")
+    expect(simulation).to_contain_text("insufficient history")
+    page.get_by_role("link", name="Inspect checkpoint evidence").press("Enter")
+    expect(page).to_have_url(base_url + "proof.html#micron-checkpoint-forks")
+    page.goto(base_url + "hero.html")
+    expect(page.get_by_role("link", name="Open my brief")).to_be_visible()
+
+
 def verify_temporary_watchlist(page, base_url):
     page.clock.set_fixed_time(datetime(2026, 12, 13, 15, tzinfo=UTC))
     page.add_init_script("""{
@@ -508,6 +533,9 @@ def check_review_journey(root, *, chromium=None, visual_output=None, browser_zoo
                 verify_nested_links(nested, base_url)
                 nested.context.close()
                 verify_review_layout(browser, base_url, visual_output)
+                first_visit = browser.new_page(viewport={"width": 390, "height": 900}, reduced_motion="reduce")
+                verify_first_visit_setup(first_visit, base_url)
+                first_visit.context.close()
                 temporary = browser.new_page(viewport={"width": 1440, "height": 900})
                 verify_temporary_watchlist(temporary, base_url)
                 temporary.context.close()
