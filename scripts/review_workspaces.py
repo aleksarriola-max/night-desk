@@ -434,11 +434,14 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
     from scripts import review_polish as P
 
     def save_page(filename, title, label, body, *, leading=""):
-        reset_label = "Show all covered companies" if filename == "morning-brief.html" else "Show all"
-        empty = ('<div class="nd-empty" data-watch-empty hidden><p>No entries match your current filters.</p>'
+        is_calendar = filename == "earnings-week.html"
+        reset_label = "Clear calendar filters" if is_calendar else "Show all covered companies"
+        message = "No calls match your filters this week." if is_calendar else "No entries match your current filters."
+        empty = (f'<div class="nd-empty" data-watch-empty hidden><p>{message}</p>'
                  f'<button type="button" data-clear-filter>{reset_label}</button></div>')
         content = (f'<header class="nd-hero"><div><div class="nd-label">{label}</div><h1>{title}</h1></div></header>'
-                   f'<div class="nd-workspace">{leading}{watch_controls()}{body}{empty}</div>')
+                   f'<div class="nd-workspace">{leading}{watch_controls()}'
+                   + (empty + body if is_calendar else body + empty) + '</div>')
         page = document(title, content, filename, festive=festive, script=WORKSPACE_SCRIPT_TAG + P.DRAWER + FRESHNESS_SCRIPT)
         (root / filename).write_text(page.replace("</style>", STYLE + "</style>", 1), encoding="utf-8", newline="\n")
 
