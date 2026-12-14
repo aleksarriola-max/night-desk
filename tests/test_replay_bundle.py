@@ -23,6 +23,32 @@ def test_reader_visibility_rejects_interrupted_draft_as_a_committed_brief():
         verify_reader_visibility(receipt)
 
 
+@pytest.mark.parametrize(("field", "value", "error"), [
+    ("fault_hold_ms", -1, "clock values"),
+    ("recovery_response_ms", float("inf"), "clock values"),
+    ("last_old_probe_start_ms", 99, "does not match its probe"),
+    ("start_ms", False, "invalid or out of order"),
+])
+def test_reader_visibility_rejects_altered_clock_values(field, value, error):
+    import json
+    from pathlib import Path
+
+    from scripts.replay_bundle import verify_reader_visibility
+
+    path = Path(__file__).resolve().parents[1] / "docs/evidence/brief-reader-visibility-repeat.json"
+    receipt = json.loads(path.read_bytes())
+    verify_reader_visibility(receipt)
+    mounted = receipt["readers"]["mounted"]
+    if field == "last_old_probe_start_ms":
+        mounted[field] = value
+    elif field == "start_ms":
+        mounted["polls"][-1][field] = value
+    else:
+        receipt[field] = value
+    with pytest.raises(ValueError, match=error):
+        verify_reader_visibility(receipt)
+
+
 def test_sealed_ranges_show_medians_only_when_the_sample_supports_an_interval():
     from decimal import Decimal
 

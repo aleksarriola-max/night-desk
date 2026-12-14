@@ -12,6 +12,7 @@ from collections import Counter
 from decimal import Decimal
 from html import escape
 from html.parser import HTMLParser
+from math import isfinite
 from pathlib import Path
 from statistics import median
 from urllib.parse import unquote, urlsplit
@@ -2112,10 +2113,21 @@ def verify_reader_visibility(receipt):
         raise ValueError("Invalid interrupted draft hash")
     if staged_hash in {old_hash, new_hash}:
         raise ValueError("Interrupted draft matches a committed reader result")
+    def valid_time(value):
+        return type(value) in (float, int) and value >= 0 and (
+            not isinstance(value, float) or isfinite(value)
+        )
+
+    if not all(valid_time(receipt.get(key)) for key in ("fault_hold_ms", "recovery_response_ms")):
+        raise ValueError("Reader recovery clock values must be finite and nonnegative")
+    baseline = receipt["readers"]["mounted"]["baseline"]["brief"]
+    recovered_brief = receipt["readers"]["mounted"]["after_retry"]["brief"]
     for reader in receipt["readers"].values():
         old = reader["baseline"]["brief"]
         new = reader["after_retry"]["brief"]
-        if (reader["during_failure"]["brief"] != old or old["sha256"] != old_hash
+        if (old != baseline or new != recovered_brief
+                or reader["during_failure"]["brief"] != old or old["sha256"] != old_hash
+                or old["committed_paths"] != [old["path"]]
                 or new["sha256"] != new_hash or old["bytes"] != len(previous)
                 or new["bytes"] != len(recovered) or new["committed_paths"] != [old["path"], new["path"]]
                 or old["path"] == new["path"] or old["attempt"] == new["attempt"]):
@@ -2124,11 +2136,18 @@ def verify_reader_visibility(receipt):
                 or any(row["brief"] != old for row in reader["polls"][:-1])
                 or reader["first_new_ms"] != reader["polls"][-1]["result_ms"]):
             raise ValueError("Reader recovery timing does not match its probes")
+        previous_probes = reader["polls"][:-1]
+        last_old_start = previous_probes[-1]["start_ms"] if previous_probes else None
+        if reader["last_old_probe_start_ms"] != last_old_start:
+            raise ValueError("Last previous-brief timing does not match its probe")
+        if not valid_time(reader["first_new_ms"]):
+            raise ValueError("Invalid first new brief timing")
         last = 0
         for row in reader["polls"]:
-            if not last <= row["start_ms"] <= row["result_ms"]:
-                raise ValueError("Reader visibility probe timings are out of order")
-            last = row["result_ms"]
+            start, result = row["start_ms"], row["result_ms"]
+            if not valid_time(start) or not valid_time(result) or not last <= start <= result:
+                raise ValueError("Reader visibility probe timings are invalid or out of order")
+            last = result
 
 
 def verify_incremental_replay(receipt):
