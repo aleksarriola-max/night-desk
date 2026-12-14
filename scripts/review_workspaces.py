@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from nightdesk.review_theme import display_time, document
+from scripts.refresh_earnings_calendar import DISCOVERY_INDEXES, ISSUER_HOSTS
 from scripts.review_nightly import FRESHNESS_SCRIPT, coverage_gaps
 
 
@@ -37,7 +38,7 @@ def calendar_discovery(feed):
     checked = report["checked_at"]
     if datetime.fromisoformat(checked).utcoffset() is None:
         raise ValueError("Calendar discovery time requires a timezone")
-    issuers = {event["ticker"] for event in feed["events"]}
+    issuers = {event["ticker"]: event["issuer"] for event in feed["events"]}
     seen = set()
     rows = []
     for source in report["issuers"]:
@@ -45,7 +46,15 @@ def calendar_discovery(feed):
         if ticker not in issuers or ticker in seen or status not in DISCOVERY_LABELS:
             raise ValueError("Invalid or duplicate calendar discovery source")
         seen.add(ticker)
-        rows.append(f'<li><strong>{escape(ticker)}</strong> · {DISCOVERY_LABELS[status]}</li>')
+        index_url = source.get("index_url", DISCOVERY_INDEXES.get(ticker))
+        link = ""
+        if index_url:
+            url = urlsplit(index_url)
+            if url.scheme != "https" or url.netloc != ISSUER_HOSTS.get(ticker):
+                raise ValueError("Invalid calendar discovery index URL")
+            link = (f' · <a aria-label="Open {escape(issuers[ticker], quote=True)} announcement index" '
+                    f'href="{escape(index_url, quote=True)}">Open index</a>')
+        rows.append(f'<li><strong>{escape(ticker)}</strong> · {DISCOVERY_LABELS[status]}{link}</li>')
     if not rows:
         return ""
     return (

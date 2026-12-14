@@ -189,7 +189,7 @@ def discover(feed, *, checked_at, load=fetch, render_index=None):
             except (OSError, ValueError):
                 links = None
         if links is None:
-            diagnostics.append({"ticker": ticker, "status": "index_unavailable"})
+            diagnostics.append({"ticker": ticker, "status": "index_unavailable", "index_url": index})
             continue
         added = 0
         for url, title in links:
@@ -216,7 +216,8 @@ def discover(feed, *, checked_at, load=fetch, render_index=None):
             existing.add((ticker, period))
             known_urls.add(url.rstrip("/"))
             added += 1
-        diagnostics.append({"ticker": ticker, "status": "index_checked" if links else "no_parseable_links",
+        diagnostics.append({"ticker": ticker, "index_url": index,
+                            "status": "index_checked" if links else "no_parseable_links",
                             "candidate_links": len(links), "added": added})
     return updated, diagnostics
 

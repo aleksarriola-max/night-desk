@@ -119,7 +119,7 @@ def test_discovery_checks_first_party_period_and_call_date_without_replacing_kno
     now = datetime(2026, 12, 13, tzinfo=UTC)
     result, diagnostics = discover({"events": [known]}, checked_at=now, load=pages.__getitem__)
     assert result["events"][0] == known
-    assert diagnostics == [{"ticker": "ORCL", "status": "index_checked", "candidate_links": 3, "added": 1}]
+    assert diagnostics == [{"ticker": "ORCL", "index_url": index, "status": "index_checked", "candidate_links": 3, "added": 1}]
     new, = result["events"][1:]
     assert new["period"] == "Q3 FY2027" and new["call_at"] == "2027-03-11T17:00:00-05:00"
     repeated, diagnostics = discover(result, checked_at=now, load=pages.__getitem__)
@@ -154,7 +154,7 @@ def test_failed_rendered_index_is_unavailable_and_retains_the_known_call():
         render_index=lambda url, ticker: render_issuer_index(page, url, ticker),
     )
     assert refreshed == feed
-    assert report == [{"ticker": "MU", "status": "index_unavailable"}]
+    assert report == [{"ticker": "MU", "status": "index_unavailable", "index_url": index}]
 
 
 def test_rendered_issuer_index_recovers_when_the_http_index_fails():
@@ -174,4 +174,5 @@ def test_rendered_issuer_index_recovers_when_the_http_index_fails():
     calendar, report = discover(feed, checked_at=datetime(2026, 12, 14, tzinfo=UTC),
                                 load=failed_http, render_index=browser_index)
     assert calendar == feed
-    assert report == [{"ticker": "ORCL", "status": "index_checked", "candidate_links": 1, "added": 0}]
+    assert report == [{"ticker": "ORCL", "index_url": DISCOVERY_INDEXES["ORCL"],
+                       "status": "index_checked", "candidate_links": 1, "added": 0}]

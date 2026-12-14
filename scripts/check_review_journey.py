@@ -75,13 +75,21 @@ def verify_journey(page, base_url):
     page.goto(base_url + "earnings-week.html")
     coverage_details = page.get_by_text("Coverage of new call discovery", exact=True)
     coverage_details.press("Enter")
-    discovery = page.request.get(base_url + "earnings-calendar.json").json()["discovery"]
+    calendar = page.request.get(base_url + "earnings-calendar.json").json()
+    discovery = calendar["discovery"]
+    issuer_hosts = {event["ticker"]: urlsplit(event["source_url"]).hostname for event in calendar["events"]}
     coverage_rows = coverage_details.locator("..").get_by_role("listitem")
     labels = {"index_checked": "Announcement links reviewed",
               "no_parseable_links": "No scheduling announcement links found",
               "index_unavailable": "Issuer index unavailable"}
-    expect(coverage_rows).to_have_text(
-        [f'{row["ticker"]} · {labels[row["status"]]}' for row in discovery["issuers"]])
+    expect(coverage_rows).to_have_count(len(discovery["issuers"]))
+    for row, item in zip(coverage_rows.all(), discovery["issuers"], strict=True):
+        expect(row).to_contain_text(f'{item["ticker"]} · {labels[item["status"]]}')
+        if item["ticker"] in ("ACN", "MU", "NKE", "ORCL"):
+            href = row.get_by_role("link", name="announcement index").get_attribute("href")
+            assert urlsplit(href).scheme == "https" and urlsplit(href).hostname == issuer_hosts[item["ticker"]]
+            if "index_url" in item:
+                assert href == item["index_url"]
     coverage_details.press("Enter")
     expect(page.get_by_role("link", name="Current calendar week 2026-12-07")).to_be_visible()
     expect(page.get_by_role("link", name="Latest archived week 2026-12-14")).to_be_visible()
