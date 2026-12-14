@@ -48,9 +48,10 @@ def test_scheduled_quiet_publication_keeps_its_receipt_after_manual_turn(tmp_pat
     from nightdesk.promote_nightly import promote
     from nightdesk.public_nightly import write_public_artifact
     from scripts.carry_pages_nightly_state import merge_nightly_state
+    from scripts.check_nightly_pages import scheduled_summary
     from scripts.review_nightly import scheduled_publication_proof
 
-    state_path = tmp_path / "state.json"
+    state_path = tmp_path / "nightly-state.json"
     archived_brief = {**export(report), "brief_written": True,
                       "changes": {"status": "detected", "verified_count": 1}}
     state_path.write_bytes(json_bytes({
@@ -72,6 +73,10 @@ def test_scheduled_quiet_publication_keeps_its_receipt_after_manual_turn(tmp_pat
     assert receipt["brief_before"] == receipt["brief_after"] == archived_brief
     assert "No verified changes. The same complete brief remained available." in scheduled_publication_proof(receipt)
     assert 'href="https://github.com/team/project/actions/runs/124"' in scheduled_publication_proof(receipt)
+    (tmp_path / "proof.html").write_text(scheduled_publication_proof(receipt), encoding="utf-8")
+    assert "Complete brief before: 123. Complete brief after: 123." in scheduled_summary(tmp_path, "124")
+    with pytest.raises(ValueError, match="does not match"):
+        scheduled_summary(tmp_path, "125")
     manual = apply_run("125", "32", "workflow_dispatch")
     assert manual["latest_run"]["run_id"] == "125"
     assert manual["scheduled_publication"] == receipt

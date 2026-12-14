@@ -148,6 +148,8 @@ jobs:
         with:
           artifact_name: night-desk-nightly-pages-${{ github.run_attempt }}
       - name: Verify the deployed nightly state and Morning Brief
+        env:
+          NIGHTDESK_VERIFY_SCHEDULED_RUN_ID: ${{ github.event_name == 'schedule' && github.run_id || '' }}
         run: python -m scripts.check_nightly_pages out/public/review
 
   publication-status:
