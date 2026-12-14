@@ -145,6 +145,7 @@ tabs[0].closest('nav').addEventListener('keydown',event=>{
 const practiceNotes=new Map();
 let unlocked=0;
 let selectedIndex=0;
+let revealNotice='';
 function noteKey(){return 'night-desk.replay-practice.nvda-fy27q3.'+tabs[selectedIndex].dataset.stage;}
 function loadNote(){
   const key=noteKey();
@@ -166,6 +167,7 @@ if(practice){
   exercise.querySelector('[data-practice-save]').addEventListener('click',saveNote);
   reveal.addEventListener('click',()=>{
     if(!saveNote())return;
+    revealNotice=practiceStatus.textContent;
     unlocked=Math.max(unlocked, selectedIndex+1);
     location.hash=tabs[selectedIndex+1].dataset.stage;
     tabs[selectedIndex+1].hidden=false;
@@ -208,7 +210,8 @@ function showStage(){
     }
     hypothesis.value=loadNote();
     reveal.hidden=selectedIndex===tabs.length-1;
-    practiceStatus.textContent=selectedIndex===tabs.length-1?'Final stage revealed.':'';
+    practiceStatus.textContent=[revealNotice,selectedIndex===tabs.length-1?'Final stage revealed.':''].filter(Boolean).join(' ');
+    revealNotice='';
   }
 }
 document.addEventListener('click',event=>{
