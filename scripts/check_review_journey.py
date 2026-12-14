@@ -178,10 +178,17 @@ def verify_journey(page, base_url):
     )
     expect(input_field).to_have_attribute("aria-errormessage", "micron-explorer-result")
     expect(result).to_have_attribute("aria-atomic", "true")
+    input_field.fill("38.14")
+    expect(result).to_have_attribute("aria-busy", "true")
+    input_field.fill("38.16")
+    input_field.press("Enter")
+    expect(result).to_contain_text("(above)")
+    expect(result).not_to_have_attribute("aria-busy", "true")
     for value, label in (("38.14", "(below)"), ("38.15", "(at)"), ("38,16", "(above)"),
                          ("99999.99", "(above)"), ("100000.00", "Enter an EPS"),
                          ("38.151", "Enter an EPS"), ("Infinity", "Enter an EPS"), ("", "Enter an EPS")):
         input_field.fill(value)
+        expect(result).not_to_have_attribute("aria-busy", "true")
         expect(result).to_contain_text(label)
         expect(input_field).to_be_focused()
         expect(input_field).to_have_attribute("aria-invalid", str(label == "Enter an EPS").lower())

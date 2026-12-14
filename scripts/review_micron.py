@@ -148,7 +148,13 @@ EXPLORER_SCRIPT = """
   const output = form.querySelector('output');
   const reference = Number(form.dataset.reference);
   const presets = [...form.querySelectorAll('[data-fork]')];
+  let pendingResult;
+  const showResult = text => {
+    if (output.textContent !== text) output.textContent = text;
+    output.removeAttribute('aria-busy');
+  };
   const render = () => {
+    clearTimeout(pendingResult);
     const match = input.value.trim().match(/^(-?)([0-9]{1,5})(?:[.,]([0-9]{1,2}))?$/);
     input.setAttribute('aria-invalid', String(!match));
     for (const button of presets) {
@@ -156,7 +162,7 @@ EXPLORER_SCRIPT = """
         Number(input.value.trim().replace(',', '.')) === Number(button.dataset.eps)));
     }
     if (!match) {
-      output.textContent = 'Enter an EPS with up to five whole digits and two decimal places.';
+      showResult('Enter an EPS with up to five whole digits and two decimal places.');
       return;
     }
     const cents = (match[1] ? -1 : 1) *
@@ -168,9 +174,13 @@ EXPLORER_SCRIPT = """
     const relation = cents > reference ? 'above' : cents === reference ? 'at' : 'below';
     const branch = cents > reference ? 'above' : 'below';
     const cohort = presets.find(button => button.dataset.fork === branch)?.dataset.cohort || '';
-    output.textContent = dollars + ' per share (' + difference + '%) relative to guidance (' + relation + '). ' + cohort;
+    showResult(dollars + ' per share (' + difference + '%) relative to guidance (' + relation + '). ' + cohort);
   };
-  input.addEventListener('input', render);
+  input.addEventListener('input', () => {
+    clearTimeout(pendingResult);
+    output.setAttribute('aria-busy', 'true');
+    pendingResult = setTimeout(render, 300);
+  });
   form.addEventListener('submit', event => { event.preventDefault(); render(); });
   form.addEventListener('reset', event => {
     event.preventDefault();
