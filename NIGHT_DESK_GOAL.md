@@ -51,6 +51,8 @@ La verificación del paquete también reconstruye el panel principal de recupera
 
 Chrome confirmó que el enlace de evidencia del laboratorio enfoca una región con el título del checkpoint y que su tabla histórica tiene un nombre accesible. Queda pendiente escuchar el recorrido con un lector de pantalla.
 
+El verificador reconstruye desde el sello y el recibo las secciones de escenarios de Proof y del laboratorio. Rechazó dos copias con los textos alterados incluso después de regenerar el manifiesto. El paquete original pasó con 53 replays, 370 archivos y los recibos fijados de Micron.
+
 ## Resultado
 
 Un analista puede abrir el brief de la mañana y reconstruir qué sabía Night Desk antes del reporte, qué publicó la compañía, qué dijo la dirección, qué hizo la acción y qué evidencia cambiaría la tesis. Un segundo analista puede repetir el flujo con los mismos insumos y comprobar cada afirmación material.

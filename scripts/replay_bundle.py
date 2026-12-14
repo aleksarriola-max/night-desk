@@ -2265,9 +2265,21 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
             from nightdesk.micron_forks import RECOVERY_FILE, SEAL_FILE, verify_fork_receipt
 
             receipt = json.loads((root / micron_receipt_name).read_bytes())
+            seal_bytes = (root / SEAL_FILE).read_bytes()
             if micron_receipt_name == RECOVERY_FILE and "recovery" not in receipt:
                 raise ValueError("Micron recovery receipt is missing the recovery result")
-            verify_fork_receipt(receipt, (root / SEAL_FILE).read_bytes())
+            verify_fork_receipt(receipt, seal_bytes)
+            if micron_receipt_name != RECOVERY_FILE:
+                from scripts.review_archil_experiment import micron_fork_comparison
+                from scripts.review_micron import micron_lab
+
+                rendered_sections = {
+                    "proof.html": micron_fork_comparison(receipt),
+                    "sealed.html": micron_lab(receipt, json.loads(seal_bytes)),
+                }
+                for name, section in rendered_sections.items():
+                    if name not in actual or section not in (root / name).read_text(encoding="utf-8"):
+                        raise ValueError(f"{name} does not display the verified Micron scenarios")
     verify_bundle_replays(root, actual, require_training=require_training)
     if "replay-observations.json" in actual:
         from nightdesk.public_observations import replay_observations
