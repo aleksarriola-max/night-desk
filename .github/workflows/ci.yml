@@ -33,6 +33,10 @@ on:
         description: Reproduce visibility during publication recovery on one temporary Archil disk
         type: boolean
         default: false
+      verify_source_integration:
+        description: Verify issuer sources and build the calendar candidate without deploying
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -387,3 +391,8 @@ jobs:
           name: night-desk-reader-recovery-${{ github.run_attempt }}
           path: out/reader-recovery.json
           if-no-files-found: error
+
+
+  source-integration:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_source_integration && github.repository == 'aleksarriola-max/night-desk' && github.ref == 'refs/heads/codex/night-desk-product'
+    uses: ./.github/workflows/source-integration.yml
