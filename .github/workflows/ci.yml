@@ -55,7 +55,14 @@ jobs:
           NIGHTDESK_FESTIVE: '1'
           NIGHTDESK_PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: python scripts/build_replays.py out/judge-current --local --with-pinned-seals
-      - run: python -m playwright install --with-deps chromium
+      - name: Install the pinned Playwright Chromium and system dependencies
+        timeout-minutes: 5
+        run: |
+          if ! python -m playwright install --with-deps chromium; then
+            echo "::warning::Chromium setup failed on the first attempt. Retrying once."
+            sleep 5
+            python -m playwright install --with-deps chromium
+          fi
       - name: Check mobile replay navigation and the EPS comparison
         run: python scripts/check_replay_accessibility.py out/judge-current
       - name: Verify the review journey and capture both layouts
