@@ -29,7 +29,8 @@ def read_archive(read, wanted=None):
 
     During publication, only the byte ranges committed before the journal are
     eligible for display. The optional archived result binds newer briefs to
-    the exact Markdown recorded by the publishing attempt.
+    the exact Markdown recorded by the publishing attempt. When that result
+    cannot be verified, continue to an earlier committed brief.
     """
     for _ in range(3):
         before = read(JOURNAL)
@@ -61,9 +62,9 @@ def read_archive(read, wanted=None):
                     raise ValueError("Invalid archived attempt identifier")
                 result = read(f"attempts/completed/{attempt}.json")
                 if result is None or sha256(result).hexdigest() != run["result_sha256"]:
-                    break
+                    continue
                 if json.loads(result)["brief"].encode("utf-8") != brief:
-                    break
+                    continue
             selected = {"path": path, "brief": brief, "claims": associated, "run": run,
                         "committed_paths": [row["brief"] for row in runs if row.get("brief")]}
             break
