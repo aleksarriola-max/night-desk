@@ -472,13 +472,25 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
         build_review(market_review, disk, stage="market", registry=registry, fetch=incomplete_market)
     assert not market_review.exists()
     assert (release_review / "review.html").read_bytes() == initial_release_page
-    result = build_review(market_review, disk, stage="market", registry=registry, fetch=fetch, edgar_fetch=public_fetch)
+    bad_calendar = tmp_path / "wrong-calendar.html"
+    bad_calendar.write_text("different calendar", encoding="utf-8")
+    good_calendar = tmp_path / "nasdaq-calendar.html"
+    good_calendar.write_bytes(fetch(CALENDAR))
+
+    def fetch_without_calendar(url):
+        assert not url.startswith(CALENDAR.partition("?")[0])
+        return fetch(url)
+
+    with pytest.raises(ValueError, match="Nasdaq calendar download failed"):
+        build_review(market_review, disk, stage="market", registry=registry, fetch=fetch_without_calendar,
+                     calendar_document=bad_calendar)
+    assert not market_review.exists()
+    result = build_review(market_review, disk, stage="market", registry=registry, fetch=fetch_without_calendar,
+                          calendar_document=good_calendar, edgar_fetch=public_fetch)
     assert result["seals_checked"] == 2 and result["public_exhibit_checked"] is True
     assert build_review(market_review, None, stage="market", registry=registry) == {**result, "reused": True}
     with pytest.raises(ValueError, match="different stage"):
         build_review(market_review, None, stage="release", registry=registry)
-    bad_calendar = tmp_path / "wrong-calendar.html"
-    bad_calendar.write_text("different calendar", encoding="utf-8")
     with pytest.raises(ValueError, match="different Nasdaq calendar"):
         build_review(market_review, None, stage="market", registry=registry, calendar_document=bad_calendar)
     market_input = json.loads((market_review / "sealed-market/market.json").read_bytes())

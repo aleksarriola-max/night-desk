@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "remote"))
 from nd_filings import html_to_text
 from nightdesk import archil_io
 from nightdesk.market_capture import (
-    CALENDAR, EASTERN, MarketClosesPending, NasdaqCalendarUnavailable, capture,
+    CALENDAR, CALENDAR_CANONICAL, EASTERN, MarketClosesPending, NasdaqCalendarUnavailable, capture,
     expected_market_closes, fetch_market_document, read_nasdaq_calendar,
 )
 from nightdesk.replay import timestamp
@@ -282,9 +282,11 @@ def build_review(destination, disk, *, stage, registry=SEAL_REGISTRY, accession=
         if stage == "market":
             documents = Path(scratch) / "documents"
             documents.mkdir()
+            saved_calendar = calendar_document.read_bytes() if calendar_document else None
 
             def retain(url):
-                data = calendar_document.read_bytes() if calendar_document and url == CALENDAR else fetch(url)
+                data = (saved_calendar if saved_calendar is not None and url in (CALENDAR, CALENDAR_CANONICAL)
+                        else fetch(url))
                 (documents / hashlib.sha256(data).hexdigest()).write_bytes(data)
                 return data
 
@@ -337,7 +339,7 @@ def main():
         archil_io.load_env()
 
         def fetch_status_document(url):
-            if args.calendar_document and url == CALENDAR:
+            if args.calendar_document and url in (CALENDAR, CALENDAR_CANONICAL):
                 return args.calendar_document.read_bytes()
             return fetch_market_document(url)
 
