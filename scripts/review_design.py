@@ -254,8 +254,12 @@ for(const node of document.querySelectorAll('[data-countdown]')){
     (root / "proof.html").write_text(document("Proof on Archil", proof_body, "proof.html", festive=festive), encoding="utf-8", newline="\n")
     if illustration.is_file():
         copyfile(illustration, root / "night-desk-hero.png")
+        optimized_cover = illustration.with_suffix(".webp")
+        if optimized_cover.is_file():
+            copyfile(optimized_cover, root / "night-desk-hero.webp")
         cover = cover_markup(report, latest, nightly_run=nightly_state.get("latest_run"),
-                             featured_replay=nvidia_featured, has_recovery_demo=visibility.get("status") == "passed")
+                             featured_replay=nvidia_featured, has_recovery_demo=visibility.get("status") == "passed",
+                             has_webp=optimized_cover.is_file())
         page = document("Night Desk", cover, "", festive=festive, script=COVER_SCRIPT)
         (root / "hero.html").write_text(page.replace("</style>", COVER_STYLE + "</style>", 1), encoding="utf-8", newline="\n")
     listing = []

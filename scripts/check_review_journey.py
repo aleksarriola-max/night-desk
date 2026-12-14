@@ -570,6 +570,9 @@ def verify_journey(page, base_url):
 def verify_first_visit_setup(page, base_url):
     page.clock.set_fixed_time(datetime(2026, 12, 13, 15, tzinfo=UTC))
     page.goto(base_url + "hero.html")
+    cover = page.get_by_role("img", name="Night Desk. A sleeping analyst and cat beside a lit desk and holiday tree.")
+    assert cover.evaluate("img => img.complete && img.naturalWidth === 1440")
+    assert cover.evaluate("img => img.currentSrc.endsWith('night-desk-hero.webp')")
     lamp = page.get_by_role("link", name="Open Tonight", exact=True)
     assert lamp.bounding_box()["width"] >= 44
     lamp.press("Enter")

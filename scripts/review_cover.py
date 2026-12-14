@@ -7,10 +7,10 @@ from zoneinfo import ZoneInfo
 
 STYLE = """
 .nd-living-cover{position:relative;isolation:isolate;container-type:inline-size}
-.nd-living-cover>img{position:relative;z-index:0}
+.nd-living-cover>img,.nd-living-cover>picture>img{position:relative;z-index:0}
 .nd-review .nd-living-cover nav a{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box}
 @media(min-width:761px){
-.nd-living-cover>img{mask-image:linear-gradient(#000 88%,transparent 89.6%)}
+.nd-living-cover>img,.nd-living-cover>picture>img{mask-image:linear-gradient(#000 88%,transparent 89.6%)}
 }
 .nd-lamp-link{position:absolute;z-index:2;left:45.7%;top:34.7cqi;width:max(44px,4.8%);height:max(44px,8.6cqi);border-radius:.5rem}
 .nd-lamp-link span{position:absolute;inset:auto auto 100% 50%;transform:translateX(-50%);padding:.25rem .55rem;border-radius:.35rem;background:var(--ink);color:var(--paper);font-size:.8rem;white-space:nowrap;opacity:0}
@@ -63,7 +63,7 @@ STYLE = """
 @media(max-width:760px){
 .nd-living-cover::before{content:'';position:absolute;left:55%;top:27.94cqi;width:16.45%;height:10.85cqi;background:#101d1c;z-index:1;border-radius:.3cqi}
 .nd-review .nd-terminal{position:relative;inset:auto;width:auto;height:auto;margin:.55rem .85rem 0;padding:.65rem .8rem;font-size:clamp(.74rem,2.4vw,.93rem);min-height:9.1rem}
-.nd-living-cover>img{clip-path:inset(0 0 10%);margin-bottom:-6.25cqi}
+.nd-living-cover>img,.nd-living-cover>picture>img{clip-path:inset(0 0 10%);margin-bottom:-6.25cqi}
 .nd-terminal ol{margin:.45rem 0;gap:.22rem}
 .nd-terminal li{display:grid;grid-template-columns:8ch minmax(0,1fr);width:100%;white-space:normal}
 .nd-terminal li span{overflow-wrap:anywhere}
@@ -135,7 +135,7 @@ syncPrimaryAction();
 """
 
 
-def cover_markup(report, night=None, *, nightly_run=None, featured_replay=True, has_recovery_demo=False):
+def cover_markup(report, night=None, *, nightly_run=None, featured_replay=True, has_recovery_demo=False, has_webp=False):
     def amount(key, noun):
         value = report[key]
         return f"{value} {noun}{'' if value == 1 else 's'}"
@@ -187,10 +187,12 @@ def cover_markup(report, night=None, *, nightly_run=None, featured_replay=True, 
                      'See the Archil recovery demo</a>' if has_recovery_demo else "")
     lines = "".join(f'<li style="--row:{index}"><b>{command}</b><span>{escape(value)}</span></li>'
                     for index, (command, value) in enumerate(rows))
+    art = ('<img src="night-desk-hero.png" width="1440" height="900" '
+           'alt="Night Desk. A sleeping analyst and cat beside a lit desk and holiday tree.">')
+    if has_webp:
+        art = '<picture><source type="image/webp" srcset="night-desk-hero.webp">' + art + '</picture>'
     return (
-        '<figure class="nd-landing nd-living-cover"><img src="night-desk-hero.png" width="1440" height="900" '
-        'alt="Night Desk. A sleeping analyst and cat beside a lit desk and holiday tree.">'
-        + SCENE
+        '<figure class="nd-landing nd-living-cover">' + art + SCENE
         + '<a class="nd-lamp-link" href="review.html"><span>Open Tonight</span></a>'
         + '<section class="nd-terminal" aria-label="Night shift snapshot">'
         f'<header><strong>{"Night shift" if nightly_run or night or not report else "Replay"}</strong><small>{context}</small></header>'
