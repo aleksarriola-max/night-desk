@@ -46,7 +46,7 @@ def scheduled_night_evidence(receipt, run_url):
 def reader_visibility_repeat(repeat, run_url, original=None):
     mounted = repeat["readers"]["mounted"]
     api = repeat["readers"]["api"]
-    run_link = f' · <a href="{escape(run_url)}">Open the original Archil run</a>' if run_url else ""
+    run_link = f' · <a href="{escape(run_url)}">Open the repeat workflow run</a>' if run_url else ""
     comparison = ""
     if original:
         rows = "".join(
@@ -60,6 +60,7 @@ def reader_visibility_repeat(repeat, run_url, original=None):
             '<th scope="col">Repeat trial</th></tr></thead>'
             f'<tbody>{rows}</tbody></table></div>'
             '<p>Each cell is one observed read. The samples include client polling and transport time.</p>'
+            '<p><a href="#reader-visibility">Return to the first trial and its briefs</a></p>'
         )
     return (
         '<section class="nd-card nd-proof" id="reader-visibility-repeat" tabindex="-1"><h2>Repeat on a temporary Archil disk</h2>'
@@ -72,7 +73,7 @@ def reader_visibility_repeat(repeat, run_url, original=None):
     )
 
 
-def reader_visibility(receipt):
+def reader_visibility(receipt, *, first_receipt_url="", has_repeat=False):
     rows = []
     observations = []
     for key, label in (("mounted", "Mounted disk · fresh microVM"), ("api", "Archil S3 API")):
@@ -98,6 +99,11 @@ def reader_visibility(receipt):
     previous = escape(mounted["during_failure"]["brief"]["path"])
     recovered = escape(mounted["after_retry"]["brief"]["path"])
     staged = escape(receipt["staged_sha256"][:10])
+    links = ['<a class="nd-stamp" href="brief-reader-visibility.json" download>Download reader timeline and full hashes</a>']
+    if first_receipt_url:
+        links.append(f'<a href="{escape(first_receipt_url)}">Open the pinned first receipt</a>')
+    if has_repeat:
+        links.append('<a href="#reader-visibility-repeat">Compare with the repeat trial</a>')
     demo = (
         '<div class="nd-grid nd-two" aria-label="Recorded publication walkthrough">'
         '<details class="nd-card" open><summary>1 · Interrupt publication</summary>'
@@ -138,7 +144,7 @@ def reader_visibility(receipt):
         '<p>Times use the same client clock. They include the probe and transport latency, and the mounted reader '
         'also includes fresh microVM startup. They are observations at sampled times, not the exact instant the '
         'server committed or a browser refreshed. The test uses a synthetic filing.</p>'
-        '<p><a class="nd-stamp" href="brief-reader-visibility.json" download>Download reader timeline and full hashes</a></p>'
+        f'<p>{" · ".join(links)}</p>'
         '</section>'
     )
 
@@ -375,8 +381,17 @@ def micron_recovery(receipt, run_url=""):
     )
 
 
-def experiment(recovery, benchmark, checkpoint, visibility=None, incremental=None):
-    sections = [reader_visibility(visibility)] if visibility and visibility.get("status") == "passed" else []
+def first_reader_receipt_source(document):
+    if sha256(document).hexdigest() != "760d1506cf5461b82109cb7f1b7cf272383f9a9695c7b7cc71c3513b0f0fb7c1":
+        return ""
+    return ("https://github.com/aleksarriola-max/night-desk/blob/12946278dffead38fca092eca99f9cbfaa556403/"
+            "docs/evidence/brief-reader-visibility.json")
+
+
+def experiment(recovery, benchmark, checkpoint, visibility=None, incremental=None, *, first_receipt_url="", has_repeat=False):
+    sections = [reader_visibility(visibility, first_receipt_url=first_receipt_url, has_repeat=has_repeat)] if (
+        visibility and visibility.get("status") == "passed"
+    ) else []
     if incremental and incremental.get("backend") == "archil":
         sections.append(incremental_replay(incremental))
     if recovery.get("confirmed_from_archil"):

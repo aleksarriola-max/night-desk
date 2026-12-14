@@ -721,7 +721,10 @@ def verify_nested_links(page, base_url):
     receipts.get_by_text("Reproduce the verification", exact=True).press("Enter")
     expect(receipts.locator("pre code")).to_have_text(
         "python scripts/replay_bundle.py verify review --seal-registry examples/upcoming/verified-seals.json --require-training")
-    proof_links.get_by_role("link", name="What happened on a second run?").press("Enter")
+    first_trial = page.get_by_role("region", name="What did the reader see?")
+    expect(first_trial.get_by_role("link", name="Open the pinned first receipt")).to_have_attribute(
+        "href", "https://github.com/aleksarriola-max/night-desk/blob/12946278dffead38fca092eca99f9cbfaa556403/docs/evidence/brief-reader-visibility.json")
+    first_trial.get_by_role("link", name="Compare with the repeat trial").press("Enter")
     expect(page).to_have_url(base_url + "proof.html#reader-visibility-repeat")
     repeat_panel = page.locator("#reader-visibility-repeat")
     repeat_link = repeat_panel.get_by_role("link", name="Download the repeat receipt")
@@ -734,8 +737,10 @@ def verify_nested_links(page, base_url):
         row = comparison.get_by_role("row").filter(has=page.get_by_role("rowheader", name=label, exact=True))
         values = [f'{trial["readers"][key]["first_new_ms"] / 1000:.3f} s' for trial in (receipt, repeat)]
         expect(row.get_by_role("cell")).to_have_text(values)
-    expect(repeat_panel.get_by_role("link", name="Open the original Archil run")).to_have_attribute(
+    expect(repeat_panel.get_by_role("link", name="Open the repeat workflow run")).to_have_attribute(
         "href", "https://github.com/aleksarriola-max/night-desk/actions/runs/49218427533")
+    repeat_panel.get_by_role("link", name="Return to the first trial and its briefs").press("Enter")
+    expect(first_trial).to_be_focused()
     expect(receipts.get_by_role("link", name="Bundle manifest and file hashes")).to_have_attribute("href", "bundle-manifest.json")
     assert not errors, errors
     assert not failures, failures

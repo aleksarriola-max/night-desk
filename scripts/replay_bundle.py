@@ -2259,11 +2259,14 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
             raise ValueError("Proof does not display the verified scheduled night evidence")
     visibility = None
     if "brief-reader-visibility.json" in actual:
-        from scripts.review_archil_experiment import reader_visibility
+        from scripts.review_archil_experiment import first_reader_receipt_source, reader_visibility
 
-        visibility = json.loads((root / "brief-reader-visibility.json").read_bytes())
+        visibility_bytes = (root / "brief-reader-visibility.json").read_bytes()
+        visibility = json.loads(visibility_bytes)
         verify_reader_visibility(visibility)
-        if "proof.html" not in actual or reader_visibility(visibility) not in (root / "proof.html").read_text(encoding="utf-8"):
+        expected_visibility = reader_visibility(visibility, first_receipt_url=first_reader_receipt_source(visibility_bytes),
+                                                has_repeat="brief-reader-visibility-repeat.json" in actual)
+        if "proof.html" not in actual or expected_visibility not in (root / "proof.html").read_text(encoding="utf-8"):
             raise ValueError("Proof does not display the verified reader visibility results")
     if "brief-reader-visibility-repeat.json" in actual:
         from scripts.review_archil_experiment import reader_visibility_repeat, receipt_run
