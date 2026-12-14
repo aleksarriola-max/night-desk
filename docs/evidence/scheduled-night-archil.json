@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "artifact_id": 16710576477,
+  "artifact_sha256": "0ce0f2e2354ed96c373d744bc6b68ff5286d6f397ddd9c53bb60a4dc7e80e43a",
+  "run_report_sha256": "9e9023bca31c02e1ce5a4632685ef22ee8300d2e9bfb2fbfec8dbf1ba2ef4e80",
+  "workflow": {
+    "event": "schedule",
+    "attempt": "1",
+    "commit": "02c0d5ad66f9c2120e216a6ba2e131aec6f0a4b9",
+    "run": "https://github.com/aleksarriola-max/night-desk/actions/runs/49196172877",
+    "schedule_cron": "30 10 * * *"
+  },
+  "report_timestamp": "2026-12-14T02:07:33Z",
+  "ticker_count": 20,
+  "source_coverage": {
+    "filings": {
+      "attempted": 20,
+      "confirmed": 20,
+      "skipped": false
+    },
+    "earnings": {
+      "attempted": 20,
+      "confirmed": 20,
+      "skipped": false
+    },
+    "insiders": {
+      "attempted": 20,
+      "confirmed": 20,
+      "skipped": false
+    }
+  },
+  "verified_changes": 0,
+  "published": false,
+  "transcripts": {
+    "planned": 21,
+    "verified": 7
+  }
+}

@@ -13,7 +13,7 @@ from scripts.review_nightly import nightly_status
 from scripts.review_micron import EXPLORER_SCRIPT, micron_lab, micron_outcome
 from scripts.review_archil_experiment import (
     experiment, incremental_sweep, incremental_sweep_repeat, micron_fork_comparison, micron_recovery,
-    reader_visibility_repeat, receipt_run,
+    reader_visibility_repeat, receipt_run, scheduled_night_evidence,
 )
 from scripts.review_workspaces import CALENDAR, calendar_events, load_calendar, write_workspaces
 from scripts.review_compare import write_comparison_review
@@ -215,6 +215,13 @@ for(const node of document.querySelectorAll('[data-countdown]')){
         if 'id="research-checkpoints"' in (root / "research.html").read_text(encoding="utf-8") else ""
     )
     questions = []
+    scheduled_evidence = ""
+    scheduled_path = sweep_path.with_name("scheduled-night-archil.json")
+    if scheduled_path.is_file():
+        schedule_document = scheduled_path.read_bytes()
+        scheduled_evidence = scheduled_night_evidence(json.loads(schedule_document), receipt_run(schedule_document))
+        copyfile(scheduled_path, root / scheduled_path.name)
+        questions.append(("#scheduled-night-evidence", "What did a scheduled night shift do?"))
     if visibility.get("status") == "passed":
         questions.append(("#reader-visibility", "Did the reader see a broken brief?"))
     if visibility_repeat:
@@ -229,7 +236,7 @@ for(const node of document.querySelectorAll('[data-countdown]')){
     proof_index = ('<nav class="nd-card nd-proof-index" aria-label="Proof questions"><ul>' + "".join(
         f'<li><a href="{link}">{label}<span aria-hidden="true">↓</span></a></li>' for link, label in questions
     ) + '</ul></nav>')
-    proof_body = (proof_intro + proof_index + micron_forks + experiment(recovery, benchmark, checkpoint, visibility, incremental) + visibility_repeat + sweep + sweep_repeat + diagram + P.without_with() + '<div class="nd-grid nd-two">'
+    proof_body = (proof_intro + proof_index + scheduled_evidence + micron_forks + experiment(recovery, benchmark, checkpoint, visibility, incremental) + visibility_repeat + sweep + sweep_repeat + diagram + P.without_with() + '<div class="nd-grid nd-two">'
                   + card("Durable workspace", P.treat("cookies", 56) + " What the disk keeps",
                          '<ul><li>Earlier filings for paragraph-level diffs</li><li>Dated research snapshots</li>'
                          '<li>Pre-release seals and their archived inputs</li></ul>')

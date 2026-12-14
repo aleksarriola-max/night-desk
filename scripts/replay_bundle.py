@@ -2247,6 +2247,16 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
         night_summary = json.loads((root / "latest-night.json").read_bytes())
         if public_latest_night(night_summary) != night_summary:
             raise ValueError("Public legacy night summary contains unapproved fields")
+    if "scheduled-night-archil.json" in actual:
+        from scripts.review_archil_experiment import receipt_run, scheduled_night_evidence
+
+        document = (root / "scheduled-night-archil.json").read_bytes()
+        run_url = receipt_run(document)
+        if not run_url:
+            raise ValueError("Scheduled night evidence lacks pinned run provenance")
+        scheduled_evidence = scheduled_night_evidence(json.loads(document), run_url)
+        if "proof.html" not in actual or scheduled_evidence not in (root / "proof.html").read_text(encoding="utf-8"):
+            raise ValueError("Proof does not display the verified scheduled night evidence")
     if "brief-reader-visibility.json" in actual:
         from scripts.review_archil_experiment import reader_visibility
 

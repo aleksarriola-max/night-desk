@@ -6,6 +6,7 @@ from statistics import median
 
 
 ARCHIL_RECEIPT_RUNS = {
+    "7ffaadc1dd630c56ac589863f65c4be5bf02d1a1608fe6c97d9a4475bdb7b602": 49196172877,
     "b74b7c73c48b11b4fff7f68aed137fb5d5687dd235751c081bf1bf73aaf780b9": 49284560718,
     "9b0103c343e68f308edca97c0b275b62eb33837a189b9def8f985d6a8b77226e": 49218427533,
     "913f1855b58ceb01808b0f48ff7e50718347d2d8bb18aeb83744760421715185": 49174360864,
@@ -16,6 +17,30 @@ ARCHIL_RECEIPT_RUNS = {
 def receipt_run(document):
     run = ARCHIL_RECEIPT_RUNS.get(sha256(document).hexdigest())
     return f"https://github.com/aleksarriola-max/night-desk/actions/runs/{run}" if run else ""
+
+
+def scheduled_night_evidence(receipt, run_url):
+    workflow = receipt["workflow"]
+    timestamp = escape(receipt["report_timestamp"])
+    sources = receipt["source_coverage"]
+    transcripts = receipt["transcripts"]
+    coverage = " · ".join(
+        f'{label} {sources[source]["confirmed"]}/{sources[source]["attempted"]}'
+        for source, label in (("filings", "SEC filings"), ("earnings", "earnings"), ("insiders", "insider filings"))
+    )
+    artifact_url = f'{run_url}/artifacts/{receipt["artifact_id"]}'
+    return (
+        '<section class="nd-card nd-proof" id="scheduled-night-evidence" tabindex="-1">'
+        '<h2>What did a scheduled night shift do?</h2>'
+        f'<p>Archil report <time datetime="{timestamp}">{timestamp}</time>. '
+        f'<strong>{receipt["ticker_count"]} tracked companies</strong> · {coverage}.</p>'
+        f'<p>{receipt["verified_changes"]} verified changes and no new brief with changes. '
+        f'The separate call-evidence check verified {transcripts["verified"]} of {transcripts["planned"]} planned locators.</p>'
+        f'<p>GitHub reports a scheduled event with cron <code>{escape(workflow["schedule_cron"])}</code> (UTC). '
+        'The timestamp above records the result from Archil.</p>'
+        f'<p><a href="{escape(artifact_url)}">Open the archived Actions report</a> · '
+        '<a href="scheduled-night-archil.json" download>Download this summary and its source hashes</a></p></section>'
+    )
 
 
 def reader_visibility_repeat(repeat, run_url):

@@ -715,6 +715,7 @@ def verify_proof_navigation(page, base_url):
     index = page.get_by_role("navigation", name="Proof questions")
     header = page.locator(".nd-sidebar")
     checks = (
+        ("What did a scheduled night shift do?", "scheduled-night-evidence"),
         ("Did the reader see a broken brief?", "reader-visibility"),
         ("What happened on a second run?", "reader-visibility-repeat"),
         ("How much work was reused?", "incremental-replay"),

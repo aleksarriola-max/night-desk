@@ -15,7 +15,7 @@ def wait_for_release(root, *, attempts=12, interval=5, fetch=fetch_public, pause
     requested = (
         "hero.html", "earnings-week.html", "sealed.html", "compare.html", "ask.html",
         "earnings-calendar.json", "replay-observations.json", STATE_FILE,
-        "brief-reader-visibility.json", "brief-reader-visibility-repeat.json",
+        "scheduled-night-archil.json", "brief-reader-visibility.json", "brief-reader-visibility-repeat.json",
         "archil-incremental-sweep.json", "archil-incremental-sweep-repeat.json", "micron-scenario-forks.json",
         "micron-any-beat-pre-release-release-receipt.json", "micron-any-beat-pre-release-market-receipt.json",
     )
