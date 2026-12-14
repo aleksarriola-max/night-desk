@@ -840,6 +840,7 @@ def write_replay_comparison(bundles, destination, *, review_overview=None, festi
 <label>EPS chart scale <select name="scale"><option value="compact">Compact scale</option><option value="full">Full EPS scale</option></select></label>
 <button id="reset-eps" type="button">Reset filters</button>
 <button id="export-eps" type="button">Export matching EPS events (CSV)</button>
+<span id="eps-export-status" role="status" aria-atomic="true"></span>
 <p role="status" id="eps-matches"></p>
 <p id="eps-observed-returns" hidden></p></form>
 {eps_direction_table(directions)}
@@ -881,6 +882,7 @@ const stockHeadings = {up: "Up", flat: "Flat", down: "Down"};
 const epsOutcomes = {beat: "EPS above reference", met: "EPS met reference", miss: "EPS below reference"};
 const charts = document.querySelectorAll("[data-return-chart]");
 const exportButton = document.getElementById("export-eps");
+const exportStatus = document.getElementById("eps-export-status");
 const observedReturns = document.getElementById("eps-observed-returns");
 const activePoints = new Map();
 const filterFields = document.querySelectorAll("#case-filters select, #eps-filters select");
@@ -931,6 +933,7 @@ function exportMatchingEvents() {
     link.href = url;
     link.download = "night-desk-earnings-comparison.csv";
     link.click();
+    exportStatus.textContent = `CSV prepared with ${events.length} matching EPS ${events.length === 1 ? "event" : "events"}.`;
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 exportButton?.addEventListener("click", exportMatchingEvents);
@@ -1218,7 +1221,7 @@ function showMatches() {
     if (epsFilters) {
         document.getElementById("eps-matches").textContent =
             epsEvents ? `${epsEvents} matching EPS event${epsEvents === 1 ? "" : "s"}` : "No matching EPS events.";
-        document.getElementById("export-eps").disabled = epsEvents === 0;
+        exportStatus.textContent = "";
     }
     if (observedReturns) {
         observedReturns.hidden = threshold === 0 || !returns.length;

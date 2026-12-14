@@ -409,6 +409,7 @@ def verify_journey(page, base_url):
     data = json.loads(visible.get_attribute("data-export"))
     with page.expect_download() as download:
         page.get_by_role("button", name="Export matching EPS events (CSV)").press("Enter")
+    expect(page.locator("#eps-export-status")).to_have_text("CSV prepared with 1 matching EPS event.")
     assert download.value.suggested_filename == "night-desk-earnings-comparison.csv"
     with download.value.path().open(encoding="utf-8", newline="") as exported:
         rows = list(csv.DictReader(exported))
@@ -417,6 +418,8 @@ def verify_journey(page, base_url):
                 "reference_eps_usd_per_share", "reported_eps_usd_per_share", "eps_surprise_usd_per_share",
                 "market_window_start", "market_window_end"):
         assert rows[0][key] == (data[key] or ""), key
+    page.get_by_role("button", name="Reset filters").press("Enter")
+    expect(page.locator("#eps-export-status")).to_be_empty()
     page.goto(base_url + "compare.html#filters?" + group["empty"])
     expect(page.locator("[data-compare-status]")).to_have_text("No EPS events match these filters.")
     expect(page.get_by_role("button", name="Export matching EPS events (CSV)")).to_be_disabled()
