@@ -36,6 +36,52 @@ jobs:
           name: night-desk-nvidia-transcript-source-${{ github.run_id }}-${{ github.run_attempt }}
           path: out/nvidia-transcript-index.json
           if-no-files-found: error
+  amd-transcripts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -c requirements-ci.txt -r requirements.txt pypdf==6.21.4
+      - name: Check planned AMD locators against the official publisher PDFs
+        run: |
+          mkdir -p out
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          from nightdesk.transcript import discover_amd_transcripts, read_plan, refresh_transcripts
+
+          class LocalReceipts:
+              def __init__(self):
+                  self.objects = {}
+
+              def put_object(self, key, raw, content_type):
+                  self.objects[key] = raw
+
+          plan = [row for row in read_plan(Path("examples/nightly-transcript-plan.json")) if row["ticker"] == "AMD"]
+          assert plan and all("verification" in row for row in plan), "AMD plan is missing its verification pins"
+          index = discover_amd_transcripts()
+          archive = LocalReceipts()
+          results = refresh_transcripts(archive, plan, discovery={**index, "status": "completed"})
+          report = {
+              "publisher_index": index["publisher_index"], "index_sha256": index["index_sha256"],
+              "observed_at": index["observed_at"], "results": results,
+          }
+          Path("out/amd-transcript-checks.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+          confirmed = sum(row["status"] == "verified" for row in results)
+          print(f"{confirmed} of {len(plan)} AMD locators verified")
+          if confirmed != len(plan):
+              raise SystemExit("One or more pinned AMD transcript locators could not be verified")
+          PY
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() && hashFiles('out/amd-transcript-checks.json') != '' }}
+        with:
+          name: night-desk-amd-transcript-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/amd-transcript-checks.json
+          if-no-files-found: error
   earnings-calendar:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
