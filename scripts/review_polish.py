@@ -434,7 +434,8 @@ def brief_paper(night):
         return ""
     day = display_time(night["changed_ts"]) if night.get("changed_ts") else ""
     return ('<section class="nd-card nd-paper">' + treat("holly", 70)
-            + f'<div class="nd-label">Morning brief · {escape(day)}</div><h2>What moved, with receipts.</h2>'
+            + f'<div class="nd-label">Morning brief · {escape(day)}</div>'
+            '<h2 id="archived-research-brief" tabindex="-1">What moved, with receipts.</h2>'
             f'<ul class="nd-revs">{revision_rows(night["claims"])}</ul>'
             '<h3>Setups for this week’s reports</h3><ul class="nd-revs">' + setup_rows(night["setups"]) + '</ul>'
             '<p class="nd-muted nd-small">Descriptive evidence from stated rules, not a recommendation. '

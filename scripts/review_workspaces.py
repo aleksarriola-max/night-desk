@@ -126,7 +126,7 @@ STYLE = """
 .nd-workspace [data-export-agenda]{min-height:44px}
 .nd-agenda-day{margin:1.4rem 0}.nd-agenda-day h2{font-size:2rem}
 .nd-agenda-day h2[id]{scroll-margin-top:8rem}
-.nd-workspace [data-evidence-heading],.nd-workspace :is(#nightly-filings,#historical-eps){scroll-margin-top:8rem}
+.nd-workspace [data-evidence-heading],.nd-workspace :is(#nightly-filings,#historical-eps,#archived-research-brief){scroll-margin-top:8rem}
 .nd-workspace [data-visit-links] a{display:inline-flex;align-items:center;min-height:44px}
 .nd-workspace .nd-agenda-event{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;align-items:center;gap:1rem;margin:.65rem 0;background:var(--card)}
 .nd-agenda-event h3{margin:.25rem 0;font-size:1.75rem}
@@ -263,12 +263,15 @@ def event_card(event, micron_reference, metadata, *, micron_deadline=None, calen
     )
 
 
-def brief_visit_section(nightly_state):
+def brief_visit_section(nightly_state, *, has_archived_brief=False):
     run = (nightly_state or {}).get("latest_brief_run")
     if not run:
+        archived = (' <a href="#archived-research-brief">Read the archived Morning Brief</a>.'
+                    if has_archived_brief else "")
         return (
-            '<section class="nd-card" data-brief-visit><h2>Since your last visit</h2>'
-            '<p>No complete nightly brief is available in this review for a visit-to-visit comparison.</p></section>'
+            '<section class="nd-card" data-brief-visit><h2>Brief availability</h2>'
+            '<p>No complete nightly brief is available for a visit-to-visit comparison.'
+            + archived + '</p></section>'
         )
     identity = ":".join(str(run.get(key) or "") for key in ("run_id", "run_attempt", "as_of"))
     return (
@@ -496,7 +499,7 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
             + archived_brief + '</details>'
         )
     save_page("morning-brief.html", "Morning brief", "Verified overnight research",
-              brief_visit_section(nightly_state)
+              brief_visit_section(nightly_state, has_archived_brief=bool(archived_brief))
               + personal_desk(calendar_feed, heading="Your watchlist brief", nightly_state=nightly_state,
                               observations_feed=observations_feed, show_upcoming=True)
               + coverage_gaps(nightly_state) + eps_visit + nightly + brief_filters + nightly_filing_section(nightly_state)
