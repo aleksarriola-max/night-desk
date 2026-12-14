@@ -102,7 +102,7 @@ def micron_lab(receipt, seal):
         'stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" fill="none"/></svg>'
     )
     return (
-        '<section class="nd-card" id="micron-lab" aria-labelledby="micron-lab-heading">'
+        '<section class="nd-card" id="micron-lab" tabindex="-1" aria-labelledby="micron-lab-heading">'
         '<div class="nd-label">Run recorded on Archil</div><h2 id="micron-lab-heading">Micron scenario lab</h2>'
         f'<p>Both forks started from one checkpoint. Reference <strong>${reference:.2f}</strong> per share, '
         'the midpoint of Micron’s adjusted diluted EPS guidance.</p>'
