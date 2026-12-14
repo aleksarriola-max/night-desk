@@ -137,8 +137,7 @@ STYLE = """
 @media(max-width:760px){.nd-workspace .nd-agenda-event{grid-template-columns:1fr}.nd-agenda-event details{grid-column:auto}}
 """
 
-SCRIPT = """
-<script>
+WORKSPACE_SCRIPT = """
 const workspace = document.querySelector('.nd-workspace');
 const storageKey = 'night-desk.watchlist.v2';
 const legacyKey = 'night-desk.watchlist.v1';
@@ -881,8 +880,10 @@ if (briefFilters) briefFilters.hidden = false;
 panel.hidden = false;
 for (const button of workspace.querySelectorAll('[data-watch-toggle]')) button.hidden = false;
 render();
-</script>
 """
+
+WORKSPACE_SCRIPT_NAME = "workspace-" + sha256(WORKSPACE_SCRIPT.encode("utf-8")).hexdigest()[:16] + ".js"
+WORKSPACE_SCRIPT_TAG = f'<script src="{WORKSPACE_SCRIPT_NAME}"></script>'
 
 
 def watch_controls(*, filterable=True):
@@ -1155,10 +1156,11 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
                  f'<button type="button" data-clear-filter>{reset_label}</button></div>')
         content = (f'<header class="nd-hero"><div><div class="nd-label">{label}</div><h1>{title}</h1></div></header>'
                    f'<div class="nd-workspace">{leading}{watch_controls()}{body}{empty}</div>')
-        page = document(title, content, filename, festive=festive, script=SCRIPT + P.DRAWER + FRESHNESS_SCRIPT)
+        page = document(title, content, filename, festive=festive, script=WORKSPACE_SCRIPT_TAG + P.DRAWER + FRESHNESS_SCRIPT)
         (root / filename).write_text(page.replace("</style>", STYLE + "</style>", 1), encoding="utf-8", newline="\n")
 
     events = calendar_events(calendar_feed)
+    (root / WORKSPACE_SCRIPT_NAME).write_text(WORKSPACE_SCRIPT, encoding="utf-8", newline="\n")
     downloads = calendar_downloads(calendar_feed)
     for filename, payload in downloads.items():
         (root / filename).write_bytes(payload)

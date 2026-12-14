@@ -1030,6 +1030,7 @@ def verify_proof_navigation(page, base_url):
 def verify_review_layout(browser, base_url, visual_output=None):
     routes = ("hero", "review", "earnings-week", "morning-brief", "sealed", "earnings", "compare", "proof")
     script_sizes = {}
+    shared_sizes = {}
     if visual_output:
         visual_output.mkdir(parents=True, exist_ok=True)
     for width in (320, 390, 768, 1280, 1440):
@@ -1043,11 +1044,18 @@ def verify_review_layout(browser, base_url, visual_output=None):
             if width == 1440:
                 inline = page.locator("script:not([src])").all_text_contents()
                 script_sizes[route] = len(compress("\n".join(inline).encode("utf-8")))
+                for script in page.locator('script[src^="workspace-"]').all():
+                    source = script.get_attribute("src")
+                    if source not in shared_sizes:
+                        response = page.request.get(base_url + source)
+                        assert response.ok
+                        shared_sizes[source] = len(compress(response.body()))
             if visual_output and width in (390, 1440):
                 page.screenshot(path=visual_output / f"{route}-{width}.png", full_page=True, animations="disabled")
         page.context.close()
     print("Checked 40 viewport and route combinations for horizontal overflow.")
     print("Inline JavaScript gzip bytes by route:", script_sizes)
+    print("Shared JavaScript gzip bytes by file:", shared_sizes)
 
 
 def verify_browser_zoom(chromium_browser, base_url, *, executable=None):

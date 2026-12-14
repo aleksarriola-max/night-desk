@@ -849,6 +849,16 @@ def test_tonight_links_latest_archived_replay_without_the_curated_case(tmp_path)
     create_manifest(review)
     verify_manifest(review)
 
+    from scripts.review_workspaces import WORKSPACE_SCRIPT_NAME
+
+    workspace_script = review / WORKSPACE_SCRIPT_NAME
+    original_script = workspace_script.read_bytes()
+    workspace_script.write_bytes(original_script + b"\n/* altered */\n")
+    create_manifest(review)
+    with pytest.raises(ValueError, match="Workspace script differs from the verified implementation"):
+        verify_manifest(review)
+    workspace_script.write_bytes(original_script)
+
     calendar = review / "calendar-mu-2026-12-17.ics"
     original = calendar.read_bytes()
     assert b"DTSTART:20261217T213000Z" in original

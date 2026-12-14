@@ -52,6 +52,11 @@ reproduced the behavior on a temporary disk whose removal was verified.
 The local build below serves the same routes and includes both recovery receipts,
 the historical comparison and the pinned Micron seals.
 
+The daily workspace uses one shared browser script for watchlists, research
+filters and calendar actions. The build names that file from its content and
+verifies it in the package alongside the evidence. The experimental runners
+and browser-test harness are used to verify the product and generate receipts.
+
 The [75-second Proof-first recording](DEMO.md#proof-first-recording) shows what
 readers saw during recovery and follows Micron from the watchlist into the lab.
 The [earlier 21-case recording](DEMO.md#recorded-hackathon-submission) follows

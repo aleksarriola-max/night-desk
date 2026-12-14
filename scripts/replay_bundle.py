@@ -2344,7 +2344,15 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
     verify_bundle_replays(root, actual, require_training=require_training)
     if "replay-observations.json" in actual:
         from nightdesk.public_observations import replay_observations
-        from scripts.review_workspaces import observation_section
+        from scripts.review_workspaces import (
+            WORKSPACE_SCRIPT, WORKSPACE_SCRIPT_NAME, WORKSPACE_SCRIPT_TAG, observation_section,
+        )
+
+        if WORKSPACE_SCRIPT_NAME not in actual or (root / WORKSPACE_SCRIPT_NAME).read_bytes() != WORKSPACE_SCRIPT.encode("utf-8"):
+            raise ValueError("Workspace script differs from the verified implementation")
+        for page in ("review.html", "morning-brief.html", "earnings-week.html", "ask.html"):
+            if page not in actual or (root / page).read_text(encoding="utf-8").count(WORKSPACE_SCRIPT_TAG) != 1:
+                raise ValueError(f"{page} does not load the verified workspace script")
 
         expected_feed = replay_observations(root)
         if json.loads((root / "replay-observations.json").read_bytes()) != expected_feed:

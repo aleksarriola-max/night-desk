@@ -7,6 +7,7 @@ import time
 from urllib.error import HTTPError, URLError
 
 from scripts.carry_pages_nightly_state import LEGACY_FILE, STATE_FILE, fetch_public
+from scripts.review_workspaces import WORKSPACE_SCRIPT_NAME
 
 
 def wait_for_release(root, *, attempts=12, interval=5, fetch=fetch_public, pause=time.sleep):
@@ -14,7 +15,7 @@ def wait_for_release(root, *, attempts=12, interval=5, fetch=fetch_public, pause
     filenames = [manifest, "review.html", "morning-brief.html", "proof.html"]
     requested = (
         "hero.html", "earnings-week.html", "sealed.html", "compare.html", "ask.html",
-        "earnings-calendar.json", "replay-observations.json", STATE_FILE, LEGACY_FILE,
+        "earnings-calendar.json", "replay-observations.json", WORKSPACE_SCRIPT_NAME, STATE_FILE, LEGACY_FILE,
         "scheduled-night-archil.json", "brief-reader-visibility.json", "brief-reader-visibility-repeat.json",
         "archil-incremental-sweep.json", "archil-incremental-sweep-repeat.json", "micron-scenario-forks.json",
         "micron-any-beat-pre-release-release-receipt.json", "micron-any-beat-pre-release-market-receipt.json",

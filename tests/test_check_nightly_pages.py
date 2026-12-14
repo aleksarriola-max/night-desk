@@ -1,6 +1,7 @@
 import pytest
 
 from scripts.check_nightly_pages import wait_for_release
+from scripts.review_workspaces import WORKSPACE_SCRIPT_NAME
 
 
 @pytest.mark.parametrize("with_state", [False, True])
@@ -8,7 +9,7 @@ def test_pages_comparison_requires_each_staged_file(tmp_path, with_state):
     filenames = [
         "bundle-manifest.json", "review.html", "morning-brief.html", "proof.html", "hero.html",
         "compare.html", "brief-reader-visibility-repeat.json", "micron-any-beat-pre-release-market-receipt.json",
-        "latest-night.json",
+        "latest-night.json", WORKSPACE_SCRIPT_NAME,
     ]
     if with_state:
         filenames.append("nightly-state.json")
@@ -31,7 +32,7 @@ def test_pages_comparison_requires_each_staged_file(tmp_path, with_state):
 
     assert wait_for_release(tmp_path, attempts=2, fetch=after_cache_refresh, pause=lambda _: None) == 2
     for stale in ("review.html", "compare.html", "brief-reader-visibility-repeat.json",
-                  "micron-any-beat-pre-release-market-receipt.json", "latest-night.json"):
+                  "micron-any-beat-pre-release-market-receipt.json", "latest-night.json", WORKSPACE_SCRIPT_NAME):
         with pytest.raises(RuntimeError, match=f"last unverified file: {stale}"):
             wait_for_release(tmp_path, attempts=1, fetch=lambda name: b"old" if name == stale else fetch(name))
 

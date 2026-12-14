@@ -5,7 +5,7 @@ from html import escape
 from nightdesk.review_theme import display_time, document
 from scripts.review_micron import micron_outcome
 from scripts.review_nightly import FRESHNESS_SCRIPT, nightly_status
-from scripts.review_workspaces import SCRIPT, STYLE, personal_desk, watch_controls
+from scripts.review_workspaces import STYLE, WORKSPACE_SCRIPT_TAG, personal_desk, watch_controls
 
 
 ASK_SCRIPT = r"""
@@ -146,7 +146,8 @@ def write_ask_page(root, *, calendar_feed, nightly_state, micron_receipt, festiv
         '<p><a href="agent.html">Browse the full MCP tool guide</a></p>'
         '</details></div>'
     )
-    page = document("Ask Night Desk", content, "ask.html", festive=festive, script=SCRIPT + FRESHNESS_SCRIPT + ASK_SCRIPT,
+    page = document("Ask Night Desk", content, "ask.html", festive=festive,
+                    script=WORKSPACE_SCRIPT_TAG + FRESHNESS_SCRIPT + ASK_SCRIPT,
                     extra_style=STYLE + (
                         "[data-ask-form]{margin-bottom:1rem}[data-ask-form] input{width:min(100%,24rem);box-sizing:border-box}"
                         "#nd-mcp-command{white-space:pre-wrap;overflow-wrap:anywhere}"

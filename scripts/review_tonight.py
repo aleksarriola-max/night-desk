@@ -10,7 +10,7 @@ from nightdesk.review_theme import display_time, document
 from scripts import review_polish as P
 from scripts.review_components import card, hero, tile
 from scripts.review_nightly import FRESHNESS_SCRIPT
-from scripts.review_workspaces import SCRIPT as WATCH_SCRIPT, STYLE as WATCH_STYLE, personal_desk, watch_controls
+from scripts.review_workspaces import STYLE as WATCH_STYLE, WORKSPACE_SCRIPT_TAG, personal_desk, watch_controls
 
 
 LEGACY_REVIEW_LINKS = """<script>
@@ -123,6 +123,6 @@ def write_tonight(root, *, report, latest, nightly, nightly_state, calendar_feed
                  + '</section>')
     if has_cover:
         dashboard += '<p><a href="hero.html">About Night Desk</a></p>'
-    script = countdown + LEGACY_REVIEW_LINKS + WATCH_SCRIPT + P.DRAWER + FRESHNESS_SCRIPT
+    script = countdown + LEGACY_REVIEW_LINKS + WORKSPACE_SCRIPT_TAG + P.DRAWER + FRESHNESS_SCRIPT
     page = document("Tonight", dashboard, "review.html", festive=festive, script=script, extra_style=WATCH_STYLE)
     (root / "review.html").write_text(page, encoding="utf-8", newline="\n")
