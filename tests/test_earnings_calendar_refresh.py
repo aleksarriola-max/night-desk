@@ -155,3 +155,23 @@ def test_failed_rendered_index_is_unavailable_and_retains_the_known_call():
     )
     assert refreshed == feed
     assert report == [{"ticker": "MU", "status": "index_unavailable"}]
+
+
+def test_rendered_issuer_index_recovers_when_the_http_index_fails():
+    from scripts.refresh_earnings_calendar import DISCOVERY_INDEXES, discover
+
+    known = "https://investor.oracle.com/investor-news/news-details/2026/Oracle-Sets-the-Date-for-Earnings/"
+    feed = {"events": [{"ticker": "ORCL", "issuer": "Oracle", "period": "Q2 FY2027", "source_url": known}]}
+
+    def failed_http(url):
+        assert url == DISCOVERY_INDEXES["ORCL"]
+        raise OSError("index unavailable")
+
+    def browser_index(url, ticker):
+        assert url == DISCOVERY_INDEXES[ticker]
+        return f'<a href="{known}">Oracle Sets the Date for Earnings</a>'.encode()
+
+    calendar, report = discover(feed, checked_at=datetime(2026, 12, 14, tzinfo=UTC),
+                                load=failed_http, render_index=browser_index)
+    assert calendar == feed
+    assert report == [{"ticker": "ORCL", "status": "index_checked", "candidate_links": 1, "added": 0}]

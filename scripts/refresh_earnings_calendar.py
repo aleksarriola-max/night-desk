@@ -181,10 +181,14 @@ def discover(feed, *, checked_at, load=fetch, render_index=None):
             continue
         try:
             links = list(announcement_links(index, load(index), ticker))
-            if not links and render_index is not None:
-                rendered = render_index(index, ticker)
-                links = list(announcement_links(index, rendered, ticker))
         except (OSError, ValueError):
+            links = None
+        if not links and render_index is not None:
+            try:
+                links = list(announcement_links(index, render_index(index, ticker), ticker))
+            except (OSError, ValueError):
+                links = None
+        if links is None:
             diagnostics.append({"ticker": ticker, "status": "index_unavailable"})
             continue
         added = 0
