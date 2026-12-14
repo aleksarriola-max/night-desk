@@ -40,6 +40,8 @@ Pull requests run the offline review checks. All workflow installations use the 
 
 The test suite stages complete review bundles with pinned seals and exercises the exact Pages reader over local HTTP. It checks the visible GitHub run ID and verifies that the previous brief remains available after a truncated artifact, a valid retry replaces it, and a late older artifact is rejected. The HTTP test also stages a prior code artifact with the current brief and checks that every original seal remains byte-for-byte unchanged. A separate case covers partial source coverage. CDN visibility and actual nightly timings still require an authorized run.
 
+When Pages still serves the older nightly format, the code deployment carries forward a newer archived run after matching it to the Pages manifest and projecting it to the same public fields used in the review. The candidate is rebuilt and verified with the original pinned seals. A rehearsal on December 14 retained the archived December 12 brief and its six source-linked claims while preserving the newer December 13 run timestamp served by Pages.
+
 ## Micron release and market follow-up
 
 Check the public announcement and planned regular-close window with `python scripts/advance_micron_review.py status --public --check-market`. The public status check neither opens the Archil disk nor certifies the seals. If both Nasdaq URL variants are unavailable, save the official Nasdaq HTML and supply it with `--calendar-document <path>`.

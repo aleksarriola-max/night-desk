@@ -56,7 +56,9 @@ def treat(kind, size=64, extra=""):
 # ---------------------------------------------------------------- latest night from the Archil disk
 def load_night(root):
     """Copy the exported latest-night file into the bundle and summarise it."""
-    source = ROOT / "docs/evidence/latest-night.json"
+    source = root / "latest-night.json"
+    if not source.is_file():
+        source = ROOT / "docs/evidence/latest-night.json"
     if not source.is_file():
         return None
     from nightdesk.public_latest_night import public_latest_night

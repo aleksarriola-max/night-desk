@@ -66,3 +66,37 @@ def test_carry_forward_cannot_use_a_manifest_superseded_during_the_read():
 
     with pytest.raises(ValueError, match="Published release changed"):
         read_public_state(fetch)
+
+
+def test_carry_forward_retains_newer_legacy_run_with_the_same_archived_brief(tmp_path):
+    import json
+    from hashlib import sha256
+
+    from scripts.build_replays import ROOT, build_collection
+    from scripts.carry_pages_nightly_state import LEGACY_FILE, carry_pages_state
+    from scripts.replay_bundle import MANIFEST, create_manifest, write_review_page
+
+    examples = ROOT / "examples"
+    registry = examples / "upcoming" / "verified-seals.json"
+    candidate = tmp_path / "candidate"
+    build_collection(examples, candidate)
+    for name in json.loads(registry.read_bytes()):
+        (candidate / name).write_bytes((registry.parent / name).read_bytes())
+    write_review_page(candidate)
+    create_manifest(candidate)
+    original = json.loads((candidate / LEGACY_FILE).read_bytes())
+    newer = "2026-12-14T15:00:00Z"
+    published = {**original, "disk": "internal-disk-name", "runs": [
+        {**original["runs"][0], "ts": newer}, *original["runs"],
+    ]}
+    document = json.dumps(published).encode()
+    manifest = json.dumps({"schema": 1, "files": {
+        LEGACY_FILE: {"bytes": len(document), "sha256": sha256(document).hexdigest()},
+    }}).encode()
+    fetch = {MANIFEST: manifest, LEGACY_FILE: document}.__getitem__
+    assert carry_pages_state(candidate, seal_registry=registry, fetch=fetch) == "retained published legacy nightly state"
+    carried = json.loads((candidate / LEGACY_FILE).read_bytes())
+    assert carried["brief"] == original["brief"] and carried["claims"] == original["claims"]
+    assert carried["runs"][0]["ts"] == newer and "disk" not in carried
+    assert newer in (candidate / "hero.html").read_text(encoding="utf-8")
+    assert carry_pages_state(candidate, seal_registry=registry, fetch=fetch) == "staged legacy nightly state is current"
