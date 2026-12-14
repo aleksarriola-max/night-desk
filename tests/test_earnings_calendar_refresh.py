@@ -40,7 +40,7 @@ def test_calendar_revisions_and_failed_refresh_retains_known_call():
     assert status[0]["status"] == "retained"
     assert status[0]["last_confirmed_at"] == clock.isoformat()
     assert "retained. Last confirmed" in refresh_summary(status)
-    from scripts.review_workspaces import event_card, personal_desk
+    from scripts.review_workspaces import calendar_downloads, event_card, personal_desk
     event = ("MU", "Micron", "Q1 FY2027", row["call_at"], "After the close", source)
     html = event_card(event, None, retained["events"][0])
     assert "Latest source check could not reconfirm this time" in html
@@ -51,11 +51,18 @@ def test_calendar_revisions_and_failed_refresh_retains_known_call():
     desk = personal_desk(retained, heading="Your desk")
     assert "<template data-retained " in desk
     assert "Review last known call" in desk
+    assert "Add tentative call to calendar" in html
+    invite = calendar_downloads(retained)["calendar-mu-2026-12-17.ics"]
+    assert b"STATUS:TENTATIVE\r\n" in invite
+    assert b"DTSTART:20261217T223000Z\r\n" in invite
     recovered, _ = refresh(retained, checked_at=failed_at + timedelta(hours=1), load=lambda url:
         b"<p>Conference call on December 17, 2026 at 5:30 p.m. ET</p>")
     assert "last_failed_check_at" not in recovered["events"][0]
     assert "Latest source check could not reconfirm this time" not in event_card(event, None, recovered["events"][0])
     assert "Open confirmed call" in personal_desk(recovered, heading="Your desk")
+    confirmed = calendar_downloads(recovered)["calendar-mu-2026-12-17.ics"]
+    assert b"STATUS:TENTATIVE" not in confirmed
+    assert b"UID:MU-Q1-FY2027@night-desk" in confirmed and b"UID:MU-Q1-FY2027@night-desk" in invite
 
 
 def test_ambiguous_call_is_not_imported():

@@ -558,8 +558,12 @@ def verify_static_review(page, base_url):
     expect(page.get_by_text("Showing all confirmed calls in the archive", exact=False)).to_be_visible()
     expect(page.get_by_role("navigation", name="Earnings calendar weeks")).to_be_hidden()
     micron = page.locator("[data-agenda] [data-watch-row=MU]")
-    expect(micron.get_by_role("link", name="Add to calendar")).to_have_attribute(
-        "href", "calendar-mu-2026-12-17.ics")
+    calendar_link = micron.get_by_role("link", name="Add to calendar", exact=True)
+    expect(calendar_link).to_have_attribute("href", "calendar-mu-2026-12-17.ics")
+    with page.expect_download() as download:
+        calendar_link.click()
+    assert download.value.suggested_filename == "calendar-mu-2026-12-17.ics"
+    assert download.value.path().read_bytes() == page.request.get(base_url + download.value.suggested_filename).body()
     expect(micron.get_by_role("link", name="Prepare for Micron")).to_be_visible()
 
     page.goto(base_url + "earnings.html")

@@ -788,6 +788,7 @@ def event_card(event, micron_reference, metadata, *, micron_deadline=None):
     failed_check = metadata.get("last_failed_check_at")
     status = '<small>Latest source check could not reconfirm this time</small>' if failed_check else ""
     provenance = "Last known call time from the company announcement." if failed_check else "Publisher-confirmed earnings call."
+    download_label = "Add tentative call to calendar" if failed_check else "Add to calendar"
     if checked := metadata.get("checked_at"):
         extra += f'<p>Last confirmed <time datetime="{escape(checked)}">{display_time(checked)}</time>.</p>'
     if failed_check:
@@ -805,7 +806,7 @@ def event_card(event, micron_reference, metadata, *, micron_deadline=None):
         f'<div><strong>Earnings call</strong> <time datetime="{escape(when)}">{display_time(when)}</time>'
         f'<small data-device-time hidden></small><small>{escape(release)}</small>{status}</div>'
         f'<div class="nd-agenda-actions"><button type="button" data-watch-toggle="{ticker}" hidden>Follow {ticker}</button>'
-        f'<a class="nd-stamp" href="calendar-{ticker.lower()}-{day.isoformat()}.ics" download>Add to calendar</a>'
+        f'<a class="nd-stamp" href="calendar-{ticker.lower()}-{day.isoformat()}.ics" download>{download_label}</a>'
         + prepare + '</div>'
         f'<details><summary>Release details</summary><p>{provenance} '
         f'<a href="{escape(url)}">Open the company announcement</a>.</p>{extra}</details></article>'
@@ -919,8 +920,14 @@ def calendar_downloads(calendar_feed):
             "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Night Desk//Earnings Calendar//EN",
             "BEGIN:VEVENT", f"UID:{ticker}-{period.replace(' ', '-')}@night-desk",
             f"DTSTAMP:{stamp}", f"DTSTART:{utc}", f"SEQUENCE:{sequence}",
-            f"SUMMARY:{ical_text(name)} earnings call", f"URL:{url}", "END:VEVENT", "END:VCALENDAR", "",
+            f"SUMMARY:{ical_text(name)} earnings call", f"URL:{url}",
         ]
+        if event_metadata.get("last_failed_check_at"):
+            lines.extend([
+                "STATUS:TENTATIVE",
+                "DESCRIPTION:Last known call time. The latest check did not reconfirm it. Check the company announcement.",
+            ])
+        lines.extend(["END:VEVENT", "END:VCALENDAR", ""])
         if filename in downloads:
             raise ValueError(f"Earnings call calendar filename collision: {filename}")
         downloads[filename] = b"\r\n".join(map(fold_ical_line, lines))
