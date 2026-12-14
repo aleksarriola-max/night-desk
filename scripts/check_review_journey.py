@@ -188,7 +188,17 @@ def verify_journey(page, base_url):
     page.get_by_role("link", name="Inspect checkpoint evidence").click()
     forks = page.get_by_role("region", name="One Micron checkpoint, two scenarios")
     expect(forks).to_be_focused()
-    expect(forks.get_by_role("table", name="Historical middle 50% of next-close returns")).to_be_visible()
+    table = forks.get_by_role("table", name="Historical middle 50% of next-close returns")
+    expect(table.get_by_role("columnheader", name="Stock return (%)")).to_be_visible()
+    expect(table.get_by_role("columnheader", name="Excess return vs. Nasdaq (pp)")).to_be_visible()
+    for fork in receipt["forks"]:
+        scenario = fork["result"]
+        heading = page.get_by_role("rowheader", name=f'{scenario["branch"].title()} reference')
+        row = table.get_by_role("row").filter(has=heading)
+        expect(row.get_by_role("cell", name=f'${scenario["hypothetical_eps"]}', exact=True)).to_be_visible()
+        expect(row.get_by_role("cell", name=str(scenario["historical_observations"]), exact=True)).to_be_visible()
+        if not scenario["historical_stock_range_pct"]:
+            expect(row.get_by_role("cell", name="Insufficient history")).to_have_count(2)
     assert page.locator("html").evaluate("root => root.scrollWidth === root.clientWidth")
 
 
