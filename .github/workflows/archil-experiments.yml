@@ -75,6 +75,7 @@ jobs:
               ;;
           esac
       - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() && hashFiles('out/experiment/*.json') != '' }}
         with:
           name: night-desk-experiment-${{ inputs.experiment }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: out/experiment/*.json

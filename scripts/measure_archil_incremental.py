@@ -6,7 +6,6 @@ from decimal import Decimal
 from hashlib import sha256
 import json
 import os
-import shlex
 from pathlib import Path
 import subprocess
 import sys
@@ -14,7 +13,7 @@ import tempfile
 from time import perf_counter, sleep
 from uuid import uuid4
 
-from measure_archil_replays import ENGINE, ROOT, encoded, file_corpus
+from measure_archil_replays import ENGINE, ROOT, clean_scratch_prefix, encoded, file_corpus
 
 WORKER = Path(__file__).with_name("incremental_replay_worker.py")
 
@@ -62,20 +61,7 @@ def benchmark(output, disk_name, repetitions, *, sweep=False):
             prefix = f"benchmarks/night-desk-incremental/{uuid4().hex}"
             remote = f"/mnt/archil/{prefix}"
 
-            def cleanup():
-                program = (
-                    "import pathlib, shutil; "
-                    f"p=pathlib.Path({remote!r}); "
-                    "assert p.parent == pathlib.Path('/mnt/archil/benchmarks/night-desk-incremental'); "
-                    "assert len(p.name) == 32 and all(c in '0123456789abcdef' for c in p.name); "
-                    "shutil.rmtree(p) if p.exists() else None; assert not p.exists()"
-                )
-                command = "python3 -c " + shlex.quote(program)
-                result = disk.exec(command, timeout_seconds=20)
-                if result.exit_code:
-                    raise RuntimeError("Could not confirm cleanup of the isolated benchmark directory")
-
-            scope.callback(cleanup)
+            scope.callback(clean_scratch_prefix, disk, prefix)
 
         def stage(name, raw):
             if disk is not None:
