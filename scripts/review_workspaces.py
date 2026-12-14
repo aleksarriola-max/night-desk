@@ -384,7 +384,10 @@ def calendar_downloads(calendar_feed):
         utc = start.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
         filename = calendar_filename(ticker, start.date())
         event_metadata = metadata[ticker, period]
-        checked = datetime.fromisoformat(event_metadata.get("checked_at", "2026-12-13T00:00:00+00:00"))
+        latest_check = event_metadata.get("last_failed_check_at") or event_metadata.get(
+            "checked_at", "2026-12-13T00:00:00+00:00"
+        )
+        checked = datetime.fromisoformat(latest_check)
         stamp = checked.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
         sequence = len(event_metadata.get("revisions", []))
         lines = [

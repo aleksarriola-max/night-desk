@@ -54,6 +54,7 @@ def test_calendar_revisions_and_failed_refresh_retains_known_call():
     assert "Add tentative call to calendar" in html
     invite = calendar_downloads(retained)["calendar-mu-2026-12-17.ics"]
     assert b"STATUS:TENTATIVE\r\n" in invite
+    assert b"DTSTAMP:20261213T170000Z\r\n" in invite
     assert b"DTSTART:20261217T223000Z\r\n" in invite
     recovered, _ = refresh(retained, checked_at=failed_at + timedelta(hours=1), load=lambda url:
         b"<p>Conference call on December 17, 2026 at 5:30 p.m. ET</p>")
@@ -62,6 +63,7 @@ def test_calendar_revisions_and_failed_refresh_retains_known_call():
     assert "Open confirmed call" in personal_desk(recovered, heading="Your desk")
     confirmed = calendar_downloads(recovered)["calendar-mu-2026-12-17.ics"]
     assert b"STATUS:TENTATIVE" not in confirmed
+    assert b"DTSTAMP:20261213T180000Z\r\n" in confirmed
     assert b"UID:MU-Q1-FY2027@night-desk" in confirmed and b"UID:MU-Q1-FY2027@night-desk" in invite
 
 
