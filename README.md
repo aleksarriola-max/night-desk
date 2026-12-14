@@ -23,9 +23,9 @@ Built for the Archil Holiday Hackathon · `#ArchilHolidayHack` `#Archil`
 | Area | What to try |
 | --- | --- |
 | Tonight and Morning Brief | Follow issuers, open their overnight changes, and inspect source evidence. The watchlist panel shows whether changes are stored in this browser, this tab, or this page. Export a JSON backup to move the list. |
-| Earnings Week | Browse confirmed earnings calls in Eastern or device time, open issuer sources, and download calendar events. |
+| Earnings Week | Browse confirmed earnings calls in Eastern or device time, filter to your watchlist, open issuer sources, and download matching calls as one calendar file. |
 | Earnings replays and Compare | Step through the cutoff, release, next close and available call evidence. Compare EPS surprise and return against the Nasdaq Composite. |
-| Micron Scenario Lab | Explore both hypothetical EPS inputs from the same sealed guidance checkpoint. The lab marks when comparable history is insufficient. |
+| Micron Scenario Lab | Explore a hypothetical EPS against the sealed guidance reference and share a link to that scenario. Inspect historical stock and Nasdaq-relative ranges when the cohort supports them. |
 | Proof on Archil | Open both briefs from the interrupted publication, read the first observed recovery times and download the original and repeated receipts. |
 
 ## How it works with Archil

@@ -605,11 +605,17 @@ def verify_calendar_timezone(page, base_url):
     expect(status).to_contain_text("Asia/Tokyo")
     jump = page.get_by_role("link", name="Jump to matching calls")
     assert jump.bounding_box()["height"] >= 44
+    export = page.get_by_role("button", name="Download matching calls (.ics)")
+    assert export.bounding_box()["height"] >= 44
     calls_in_week = page.locator("[data-agenda] [data-watch-row]:visible").count()
+    with page.expect_download() as download:
+        export.press("Enter")
+    assert download.value.path().read_bytes().count(b"BEGIN:VEVENT\r\n") == calls_in_week
     followed_only = page.get_by_role("button", name="Following only", exact=True)
     followed_only.press("Enter")
     expect(status).to_contain_text(f"0 of {calls_in_week} confirmed calls match your filters")
     expect(jump).to_be_hidden()
+    expect(export).to_be_disabled()
     page.get_by_role("button", name="Show all", exact=True).press("Enter")
     expect(page.get_by_label("Release timing")).to_be_focused()
     expect(page.locator("[data-agenda] [data-watch-row]:visible")).to_have_count(calls_in_week)
@@ -617,6 +623,18 @@ def verify_calendar_timezone(page, base_url):
     followed_only.press("Enter")
     expect(status).to_contain_text(f"1 of {calls_in_week} confirmed calls match your filters")
     expect(jump).to_have_attribute("href", "#agenda-2026-12-18")
+    with page.expect_download() as download:
+        export.press("Enter")
+    assert download.value.suggested_filename == "night-desk-earnings-2026-12-14.ics"
+    individual = page.request.get(base_url + micron.get_by_role("link", name="Add to calendar").get_attribute("href"))
+    assert download.value.path().read_bytes() == individual.body()
+    expect(page.locator("[data-export-agenda-status]")).to_have_text("Calendar file prepared with 1 call.")
+    expect(export).to_be_focused()
+    blocked_calendar = "**/calendar-mu-2026-12-17.ics"
+    page.route(blocked_calendar, lambda route: route.fulfill(status=503))
+    export.press("Enter")
+    expect(page.locator("[data-export-agenda-status]")).to_contain_text("The calendar file could not be prepared")
+    page.unroute(blocked_calendar)
     jump.press("Enter")
     expect(group.get_by_role("heading", level=2)).to_be_focused()
     calendar_url = page.url

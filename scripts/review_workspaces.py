@@ -120,6 +120,7 @@ STYLE = """
 .nd-workspace .nd-week-results{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.25rem .75rem;margin:.9rem 0 1rem}
 .nd-workspace .nd-week-results p{margin:0}
 .nd-workspace [data-jump-calls]{display:inline-flex;align-items:center;min-height:44px}
+.nd-workspace [data-export-agenda]{min-height:44px}
 .nd-agenda-day{margin:1.4rem 0}.nd-agenda-day h2{font-size:2rem}
 .nd-agenda-day h2[id]{scroll-margin-top:8rem}
 .nd-workspace .nd-agenda-event{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;align-items:center;gap:1rem;margin:.65rem 0;background:var(--card)}
@@ -185,6 +186,8 @@ loadPreferences();
 const weekNav = workspace.querySelector('[data-week-nav]');
 const weekStatus = workspace.querySelector('[data-week-status]');
 const jumpCalls = workspace.querySelector('[data-jump-calls]');
+const exportAgenda = workspace.querySelector('[data-export-agenda]');
+const exportAgendaStatus = workspace.querySelector('[data-export-agenda-status]');
 const dateJump = workspace.querySelector('[data-week-jump]');
 const deviceTimes = workspace.querySelector('[data-device-times]');
 const releaseWindow = workspace.querySelector('[data-release-window-filter]');
@@ -534,6 +537,43 @@ function renderCalendarDoors(days) {
   });
 }
 
+function matchingCalendarFiles() {
+  return [...workspace.querySelectorAll('[data-agenda] [data-watch-row]:not([hidden]) [data-calendar-file]')];
+}
+exportAgenda?.addEventListener('click', async () => {
+  if (exportAgenda.hasAttribute('aria-busy')) return;
+  const matching = matchingCalendarFiles();
+  if (!matching.length) return;
+  const selectedWeek = week;
+  exportAgenda.setAttribute('aria-busy', 'true');
+  exportAgendaStatus.textContent = 'Preparing calendar file…';
+  try {
+    const entries = await Promise.all(matching.map(async link => {
+      const response = await fetch(link.href, {credentials: 'same-origin', redirect: 'error'});
+      if (!response.ok) throw new Error('Calendar event unavailable');
+      const invite = await response.text();
+      const block = invite.match(/\\r\\n(BEGIN:VEVENT\\r\\n[\\s\\S]*?\\r\\nEND:VEVENT)\\r\\nEND:VCALENDAR\\r\\n$/);
+      if (!block) throw new Error('Incomplete calendar event');
+      return block[1];
+    }));
+    const calendar = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Night Desk//Earnings Calendar//EN',
+      ...entries, 'END:VCALENDAR', ''].join('\\r\\n');
+    const url = URL.createObjectURL(new Blob([calendar], {type: 'text/calendar;charset=utf-8'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'night-desk-earnings-' + selectedWeek + '.ics';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    exportAgendaStatus.textContent = 'Calendar file prepared with ' + entries.length +
+      (entries.length === 1 ? ' call.' : ' calls.');
+  } catch {
+    exportAgendaStatus.textContent = 'The calendar file could not be prepared. Try again or download calls individually.';
+  } finally {
+    exportAgenda.removeAttribute('aria-busy');
+    exportAgenda.disabled = !matchingCalendarFiles().length;
+  }
+});
+
 function render(message = '') {
   groupAgenda();
   list.replaceChildren();
@@ -604,6 +644,12 @@ function render(message = '') {
     jumpCalls.hidden = !firstMatch;
     if (firstMatch) jumpCalls.href = '#agenda-' + firstMatch.dataset.agendaDate;
     else jumpCalls.removeAttribute('href');
+  }
+  if (exportAgenda) {
+    exportAgenda.hidden = false;
+    const busy = exportAgenda.hasAttribute('aria-busy');
+    exportAgenda.disabled = !visible;
+    if (!busy) exportAgendaStatus.textContent = '';
   }
   if (weekNav) {
     weekNav.hidden = false;
@@ -874,7 +920,7 @@ def event_card(event, micron_reference, metadata, *, micron_deadline=None):
         f'<div><strong>Earnings call</strong> <time datetime="{escape(when)}">{display_time(when)}</time>'
         f'<small data-device-time hidden></small><small>{escape(release)}</small>{status}</div>'
         f'<div class="nd-agenda-actions"><button type="button" data-watch-toggle="{ticker}" hidden>Follow {ticker}</button>'
-        f'<a class="nd-stamp" href="calendar-{ticker.lower()}-{day.isoformat()}.ics" download>{download_label}</a>'
+        f'<a class="nd-stamp" data-calendar-file href="calendar-{ticker.lower()}-{day.isoformat()}.ics" download>{download_label}</a>'
         + prepare + '</div>'
         f'<details><summary>Release details</summary><p>{provenance} '
         f'<a href="{escape(url)}">Open the company announcement</a>.</p>{extra}</details></article>'
@@ -1046,7 +1092,9 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
         '<label><input type="checkbox" data-device-times>Group by device time</label></form>'
         '<div class="nd-week-results"><p id="calendar-week-status" data-week-status role="status" tabindex="-1">'
         'Showing all confirmed calls in the archive, in Eastern time.</p>'
-        '<a data-jump-calls hidden>Jump to matching calls</a></div>'
+        '<a data-jump-calls hidden>Jump to matching calls</a>'
+        '<button type="button" data-export-agenda hidden>Download matching calls (.ics)</button>'
+        '<span data-export-agenda-status role="status" aria-atomic="true"></span></div>'
     )
     save_page("earnings-week.html", "Earnings week", "Company-confirmed calls · Eastern time",
               '<p class="nd-muted">This calendar covers selected companies. '
