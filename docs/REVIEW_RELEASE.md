@@ -34,8 +34,8 @@ For a code-only rehearsal, dispatch CI on the review branch with **Rehearse carr
 
 To inspect the candidate locally, unzip the artifact and serve the extracted
 directory under a parent directory as `night-desk`. Open `/night-desk/` in the
-browser. The entry redirects into `/night-desk/review/`, matching the public
-path. The manifest and seal checks apply to the `review/` subtree.
+browser. The entry opens the cover for a new visitor and Tonight for a browser
+with a saved watchlist. The manifest and seal checks apply to the `review/` subtree.
 
 Use the CI step **Build and verify the Pages preflight from the account-free
 review** to check which nightly state was carried forward. If it reports a
