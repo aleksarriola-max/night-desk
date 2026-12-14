@@ -335,22 +335,22 @@ function renderDesk() {
   }
   const agenda = desk.querySelector('[data-desk-upcoming]');
   if (agenda) {
+    agenda.hidden = Boolean(saved.size);
     const list = agenda.querySelector('ul');
     list.replaceChildren();
-    const selected = calls.filter(call => !saved.size || saved.has(call.dataset.ticker)).slice(0, 3);
-    agenda.querySelector('[data-upcoming-status]').textContent = selected.length
-      ? (saved.size ? 'Upcoming calls for followed companies.' : 'Next calls in the feed.')
-      : (saved.size ? 'No upcoming calls confirmed for followed companies in this feed.' : 'No upcoming calls confirmed in this feed.');
-    for (const call of selected) {
-      const entry = document.createElement('li');
-      entry.append(call.dataset.ticker, call.content.cloneNode(true));
-      if (!saved.size) {
+    if (!agenda.hidden) {
+      const selected = calls.slice(0, 3);
+      agenda.querySelector('[data-upcoming-status]').textContent = selected.length
+        ? 'Next calls in the feed.' : 'No upcoming calls in this feed.';
+      for (const call of selected) {
+        const entry = document.createElement('li');
+        entry.append(call.dataset.ticker, call.content.cloneNode(true));
         const link = entry.querySelector('a');
         const url = new URL(link.href);
         url.searchParams.delete('watch');
         link.href = url;
+        list.append(entry);
       }
-      list.append(entry);
     }
   }
   if (!saved.size) {

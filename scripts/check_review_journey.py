@@ -121,8 +121,8 @@ def verify_journey(page, base_url):
         if not state or not state["latest_brief_run"]:
             expect(desk.get_by_text("SEC filings · No promoted filing brief in this review", exact=True)).to_be_visible()
     upcoming = page.locator("[data-desk-upcoming]")
-    expect(upcoming.get_by_role("heading", name="Upcoming")).to_be_visible()
-    expect(upcoming.locator("li")).to_contain_text("MU")
+    expect(upcoming).to_be_hidden()
+    expect(page.locator("[data-personal-desk]").get_by_role("link", name="Open confirmed call")).to_have_count(1)
     gaps = page.get_by_role("region", name="Coverage gaps")
     if state:
         expect(gaps).to_be_visible()
@@ -161,7 +161,7 @@ def verify_journey(page, base_url):
     expect(page.get_by_label("Research type")).to_have_value("eps")
     expect(page.get_by_label("Unread only")).to_be_checked()
     page.wait_for_function("position => Math.abs(scrollY - position) < 80", arg=before_scroll)
-    page.locator("[data-desk-upcoming]").get_by_role("link", name="Open confirmed call").click()
+    page.locator("[data-desk-entries]").get_by_role("link", name="Open confirmed call").click()
     expect(page.locator("[data-watch-row]:visible")).to_have_count(1)
     page.get_by_role("button", name="Unfollow MU").click()
     expect(page.locator("[data-watch-row]:visible")).to_have_count(0)
@@ -740,7 +740,12 @@ def verify_static_review(page, base_url):
 
 
 def verify_brief_evidence_revision(page, base_url):
+    page.clock.set_fixed_time(datetime(2026, 12, 13, 15, tzinfo=UTC))
     page.goto(base_url + "morning-brief.html?research=eps&unread=1")
+    upcoming = page.locator("[data-desk-upcoming]")
+    expect(upcoming.get_by_role("heading", name="Upcoming")).to_be_visible()
+    first_call = upcoming.get_by_role("link", name="Open confirmed call").first
+    assert "watch=1" not in first_call.get_attribute("href")
     rows = page.locator("[data-observation-kind=eps]")
     row = rows.first
     ticker = row.get_attribute("data-watch-row")
