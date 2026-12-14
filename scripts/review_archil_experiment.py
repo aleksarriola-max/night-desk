@@ -29,10 +29,13 @@ def reader_visibility(receipt):
     api = receipt["readers"]["api"]
     previous = escape(mounted["during_failure"]["brief"]["path"])
     recovered = escape(mounted["after_retry"]["brief"]["path"])
+    staged = escape(receipt["staged_sha256"][:10])
     demo = (
         '<div class="nd-grid nd-two" aria-label="Recorded publication walkthrough">'
         '<details class="nd-card" open><summary>1 · Interrupt publication</summary>'
-        '<p>Both readers still opened the previous committed brief.</p>'
+        '<p>The publisher stopped after writing the run log, with the publication journal still open. '
+        'Both readers still opened the previous committed brief.</p>'
+        f'<p>Interrupted draft <code>{staged}</code> did not appear in the recorded reads.</p>'
         f'<p><code>{previous}</code></p>'
         '<details><summary>Open the brief readers saw during the fault</summary>'
         f'<pre>{escape(receipt["briefs"]["previous"])}</pre></details></details>'

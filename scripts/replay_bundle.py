@@ -2107,6 +2107,11 @@ def verify_reader_visibility(receipt):
     old_hash, new_hash = hashlib.sha256(previous).hexdigest(), hashlib.sha256(recovered).hexdigest()
     if not previous or not recovered or old_hash == new_hash:
         raise ValueError("Reader visibility receipt does not show two distinct briefs")
+    staged_hash = receipt["staged_sha256"]
+    if len(staged_hash) != 64 or any(char not in "0123456789abcdef" for char in staged_hash):
+        raise ValueError("Invalid interrupted draft hash")
+    if staged_hash in {old_hash, new_hash}:
+        raise ValueError("Interrupted draft matches a committed reader result")
     for reader in receipt["readers"].values():
         old = reader["baseline"]["brief"]
         new = reader["after_retry"]["brief"]

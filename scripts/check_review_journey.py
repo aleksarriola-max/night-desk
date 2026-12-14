@@ -452,6 +452,7 @@ def verify_nested_links(page, base_url):
     expect(page).to_have_url(base_url + "proof.html#reader-visibility")
     receipt = page.request.get(base_url + "brief-reader-visibility.json").json()
     demo = page.get_by_label("Recorded publication walkthrough")
+    expect(demo.get_by_text(receipt["staged_sha256"][:10], exact=True)).to_be_visible()
     expect(demo).to_contain_text(receipt["readers"]["mounted"]["during_failure"]["brief"]["path"])
     demo.get_by_text("Open the brief readers saw during the fault", exact=True).click()
     expect(demo.locator("pre").first).to_be_visible()
