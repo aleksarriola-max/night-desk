@@ -125,6 +125,8 @@ def micron_lab(receipt, seal):
         '<a href="proof.html#micron-checkpoint-forks">Inspect checkpoint evidence</a> · '
         '<a href="micron-scenario-forks.json">Download receipt</a></p>'
         + date + fork_diagram + '<div class="nd-grid nd-two">' + ''.join(cards) + '</div>'
+        '<noscript><p>The two recorded scenarios and their receipts are available above. '
+        'Enable JavaScript to enter or share a hypothetical EPS.</p></noscript>'
         f'<form id="micron-explorer" data-reference="{int(reference * 100)}" hidden>'
         '<h3>Explore locally</h3><p>Your input selects one of the two original cohorts. '
         'The range summarizes historical returns from that cohort.</p>'

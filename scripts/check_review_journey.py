@@ -738,7 +738,18 @@ def verify_static_review(page, base_url):
         calendar_link.click()
     assert download.value.suggested_filename == "calendar-mu-2026-12-17.ics"
     assert download.value.path().read_bytes() == page.request.get(base_url + download.value.suggested_filename).body()
-    expect(micron.get_by_role("link", name="Prepare for Micron")).to_be_visible()
+    micron.get_by_role("link", name="Prepare for Micron").press("Enter")
+    expect(page).to_have_url(base_url + "sealed.html#micron-lab")
+    lab = page.locator("#micron-lab")
+    for heading in ("Above guidance", "Below guidance"):
+        expect(lab.get_by_role("heading", name=heading)).to_be_visible()
+    expect(lab.get_by_role("link", name="Download receipt")).to_be_visible()
+    expect(lab.locator("noscript p")).to_be_visible()
+    expect(lab.locator("noscript p")).to_contain_text("Enable JavaScript to enter or share a hypothetical EPS.")
+    expect(lab.get_by_label("Hypothetical EPS (USD/share)")).to_be_hidden()
+    lab.get_by_role("link", name="See Micron's reported EPS").press("Enter")
+    expect(page.locator("#micron-outcome")).to_be_focused()
+    expect(page.locator("#micron-outcome")).to_contain_text("No verified release is included yet")
 
     page.goto(base_url + "earnings.html")
     expect(page.get_by_role("link", name="Practice this replay")).to_be_hidden()

@@ -43,7 +43,7 @@ body.nd-review{margin:0;background:radial-gradient(ellipse at 69% -20%,#2c2017,t
 .nd-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:2rem;margin-bottom:1.65rem}.nd-hero p{max-width:32rem;margin:0;color:var(--muted)}
 .nd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1rem;margin:1.25rem 0}
 .nd-grid.nd-two{grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))}
-.nd-review #micron-explorer{display:grid;gap:.7rem;margin-top:1.25rem;padding-top:1.15rem;border-top:1px solid var(--line)}
+.nd-review #micron-explorer:not([hidden]){display:grid;gap:.7rem;margin-top:1.25rem;padding-top:1.15rem;border-top:1px solid var(--line)}
 .nd-review #micron-explorer :is(h3,p){margin:0}
 .nd-review #micron-explorer label{font-weight:650}
 .nd-review #micron-eps{box-sizing:border-box;min-height:2.75rem;width:min(100%,14rem);padding:.5rem .75rem;border:1px solid #846d5e;border-radius:.5rem;background:#161210;color:var(--paper);font:inherit}
