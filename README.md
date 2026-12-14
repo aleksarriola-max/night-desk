@@ -207,6 +207,14 @@ python -m nightdesk.cli run --site         # the whole night shift; opens out/si
 
 A nightly run is automated by `.github/workflows/nightly.yml` (add `ARCHIL_API_KEY` and `SEC_CONTACT` as repo secrets). The runner is a blank VM each time; the disk is the memory. The Actions summary shows execution status, publication outcome, and coverage for each source. The detailed brief can be expanded below those results.
 
+The [source integration workflow](.github/workflows/source-integration.yml)
+refreshes the earnings calendar each weekday at 12:25 UTC. It checks existing
+calls against issuer announcements, looks for newly announced calls and
+stores a verified calendar candidate with its source check report. Transcript
+source checks share this workflow on Tuesdays and when the workflow is launched
+manually. The workflow stores review artifacts. A public calendar update
+requires promoting the verified candidate through the release process.
+
 ## How a night works
 
 ```mermaid
