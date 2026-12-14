@@ -521,7 +521,19 @@ def verify_first_visit_setup(page, base_url):
     daily.get_by_role("link", name="Open my Morning Brief").press("Enter")
     expect(page).to_have_url(base_url + "morning-brief.html?watch=1")
     expect(page.get_by_role("button", name="Following only")).to_have_attribute("aria-pressed", "true")
+    filing = page.locator('#nightly-filings [data-watch-row="MU"]').first
+    filing_version = filing.get_attribute("data-observation") if filing.count() else None
     page.go_back()
+    if filing_version:
+        unread_filing = page.locator("[data-desk-entries]").get_by_role("link", name="Open unread SEC filing for MU")
+        unread_filing.press("Enter")
+        expect(page).to_have_url(base_url + f"morning-brief.html?watch=1&research=filing&unread=1#filing-{filing_version}")
+        expect(page.locator(f"#filing-{filing_version}")).to_be_focused()
+        filing.get_by_role("button", name="Mark read", exact=True).press("Enter")
+        expect(filing).to_be_hidden()
+        expect(page.get_by_role("button", name="Undo read status change")).to_be_focused()
+        page.go_back()
+        expect(unread_filing).to_have_count(0)
     confirmed.press("Enter")
     expect(page.locator("[data-watch-row]:visible")).to_have_count(1)
     expect(page.locator("[data-watch-row=MU]")).to_be_visible()

@@ -386,8 +386,10 @@ function renderDesk() {
     const changes = unread.get(ticker);
     if (changes?.length) {
       const filing = document.createElement('a');
-      filing.href = 'morning-brief.html?watch=1&research=filing&unread=1#nightly-filings';
+      filing.href = 'morning-brief.html?watch=1&research=filing&unread=1#filing-' + changes[0].dataset.deskFiling;
       filing.textContent = changes.length + (changes.length === 1 ? ' unread SEC filing' : ' unread SEC filings');
+      filing.setAttribute('aria-label', changes.length === 1 ? 'Open unread SEC filing for ' + ticker
+        : 'Open first of ' + changes.length + ' unread SEC filings for ' + ticker);
       item.append(' · ', filing);
       reasons.push('New to you in the latest complete published brief.');
     }
@@ -736,7 +738,13 @@ briefFilters?.addEventListener('change', event => {
   render(message);
 });
 window.addEventListener('popstate', () => { watchOnly = readFilters(); render(); });
-window.addEventListener('pageshow', event => { if (event.persisted) renderBriefVisit(); });
+window.addEventListener('pageshow', event => {
+  if (!event.persisted) return;
+  loadPreferences();
+  loadReadObservations();
+  watchOnly = readFilters();
+  render();
+});
 if (briefFilters) briefFilters.hidden = false;
 panel.hidden = false;
 for (const button of workspace.querySelectorAll('[data-watch-toggle]')) button.hidden = false;
