@@ -162,6 +162,12 @@ En Windows pasaron las 234 pruebas de Python de esta revisión. Chromium verific
 
 La descarga de la corrida programada 49196172877 contiene un `run-report.json` que identifica el commit 02c0d5a y la expresión `30 10 * * *`. GitHub registró el inicio a las 02:06:50 UTC del 14 de diciembre. El informe del agente quedó fechado a las 02:07:33 UTC. Se confirmaron 20 de 20 empresas para las fuentes intentadas, se verificaron cero cambios y el informe registró que no se publicó otro brief. La corrida tiene un artefacto interno del sitio. Sigue pendiente observar un turno del código del PR con la proyección pública estructurada y comprobar la cadencia real. [Corrida programada](https://github.com/aleksarriola-max/night-desk/actions/runs/49196172877) · [Informe descargado](https://github.com/aleksarriola-max/night-desk/actions/runs/49196172877/artifacts/16710576477)
 
+### Rendimiento de la navegación y la portada
+
+El CSS común se separó en una hoja con nombre derivado de su contenido. En ocho rutas equivalentes, el HTML y el CSS bajaron de 170 796 a 105 967 bytes con gzip. Coincidieron las 16 comparaciones de capturas de Chrome a 390 y 1440 px. El preflight verificó la carga bajo el prefijo de Pages. [Preflight](https://github.com/aleksarriola-max/night-desk/actions/runs/49371978529/artifacts/16799402873)
+
+La portada WebP conserva los mismos píxeles que el PNG y bajó de 1 190 687 a 651 600 bytes. En Chrome móvil local, con caché desactivada, 1,5 Mb/s de descarga y 100 ms de latencia simulada, la mediana del fin de la respuesta de la imagen pasó de 6,84 a 3,96 segundos desde la navegación. Se hicieron tres cargas por formato. El paquete verificado incluye ambos formatos. La medición de la versión pública queda pendiente de un despliegue autorizado. [Artefacto](https://github.com/aleksarriola-max/night-desk/actions/runs/49373084835/artifacts/16800861872)
+
 ## Resultado
 
 Un analista puede abrir el brief de la mañana y reconstruir qué sabía Night Desk antes del reporte, qué publicó la compañía, qué dijo la dirección, qué hizo la acción y qué evidencia cambiaría la tesis. Un segundo analista puede repetir el flujo con los mismos insumos y comprobar cada afirmación material.
