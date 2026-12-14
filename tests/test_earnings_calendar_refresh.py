@@ -176,3 +176,16 @@ def test_rendered_issuer_index_recovers_when_the_http_index_fails():
     assert calendar == feed
     assert report == [{"ticker": "ORCL", "index_url": DISCOVERY_INDEXES["ORCL"],
                        "status": "index_checked", "candidate_links": 1, "added": 0}]
+
+
+def test_calendar_can_render_without_the_optional_html_parser():
+    import subprocess
+    import sys
+
+    subprocess.run(
+        [sys.executable, "-c",
+         "import sys; sys.modules['bs4'] = None; "
+         "from scripts.review_workspaces import calendar_discovery, load_calendar; "
+         "assert 'investor.oracle.com' in calendar_discovery(load_calendar())"],
+        check=True,
+    )

@@ -14,21 +14,11 @@ from zoneinfo import ZoneInfo
 
 from bs4 import BeautifulSoup
 
+from nightdesk.calendar_sources import DISCOVERY_INDEXES, ISSUER_HOSTS
+
 
 ZONE = ZoneInfo("America/New_York")
-ISSUER_HOSTS = {
-    "ACN": "newsroom.accenture.com",
-    "MU": "investors.micron.com",
-    "NKE": "investors.nikeinc.com",
-    "ORCL": "investor.oracle.com",
-}
 MONTH = r"Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?"
-DISCOVERY_INDEXES = {
-    "ACN": "https://newsroom.accenture.com/news",
-    "MU": "https://investors.micron.com/news/default.aspx",
-    "NKE": "https://investors.nikeinc.com/Investors/default.aspx",
-    "ORCL": "https://investor.oracle.com/investor-news/",
-}
 ANNOUNCEMENT_PATHS = {
     "ACN": "/news/",
     "MU": "/news/press-release/",

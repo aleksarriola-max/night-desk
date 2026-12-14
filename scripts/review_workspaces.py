@@ -11,8 +11,8 @@ from re import fullmatch
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
+from nightdesk.calendar_sources import DISCOVERY_INDEXES, ISSUER_HOSTS
 from nightdesk.review_theme import display_time, document
-from scripts.refresh_earnings_calendar import DISCOVERY_INDEXES, ISSUER_HOSTS
 from scripts.review_nightly import FRESHNESS_SCRIPT, coverage_gaps
 
 
