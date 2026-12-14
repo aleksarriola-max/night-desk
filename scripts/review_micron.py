@@ -62,6 +62,7 @@ def micron_outcome(root, seal_name):
 
 def micron_lab(receipt, seal):
     reference = Decimal(receipt["eps_reference"]["value"])
+    benchmark_name = seal["packet"]["scenario"]["benchmark"]
     cards = []
     presets = []
     for fork in receipt["forks"]:
@@ -70,6 +71,8 @@ def micron_lab(receipt, seal):
         stock_range = result["historical_stock_range_pct"]
         directions = result["historical_stock_directions"]
         observations = result["historical_observations"]
+        relative_range = result["historical_relative_range_pp"]
+        relative_count = result["historical_relative_observations"]
         cohort = "above-guidance" if above else "at-or-below-guidance"
         details = (
             f'The sealed {cohort} cohort has {observations} comparable cases. '
@@ -78,9 +81,15 @@ def micron_lab(receipt, seal):
             if stock_range else
             f'The sealed {cohort} cohort has insufficient history for a range ({observations} comparable cases).'
         )
+        benchmark = (
+            f'Against the {benchmark_name}, the middle 50% ranged from {Decimal(relative_range[0]):+.2f} to '
+            f'{Decimal(relative_range[1]):+.2f} percentage points ({relative_count} comparable cases).'
+            if relative_range else
+            f'{benchmark_name} relative range unavailable ({relative_count} comparable cases).'
+        )
         presets.append(
             f'<button type="button" aria-pressed="false" data-fork="{result["branch"]}" '
-            f'data-eps="{escape(result["hypothetical_eps"])}" data-cohort="{escape(details, quote=True)}">'
+            f'data-eps="{escape(result["hypothetical_eps"])}" data-cohort="{escape(details + " " + benchmark, quote=True)}">'
             f'Use recorded {result["branch"]} scenario</button>'
         )
         history = (
@@ -94,7 +103,7 @@ def micron_lab(receipt, seal):
             f'<h3>{"Above guidance" if above else "Below guidance"}</h3>'
             f'<p>Hypothetical EPS <strong>${escape(result["hypothetical_eps"])}</strong> '
             f'· {Decimal(result["surprise_pct"]):+.2f}% · {result["historical_observations"]} comparable cases.</p>'
-            + history + '</article>'
+            + history + f'<p>{escape(benchmark)}</p></article>'
         )
     checkpoint = escape(receipt["checkpoint_sha256"])
     sealed_at = seal.get("proof", {}).get("observed_by_archil")
