@@ -5,7 +5,9 @@ from html import escape
 from nightdesk.run_report import SOURCE_LABELS
 
 
-# Keep this UTC checkpoint in sync with the scheduled Night Shift workflow.
+NIGHTLY_CHECKPOINT_UTC = (10, 30)
+NIGHTLY_GRACE_HOURS = 2
+
 FRESHNESS_SCRIPT = """
 <script>
 (() => {
@@ -13,7 +15,8 @@ FRESHNESS_SCRIPT = """
   for (const cutoff of document.querySelectorAll('[data-nightly-cutoff]')) {
     const verified = Date.parse(cutoff.dataset.nightlyCutoff);
     const due = new Date(now);
-    due.setUTCHours(10, 30, 0, 0);
+    const [hour, minute] = cutoff.dataset.checkpointUtc.split(':').map(Number);
+    due.setUTCHours(hour, minute, 0, 0);
     const tolerance = Number(cutoff.dataset.graceHours) * 3600000;
     if (now - due < tolerance) due.setUTCDate(due.getUTCDate() - 1);
     if (!Number.isFinite(verified) || verified > now) {
@@ -89,6 +92,7 @@ def nightly_status(state):
             f'<ul>{samples}</ul><p>These are client wall times and exclude delivery through Pages.</p></details>'
         )
     cutoff = escape(run["as_of"])
+    checkpoint = "{:02d}:{:02d}".format(*NIGHTLY_CHECKPOINT_UTC)
     provenance = ""
     if {"run_id", "run_attempt", "run_url"} <= run.keys():
         run_id = escape(run["run_id"])
@@ -99,8 +103,9 @@ def nightly_status(state):
         '<section class="nd-card nd-nightly-status" id="night-shift-status" tabindex="-1" aria-label="Verified nightly status">'
         '<h2>Night shift status</h2><dl>'
         f'<dt>Latest verified run</dt><dd>{timestamp(run)}</dd>{provenance}'
-        f'<dt>Run freshness</dt><dd data-nightly-cutoff="{cutoff}" data-grace-hours="2">'
-        'Expected checkpoint daily at 10:30 UTC. See the verified run time above.</dd>'
+        f'<dt>Run freshness</dt><dd data-nightly-cutoff="{cutoff}" data-checkpoint-utc="{checkpoint}" '
+        f'data-grace-hours="{NIGHTLY_GRACE_HOURS}">'
+        f'Expected checkpoint daily at {checkpoint} UTC. See the verified run time above.</dd>'
         f'<dt>Coverage</dt><dd>{coverage_status} · {coverage["confirmed_tickers"]} of '
         f'{coverage["expected_tickers"]} companies confirmed for attempted sources</dd>'
         f'<dt>Changes</dt><dd>{change_status}</dd>'

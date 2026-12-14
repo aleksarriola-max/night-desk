@@ -1,4 +1,14 @@
-from scripts.review_nightly import coverage_gaps, nightly_status
+from pathlib import Path
+import re
+
+from scripts.review_nightly import NIGHTLY_CHECKPOINT_UTC, coverage_gaps, nightly_status
+
+
+def test_freshness_checkpoint_matches_nightly_workflow():
+    workflow = Path(__file__).resolve().parents[1] / ".github/workflows/nightly.yml"
+    cron = re.findall(r'^\s*- cron: "([^"]+)"', workflow.read_text(encoding="utf-8"), re.MULTILINE)
+    hour, minute = NIGHTLY_CHECKPOINT_UTC
+    assert cron == [f"{minute} {hour} * * *"]
 
 
 def test_status_reports_partial_run_and_previous_complete_brief():
@@ -22,6 +32,8 @@ def test_status_reports_partial_run_and_previous_complete_brief():
     assert "Run freshness" in html and 'data-nightly-cutoff="2026-12-14T10:30:00+00:00"' in html
     assert "The latest run had incomplete coverage. The earlier complete brief remains available." in html
     assert html.count("data-nightly-cutoff=") == 1
+    assert 'data-checkpoint-utc="10:30"' in html
+    assert "Expected checkpoint daily at 10:30 UTC" in html
     state["latest_run"]["coverage"]["status"] = "complete"
     state["latest_run"]["changes"]["status"] = "none"
     quiet = nightly_status(state)
