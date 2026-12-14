@@ -151,13 +151,18 @@ def verify_journey(page, base_url):
                          ("38.151", "Enter an EPS"), ("Infinity", "Enter an EPS"), ("", "Enter an EPS")):
         input_field.fill(value)
         expect(result).to_contain_text(label)
-    page.get_by_role("button", name="Use recorded below scenario").click()
+    presets = page.get_by_role("group", name="Example EPS values")
+    for control in presets.get_by_role("button").all():
+        assert control.bounding_box()["height"] >= 44
+    presets.get_by_role("button", name="Use recorded below scenario").click()
+    expect(presets.get_by_role("button", name="Use recorded below scenario")).to_have_attribute("aria-pressed", "true")
     expect(result).to_contain_text("insufficient history")
     page.get_by_role("button", name="Use recorded above scenario").click()
     expect(result).to_contain_text("2.62%")
     expect(result).to_contain_text("11 comparable cases")
     expect(result).to_contain_text("-5.45% to +12.17%")
     input_field.fill("40.00")
+    expect(presets.get_by_role("button", name="Use recorded above scenario")).to_have_attribute("aria-pressed", "false")
     expect(result).to_contain_text("-5.45% to +12.17%")
     page.get_by_role("button", name="Restore reference").click()
     expect(input_field).to_have_value("38.15")

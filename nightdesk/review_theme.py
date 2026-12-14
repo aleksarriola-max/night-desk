@@ -43,6 +43,17 @@ body.nd-review{margin:0;background:radial-gradient(ellipse at 69% -20%,#2c2017,t
 .nd-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:2rem;margin-bottom:1.65rem}.nd-hero p{max-width:32rem;margin:0;color:var(--muted)}
 .nd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1rem;margin:1.25rem 0}
 .nd-grid.nd-two{grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))}
+.nd-review #micron-explorer{display:grid;gap:.7rem;margin-top:1.25rem;padding-top:1.15rem;border-top:1px solid var(--line)}
+.nd-review #micron-explorer :is(h3,p){margin:0}
+.nd-review #micron-explorer label{font-weight:650}
+.nd-review #micron-eps{box-sizing:border-box;min-height:2.75rem;width:min(100%,14rem);padding:.5rem .75rem;border:1px solid #846d5e;border-radius:.5rem;background:#161210;color:var(--paper);font:inherit}
+.nd-review #micron-eps:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.nd-review #micron-eps[aria-invalid=true]{border-color:#efa49a}
+.nd-micron-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.nd-review .nd-micron-actions button{min-height:2.75rem;padding:.45rem .75rem;border:1px solid #846d5e;border-radius:.5rem;font:inherit}
+.nd-review .nd-micron-actions button[aria-pressed=true]{background:var(--gold);color:#181410;border-color:var(--gold)}
+.nd-review #micron-explorer-result{display:block;background:#211a17;border-left:3px solid var(--gold);padding:.75rem .9rem;border-radius:.35rem}
+@media(max-width:32rem){.nd-micron-actions button{flex:1 1 100%;text-align:left}}
 .nd-fork-diagram{display:block;color:var(--gold);margin-block:.75rem .25rem}
 @media(max-width:64rem){.nd-fork-diagram{display:none}}
 .nd-card,.nd-review .sealed-scenarios article{padding:1.35rem;background:var(--card);border:1px solid var(--line);border-radius:1rem;min-width:0}

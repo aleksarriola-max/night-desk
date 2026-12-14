@@ -76,7 +76,7 @@ def micron_lab(receipt, seal):
             f'The sealed {cohort} cohort has insufficient history for a range ({observations} comparable cases).'
         )
         presets.append(
-            f'<button type="button" data-fork="{result["branch"]}" '
+            f'<button type="button" aria-pressed="false" data-fork="{result["branch"]}" '
             f'data-eps="{escape(result["hypothetical_eps"])}" data-cohort="{escape(details, quote=True)}">'
             f'Use recorded {result["branch"]} scenario</button>'
         )
@@ -118,7 +118,7 @@ def micron_lab(receipt, seal):
         '<label for="micron-eps">Hypothetical EPS (USD/share)</label> '
         f'<input id="micron-eps" inputmode="decimal" autocomplete="off" value="{reference:.2f}" '
         'aria-describedby="micron-explorer-result">'
-        '<div>' + ' '.join(presets) + ' '
+        '<div class="nd-micron-actions" role="group" aria-label="Example EPS values">' + ' '.join(presets) + ' '
         '<button type="reset">Restore reference</button></div>'
         '<output id="micron-explorer-result" for="micron-eps" aria-live="polite"></output></form></section>'
     )
@@ -147,6 +147,10 @@ EXPLORER_SCRIPT = """
   const render = () => {
     const match = input.value.trim().match(/^(-?)([0-9]{1,5})(?:[.,]([0-9]{1,2}))?$/);
     input.setAttribute('aria-invalid', String(!match));
+    for (const button of presets) {
+      button.setAttribute('aria-pressed', String(Boolean(match) &&
+        Number(input.value.trim().replace(',', '.')) === Number(button.dataset.eps)));
+    }
     if (!match) {
       output.textContent = 'Enter an EPS with up to five whole digits and two decimal places.';
       return;
