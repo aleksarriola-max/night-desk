@@ -186,7 +186,9 @@ def verify_journey(page, base_url):
     page.remove_listener("request", collect_request)
     assert not requests, requests
     page.get_by_role("link", name="Inspect checkpoint evidence").click()
-    expect(page.locator("#micron-checkpoint-forks")).to_be_visible()
+    forks = page.get_by_role("region", name="One Micron checkpoint, two scenarios")
+    expect(forks).to_be_focused()
+    expect(forks.get_by_role("table", name="Historical middle 50% of next-close returns")).to_be_visible()
     assert page.locator("html").evaluate("root => root.scrollWidth === root.clientWidth")
 
 

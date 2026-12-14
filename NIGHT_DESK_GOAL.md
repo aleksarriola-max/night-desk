@@ -49,6 +49,8 @@ En cada vuelta, revisar todas las áreas de la tabla con la revisión y los arte
 
 La verificación del paquete también reconstruye el panel principal de recuperación a partir del recibo. En una copia de prueba, se cambió el titular por una afirmación falsa y se regeneró el manifiesto. El verificador rechazó la copia. Chrome comprobó ambos recibos y los recorridos de calendario, laboratorio y comparación a 390 y 1440 px.
 
+Chrome confirmó que el enlace de evidencia del laboratorio enfoca una región con el título del checkpoint y que su tabla histórica tiene un nombre accesible. Queda pendiente escuchar el recorrido con un lector de pantalla.
+
 ## Resultado
 
 Un analista puede abrir el brief de la mañana y reconstruir qué sabía Night Desk antes del reporte, qué publicó la compañía, qué dijo la dirección, qué hizo la acción y qué evidencia cambiaría la tesis. Un segundo analista puede repetir el flujo con los mismos insumos y comprobar cada afirmación material.

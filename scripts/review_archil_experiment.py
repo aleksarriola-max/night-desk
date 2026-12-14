@@ -231,8 +231,8 @@ def micron_fork_comparison(receipt):
             f'Output SHA-256 <code>{escape(fork["output_sha256"][:12])}…</code></p></details>'
         )
     return (
-        '<section class="nd-card nd-proof" id="micron-checkpoint-forks" tabindex="-1"><div class="nd-label">Micron · Q1 FY2027 · Two hypothetical EPS inputs</div>'
-        '<h2>One Micron checkpoint, two scenarios</h2>'
+        '<section class="nd-card nd-proof" id="micron-checkpoint-forks" tabindex="-1" aria-labelledby="micron-checkpoint-heading"><div class="nd-label">Micron · Q1 FY2027 · Two hypothetical EPS inputs</div>'
+        '<h2 id="micron-checkpoint-heading">One Micron checkpoint, two scenarios</h2>'
         f'<p>Both forks use the sealed <strong>${escape(reference["value"])} adjusted diluted EPS</strong> '
         f'guidance midpoint. <a href="{escape(reference["url"], quote=True)}">Micron guidance</a></p>'
         '<div class="nd-table"><table><caption>Historical middle 50% of next-close returns</caption>'
