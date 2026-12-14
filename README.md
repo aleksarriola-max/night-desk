@@ -49,6 +49,8 @@ recovery demo**, or follow Micron through Earnings Week into the sealed
 scenario lab. The review includes both recovery receipts, the historical
 comparison and the pinned Micron seals.
 
+The [75-second Proof-first recording](DEMO.md#proof-first-recording) shows what
+readers saw during recovery and follows Micron from the watchlist into the lab.
 The [earlier 21-case recording](DEMO.md#recorded-hackathon-submission) follows
 NVIDIA Q3 FY2027 and has its own pinned source and bundle.
 
