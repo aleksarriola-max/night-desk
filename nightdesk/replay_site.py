@@ -1021,17 +1021,19 @@ function drawComparison() {
     const number = new Intl.NumberFormat("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
     const metric = (value, unit) => value === null || value === undefined ? "Unavailable" : number.format(value) + unit;
     const fields = [
-        ["EPS reference", data => data.reference_label],
+        ["EPS reference", data => data.reference_label, "Reference evidence", data => data.case_replay_path + "#observations"],
         ["Reference EPS basis", data => data.reference_eps_basis || data.eps_share_basis || "Unspecified"],
         ["Reported EPS basis", data => data.reported_eps_basis || data.eps_share_basis || "Unspecified"],
         ["Reference EPS", data => metric(data.reference_eps_usd_per_share, " USD/share")],
-        ["Reported EPS", data => metric(data.reported_eps_usd_per_share, " USD/share")],
+        ["Reported EPS", data => metric(data.reported_eps_usd_per_share, " USD/share"), "Release evidence",
+            data => data.case_replay_path.replace(/[^/]+$/, "release.html#observations")],
         ["EPS surprise in dollars", data => metric(data.eps_surprise_usd_per_share, " USD/share")],
         ["EPS surprise", data => metric(data.eps_surprise_pct, "%")],
-        ["Next-close stock return", data => metric(data.stock_return_pct, "%"), "market_replay_path"],
+        ["Next-close stock return", data => metric(data.stock_return_pct, "%"), "Market evidence",
+            data => data.stock_return_pct != null ? data.market_replay_path : null],
         ["Return relative to benchmark", data => metric(data.benchmark_relative_pp, " pp") + " · " + data.benchmark],
     ];
-    for (const [label, getValue, evidence] of fields) {
+    for (const [label, getValue, evidenceLabel, evidencePath] of fields) {
         const row = body.insertRow();
         const heading = document.createElement("th");
         heading.scope = "row";
@@ -1040,11 +1042,12 @@ function drawComparison() {
         for (const record of records) {
             const cell = row.insertCell();
             cell.textContent = getValue(record);
-            if (evidence && record.stock_return_pct != null) {
+            const href = evidencePath?.(record);
+            if (href) {
                 const link = document.createElement("a");
-                link.href = record[evidence];
-                link.textContent = "Market evidence";
-                link.setAttribute("aria-label", `Market evidence for ${eventLabel(record)}`);
+                link.href = href;
+                link.textContent = evidenceLabel;
+                link.setAttribute("aria-label", `${evidenceLabel} for ${eventLabel(record)}`);
                 cell.append(document.createElement("br"), link);
             }
         }
