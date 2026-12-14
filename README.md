@@ -22,7 +22,7 @@ Built for the Archil Holiday Hackathon · `#ArchilHolidayHack` `#Archil`
 
 | Area | What to try |
 | --- | --- |
-| Tonight and Morning Brief | Follow issuers, open their overnight changes, and inspect source evidence. Preferences are stored in the browser. |
+| Tonight and Morning Brief | Follow issuers, open their overnight changes, and inspect source evidence. The watchlist panel shows whether changes are stored in this browser, this tab, or this page. Export a JSON backup to move the list. |
 | Earnings Week | Browse confirmed earnings calls in Eastern or device time, open issuer sources, and download calendar events. |
 | Earnings replays and Compare | Step through the cutoff, release, next close and available call evidence. Compare EPS surprise and return against the Nasdaq Composite. |
 | Micron Scenario Lab | Explore both hypothetical EPS inputs from the same sealed guidance checkpoint. The lab marks when comparable history is insufficient. |
@@ -136,7 +136,7 @@ How Archil is used, precisely:
 - **Durable disk** (`archil.create_disk`): holds the corpus, snapshots, notebooks, briefs, a SQLite index, the Python dependencies (installed once into `/mnt/archil/.pylib`) and the code itself (`/mnt/archil/app`).
 - **Serverless tool calls** (`disk.exec(..., stream=True)`): every fetch, diff, verification and commit runs *inside* a Firecracker microVM with the disk mounted at `/mnt/archil`. The local CLI is only an orchestrator. It uploads code and reads results through the disk's S3-compatible object API (`put_object` / `get_object`), which keeps exec calls to about 9 per night.
 - **Parallelism**: `fetch-filings` and `fetch-earnings` each fan out across shards of the watchlist, one microVM per shard.
-- Not used: persistent sandboxes and disk branches (a deliberate choice: nothing here needs a long-lived machine).
+- **Checkpoint forks**: the Micron experiment forks one paused Archil sandbox into separate above- and below-guidance scenarios. The scheduled night shift uses fresh exec microVMs. [Fork and recovery evidence](docs/ARCHIL_BENCHMARK.md)
 
 ## Scale and reliability (measured on real data)
 
@@ -272,7 +272,7 @@ python scripts/e2e.py                             # real EDGAR + Yahoo + a scrat
 - First 20-ticker night (cold disk, includes installing dependencies): **2 min 7 s**; later nights: **7–20 s**.
 - About **9 exec calls** per night at the default 4 shards (plus 1 for `verify`/`site`). At Archil's $0.05 per 1,000 tool calls that is a fraction of a cent.
 - The 20-company corpus after the first night is **3 MB** (130 filings, 5,293 XBRL facts); the dependencies add 26 MB.
-- Tested at 20 tickers. Work is sharded and every stage is resumable (progress is saved per filing on the disk), so a larger watchlist means more shards, but 100 companies has not been tested.
+- The scheduled watchlist covers 20 tickers. The 100-ticker cold and warm runs in the scale table used an isolated scratch disk. Each shard saves progress per filing so a later run can resume incomplete work.
 
 ## Data sources and honest limits
 
@@ -288,7 +288,7 @@ python scripts/e2e.py                             # real EDGAR + Yahoo + a scrat
 1. Built on Archil: disk + parallel serverless `exec` microVMs (this README, the video).
 2. Public repo with this README.
 3. Demo video: see `DEMO.md`.
-4. X post tagging `@archildata` with `#ArchilHolidayHack`: draft in `DEMO.md`.
+4. X draft with `@archildata`, `#ArchilHolidayHack` and `#Archil` in [the demo guide](DEMO.md).
 
 MIT licensed. Code, design and brief were built during the hackathon window.
 

@@ -161,10 +161,10 @@ Tips: record at 1080p; terminal font 18pt+; keep the brief page zoomed to ~110%;
 
 Draft (fits 280 chars with two links):
 
-> Night Desk: an overnight analyst agent whose memory is an @archildata disk. It diffs SEC filings + EPS estimates against a corpus that compounds nightly, and every claim in the brief links to the exact file:line. No change = "no changes."
+> Night Desk uses @archildata to verify earnings research overnight. Watch Archil keep the last committed brief visible during a failed publication, then publish the new brief on retry.
 > Repo: <GITHUB_URL>
 > Demo: <YOUTUBE_URL>
-> #ArchilHolidayHack
+> #ArchilHolidayHack #Archil
 
 Attach a screenshot of the brief page. Post **hours** before the deadline, not minutes. Tag teammates if any.
 
@@ -172,7 +172,7 @@ Attach a screenshot of the brief page. Post **hours** before the deadline, not m
 
 - Title: `Night Desk: an overnight analyst agent whose memory is an Archil disk (#ArchilHolidayHack)`
 - Visibility: Public or Unlisted (anyone with the link can watch).
-- Description: first line = the pitch; then repo link; then "Built on Archil: durable disk + parallel serverless exec microVMs; see README 'Why this needs Archil'."
+- Description: open with the pitch and the repository link. Mention the Archil disk, fresh exec microVMs, recovery demo, and both tags, `#ArchilHolidayHack` and `#Archil`.
 
 ## Submission checklist
 
@@ -180,7 +180,7 @@ Attach a screenshot of the brief page. Post **hours** before the deadline, not m
 - [ ] Public GitHub repo with README (Archil use explained)
 - [ ] `.env` is NOT committed (it is gitignored; rotate the Archil key after Dec 22)
 - [ ] Public/unlisted YouTube demo
-- [ ] X post with repo + video links, `@archildata`, `#ArchilHolidayHack`, live before 11:59 PM PT Dec 14
+- [ ] X post with repo + video links, `@archildata`, `#ArchilHolidayHack`, `#Archil`, live before 11:59 PM PT Dec 14
 
 ## Alternate demo opening: NVIDIA earnings replay
 
