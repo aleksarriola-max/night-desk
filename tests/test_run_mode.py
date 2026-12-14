@@ -420,7 +420,10 @@ def test_nightly_summary_distinguishes_no_changes_partial_coverage_and_failed_ex
     from scripts.nightly_summary import render_summary
 
     report = {
-        "workflow": {"event": "schedule", "attempt": "2"},
+        "workflow": {"event": "schedule", "attempt": "2", "schedule_cron": "30 10 * * *"},
+        "started_at": "2026-12-14T02:07:06Z",
+        "run": "2026-12-14T02:07:33Z",
+        "finished_at": "2026-12-13T21:07:34-05:00",
         "attempt_id": "a" * 32, "coverage_sha256": "b" * 64,
         "published": False, "publication_withheld": False, "dry_run": False, "verified_changes": 0,
         "ticker_count": 3, "tickers_confirmed_for_attempted_sources": 2, "seconds": 8.123,
@@ -442,6 +445,10 @@ def test_nightly_summary_distinguishes_no_changes_partial_coverage_and_failed_ex
     assert "Execution **Succeeded**" in summary
     assert "**No verified changes**" in summary
     assert "| Workflow trigger | Scheduled |" in summary
+    assert "| Configured cron (UTC) | `30 10 * * *` |" in summary
+    assert "| CLI started (UTC) | 2026-12-14 02:07:06 |" in summary
+    assert "| Archil report timestamp (UTC) | 2026-12-14 02:07:33 |" in summary
+    assert "| CLI finished (UTC) | 2026-12-14 02:07:34 |" in summary
     assert "| Workflow attempt | 2 |" in summary
     assert f"| Archil attempt ID | `{'a' * 32}` |" in summary
     assert f"| Coverage SHA-256 | `{'b' * 64}` |" in summary
