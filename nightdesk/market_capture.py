@@ -125,13 +125,15 @@ class NasdaqCalendarUnavailable(ValueError):
     """Neither official Nasdaq URL supplied a usable session calendar."""
 
 
-def read_nasdaq_calendar(fetch):
+def read_nasdaq_calendar(fetch, *, year=None):
     failures = []
     for url in (CALENDAR, CALENDAR_CANONICAL):
         try:
             document = fetch(url)
-            nasdaq_calendar_exceptions(document)
-        except (URLError, TimeoutError, ValueError) as exc:
+            exceptions = nasdaq_calendar_exceptions(document)
+            if year is not None and not any(day.startswith(f"{year}-") for day in exceptions):
+                raise ValueError(f"Nasdaq calendar has no session exceptions for {year}")
+        except (OSError, ValueError) as exc:
             failures.append(f"{url}: {exc}")
         else:
             return document
@@ -180,7 +182,7 @@ def capture(case, *, now, fetch=fetch_market_document, release_close=None, next_
         raise MarketClosesPending("The release time is still in the future")
 
     before = day.isoformat()
-    raw_calendar = read_nasdaq_calendar(fetch) if use_calendar else None
+    raw_calendar = read_nasdaq_calendar(fetch, year=day.year) if use_calendar else None
     if use_calendar:
         expected_first, expected_last = expected_market_closes(release, raw_calendar)
         if expected_last > now:
@@ -199,7 +201,7 @@ def capture(case, *, now, fetch=fetch_market_document, release_close=None, next_
     intervening = [day + timedelta(days=offset) for offset in range(1, (after_day - day).days)]
     weekdays = {candidate.isoformat() for candidate in intervening if candidate.weekday() < 5}
     if weekdays or use_calendar:
-        raw = raw_calendar if use_calendar else read_nasdaq_calendar(fetch)
+        raw = raw_calendar if use_calendar else read_nasdaq_calendar(fetch, year=day.year)
         exceptions = nasdaq_calendar_exceptions(raw)
         unconfirmed = sorted(weekdays - {key for key, close in exceptions.items() if close is None})
         if unconfirmed:

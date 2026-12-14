@@ -697,8 +697,10 @@ def test_micron_calendar_falls_back_to_official_canonical_url(forbidden):
         assert url == CALENDAR_CANONICAL
         return official
 
-    assert read_nasdaq_calendar(fetch) == official
+    assert read_nasdaq_calendar(fetch, year=2026) == official
     assert requested == [CALENDAR, CALENDAR_CANONICAL]
+    with pytest.raises(ValueError, match="no session exceptions for 2027"):
+        read_nasdaq_calendar(fetch, year=2027)
 
 
 def test_micron_market_falls_back_to_fred_table_with_explicit_closure():

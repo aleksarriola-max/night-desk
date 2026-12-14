@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "remote"))
 from nd_filings import html_to_text
 from nightdesk import archil_io
 from nightdesk.market_capture import (
-    CALENDAR, MarketClosesPending, NasdaqCalendarUnavailable, capture,
+    CALENDAR, EASTERN, MarketClosesPending, NasdaqCalendarUnavailable, capture,
     expected_market_closes, fetch_market_document, read_nasdaq_calendar,
 )
 from nightdesk.replay import timestamp
@@ -106,8 +106,9 @@ def find_micron_edgar_release(quarter, scheduled, observed, fetch=fetch_edgar):
 
 def planned_market_window(cutoff, *, fetch):
     """Preview the close window if acceptance follows the scheduled cutoff."""
-    raw_calendar = read_nasdaq_calendar(fetch)
-    first, last = expected_market_closes(cutoff + timedelta(seconds=1), raw_calendar)
+    assumed_release = (cutoff + timedelta(seconds=1)).astimezone(EASTERN)
+    raw_calendar = read_nasdaq_calendar(fetch, year=assumed_release.year)
+    first, last = expected_market_closes(assumed_release, raw_calendar)
     return {
         "status": "awaiting_release_acceptance",
         "basis": "assumes_release_after_scheduled_close",
@@ -120,8 +121,9 @@ def planned_market_window(cutoff, *, fetch):
 
 def market_status(release_at, observed, *, fetch):
     """Distinguish scheduled closes from observed source inputs."""
-    raw_calendar = read_nasdaq_calendar(fetch)
-    first, last = expected_market_closes(timestamp(release_at), raw_calendar)
+    release = timestamp(release_at).astimezone(EASTERN)
+    raw_calendar = read_nasdaq_calendar(fetch, year=release.year)
+    first, last = expected_market_closes(release, raw_calendar)
     window = {"before_close": first.isoformat(), "after_close": last.isoformat(),
               "calendar_source": CALENDAR, "calendar_sha256": hashlib.sha256(raw_calendar).hexdigest()}
     if observed < last:
