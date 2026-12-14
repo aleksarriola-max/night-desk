@@ -1,5 +1,13 @@
 # Night Desk — meta de producto y entrega
 
+## Meta de nivel maestro
+
+1. Mostrar en Proof la interrupción y recuperación de una publicación real en Archil. Identificar ambos briefs, mostrar su contenido y publicar el primer tiempo observado por cada lector junto al recibo.
+2. Validar el recorrido de investigación en Chrome, desde la watchlist hasta la fuente y los escenarios. Registrar fricción observada, resolverla y verificar la corrección con teclado y móvil.
+3. Preservar los sellos y conciliar los escenarios de Micron con fuentes fechadas cuando se publiquen el EPS y los cierres. Mantener las hipótesis y las observaciones identificadas.
+4. Reproducir recuperación, aislamiento e incrementalidad en Archil con insumos fijados, recibos íntegros y costos acotados. Medir la entrega pública cuando se autorice.
+5. Entregar capturas, instrucciones de reproducción y límites verificados. Fusionar, desplegar o publicar requiere autorización.
+
 ## Resultado
 
 Un analista puede abrir el brief de la mañana y reconstruir qué sabía Night Desk antes del reporte, qué publicó la compañía, qué dijo la dirección, qué hizo la acción y qué evidencia cambiaría la tesis. Un segundo analista puede repetir el flujo con los mismos insumos y comprobar cada afirmación material.

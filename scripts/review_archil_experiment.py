@@ -25,20 +25,35 @@ def reader_visibility(receipt):
                 f'<td>{probe["start_ms"] / 1000:.3f}</td><td>{probe["result_ms"] / 1000:.3f}</td>'
                 f'<td>{state} <code>{escape(digest[:10])}</code></td></tr>'
             )
-    previews = "".join(
-        f'<details><summary>{label}</summary><pre>{escape(receipt["briefs"][key])}</pre></details>'
-        for key, label in (("previous", "Open the brief readers saw during the fault"),
-                           ("recovered", "Open the recovered brief"))
+    mounted = receipt["readers"]["mounted"]
+    api = receipt["readers"]["api"]
+    previous = escape(mounted["during_failure"]["brief"]["path"])
+    recovered = escape(mounted["after_retry"]["brief"]["path"])
+    demo = (
+        '<div class="nd-grid nd-two" aria-label="Recorded publication walkthrough">'
+        '<details class="nd-card" open><summary>1 · Interrupt publication</summary>'
+        '<p>Both readers still opened the previous committed brief.</p>'
+        f'<p><code>{previous}</code></p>'
+        '<details><summary>Open the brief readers saw during the fault</summary>'
+        f'<pre>{escape(receipt["briefs"]["previous"])}</pre></details></details>'
+        '<details class="nd-card"><summary>2 · Retry and recover</summary>'
+        '<p>First reads of the new brief, measured from recovery dispatch.</p>'
+        f'<ul><li>Fresh microVM · <strong>{mounted["first_new_ms"] / 1000:.3f} s</strong></li>'
+        f'<li>Archil S3 API · <strong>{api["first_new_ms"] / 1000:.3f} s</strong></li></ul>'
+        f'<p><code>{recovered}</code></p>'
+        '<details><summary>Open the recovered brief</summary>'
+        f'<pre>{escape(receipt["briefs"]["recovered"])}</pre></details></details></div>'
     )
     return (
         '<section class="nd-card nd-proof" id="reader-visibility"><div class="nd-label">Publication visibility · controlled experiment</div>'
         '<h2>What did the reader see?</h2>'
         '<p>Both readers showed the previous committed brief while the interrupted version was staged. '
         'They each saw one new complete brief after recovery, and it stayed unchanged after a repeat.</p>'
+        + demo +
         '<div class="nd-table"><table><thead><tr><th scope="col">Reader</th><th scope="col">During the fault</th>'
         '<th scope="col">First new result after recovery dispatch</th><th scope="col">Since fault observed</th>'
         '<th scope="col">Samples</th></tr></thead>'
-        f'<tbody>{"".join(rows)}</tbody></table></div>{previews}'
+        f'<tbody>{"".join(rows)}</tbody></table></div>'
         '<details><summary>Inspect each recovery probe</summary>'
         f'<p>Configured delay between probes: {receipt["poll_interval_seconds"]:g} s. '
         'Each row gives elapsed seconds on the client clock since recovery dispatch.</p>'
