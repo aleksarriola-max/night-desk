@@ -1116,8 +1116,23 @@ def verify_review_layout(browser, base_url, visual_output=None):
                         shared_sizes[source] = len(compress(response.body()))
             if visual_output and width in (390, 1440):
                 page.screenshot(path=visual_output / f"{route}-{width}.png", full_page=True, animations="disabled")
+        recovery = page.locator("#reader-visibility")
+        if recovery.count():
+            for label in (
+                "Open the brief readers saw during the fault",
+                "2 · Retry and recover",
+                "Open the recovered brief",
+            ):
+                recovery.get_by_text(label, exact=True).press("Enter")
+            for brief in recovery.locator(".nd-grid pre").all():
+                expect(brief).to_be_visible()
+            visible_width, scroll_width = page.locator("html").evaluate(
+                "root => [root.clientWidth, root.scrollWidth]")
+            assert scroll_width <= visible_width, ("expanded publication recovery", width, scroll_width)
+            if visual_output and width in (390, 1440):
+                recovery.screenshot(path=visual_output / f"publication-recovery-{width}.png", animations="disabled")
         page.context.close()
-    print("Checked 40 viewport and route combinations for horizontal overflow.")
+    print("Checked 40 viewport and route combinations plus expanded recovery for horizontal overflow.")
     print("Inline JavaScript gzip bytes by route:", script_sizes)
     print("Shared JavaScript gzip bytes by file:", shared_sizes)
 
