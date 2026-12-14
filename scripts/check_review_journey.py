@@ -1,5 +1,6 @@
 """Check the account-free journey against the generated review on a local HTTP origin."""
 import argparse
+import json
 from datetime import UTC, datetime
 from functools import partial
 from gzip import compress
@@ -302,18 +303,31 @@ def verify_first_visit_setup(page, base_url):
     expect(page.get_by_role("link", name="Open my brief")).to_be_visible()
 
 
-def verify_temporary_watchlist(page, base_url):
+def verify_temporary_watchlist(page, base_url, *, block_session=False):
     page.clock.set_fixed_time(datetime(2026, 12, 13, 15, tzinfo=UTC))
-    page.add_init_script("""{
-      const write = Storage.prototype.setItem;
-      Storage.prototype.setItem = function(key, value) {
-        if (this === localStorage) throw new DOMException('Storage blocked', 'SecurityError');
-        return write.call(this, key, value);
-      };
-    }""")
+    page.add_init_script(
+        """{ const write = Storage.prototype.setItem;
+        Storage.prototype.setItem = function(key, value) {
+          if (this === localStorage || (BLOCK_SESSION && this === sessionStorage)) {
+            throw new DOMException('Storage blocked', 'SecurityError');
+          }
+          return write.call(this, key, value);
+        }; }""".replace("BLOCK_SESSION", str(block_session).lower()))
     page.goto(base_url + "earnings-week.html")
     page.get_by_role("button", name="Follow MU", exact=True).click()
     status = page.locator("[data-watch-panel] [role=status]")
+    if block_session:
+        expect(status).to_contain_text("Export a backup before leaving")
+        expect(page.get_by_role("button", name="Following MU", exact=True)).to_be_visible()
+        page.get_by_text("Move watchlist between devices", exact=True).press("Enter")
+        with page.expect_download() as event:
+            page.locator("[data-watch-export]").click()
+        with event.value.path().open(encoding="utf-8") as backup:
+            assert json.load(backup) == {"version": 2, "tickers": ["MU"]}
+        page.locator(".nd-mobile-nav summary").press("Enter")
+        page.locator(".nd-mobile-nav").get_by_role("link", name="Morning brief").click()
+        expect(page.locator("[data-desk-entries] > li")).to_have_count(0)
+        return
     expect(status).to_contain_text("Saved for this tab only")
     page.get_by_role("link", name="Morning brief").first.click()
     expect(page.locator("[data-desk-entries] > li")).to_contain_text("MU")
@@ -663,6 +677,9 @@ def check_review_journey(root, *, chromium=None, visual_output=None, browser_zoo
                 temporary = browser.new_page(viewport={"width": 1440, "height": 900})
                 verify_temporary_watchlist(temporary, base_url)
                 temporary.context.close()
+                page_only = browser.new_page(viewport={"width": 390, "height": 900})
+                verify_temporary_watchlist(page_only, base_url, block_session=True)
+                page_only.context.close()
                 static = browser.new_page(viewport={"width": 390, "height": 900}, java_script_enabled=False)
                 verify_static_review(static, base_url)
                 static.context.close()

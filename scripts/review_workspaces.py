@@ -505,7 +505,7 @@ function render(message = '') {
       link.hidden = link.dataset.week === 'archive' && !destinations.archive;
     }
   }
-  status.textContent = [message, saved.size + ' followed', ...(canSave ? [] : [savedForTab ? 'Saved for this tab only' : 'Saved for this page only'])].filter(Boolean).join(' · ');
+  status.textContent = [message, saved.size + ' followed', ...(canSave ? [] : [savedForTab ? 'Saved for this tab only' : 'Watchlist stays on this page. Export a backup before leaving.'])].filter(Boolean).join(' · ');
 }
 
 function persist(message) {
