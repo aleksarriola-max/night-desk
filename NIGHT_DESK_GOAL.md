@@ -8,6 +8,18 @@
 4. Reproducir recuperación, aislamiento e incrementalidad en Archil con insumos fijados, recibos íntegros y costos acotados. Medir la entrega pública cuando se autorice.
 5. Entregar capturas, instrucciones de reproducción y límites verificados. Fusionar, desplegar o publicar requiere autorización.
 
+### Cómo se demuestra el nivel maestro por área
+
+| Área | Base comprobada | Mejora pendiente y criterio de aceptación |
+| --- | --- | --- |
+| Experiencia de usuario | En Chrome se probó seguir a Micron, abrir su llamada y llegar al laboratorio. Proof tiene un acceso directo desde la portada. | Observar primeras visitas con el protocolo de usabilidad. Cada persona debe poder encontrar el reporte, explicar un escenario y abrir su fuente. Registrar dónde necesitó ayuda y volver a probar después de corregir la fricción. |
+| UI y accesibilidad | Hay capturas móvil y escritorio, controles de animación, pruebas de toque, teclado y zoom al 200 %. | Revisar portada, calendario, laboratorio y Proof con un lector de pantalla. La conclusión, su estado y el enlace a la evidencia deben aparecer en un orden comprensible, con foco visible e instrucciones que funcionen sin depender del color. |
+| Frontend | La watchlist, el filtro de calendario, la zona horaria, el ICS, la comparación y el laboratorio tienen pruebas de navegador. | Probar combinaciones de almacenamiento bloqueado, ausencia de datos, enlaces con filtros y navegación hacia atrás. Cada caso debe conservar un camino para seguir investigando y explicar el estado que el usuario ve. |
+| Backend e investigación | Se reconstruyen 53 replays y se verifican los sellos de Micron con las versiones exactas de entrenamiento. | Conciliar los sellos con el EPS publicado y los cierres observados. Cada resultado debe exponer fuente, fecha, base, ventana y comparables. Cuando falte evidencia, conservar la abstención y explicar por qué. |
+| Archil y reproducibilidad | Dos corridas de recuperación, prueba incremental y recuperación de forks con recibos conservados. | Repetir las mediciones con insumos y revisión fijados. Conservar las observaciones individuales, demostrar igualdad de salidas y registrar la limpieza de cada espacio temporal. La latencia pública se mide por separado. |
+| Operación y workflows | CI verifica la revisión, staging reproduce un turno histórico y el PR separa verificación de despliegue. | Tras autorización, comprobar en producción qué brief ve el lector durante la promoción y el rollback. Registrar primera verificación pública, ID de corrida y huella del paquete. |
+| Entrega de hackathon | Hay un video narrado local, borrador de publicación y una reconstrucción desde el ZIP público. | Confirmar acceso anónimo al video y a la versión que se mencione en la entrada. Toda publicación y despliegue requieren autorización. |
+
 ## Resultado
 
 Un analista puede abrir el brief de la mañana y reconstruir qué sabía Night Desk antes del reporte, qué publicó la compañía, qué dijo la dirección, qué hizo la acción y qué evidencia cambiaría la tesis. Un segundo analista puede repetir el flujo con los mismos insumos y comprobar cada afirmación material.

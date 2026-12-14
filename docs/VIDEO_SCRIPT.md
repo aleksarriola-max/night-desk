@@ -38,3 +38,7 @@ Use this cut when the presentation leads with Archil's durable publication. Star
 The demo uses a synthetic filing for the publication failure. The displayed latencies are first observations from two individual trials, measured after recovery dispatch. The Micron examples are hypothetical inputs. Publication of the video and of the app requires authorization.
 
 [Archived first receipt](evidence/brief-reader-visibility.json) · [Temporary-disk trial and receipt](ARCHIL_BENCHMARK.md#repeated-trial-on-a-temporary-disk)
+
+## Hashtags for the submission
+
+Add `#ArchilHolidayHack` and `#Archil` to the YouTube description and the X draft. The contest specifies `#ArchilHolidayHack` and requires tagging `@archildata` on X. `#Archil` is the additional project tag. [Official entry instructions](https://archil.com/holiday-hackathon)

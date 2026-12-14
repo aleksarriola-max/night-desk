@@ -4,7 +4,11 @@
 
 **An overnight analyst agent whose memory is an Archil disk.** Each shift mounts the same disk in a fresh microVM, checks SEC filings and estimates, and writes a brief linked to its sources. The earnings replays show what was known before the release, at the release, at the next close, and at the call review.
 
-**[Open the live demo →](https://aleksarriola-max.github.io/night-desk/)** · [Demo guide](DEMO.md) · Built for the Archil Holiday Hackathon `#ArchilHolidayHack`
+**[Open the published app](https://aleksarriola-max.github.io/night-desk/)** · **[Browse the latest review code](https://github.com/aleksarriola-max/night-desk/tree/codex/night-desk-product)** · **[Download the latest review source ZIP](https://codeload.github.com/aleksarriola-max/night-desk/zip/refs/heads/codex/night-desk-product)**
+
+The published app and the review branch have separate release schedules. The source ZIP is public and includes the pinned inputs for the latest review. Build it locally using the instructions below. [Demo guide](DEMO.md) · [Quality and acceptance criteria](NIGHT_DESK_GOAL.md#meta-de-nivel-maestro)
+
+Built for the Archil Holiday Hackathon · `#ArchilHolidayHack` `#Archil`
 
 | Replay a release | Sealed before Micron reports |
 |---|---|
@@ -14,9 +18,22 @@
 
 [See the Tonight design](docs/img/tonight.png). These screenshots show the design handoff. The live review links to its run receipts.
 
-### How it uses Archil
+## What you can do
 
-One durable disk holds the corpus, snapshots, seals, briefs and rebuildable SQLite index. The night shift fetches and verifies evidence in Archil microVMs. The review includes receipts from the repeated run and interrupted publication tests.
+| Area | What to try |
+| --- | --- |
+| Tonight and Morning Brief | Follow issuers, open their overnight changes, and inspect source evidence. Preferences are stored in the browser. |
+| Earnings Week | Browse confirmed earnings calls in Eastern or device time, open issuer sources, and download calendar events. |
+| Earnings replays and Compare | Step through the cutoff, release, next close and available call evidence. Compare EPS surprise and return against the Nasdaq Composite. |
+| Micron Scenario Lab | Explore both hypothetical EPS inputs from the same sealed guidance checkpoint. The lab marks when comparable history is insufficient. |
+| Proof on Archil | Open both briefs from the interrupted publication, read the first observed recovery times and download the original and repeated receipts. |
+
+## How it works with Archil
+
+1. A fresh Archil microVM mounts the durable disk and collects or recovers dated source documents.
+2. The research pipeline normalizes the inputs and verifies material claims against retained evidence. The disk retains the corpus, snapshots, seals, briefs and rebuildable SQLite index.
+3. A publication journal gates the visible state. While an interrupted write remains staged, readers continue to resolve the previously committed brief. The retry completes recovery and makes the replacement visible.
+4. The static frontend renders the verified outputs. The review can be rebuilt from pinned public evidence without an Archil account, and CI checks the package and captures it in Chromium. Review, staging and public promotion have separate gates. [Operations and release verification](docs/REVIEW_RELEASE.md)
 
 ## Review the hackathon demo
 
