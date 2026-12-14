@@ -734,6 +734,22 @@ def verify_brief_evidence_revision(page, base_url):
     expect(row.get_by_role("button", name="Mark read", exact=True)).to_be_visible()
     page.reload()
     expect(note).to_contain_text("1 new or updated EPS observation")
+    filings = page.locator("#nightly-filings [data-observation-kind=filing]")
+    if filings.count():
+        target = filings.first.get_attribute("data-observation")
+        seen = filings.evaluate_all("rows => rows.slice(1).map(row => row.dataset.observation)")
+        page.evaluate("""seen => {
+          localStorage.setItem('night-desk.brief-visit.v1', JSON.stringify({id: 'previous-brief', versions: seen}));
+          sessionStorage.removeItem('night-desk.brief-visit-tab.v1');
+        }""", seen)
+        page.reload()
+        expect(page.locator("[data-brief-visit-summary]")).to_contain_text("1 filing is new")
+        links = page.get_by_role("list", name="Filings to review").get_by_role("link")
+        expect(links).to_have_count(1)
+        links.first.press("Enter")
+        expect(page).to_have_url(base_url + f"morning-brief.html?research=filing#filing-{target}")
+        expect(page.locator(f"#filing-{target}")).to_be_focused()
+        expect(page.locator("[data-brief-visit-summary]")).to_contain_text("1 filing is new")
 
 
 def verify_keyboard_drawer(page, base_url):

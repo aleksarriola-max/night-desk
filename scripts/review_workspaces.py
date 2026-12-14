@@ -126,6 +126,8 @@ STYLE = """
 .nd-workspace [data-export-agenda]{min-height:44px}
 .nd-agenda-day{margin:1.4rem 0}.nd-agenda-day h2{font-size:2rem}
 .nd-agenda-day h2[id]{scroll-margin-top:8rem}
+.nd-workspace [data-filing-heading],.nd-workspace #nightly-filings{scroll-margin-top:8rem}
+.nd-workspace [data-brief-visit-links] a{display:inline-flex;align-items:center;min-height:44px}
 .nd-workspace .nd-agenda-event{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;align-items:center;gap:1rem;margin:.65rem 0;background:var(--card)}
 .nd-agenda-event h3{margin:.25rem 0;font-size:1.75rem}
 .nd-agenda-event small{display:block}.nd-agenda-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
@@ -387,6 +389,31 @@ function renderBriefVisit() {
   status.textContent = previousBrief
     ? label + scope + (count === 1 ? ' is' : ' are') + ' new in the latest complete brief compared with your previous visit.'
     : label + scope + ' in the latest complete brief. This device has no earlier visit to compare.';
+  const links = visitPanel.querySelector('[data-brief-visit-links]');
+  links.replaceChildren();
+  const filingsUrl = new URL(location.href);
+  filingsUrl.searchParams.set('research', 'filing');
+  filingsUrl.searchParams.delete('unread');
+  for (const row of changes.slice(0, 3)) {
+    const heading = row.querySelector('[data-filing-heading]');
+    const item = document.createElement('li');
+    const link = document.createElement('a');
+    filingsUrl.hash = heading.id;
+    link.href = filingsUrl.href;
+    link.textContent = row.dataset.watchRow + ' · ' + heading.textContent;
+    item.append(link);
+    links.append(item);
+  }
+  if (changes.length > 3) {
+    const item = document.createElement('li');
+    const link = document.createElement('a');
+    filingsUrl.hash = 'nightly-filings';
+    link.href = filingsUrl.href;
+    link.textContent = 'See all filings in the brief';
+    item.append(link);
+    links.append(item);
+  }
+  links.hidden = !changes.length;
 }
 function renderDesk() {
   if (!desk) return;
@@ -964,6 +991,7 @@ def brief_visit_section(nightly_state):
         f'<section class="nd-card" data-brief-visit data-brief-run="{escape(identity)}">'
         '<h2>Since your last visit</h2><p data-brief-visit-summary role="status">'
         'This review contains the most recent complete brief available in the publication.</p>'
+        '<ul data-brief-visit-links aria-label="Filings to review" hidden></ul>'
         '<p>Visit history stays on this device. This comparison covers the available complete brief.</p></section>'
     )
 
@@ -980,7 +1008,8 @@ def nightly_filing_section(state):
         version = filing_version(row)
         rows.append(
             f'<article class="nd-card nd-agenda-event" data-watch-row="{ticker}" data-observation-kind="filing" data-observation="{version}">'
-            f'<div><div class="nd-label">{ticker} · SEC filing</div><h3>New {form} filing</h3></div>'
+            f'<div><div class="nd-label">{ticker} · SEC filing</div>'
+            f'<h3 id="filing-{version}" data-filing-heading tabindex="-1">New {form} filing</h3></div>'
             f'<div><time datetime="{filed}">{filed}</time><small>Archil verified the filing record</small></div>'
             f'<div class="nd-agenda-actions"><button type="button" data-watch-toggle="{ticker}" hidden>Follow {ticker}</button>'
             '<button type="button" data-read-toggle hidden>Mark read</button></div>'
@@ -990,7 +1019,7 @@ def nightly_filing_section(state):
             f'· verified text line {row["line"]}</p></details></article>'
         )
     return (
-        '<section id="nightly-filings"><h2>Filings in the last complete brief</h2>'
+        '<section id="nightly-filings" tabindex="-1"><h2>Filings in the last complete brief</h2>'
         '<p>This list covers individual SEC filings that have publishable evidence.</p>'
         + ("".join(rows) or '<p>No individual filing observations are available for this brief.</p>')
         + '</section>'
