@@ -39,17 +39,26 @@ jobs:
       - run: python -m pip check
       - run: bash scripts/guard.sh
       - name: Rebuild the account-free review with pinned seals
+        env:
+          NIGHTDESK_FESTIVE: '1'
         run: python scripts/build_replays.py out/judge-current --local --with-pinned-seals
       - run: python -m playwright install --with-deps chromium
       - name: Check mobile replay navigation and the EPS comparison
         run: python scripts/check_replay_accessibility.py out/judge-current
-      - name: Check the personalized calendar and Micron scenario lab
-        run: python scripts/check_review_journey.py out/judge-current
+      - name: Verify the review journey and capture both layouts
+        run: python scripts/check_review_journey.py out/judge-current --browser-zoom --visual-output out/review-screens
       - name: Save the verified review bundle
         uses: actions/upload-artifact@v5
         with:
           name: night-desk-account-free-review-${{ github.run_attempt }}
           path: out/judge-current
+          if-no-files-found: error
+          retention-days: 7
+      - name: Save the mobile and desktop review screenshots
+        uses: actions/upload-artifact@v5
+        with:
+          name: night-desk-review-screens-${{ github.run_attempt }}
+          path: out/review-screens
           if-no-files-found: error
           retention-days: 7
   archil-replay:
