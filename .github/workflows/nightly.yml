@@ -15,6 +15,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       public_manifest_sha256: ${{ steps.export.outputs.manifest_sha256 }}
+      public_run_attempt: ${{ steps.export.outputs.run_attempt }}
     env:
       ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
       ARCHIL_REGION: aws-us-east-1
@@ -52,12 +53,13 @@ jobs:
             --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
           digest="$(sha256sum out/nightly-public/manifest.json | cut -d ' ' -f 1)"
           printf 'manifest_sha256=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+          printf 'run_attempt=%s\n' "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
           printf '\nPublic nightly manifest SHA-256 · `%s`\n' "$digest" >> "$GITHUB_STEP_SUMMARY"
       - name: Store the separately verified publication inputs
         if: success() && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v5
         with:
-          name: night-desk-public-${{ github.run_id }}-${{ github.run_attempt }}
+          name: night-desk-public-${{ github.run_id }}-${{ steps.export.outputs.run_attempt }}
           path: out/nightly-public
           if-no-files-found: error
 
@@ -84,12 +86,13 @@ jobs:
           python-version: "3.12"
       - uses: actions/download-artifact@v5
         with:
-          name: night-desk-public-${{ github.run_id }}-${{ github.run_attempt }}
+          name: night-desk-public-${{ github.run_id }}-${{ needs.night.outputs.public_run_attempt }}
           path: out/verified-nightly
       - name: Select the verified code baseline and promote the nightly artifact
         env:
           GH_TOKEN: ${{ github.token }}
           NIGHT_MANIFEST_SHA256: ${{ needs.night.outputs.public_manifest_sha256 }}
+          NIGHT_RUN_ATTEMPT: ${{ needs.night.outputs.public_run_attempt }}
           NIGHTDESK_FESTIVE: "1"
         shell: bash
         run: |
@@ -113,13 +116,31 @@ jobs:
           python -m scripts.carry_pages_nightly_state out/verified-baseline --seal-registry "$registry"
           python -m scripts.stage_nightly_review out/verified-baseline out/verified-nightly out/public/review \
             --seal-registry "$registry" --manifest-sha256 "$NIGHT_MANIFEST_SHA256" \
-            --commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
+            --commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --run-attempt "$NIGHT_RUN_ATTEMPT"
           python -m scripts.write_pages_entry out/public
           [[ "$(gh api "$repo_path/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]]
       - uses: actions/upload-pages-artifact@v3
+        id: pages-artifact
         with:
           name: night-desk-nightly-pages-${{ github.run_attempt }}
           path: out/public
+      - name: Wait for the uploaded Pages artifact to be listed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_ARTIFACT_ID: ${{ steps.pages-artifact.outputs.artifact_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$PAGES_ARTIFACT_ID" =~ ^[0-9]+$ ]]
+          for attempt in {1..12}; do
+            if gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
+              | jq -e --arg id "$PAGES_ARTIFACT_ID" '.artifacts | any((.id | tostring) == $id and .expired == false)' > /dev/null; then
+              exit 0
+            fi
+            if [[ "$attempt" -lt 12 ]]; then sleep 5; fi
+          done
+          echo "::error::Pages artifact $PAGES_ARTIFACT_ID was uploaded but is still missing from the workflow artifact listing."
+          exit 1
       - name: Record deployment request time
         run: echo "NIGHTDESK_PAGES_REQUEST_EPOCH=$(date +%s.%N)" >> "$GITHUB_ENV"
       - uses: actions/deploy-pages@v4
