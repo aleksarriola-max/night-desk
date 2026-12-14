@@ -188,7 +188,12 @@ def verify_journey(page, base_url):
     page.get_by_role("link", name="Inspect checkpoint evidence").click()
     forks = page.get_by_role("region", name="One Micron checkpoint, two scenarios")
     expect(forks).to_be_focused()
-    table = forks.get_by_role("table", name="Historical middle 50% of next-close returns")
+    scroll_region = forks.get_by_role("region", name="Micron fork comparison")
+    if page.viewport_size["width"] == 390:
+        scroll_region.focus()
+        scroll_region.press("ArrowRight")
+        page.wait_for_function("document.querySelector('.nd-fork-table').scrollLeft > 0")
+    table = scroll_region.get_by_role("table", name="Historical middle 50% of next-close returns")
     expect(table.get_by_role("columnheader", name="Stock return (%)")).to_be_visible()
     expect(table.get_by_role("columnheader", name="Excess return vs. Nasdaq (pp)")).to_be_visible()
     for fork in receipt["forks"]:

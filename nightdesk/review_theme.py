@@ -65,6 +65,9 @@ body.nd-review{margin:0;background:radial-gradient(ellipse at 69% -20%,#2c2017,t
 .nd-review .nd-light{background:var(--paper);color:#241a16}.nd-light h2{margin:.25rem 0}.nd-review .nd-light .nd-stamp,.nd-light .nd-label{color:#963936}
 .nd-review .nd-card pre{overflow:auto}.nd-review .nd-card td,.nd-review .nd-card th{border-color:var(--line)}
 .nd-review time,.nd-review code{font-variant-numeric:tabular-nums}.nd-review time{white-space:normal}
+#micron-checkpoint-forks .nd-fork-table table{min-width:38rem;table-layout:auto;overflow-wrap:normal}
+.nd-review .nd-fork-scroll-hint{display:none}
+@media(max-width:940px){.nd-review .nd-fork-scroll-hint{display:block}}
 .nd-review .nd-table{overflow-x:auto;max-width:100%;margin:.7rem 0}.nd-review a[aria-current=step]{background:#e8b85a;color:#201711}
 .nd-review .nd-stepper{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem}.nd-stepper a{border:1px solid var(--line);padding:.7rem;border-radius:.65rem;text-decoration:none;overflow-wrap:anywhere}
 .nd-review .nd-stepper a[aria-current=step]{color:#201711}.nd-stepper small{display:block;line-height:1.3;font-size:.8rem}
