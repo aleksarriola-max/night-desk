@@ -918,6 +918,17 @@ def calendar_downloads(calendar_feed):
     return downloads
 
 
+def calendar_agenda(feed, *, micron_reference=None, micron_deadline=None):
+    events = calendar_events(feed)
+    metadata = {(row["ticker"], row["period"]): row for row in feed["events"]}
+    days = []
+    for day, entries in groupby(events, key=lambda event: date.fromisoformat(event[3][:10])):
+        monday = day - timedelta(days=day.weekday())
+        days.append(f'<div class="nd-agenda-day" data-agenda-day data-week="{monday}"><h2>{day:%A %b} {day.day}</h2>'
+                    + "".join(event_card(entry, micron_reference, metadata[entry[0], entry[2]], micron_deadline=micron_deadline) for entry in entries) + "</div>")
+    return '<div data-agenda>' + ("".join(days) or '<p>No confirmed calls in this feed.</p>') + '</div>'
+
+
 def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micron_deadline=None, festive=False, nightly="", observations_feed=None, nightly_state=None, night=None):
     from scripts import review_polish as P
 
@@ -931,16 +942,10 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
         (root / filename).write_text(page.replace("</style>", STYLE + "</style>", 1), encoding="utf-8")
 
     events = calendar_events(calendar_feed)
-    metadata = {(row["ticker"], row["period"]): row for row in calendar_feed["events"]}
     for filename, payload in calendar_downloads(calendar_feed).items():
         (root / filename).write_bytes(payload)
     (root / "earnings-calendar.json").write_text(json.dumps(calendar_feed, indent=2) + "\n", encoding="utf-8")
 
-    days = []
-    for day, entries in groupby(events, key=lambda event: date.fromisoformat(event[3][:10])):
-        monday = day - timedelta(days=day.weekday())
-        days.append(f'<div class="nd-agenda-day" data-agenda-day data-week="{monday}"><h2>{day:%A %b} {day.day}</h2>'
-                    + "".join(event_card(entry, micron_reference, metadata[entry[0], entry[2]], micron_deadline=micron_deadline) for entry in entries) + "</div>")
     archive_day = date.fromisoformat(events[-1][3][:10]) if events else None
     archive_week = archive_day - timedelta(days=archive_day.weekday()) if archive_day else ""
     navigation = (
@@ -958,7 +963,8 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
     )
     save_page("earnings-week.html", "Earnings week", "Company-confirmed calls · Eastern time",
               navigation + calendar_discovery(calendar_feed) + (P.advent(events) if festive else "") + '<p class="nd-muted">Selected company-confirmed earnings calls. '
-              'Follow a ticker to make this your agenda. <a href="earnings-calendar.json">Download the source feed</a>.</p><div data-agenda>' + ("".join(days) or '<p>No confirmed calls in this feed.</p>') + '</div>')
+              'Follow a ticker to make this your agenda. <a href="earnings-calendar.json">Download the source feed</a>.</p>'
+              + calendar_agenda(calendar_feed, micron_reference=micron_reference, micron_deadline=micron_deadline))
 
     brief = '<p class="nd-muted">This bundle has no verified night shift receipt.</p>'
     if report:

@@ -2326,12 +2326,22 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
                 or morning_brief.count(marker) != expected_section.count(marker)):
             raise ValueError("Morning Brief EPS observations differ from the verified evidence")
     if "earnings-calendar.json" in actual:
-        from scripts.review_workspaces import calendar_downloads, load_calendar
+        from scripts.review_workspaces import calendar_agenda, calendar_discovery, calendar_downloads, load_calendar
 
         feed = load_calendar(root / "earnings-calendar.json")
         for name, payload in calendar_downloads(feed).items():
             if name not in actual or (root / name).read_bytes() != payload:
                 raise ValueError(f"Earnings calendar download differs from the sourced feed: {name}")
+        if "earnings-week.html" in actual:
+            reference = deadline = None
+            if SEAL_FILE in actual:
+                packet = json.loads((root / SEAL_FILE).read_bytes())["packet"]
+                reference = packet["scenario"]["eps_reference"]["value"]
+                deadline = packet["scheduled_release"]["at"]
+            agenda = calendar_agenda(feed, micron_reference=reference, micron_deadline=deadline)
+            calendar = (root / "earnings-week.html").read_text(encoding="utf-8")
+            if agenda not in calendar or calendar_discovery(feed) not in calendar:
+                raise ValueError("Earnings Week differs from the sourced calendar feed")
     verify_offline_links(root, actual)
     return manifest
 

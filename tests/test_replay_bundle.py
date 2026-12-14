@@ -855,6 +855,15 @@ def test_tonight_links_latest_archived_replay_without_the_curated_case(tmp_path)
     with pytest.raises(ValueError, match="Earnings calendar download differs from the sourced feed"):
         verify_manifest(review)
 
+    calendar.write_bytes(original)
+    week = review / "earnings-week.html"
+    html = week.read_text(encoding="utf-8")
+    assert "2026-12-17T16:30:00-05:00" in html
+    week.write_text(html.replace("2026-12-17T16:30:00-05:00", "2026-12-17T17:30:00-05:00"), encoding="utf-8")
+    create_manifest(review)
+    with pytest.raises(ValueError, match="Earnings Week differs from the sourced calendar feed"):
+        verify_manifest(review)
+
     html = (review / "review.html").read_text(encoding="utf-8")
     assert 'href="release.html" data-latest-replay>Latest archived replay · AMD · Q3 FY2026' in html
     assert "Featured replay · NVDA" not in html
