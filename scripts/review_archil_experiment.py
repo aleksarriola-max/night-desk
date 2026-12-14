@@ -201,7 +201,9 @@ def incremental_sweep(receipt, run_url=""):
         )
     totals = {(case, count): median(row["total_seconds"] for row in receipt["samples"]
                                     if row["scenario"] == case and row["configured_workers"] == count)
-              for case in ("partial", "full") for count in (1, 4)}
+              for case in ("unchanged", "partial", "full") for count in (1, 4)}
+    unchanged = next(row for row in receipt["samples"] if row["scenario"] == "unchanged")
+    partial = next(row for row in receipt["samples"] if row["scenario"] == "partial")
     return (
         '<section class="nd-card nd-proof" id="incremental-workload-sweep">'
         '<h2>How does incremental replay behave as the workload changes?</h2>'
@@ -210,7 +212,11 @@ def incremental_sweep(receipt, run_url=""):
         'Every output matched an independent full replay.</p>'
         '<p>These are individual observations from a one-pass pilot. Byte counts cover replay workers only. '
         'They exclude corpus staging, planning and verification reads.</p>'
-        f'<p>With eight edits the total was <strong>{totals["partial", 1]:.3f} s</strong> with one worker '
+        f'<p>With no changes, both configurations reused {unchanged["reused"]} cases and launched no replay workers. '
+        f'Total: <strong>{totals["unchanged", 1]:.3f} s</strong> with one configured worker and '
+        f'<strong>{totals["unchanged", 4]:.3f} s</strong> with four.</p>'
+        f'<p>With eight edits, both configurations reused {partial["reused"]} cases and replayed {partial["reprocessed"]}. '
+        f'The total was <strong>{totals["partial", 1]:.3f} s</strong> with one worker '
         f'and <strong>{totals["partial", 4]:.3f} s</strong> with four. Replaying all 53 changed cases took '
         f'<strong>{totals["full", 1]:.3f} s</strong> with one worker and '
         f'<strong>{totals["full", 4]:.3f} s</strong> with four.</p>'

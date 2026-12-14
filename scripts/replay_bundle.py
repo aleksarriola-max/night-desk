@@ -2210,6 +2210,13 @@ def verify_incremental_sweep(receipt):
                 or sum(worker["reprocessed"] for worker in row["workers"]) != dirty
                 or row["result_sha256"] != receipt["reference_sha256"][case]):
             raise ValueError("Incremental sweep result disagrees with the independent replay")
+        phases = [row[key] for key in ("detect_seconds", "replay_seconds", "verify_seconds")]
+        total = row["total_seconds"]
+        if any(type(value) not in (float, int) or not isfinite(value) or value < 0 for value in (*phases, total)):
+            raise ValueError("Incremental sweep timings must be finite and nonnegative")
+        # Four values are independently rounded to microseconds.
+        if sum(phases) > total + 0.000002 or (not dirty and row["replay_seconds"] != 0):
+            raise ValueError("Incremental sweep timing disagrees with the recorded phases")
         for worker in row["workers"]:
             if any(type(worker[metric]) is not int or worker[metric] <= 0 for metric in ("input_bytes", "output_bytes")):
                 raise ValueError("Incremental worker byte counters must be positive integers")
@@ -2261,10 +2268,16 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
     if "archil-incremental-replay.json" in actual:
         verify_incremental_replay(json.loads((root / "archil-incremental-replay.json").read_bytes()))
     if "archil-incremental-sweep.json" in actual:
-        sweep = json.loads((root / "archil-incremental-sweep.json").read_bytes())
+        from scripts.review_archil_experiment import incremental_sweep, receipt_run
+
+        sweep_bytes = (root / "archil-incremental-sweep.json").read_bytes()
+        sweep = json.loads(sweep_bytes)
         if sweep["backend"] != "archil":
             raise ValueError("Public workload sweep requires Archil measurements")
         verify_incremental_sweep(sweep)
+        rendered_sweep = incremental_sweep(sweep, receipt_run(sweep_bytes))
+        if "proof.html" not in actual or rendered_sweep not in (root / "proof.html").read_text(encoding="utf-8"):
+            raise ValueError("Proof does not display the verified incremental workload")
     verify_bundle_seals(root, seal_registry)
     for micron_receipt_name in ("micron-scenario-forks.json", "micron-fork-recovery.json"):
         if micron_receipt_name in actual:
