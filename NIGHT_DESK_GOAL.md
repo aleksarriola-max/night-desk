@@ -77,6 +77,8 @@ El turno automático del 14 de diciembre registró el intento a las 02:07:33 UTC
 
 El diagnóstico posterior confirmó que el turno omitió la consulta a AMD al excluirlo de la watchlist general, aunque el plan pedía búsquedas en su índice. La corrección permite la consulta cuando el plan la solicita. En una comprobación local de solo lectura se verificaron los 14 localizadores y sus huellas contra las fuentes oficiales de AMD. Queda pendiente observar el arreglo en un turno programado de Archil.
 
+En Chrome para Windows se abrió el paquete generado de 5771893 en una ventana de invitado. Windows UI Automation identificó el campo de EPS y los dos botones como controles, y expuso el resultado como estado con el nombre Scenario result. Al elegir el escenario superior, el árbol accesible mostró +2,62 %, 11 comparables y el intervalo histórico. Al elegir el inferior, mostró −2,62 % y el mensaje de historial insuficiente con cero casos. Esta observación comprueba lo que recibe la interfaz de accesibilidad de Windows. Queda pendiente validar el anuncio hablado y su orden con un lector de pantalla.
+
 ## Resultado
 
 Un analista puede abrir el brief de la mañana y reconstruir qué sabía Night Desk antes del reporte, qué publicó la compañía, qué dijo la dirección, qué hizo la acción y qué evidencia cambiaría la tesis. Un segundo analista puede repetir el flujo con los mismos insumos y comprobar cada afirmación material.
