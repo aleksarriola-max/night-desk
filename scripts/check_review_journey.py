@@ -3,6 +3,7 @@ import argparse
 import csv
 import json
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from functools import partial
 from gzip import compress
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -39,6 +40,19 @@ def check_contrast(page, selector, minimum=4.5):
           return (light + 0.05) / (dark + 0.05);
         }""")
         assert ratio >= minimum, (selector, node.inner_text(), round(ratio, 2))
+
+
+def expected_micron_outcome(page, base_url):
+    from nightdesk.micron_forks import SEAL_FILE
+
+    stem = SEAL_FILE.removesuffix("-seal.json")
+    for stage, suffix in (("scored", "market"), ("awaiting-close", "release")):
+        receipt = page.request.get(base_url + f"{stem}-{suffix}-receipt.json")
+        if receipt.ok:
+            eps = Decimal(receipt.json()["reported_adjusted_eps"]["value"])
+            return stage, f"${eps:.2f} adjusted diluted EPS per share"
+        assert receipt.status == 404, (receipt.url, receipt.status)
+    return "awaiting-release", "No verified release is included yet"
 
 
 def verify_journey(page, base_url):
@@ -184,7 +198,9 @@ def verify_journey(page, base_url):
     page.locator("#micron-lab").get_by_role("link", name="See Micron's reported EPS").press("Enter")
     expect(page).to_have_url(base_url + "sealed.html#micron-outcome")
     expect(page.locator("#micron-outcome")).to_be_focused()
-    expect(page.locator("#micron-outcome")).to_contain_text("No verified release is included yet")
+    outcome_state, outcome_text = expected_micron_outcome(page, base_url)
+    expect(page.locator("#micron-outcome")).to_have_attribute("data-micron-state", outcome_state)
+    expect(page.locator("#micron-outcome")).to_contain_text(outcome_text)
     check_contrast(page, "#micron-lab .nd-label, #micron-lab a, .nd-sealed-intro .nd-envelope i")
     receipt = page.request.get(base_url + "micron-scenario-forks.json").json()
     checkpoint = page.locator("[data-copy-checkpoint]")
@@ -522,7 +538,7 @@ def verify_journey(page, base_url):
         ("¿Qué muestra la historia sellada de Micron?", "micron", "0 qualifying cases"),
         ("What was known before NVIDIA reported?", "before", "Open the pre-release evidence"),
         ("Which NVIDIA call quotes changed?", "call", "Open the call comparison"),
-        ("Has Micron's actual reported EPS been verified?", "micron-result", "No verified release is included yet"),
+        ("Has Micron's actual reported EPS been verified?", "micron-result", outcome_text),
         ("What did the latest shift report?", "nightly",
          "public nightly summary contains batch totals" if state else "no promoted nightly summary"),
         ("Any upcoming calls for my watchlist?", "watchlist", "MU"),
@@ -806,7 +822,9 @@ def verify_static_review(page, base_url):
     expect(lab.get_by_label("Hypothetical EPS (USD/share)")).to_be_hidden()
     lab.get_by_role("link", name="See Micron's reported EPS").press("Enter")
     expect(page.locator("#micron-outcome")).to_be_focused()
-    expect(page.locator("#micron-outcome")).to_contain_text("No verified release is included yet")
+    outcome_state, outcome_text = expected_micron_outcome(page, base_url)
+    expect(page.locator("#micron-outcome")).to_have_attribute("data-micron-state", outcome_state)
+    expect(page.locator("#micron-outcome")).to_contain_text(outcome_text)
 
     page.goto(base_url + "earnings.html")
     expect(page.get_by_role("link", name="Practice this replay")).to_be_hidden()
