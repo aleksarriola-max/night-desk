@@ -41,6 +41,43 @@ def test_complete_quiet_run_does_not_claim_a_new_brief(report):
     assert b"PRIVATE_SENTINEL" not in json_bytes(result)
 
 
+def test_scheduled_quiet_publication_keeps_its_receipt_after_manual_turn(tmp_path, report):
+    import json
+    from hashlib import sha256
+
+    from nightdesk.promote_nightly import promote
+    from nightdesk.public_nightly import write_public_artifact
+    from scripts.carry_pages_nightly_state import merge_nightly_state
+    from scripts.review_nightly import scheduled_publication_proof
+
+    state_path = tmp_path / "state.json"
+    archived_brief = {**export(report), "brief_written": True,
+                      "changes": {"status": "detected", "verified_count": 1}}
+    state_path.write_bytes(json_bytes({
+        "schema_version": 1, "latest_run": archived_brief, "latest_brief_run": archived_brief,
+    }))
+
+    def apply_run(run_id, minute, event):
+        report["workflow"].update(event=event, run=f"https://github.com/team/project/actions/runs/{run_id}")
+        report["run"] = f"2026-12-13T05:{minute}:10-05:00"
+        snapshot = public_snapshot(report, repository="team/project", commit="a" * 40, run_id=run_id, run_attempt="2")
+        artifact = tmp_path / run_id
+        write_public_artifact(snapshot, artifact)
+        assert promote(artifact, state_path, manifest_sha256=sha256((artifact / "manifest.json").read_bytes()).hexdigest(),
+                       commit="a" * 40, run_id=run_id, run_attempt="2") == "promoted"
+        return json.loads(state_path.read_bytes())
+
+    scheduled = apply_run("124", "31", "schedule")
+    receipt = scheduled["scheduled_publication"]
+    assert receipt["brief_before"] == receipt["brief_after"] == archived_brief
+    assert "No verified changes. The same complete brief remained available." in scheduled_publication_proof(receipt)
+    assert 'href="https://github.com/team/project/actions/runs/124"' in scheduled_publication_proof(receipt)
+    manual = apply_run("125", "32", "workflow_dispatch")
+    assert manual["latest_run"]["run_id"] == "125"
+    assert manual["scheduled_publication"] == receipt
+    assert merge_nightly_state(manual, scheduled) == manual
+
+
 def test_partial_run_omits_failure_messages_and_zero_is_unknown(report):
     report["source_failures"]["filings"] = {"MU": "PRIVATE_SENTINEL"}
     report["tickers_confirmed_for_attempted_sources"] = 1

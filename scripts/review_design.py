@@ -10,7 +10,7 @@ from nightdesk.return_study import scenario_bucket
 from nightdesk.public_observations import replay_observations
 from nightdesk.micron_forks import RECEIPT_FILE, RECOVERY_FILE, SEAL_FILE, verify_fork_receipt
 from scripts.review_ask import write_ask_page
-from scripts.review_nightly import nightly_status
+from scripts.review_nightly import nightly_status, scheduled_publication_proof
 from scripts.review_micron import EXPLORER_SCRIPT, micron_lab, micron_outcome
 from scripts.review_archil_experiment import (
     experiment, incremental_sweep, incremental_sweep_repeat, micron_fork_comparison, micron_recovery,
@@ -224,6 +224,10 @@ for(const node of document.querySelectorAll('[data-countdown]')){
         copyfile(scheduled_path, root / scheduled_path.name)
         questions.append(("#scheduled-night-evidence", "What did a scheduled night shift do?"))
     questions.append(("#production-brief-recovery", "What did readers see during the production failure?"))
+    scheduled_publication = ""
+    if receipt := nightly_state.get("scheduled_publication"):
+        questions.append(("#scheduled-publication-proof", "Did the scheduled turn publish on its own?"))
+        scheduled_publication = scheduled_publication_proof(receipt)
     if visibility.get("status") == "passed":
         questions.append(("#reader-visibility", "Did the reader see a broken brief?"))
     if visibility_repeat:
@@ -262,7 +266,7 @@ for(const node of document.querySelectorAll('[data-countdown]')){
         'Inspect the original failed deployment</a></p>'
         '</section>'
     )
-    proof_body = (proof_intro + proof_index + production_recovery + scheduled_evidence + micron_forks + archil_experiments + visibility_repeat + sweep + sweep_repeat + diagram + P.without_with() + '<div class="nd-grid nd-two">'
+    proof_body = (proof_intro + proof_index + scheduled_publication + production_recovery + scheduled_evidence + micron_forks + archil_experiments + visibility_repeat + sweep + sweep_repeat + diagram + P.without_with() + '<div class="nd-grid nd-two">'
                   + card("Durable workspace", P.treat("cookies", 56) + " What the disk keeps",
                          '<ul><li>Earlier filings for paragraph-level diffs</li><li>Dated research snapshots</li>'
                          '<li>Pre-release seals and their archived inputs</li></ul>')

@@ -63,9 +63,16 @@ def promote(directory, state_path, **provenance):
             raise ValueError("Conflicting snapshots for the same workflow attempt")
         if new_order <= old_order or new_run < old_run:
             return "stale"
+    prior_brief = state["latest_brief_run"]
     state["latest_run"] = candidate
     if candidate["brief_written"] and candidate["coverage"]["status"] == "complete":
         state["latest_brief_run"] = candidate
+    if candidate.get("trigger") == "schedule":
+        state["scheduled_publication"] = {
+            "run": candidate,
+            "brief_before": prior_brief,
+            "brief_after": state["latest_brief_run"],
+        }
     state_path.parent.mkdir(parents=True, exist_ok=True)
     temporary_path = None
     try:

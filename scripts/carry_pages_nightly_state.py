@@ -67,8 +67,15 @@ def merge_nightly_state(staged, published):
             if by_attempt.setdefault(attempt, snapshot) != snapshot:
                 raise ValueError("Conflicting nightly state for the same run")
 
+    receipt_by_attempt = {}
+    for state in (staged, published):
+        if receipt := state.get("scheduled_publication"):
+            attempt = snapshot_order(receipt["run"])
+            if receipt_by_attempt.setdefault(attempt, receipt) != receipt:
+                raise ValueError("Conflicting scheduled receipts for the same run")
     return {
         "schema_version": 1,
+        **({"scheduled_publication": receipt_by_attempt[max(receipt_by_attempt)]} if receipt_by_attempt else {}),
         **{
             field: max((state[field] for state in (staged, published) if state[field] is not None),
                        key=snapshot_order, default=None)
