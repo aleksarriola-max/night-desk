@@ -523,6 +523,7 @@ function render(message = '') {
   filter?.setAttribute('aria-pressed', String(watchOnly));
   let visible = 0;
   let callsInWeek = 0;
+  let tentativeVisible = 0;
   for (const row of rows) {
     const ticker = row.dataset.watchRow;
     const following = saved.has(ticker);
@@ -546,7 +547,10 @@ function render(message = '') {
       || Boolean(typeChoice?.value && row.dataset.observationKind !== typeChoice.value)
       || Boolean(releaseWindow?.value && row.dataset.releaseWindow !== releaseWindow.value)
       || Boolean(agendaDay && agendaDay.dataset.week !== week) || (watchOnly && !following);
-    if (!row.hidden) visible++;
+    if (!row.hidden) {
+      visible++;
+      if (agendaDay && row.hasAttribute('data-call-tentative')) tentativeVisible++;
+    }
     const toggle = row.querySelector('[data-watch-toggle]');
     toggle.setAttribute('aria-pressed', String(following));
     toggle.textContent = following ? 'Following ' + ticker : 'Follow ' + ticker;
@@ -564,10 +568,11 @@ function render(message = '') {
     undoRead.hidden = !lastReadChange;
   }
   if (weekStatus) {
-    const scope = !hasWeek ? 'No confirmed calls in this feed' : (watchOnly || releaseWindow?.value)
-      ? visible + ' of ' + callsInWeek + ' confirmed calls match your filters'
-      : callsInWeek + (callsInWeek === 1 ? ' confirmed call in this feed' : ' confirmed calls in this feed');
-    weekStatus.textContent = 'Week of ' + week + ' · ' + (usingDeviceDays ? deviceZone : 'Eastern time') + ' · ' + scope;
+    const scope = !hasWeek ? 'No calls listed for this week' : (watchOnly || releaseWindow?.value)
+      ? visible + ' of ' + callsInWeek + ' listed calls match your filters'
+      : callsInWeek + (callsInWeek === 1 ? ' listed call in this feed' : ' listed calls in this feed');
+    weekStatus.textContent = 'Week of ' + week + ' · ' + (usingDeviceDays ? deviceZone : 'Eastern time') + ' · ' + scope
+      + (tentativeVisible ? ' · ' + tentativeVisible + ' tentative' : '');
   }
   if (jumpCalls) {
     const firstMatch = days.find(day => !day.hidden);

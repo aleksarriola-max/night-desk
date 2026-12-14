@@ -243,6 +243,7 @@ def event_card(event, micron_reference, metadata, *, micron_deadline=None, calen
                       'This cutoff fixes the scenario inputs.</p>'
                       '<p>Return evaluation uses the next regular close after the verified release.</p>')
     failed_check = metadata.get("last_failed_check_at")
+    tentative = ' data-call-tentative' if failed_check else ""
     status = '<small>Latest source check could not reconfirm this time</small>' if failed_check else ""
     provenance = "Last known call time from the company announcement." if failed_check else "Publisher-confirmed earnings call."
     download_label = "Add tentative call to calendar" if failed_check else "Add to calendar"
@@ -259,7 +260,7 @@ def event_card(event, micron_reference, metadata, *, micron_deadline=None, calen
         ) + '</ul>'
     return (
         f'<article class="nd-card nd-agenda-event" id="{calendar_anchor(ticker, quarter)}" '
-        f'data-watch-row="{ticker}" data-release-window="{escape(metadata.get("release_window", ""))}">'
+        f'data-watch-row="{ticker}"{tentative} data-release-window="{escape(metadata.get("release_window", ""))}">'
         f'<div><div class="nd-label">{ticker} · {quarter}</div><h3>{escape(name)}</h3></div>'
         f'<div><strong>Earnings call</strong> <time datetime="{escape(when)}">{display_time(when)}</time>'
         f'<small data-device-time hidden></small><small>{escape(release)}</small>{confirmed}{status}</div>'
@@ -466,12 +467,12 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
         '<option value="before-call">Before the call</option></select></label> '
         '<label><input type="checkbox" data-device-times>Group by device time</label></form>'
         '<div class="nd-week-results"><p id="calendar-week-status" data-week-status role="status" tabindex="-1">'
-        'Showing all confirmed calls in the archive, in Eastern time.</p>'
+        'Showing all listed calls in the archive, in Eastern time.</p>'
         '<a data-jump-calls hidden>Jump to matching calls</a>'
         '<button type="button" data-export-agenda hidden>Download matching calls (.ics)</button>'
         '<span data-export-agenda-status role="status" aria-atomic="true"></span></div>'
     )
-    save_page("earnings-week.html", "Earnings week", "Company-confirmed calls · Eastern time",
+    save_page("earnings-week.html", "Earnings week", "Company announcements · Eastern time",
               '<p class="nd-muted">This calendar covers selected companies. '
               'Check the company announcement if a call could not be reconfirmed. '
               '<a href="earnings-calendar.json">Download the source feed</a>.</p>'

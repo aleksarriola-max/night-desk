@@ -102,7 +102,7 @@ def verify_journey(page, base_url):
     expect(page.get_by_role("link", name="Latest archived week 2026-12-14")).to_be_visible()
     page.get_by_role("link", name="Next week").press("Enter")
     expect(page.locator("#calendar-week-status")).to_be_focused()
-    expect(page.locator("[data-week-status]")).to_contain_text("No confirmed calls")
+    expect(page.locator("[data-week-status]")).to_contain_text("No calls listed for this week")
     page.get_by_role("link", name="Latest archived week").press("Enter")
     expect(page.locator("#calendar-week-status")).to_be_focused()
     page.get_by_label("Choose a date").fill("2026-12-18")
@@ -664,7 +664,7 @@ def verify_calendar_timezone(page, base_url):
     assert download.value.path().read_bytes().count(b"BEGIN:VEVENT\r\n") == calls_in_week
     followed_only = page.get_by_role("button", name="Following only", exact=True)
     followed_only.press("Enter")
-    expect(status).to_contain_text(f"0 of {calls_in_week} confirmed calls match your filters")
+    expect(status).to_contain_text(f"0 of {calls_in_week} listed calls match your filters")
     expect(jump).to_be_hidden()
     expect(export).to_be_disabled()
     expect(page.get_by_text("No calls match your filters this week.")).to_be_visible()
@@ -674,7 +674,7 @@ def verify_calendar_timezone(page, base_url):
     expect(page.locator("[data-agenda] [data-watch-row]:visible")).to_have_count(calls_in_week)
     micron.get_by_role("button", name="Follow MU", exact=True).press("Enter")
     followed_only.press("Enter")
-    expect(status).to_contain_text(f"1 of {calls_in_week} confirmed calls match your filters")
+    expect(status).to_contain_text(f"1 of {calls_in_week} listed calls match your filters")
     expect(jump).to_have_attribute("href", "#agenda-2026-12-18")
     with page.expect_download() as download:
         export.press("Enter")
@@ -742,7 +742,7 @@ def verify_static_review(page, base_url):
         assert not exposed, (route, exposed)
 
     page.goto(base_url + "earnings-week.html")
-    expect(page.get_by_text("Showing all confirmed calls in the archive", exact=False)).to_be_visible()
+    expect(page.get_by_text("Showing all listed calls in the archive", exact=False)).to_be_visible()
     expect(page.get_by_role("navigation", name="Earnings calendar weeks")).to_be_hidden()
     micron = page.locator("[data-agenda] [data-watch-row=MU]")
     calendar_link = micron.get_by_role("link", name="Add to calendar", exact=True)

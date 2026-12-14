@@ -43,6 +43,7 @@ def test_calendar_revisions_and_failed_refresh_retains_known_call():
     from scripts.review_workspaces import calendar_downloads, calendar_events, event_card, personal_desk
     event = ("MU", "Micron", "Q1 FY2027", row["call_at"], "After the close", source)
     html = event_card(event, None, retained["events"][0])
+    assert "data-call-tentative" in html
     assert "Latest source check could not reconfirm this time" in html
     assert "Last known call time from the company announcement." in html
     assert "Publisher-confirmed earnings call." not in html
