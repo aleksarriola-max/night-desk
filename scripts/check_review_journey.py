@@ -1151,6 +1151,7 @@ def verify_proof_navigation(page, base_url):
     index = page.get_by_role("navigation", name="Proof questions")
     header = page.locator(".nd-sidebar")
     checks = (
+        ("What did readers see during the production failure?", "production-brief-recovery"),
         ("What did a scheduled night shift do?", "scheduled-night-evidence"),
         ("Did the reader see a broken brief?", "reader-visibility"),
         ("What happened on a second run?", "reader-visibility-repeat"),
@@ -1172,6 +1173,12 @@ def verify_proof_navigation(page, base_url):
         header_box = header.bounding_box()
         assert heading.bounding_box()["y"] >= max(0, header_box["y"] + header_box["height"])
 
+    production = page.locator("#production-brief-recovery")
+    expect(production).to_contain_text("3:07:47 PM ET")
+    expect(production).to_contain_text("7.40 seconds")
+    expect(production.get_by_role("link", name="Open the recovery receipt on GitHub")).to_have_attribute(
+        "href", "https://github.com/aleksarriola-max/night-desk/actions/runs/49380754186"
+    )
     page.get_by_text("Compare every workload and phase", exact=True).press("Enter")
     workloads = page.get_by_role("region", name="Incremental workload measurements")
     expect(workloads.get_by_role("columnheader", name="Output bytes")).to_be_visible()
