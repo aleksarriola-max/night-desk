@@ -1,5 +1,6 @@
 """Check the account-free journey against the generated review on a local HTTP origin."""
 import argparse
+import csv
 import json
 from datetime import UTC, datetime
 from functools import partial
@@ -349,6 +350,10 @@ def verify_journey(page, base_url):
     table = page.get_by_role("table", name="Selected earnings events")
     expect(table).to_contain_text("NVDA")
     expect(table).to_contain_text("MU")
+    expect(table.get_by_role("rowheader", name="Reference EPS basis")).to_be_visible()
+    delta_row = table.get_by_role("row").filter(has=page.get_by_role("rowheader", name="EPS surprise in dollars"))
+    expect(delta_row.get_by_role("cell").first).to_contain_text("USD/share")
+    expect(delta_row.get_by_role("cell").last).to_contain_text("USD/share")
     page.get_by_role("button", name="Vs Nasdaq").click()
     share = page.get_by_role("link", name="Link to this comparison").get_attribute("href")
     page.evaluate("""Object.defineProperty(navigator, "clipboard", {configurable: true,
@@ -399,6 +404,19 @@ def verify_journey(page, base_url):
     expect(page.locator("[data-compare-status]")).to_contain_text("Only one EPS event matches")
     expect(page.get_by_label("First event")).to_be_enabled()
     expect(table).to_be_hidden()
+    visible = page.locator("#eps-comparison tr[data-export]:visible")
+    expect(visible).to_have_count(1)
+    data = json.loads(visible.get_attribute("data-export"))
+    with page.expect_download() as download:
+        page.get_by_role("button", name="Export matching EPS events (CSV)").press("Enter")
+    assert download.value.suggested_filename == "night-desk-earnings-comparison.csv"
+    with download.value.path().open(encoding="utf-8", newline="") as exported:
+        rows = list(csv.DictReader(exported))
+    assert len(rows) == 1
+    for key in ("ticker", "quarter", "replay_sha256", "reference_eps_basis", "reported_eps_basis",
+                "reference_eps_usd_per_share", "reported_eps_usd_per_share", "eps_surprise_usd_per_share",
+                "market_window_start", "market_window_end"):
+        assert rows[0][key] == (data[key] or ""), key
     page.goto(base_url + "compare.html#filters?" + group["empty"])
     expect(page.locator("[data-compare-status]")).to_have_text("No EPS events match these filters.")
     expect(page.get_by_role("button", name="Export matching EPS events (CSV)")).to_be_disabled()
