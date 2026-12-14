@@ -41,6 +41,8 @@ def check_contrast(page, selector, minimum=4.5):
 
 
 def verify_journey(page, base_url):
+    state_response = page.request.get(base_url + "nightly-state.json")
+    state = state_response.json() if state_response.ok else None
     page.clock.set_fixed_time(datetime(2026, 12, 13, 15, tzinfo=UTC))
     page.goto(base_url + "review.html")
     expect(page.locator("[data-latest-replay]")).to_have_text("Latest archived replay · AVGO · Q4 FY2026")
@@ -100,11 +102,16 @@ def verify_journey(page, base_url):
         desk.get_by_text("Why this is here", exact=True).click()
         expect(desk.get_by_text("Calendar · Confirmed upcoming call", exact=True)).to_be_visible()
         expect(desk.get_by_text("Historical research · Verified EPS observations available", exact=True)).to_be_visible()
-        expect(desk.get_by_text("SEC filings · No promoted filing brief in this review", exact=True)).to_be_visible()
+        if not state or not state["latest_brief_run"]:
+            expect(desk.get_by_text("SEC filings · No promoted filing brief in this review", exact=True)).to_be_visible()
     upcoming = page.locator("[data-desk-upcoming]")
     expect(upcoming.get_by_role("heading", name="Upcoming")).to_be_visible()
     expect(upcoming.locator("li")).to_contain_text("MU")
-    expect(page.get_by_role("region", name="Coverage gaps")).to_contain_text("No promoted night shift")
+    gaps = page.get_by_role("region", name="Coverage gaps")
+    if state:
+        expect(gaps).to_be_visible()
+    else:
+        expect(gaps).to_contain_text("No promoted night shift")
     check_contrast(page, ".nd-paper .nd-up, .nd-paper .nd-down, .nd-paper .nd-stamp")
     page.get_by_label("Research type").select_option("filing")
     expect(page.locator("[data-observation-kind=eps]:visible")).to_have_count(0)
@@ -222,13 +229,30 @@ def verify_journey(page, base_url):
     expect(page.get_by_role("button", name="Pause animation")).to_be_hidden()
     archived_night = page.request.get(base_url + "latest-night.json").json()
     terminal = page.get_by_role("region", name="Night shift snapshot")
-    expect(terminal).to_contain_text("Replaying")
-    expect(terminal.locator("time")).to_have_attribute("datetime", archived_night["runs"][0]["ts"])
-    expect(terminal.get_by_role("link", name="Archived Archil run metadata")).to_have_attribute("href", "latest-night.json")
-    page.goto(base_url + "review.html")
-    expect(page.locator(".nd-status time").first).to_have_attribute("datetime", archived_night["runs"][0]["ts"])
-    page.goto(base_url + "morning-brief.html")
-    expect(page.locator(".nd-paper .nd-revs").first.get_by_role("listitem")).to_have_count(len(archived_night["claims"]))
+    if state:
+        latest = state["latest_run"]
+        expect(terminal.locator("time")).to_have_attribute(
+            "datetime", datetime.fromisoformat(latest["as_of"]).isoformat()
+        )
+        expect(terminal.get_by_role("link", name="Verified run metadata")).to_have_attribute("href", "nightly-state.json")
+        page.get_by_role("link", name="Open my brief").click()
+        expect(page).to_have_url(base_url + "morning-brief.html")
+        complete = state["latest_brief_run"]
+        if complete:
+            identity = ":".join(str(complete.get(key) or "") for key in ("run_id", "run_attempt", "as_of"))
+            expect(page.locator("[data-brief-visit]")).to_have_attribute("data-brief-run", identity)
+            expect(page.locator("#nightly-filings article")).to_have_count(len(complete["filing_observations"]))
+        else:
+            expect(page.locator("[data-brief-visit]")).to_contain_text("No complete nightly brief")
+    else:
+        expect(terminal).to_contain_text("Replaying")
+        expect(terminal.locator("time")).to_have_attribute("datetime", archived_night["runs"][0]["ts"])
+        expect(terminal.get_by_role("link", name="Archived Archil run metadata")).to_have_attribute("href", "latest-night.json")
+        page.get_by_role("link", name="Open my brief").click()
+        expect(page).to_have_url(base_url + "morning-brief.html")
+        expect(page.locator(".nd-paper .nd-revs").first.get_by_role("listitem")).to_have_count(len(archived_night["claims"]))
+        page.goto(base_url + "review.html")
+        expect(page.locator(".nd-status time").first).to_have_attribute("datetime", archived_night["runs"][0]["ts"])
 
     page.goto(base_url + "earnings.html?practice=1#call")
     expect(page.locator("[data-stage=call]")).to_be_hidden()
@@ -357,7 +381,8 @@ def verify_journey(page, base_url):
         ("What was known before NVIDIA reported?", "before", "Open the pre-release evidence"),
         ("Which NVIDIA call quotes changed?", "call", "Open the call comparison"),
         ("Has Micron's actual reported EPS been verified?", "micron-result", "No verified release is included yet"),
-        ("What did the latest shift report?", "nightly", "no promoted nightly summary"),
+        ("What did the latest shift report?", "nightly",
+         "public nightly summary contains batch totals" if state else "no promoted nightly summary"),
         ("Any upcoming calls for my watchlist?", "watchlist", "MU"),
         ("What does the sealed Micron scenario say and what was known before NVDA?", None, "Choose one topic"),
         ("Should I buy Micron based on the sealed scenario?", None, "cannot answer"),
@@ -683,7 +708,7 @@ def verify_cover_motion_controls(page, base_url):
     page.goto(base_url + "hero.html")
     cover = page.locator(".nd-living-cover")
     terminal = page.get_by_role("region", name="Night shift snapshot")
-    evidence = terminal.get_by_role("link", name="Archived Archil run metadata")
+    evidence = terminal.get_by_role("link")
     content = terminal.locator("li").all_text_contents()
     assert all(row.evaluate("node => node.scrollWidth <= node.clientWidth") for row in terminal.locator("li").all())
     for control in page.locator(".nd-scene-tools :is(a,button):visible").all():
