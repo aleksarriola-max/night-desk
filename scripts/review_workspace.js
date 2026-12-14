@@ -364,7 +364,7 @@ function renderDesk() {
     }
   }
   const listedCalls = new Set([...desk.querySelectorAll('template[data-call]')].map(row => row.dataset.ticker));
-  const archivedEps = new Set([...desk.querySelectorAll('template[data-desk-eps]')].map(row => row.dataset.ticker));
+  const archivedEps = new Map([...desk.querySelectorAll('template[data-desk-eps]')].map(row => [row.dataset.ticker, row]));
   const briefFilings = new Set([...desk.querySelectorAll('template[data-desk-filing]')].map(row => row.dataset.ticker));
   const unread = new Map();
   for (const change of desk.querySelectorAll('template[data-desk-filing]')) {
@@ -402,6 +402,8 @@ function renderDesk() {
     if (!reasons.length) {
       item.append(' · No unread filings or upcoming calls in the available evidence.');
       reasons.push('You follow this ticker. Other activity may be outside this review’s coverage.');
+      const replay = archivedEps.get(ticker);
+      if (replay) item.append(' ', replay.content.cloneNode(true));
     }
     const explanation = document.createElement('details');
     const question = document.createElement('summary');

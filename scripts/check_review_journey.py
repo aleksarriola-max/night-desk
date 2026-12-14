@@ -548,6 +548,16 @@ def verify_first_visit_setup(page, base_url):
     expect(page).to_have_url(base_url + "proof.html#micron-checkpoint-forks")
     page.goto(base_url + "hero.html")
     expect(page.get_by_role("link", name="Open my brief")).to_be_visible()
+    page.get_by_role("link", name="Open Tonight", exact=True).press("Enter")
+    page.get_by_label("Ticker", exact=True).fill("NVDA")
+    page.get_by_role("button", name="Follow ticker", exact=True).press("Enter")
+    observations = page.request.get(base_url + "replay-observations.json").json()["observations"]
+    latest = next(row for row in observations if row["ticker"] == "NVDA")
+    historical = page.locator("[data-desk-entries]").get_by_role("link", name=f'NVDA {latest["quarter"]} EPS replay')
+    expect(historical).to_have_attribute("href", latest["replay_path"])
+    historical.press("Enter")
+    expect(page).to_have_url(base_url + latest["replay_path"])
+    expect(page.get_by_role("heading", level=1)).to_be_visible()
 
 
 def verify_temporary_watchlist(page, base_url, *, block_session=False):

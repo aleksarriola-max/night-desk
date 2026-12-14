@@ -184,9 +184,16 @@ def personal_desk(calendar_feed, *, heading, nightly_state=None, observations_fe
             f'<a data-call-link href="earnings-week.html?week={week}&amp;watch=1#{calendar_anchor(ticker, period)}">'
             f'{link_label}</a></template>'
         )
-    historical_tickers = {row["ticker"] for row in (observations_feed or {}).get("observations", [])}
-    templates.extend(f'<template data-desk-eps data-ticker="{escape(ticker)}"></template>'
-                     for ticker in sorted(historical_tickers))
+    latest_eps = {}
+    for row in (observations_feed or {}).get("observations", []):
+        latest_eps.setdefault(row["ticker"], row)
+    for ticker, row in sorted(latest_eps.items()):
+        templates.append(
+            f'<template data-desk-eps data-ticker="{escape(ticker)}">'
+            f'<a href="{escape(row["replay_path"], quote=True)}" '
+            f'aria-label="{escape(ticker)} {escape(row["quarter"], quote=True)} EPS replay · latest historical observation">'
+            f'{escape(row["quarter"])} EPS replay</a></template>'
+        )
     last_brief = (nightly_state or {}).get("latest_brief_run") or {}
     for row in last_brief.get("filing_observations", []):
         templates.append(
