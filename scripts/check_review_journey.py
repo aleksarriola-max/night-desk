@@ -275,6 +275,10 @@ def verify_journey(page, base_url):
         expect(page).to_have_url(base_url + "morning-brief.html")
         complete = state["latest_brief_run"]
         if complete:
+            status = page.get_by_role("region", name="Verified nightly status")
+            expect(status.locator("[data-nightly-cutoff]")).to_have_count(1)
+            if latest["coverage"]["status"] != "complete":
+                expect(status).to_contain_text("The earlier complete brief remains available.")
             identity = ":".join(str(complete.get(key) or "") for key in ("run_id", "run_attempt", "as_of"))
             expect(page.locator("[data-brief-visit]")).to_have_attribute("data-brief-run", identity)
             observations = complete["filing_observations"]

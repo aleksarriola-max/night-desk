@@ -241,7 +241,8 @@ def test_staged_browser_files_keep_previous_release_during_truncated_update(tmp_
             assert after_carry["latest_brief_run"] == state["latest_brief_run"]
             combined_html = (stale_baseline / "morning-brief.html").read_bytes()
             assert b'data-nightly-run="125"' in combined_html
-            assert b'data-nightly-cutoff="2026-12-14T10:30:00+00:00"' in combined_html
+            assert b'<time datetime="2026-12-14T10:30:00+00:00">' in combined_html
+            assert b"The earlier complete brief remains available." in combined_html
             partial_review = tmp_path / "partial"
             assert stage_review(rollback, artifact_c, partial_review, seal_registry=registry,
                                 **identity_c)[0] == "promoted"
@@ -255,7 +256,7 @@ def test_staged_browser_files_keep_previous_release_during_truncated_update(tmp_
             html = fetch("morning-brief.html")
             assert b'data-nightly-run="125"' in html
             assert b'data-nightly-cutoff="2026-12-15T10:30:00+00:00"' in html
-            assert b'data-nightly-cutoff="2026-12-14T10:30:00+00:00"' in html
+            assert b'<time datetime="2026-12-14T10:30:00+00:00">' in html
             assert b"PRIVATE_SENTINEL" not in html
         finally:
             server.shutdown()

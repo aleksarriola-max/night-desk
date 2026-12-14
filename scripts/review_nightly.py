@@ -47,13 +47,15 @@ def nightly_status(state):
         return f'<time datetime="{escape(when.isoformat())}">{when:%Y-%m-%d %H:%M UTC}</time>'
 
     latest_brief = timestamp(previous) if previous else "None confirmed in this publication"
-    brief_freshness = ""
-    if previous:
-        brief_cutoff = escape(previous["as_of"])
-        brief_freshness = (
-            f'<dt>Complete brief freshness</dt><dd data-nightly-cutoff="{brief_cutoff}" '
-            'data-grace-hours="2">See the complete brief time above.</dd>'
-        )
+    brief_status = ""
+    if previous and previous != run:
+        if coverage["status"] != "complete":
+            detail = "The latest run had incomplete coverage. The earlier complete brief remains available."
+        elif changes["status"] == "none":
+            detail = "The latest run found no verified changes. The earlier complete brief remains available."
+        else:
+            detail = "The earlier complete brief remains available."
+        brief_status = f'<dt>Brief status</dt><dd>{detail}</dd>'
     source_rows = []
     for key, source in coverage.get("sources", {}).items():
         status = ("Skipped" if source["status"] == "skipped" else
@@ -94,7 +96,7 @@ def nightly_status(state):
         f'<dt>Coverage</dt><dd>{coverage_status} · {coverage["confirmed_tickers"]} of '
         f'{coverage["expected_tickers"]} companies confirmed for attempted sources</dd>'
         f'<dt>Changes</dt><dd>{change_status}</dd>'
-        f'<dt>Last complete brief recorded</dt><dd>{latest_brief}</dd>{brief_freshness}</dl>'
+        f'<dt>Last complete brief recorded</dt><dd>{latest_brief}</dd>{brief_status}</dl>'
         + sources + timing_details + '<a href="nightly-state.json">Open run metadata</a></section>'
     )
 

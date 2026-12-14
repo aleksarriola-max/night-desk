@@ -20,11 +20,16 @@ def test_status_reports_partial_run_and_previous_complete_brief():
     assert 'href="nightly-state.json"' in html
 
     assert "Run freshness" in html and 'data-nightly-cutoff="2026-12-14T10:30:00+00:00"' in html
-    assert "Complete brief freshness" in html and 'data-nightly-cutoff="2026-12-13T10:30:00+00:00"' in html
+    assert "The latest run had incomplete coverage. The earlier complete brief remains available." in html
+    assert html.count("data-nightly-cutoff=") == 1
+    state["latest_run"]["coverage"]["status"] = "complete"
+    state["latest_run"]["changes"]["status"] = "none"
+    quiet = nightly_status(state)
+    assert "The latest run found no verified changes. The earlier complete brief remains available." in quiet
     state["latest_brief_run"] = None
     without_brief = nightly_status(state)
     assert "None confirmed in this publication" in without_brief
-    assert "Complete brief freshness" not in without_brief
+    assert "Brief status" not in without_brief
 
 
 def test_cover_uses_promoted_run_and_keeps_snapshot_fallback():
