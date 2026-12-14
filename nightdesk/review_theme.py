@@ -68,7 +68,7 @@ body.nd-review{margin:0;background:radial-gradient(ellipse at 69% -20%,#2c2017,t
 .nd-review time,.nd-review code{font-variant-numeric:tabular-nums}.nd-review time{white-space:normal}
 #micron-checkpoint-forks .nd-fork-table table{min-width:38rem;table-layout:auto;overflow-wrap:normal}
 #reader-visibility .nd-reader-table table{min-width:36rem;table-layout:auto;overflow-wrap:normal}
-#incremental-workload-sweep .nd-workload-table table{min-width:54rem;table-layout:auto;overflow-wrap:normal}
+.nd-proof .nd-workload-table table{min-width:54rem;table-layout:auto;overflow-wrap:normal}
 .nd-review .nd-proof-scroll-hint{display:none}
 @media(max-width:1050px){.nd-review .nd-proof-scroll-hint{display:block}}
 .nd-review .nd-table{overflow-x:auto;max-width:100%;margin:.7rem 0}.nd-review a[aria-current=step]{background:#e8b85a;color:#201711}

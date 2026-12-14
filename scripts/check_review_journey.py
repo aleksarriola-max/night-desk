@@ -770,6 +770,21 @@ def verify_nested_links(page, base_url):
         "href", "https://github.com/aleksarriola-max/night-desk/actions/runs/49218427533")
     repeat_panel.get_by_role("link", name="Return to the first trial and its briefs").press("Enter")
     expect(first_trial).to_be_focused()
+    page.get_by_text("Inspect repeat phases and active workers", exact=True).press("Enter")
+    repeat_table = page.get_by_role("table", name="Second Archil disk · measured wall time")
+    repeat_workload = page.request.get(base_url + "archil-incremental-sweep-repeat.json").json()
+    expect(repeat_table.locator("tbody tr")).to_have_count(len(repeat_workload["samples"]))
+    for workers in (1, 4):
+        sample = next(row for row in repeat_workload["samples"]
+                      if row["scenario"] == "partial" and row["configured_workers"] == workers)
+        row = repeat_table.get_by_role("row").filter(
+            has=page.get_by_role("rowheader", name=f"Warm · eight edits · {workers}", exact=True)
+        )
+        expect(row.get_by_role("cell")).to_have_text([
+            str(sample[key]) for key in ("active_workers", "reused", "reprocessed")
+        ] + [
+            f'{sample[key]:.3f}' for key in ("detect_seconds", "replay_seconds", "verify_seconds", "total_seconds")
+        ])
     expect(receipts.get_by_role("link", name="Bundle manifest and file hashes")).to_have_attribute("href", "bundle-manifest.json")
     assert not errors, errors
     assert not failures, failures

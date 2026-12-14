@@ -294,12 +294,30 @@ def incremental_sweep_repeat(receipt, run_url):
             f'{one["total_seconds"]:.3f} s with one configured worker and '
             f'{four["total_seconds"]:.3f} s with four.</li>'
         )
+    labels = {"unchanged": "Warm · unchanged", "single": "Warm · one edit",
+              "partial": "Warm · eight edits", "full": "Warm · full update", "cold": "Cold · unchanged input"}
+    rows = []
+    for sample in receipt["samples"]:
+        timings = "".join(f'<td>{sample[key]:.3f}</td>' for key in
+                          ("detect_seconds", "replay_seconds", "verify_seconds", "total_seconds"))
+        rows.append(
+            f'<tr><th scope="row">{labels[sample["scenario"]]} · {sample["configured_workers"]}</th>'
+            f'<td>{sample["active_workers"]}</td><td>{sample["reused"]}</td><td>{sample["reprocessed"]}</td>'
+            f'{timings}</tr>'
+        )
     return (
         '<section class="nd-card nd-proof" id="incremental-workload-repeat" tabindex="-1">'
         '<h2>Incremental replay on a second Archil disk</h2>'
         '<p>The input and output hashes matched the first pilot. Each configuration was measured once on this disk. '
         'Archil confirmed the temporary disk was removed.</p>'
         f'<ul>{"".join(lines)}</ul>'
+        '<details><summary>Inspect repeat phases and active workers</summary>'
+        '<div class="nd-table nd-workload-table" tabindex="0" role="region" aria-label="Repeat workload measurements">'
+        '<table><caption>Second Archil disk · measured wall time</caption><thead><tr>'
+        '<th scope="col">Workload · configured workers</th><th scope="col">Active workers</th>'
+        '<th scope="col">Reused</th><th scope="col">Replayed</th><th scope="col">Detect (s)</th>'
+        '<th scope="col">Replay and write (s)</th><th scope="col">Verify and commit (s)</th><th scope="col">Total (s)</th>'
+        f'</tr></thead><tbody>{"".join(rows)}</tbody></table></div></details>'
         '<p><a href="archil-incremental-sweep-repeat.json" download>Download the repeat workload receipt</a>'
         + (f' · <a href="{escape(run_url)}">Open the repeat Archil run</a>' if run_url else "")
         + '</p></section>'
