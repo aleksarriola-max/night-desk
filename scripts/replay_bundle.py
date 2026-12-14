@@ -1740,13 +1740,28 @@ def write_review_page(root):
         f'<li><span class="nd-proof-dot" aria-hidden="true">✓</span> <a href="{escape(name)}">{escape(label)}</a></li>'
         for name, label in receipts if (root / name).is_file()
     )
-    missing_receipts = sum(not (root / name).is_file() for name, _ in receipts)
-    more_receipts = (f'<p>{missing_receipts} additional receipts are available in the '
-                     '<a href="https://github.com/aleksarriola-max/night-desk/actions/runs/49137166181/artifacts/16686001995">'
-                     'signed-in Actions bundle</a>.</p>') if missing_receipts else ""
-    proof = ('<section id="verification-receipts" class="nd-card"><h2>Verification receipts</h2>'
-             f'{review_workflow_links(workflow_provenance())}<ul>{links}</ul>{more_receipts}'
-             f'<p><a href="{MANIFEST}">Bundle manifest and file hashes</a></p></section>')
+    omitted = [label for name, label in receipts if not (root / name).is_file()]
+    unavailable = (
+        '<details><summary>Receipts unavailable in this bundle</summary><ul>'
+        + "".join(f"<li>{escape(label)}</li>" for label in omitted) + "</ul></details>"
+        if omitted else ""
+    )
+    verify_command = "python scripts/replay_bundle.py verify review"
+    if any(root.glob("*-pre-release-seal.json")):
+        verify_command += " --seal-registry examples/upcoming/verified-seals.json --require-training"
+    reproduce = (
+        '<details><summary>Reproduce the verification</summary>'
+        '<p>Unpack the review bundle into a directory named <code>review</code> in the Night Desk repository. '
+        'Use the source revision for the downloaded bundle and run this command from the repository root.</p>'
+        f'<pre><code>{escape(verify_command)}</code></pre>'
+        '<p>The verifier checks the receipt inventory, reproduces the replay calculations from pinned inputs '
+        'and verifies the cited paths. The local verification command uses the archived bundle.</p></details>'
+    )
+    proof = (
+        '<section id="verification-receipts" class="nd-card"><h2>Verification receipts</h2>'
+        f'{review_workflow_links(workflow_provenance())}<ul>{links}</ul>{unavailable}'
+        f'<p><a href="{MANIFEST}" download>Bundle manifest and file hashes</a></p>{reproduce}</section>'
+    )
     market_note = ""
     if (root / "market-close-receipt.json").is_file() and not (root / "evidence-coverage.json").is_file():
         market_note = ('<p>The local bundle compares each replay with retained stock and Nasdaq Composite closing rows. '
@@ -1797,8 +1812,9 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 {review_workflow_links(workflow_provenance())}
 {market_note}
 <ul>{links}</ul>
-{more_receipts}
-<p><a href="{MANIFEST}">Bundle manifest and file hashes</a></p>
+{unavailable}
+<p><a href="{MANIFEST}" download>Bundle manifest and file hashes</a></p>
+{reproduce}
 </main></body></html>
 """, encoding="utf-8")
     from scripts.review_design import write_dashboard

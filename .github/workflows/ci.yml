@@ -41,6 +41,7 @@ jobs:
       - name: Rebuild the account-free review with pinned seals
         env:
           NIGHTDESK_FESTIVE: '1'
+          NIGHTDESK_PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: python scripts/build_replays.py out/judge-current --local --with-pinned-seals
       - run: python -m playwright install --with-deps chromium
       - name: Check mobile replay navigation and the EPS comparison

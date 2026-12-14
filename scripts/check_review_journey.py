@@ -464,6 +464,13 @@ def verify_nested_links(page, base_url):
     expect(bar.get_by_role("img")).to_have_attribute(
         "aria-label", f'Detect {sample["detect_seconds"]:.3f} seconds, '
         f'Replay + write {sample["replay_seconds"]:.3f} seconds, Verify + commit {sample["verify_seconds"]:.3f} seconds')
+    proof_links.get_by_role("link", name="Can I reproduce a claim?").press("Enter")
+    expect(page).to_have_url(base_url + "proof.html#verification-receipts")
+    receipts = page.locator("#verification-receipts")
+    receipts.get_by_text("Reproduce the verification", exact=True).press("Enter")
+    expect(receipts.locator("pre code")).to_have_text(
+        "python scripts/replay_bundle.py verify review --seal-registry examples/upcoming/verified-seals.json --require-training")
+    expect(receipts.get_by_role("link", name="Bundle manifest and file hashes")).to_have_attribute("href", "bundle-manifest.json")
     assert not errors, errors
     assert not failures, failures
 
