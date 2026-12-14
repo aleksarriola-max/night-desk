@@ -69,7 +69,7 @@ def featured_card(replay, eligible_cases, latest_replay):
 
 
 def write_tonight(root, *, report, latest, nightly, nightly_state, events, observations_feed,
-                  replay, cases, eligible_cases, seal_count, envelope, seal_summary, days,
+                  replay, cases, eligible_cases, seal_count, has_seal, seal_summary, days,
                   countdown, festive, has_cover):
     report_state = "Verified snapshot" if report else "Historical review bundle"
     report_date = date.fromisoformat(report["cutoff"]) if report else None
@@ -92,6 +92,16 @@ def write_tonight(root, *, report, latest, nightly, nightly_state, events, obser
               f'<small>{report_label} · Archil</small></a>')
     if latest and not nightly:
         coverage = P.night_tiles(latest)
+    if has_seal:
+        seal_card = card(
+            "Sealed before release", "Micron’s range is already <em>sealed.</em>",
+            '<a class="nd-envelope" href="sealed.html#micron-lab" aria-label="Compare the Micron scenarios">'
+            '<i aria-hidden="true">ND</i></a>' + seal_summary
+            + '<div class="nd-seal-action">' + days
+            + '<a class="nd-button" href="sealed.html">Open the seal</a></div>',
+        )
+    else:
+        seal_card = card("Research", "Pre-release scenarios", '<p>No pre-release seal is included in this bundle.</p>')
     dashboard = (hero("Night Desk · Overnight research", "Tonight<em>.</em>", status)
                  + '<div class="nd-workspace" id="your-desk">' + personal_desk(
                      events, heading="Your desk", nightly_state=nightly_state,
@@ -101,9 +111,7 @@ def write_tonight(root, *, report, latest, nightly, nightly_state, events, obser
                  + '<details class="nd-card"><summary>Review coverage</summary>'
                  + f'<div class="nd-grid nd-coverage">{coverage}</div></details>'
                  + '<div class="nd-grid nd-two nd-featured">'
-                 + card("Sealed before release", "Micron’s range is already <em>sealed.</em>", envelope + seal_summary
-                        + '<div class="nd-seal-action">' + days
-                        + '<a class="nd-button" href="sealed.html">Open the seal</a></div>')
+                 + seal_card
                  + featured_card(replay, eligible_cases, latest_replay_link(root, cases))
                  + '</div>'
                  + (P.night_section(latest)

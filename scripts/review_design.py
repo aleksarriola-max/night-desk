@@ -131,7 +131,7 @@ for(const node of document.querySelectorAll('[data-countdown]')){
     write_tonight(root, report=report, latest=latest, nightly=nightly, nightly_state=nightly_state,
                   events=events, observations_feed=observations_feed, replay=replay if nvidia_featured else (),
                   cases=cases, eligible_cases=study["eligible_cases"], seal_count=len(seal_paths),
-                  envelope=envelope, seal_summary=seal_summary, days=days, countdown=countdown,
+                  has_seal=bool(seal), seal_summary=seal_summary, days=days, countdown=countdown,
                   festive=festive, has_cover=illustration.is_file())
     micron_path = Path(__file__).resolve().parents[1] / "docs/evidence" / RECEIPT_FILE
     micron_receipt = None

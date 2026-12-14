@@ -271,6 +271,13 @@ def verify_journey(page, base_url):
 def verify_first_visit_setup(page, base_url):
     page.clock.set_fixed_time(datetime(2026, 12, 13, 15, tzinfo=UTC))
     page.goto(base_url + "hero.html")
+    lamp = page.get_by_role("link", name="Open Tonight", exact=True)
+    assert lamp.bounding_box()["width"] >= 44
+    lamp.press("Enter")
+    expect(page).to_have_url(base_url + "review.html")
+    page.get_by_role("link", name="Compare the Micron scenarios").press("Enter")
+    expect(page).to_have_url(base_url + "sealed.html#micron-lab")
+    page.goto(base_url + "hero.html")
     page.get_by_role("link", name="Set up my desk").click()
     starters = page.get_by_role("group", name="Companies with confirmed upcoming calls")
     starters.get_by_role("button", name="Follow Micron Technology").press("Enter")

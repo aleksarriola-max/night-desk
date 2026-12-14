@@ -12,6 +12,10 @@ STYLE = """
 @media(min-width:761px){
 .nd-living-cover>img{mask-image:linear-gradient(#000 88%,transparent 89.6%)}
 }
+.nd-lamp-link{position:absolute;z-index:2;left:45.7%;top:34.7cqi;width:max(44px,4.8%);height:max(44px,8.6cqi);border-radius:.5rem}
+.nd-lamp-link span{position:absolute;inset:auto auto 100% 50%;transform:translateX(-50%);padding:.25rem .55rem;border-radius:.35rem;background:var(--ink);color:var(--paper);font-size:.8rem;white-space:nowrap;opacity:0}
+.nd-lamp-link:is(:hover,:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
+.nd-lamp-link:is(:hover,:focus-visible) span{opacity:1}
 .nd-scene{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .nd-cat-tail{position:absolute;left:35.35%;top:75.8%;width:2.44%;height:2%;transform-origin:9% 65%;transform:rotate(-9deg)}
 .nd-cat-ear{position:absolute;left:33.68%;top:74.08%;width:.72%;height:1.3%;background:#403835;clip-path:polygon(2% 0,100% 76%,0 100%);transform-origin:25% 98%}
@@ -179,6 +183,7 @@ def cover_markup(report, night=None, *, nightly_run=None, featured_replay=True):
         '<figure class="nd-landing nd-living-cover"><img src="night-desk-hero.png" width="1440" height="900" '
         'alt="Night Desk. A sleeping analyst and cat beside a lit desk and holiday tree.">'
         + SCENE
+        + '<a class="nd-lamp-link" href="review.html"><span>Open Tonight</span></a>'
         + '<section class="nd-terminal" aria-label="Night shift snapshot">'
         f'<header><strong>{"Night shift" if nightly_run or night or not report else "Replay"}</strong><small>{context}</small></header>'
         f'<ol>{lines}</ol><footer>{footer} <span class="nd-terminal-cursor" aria-hidden="true"></span></footer></section>'
