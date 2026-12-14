@@ -24,7 +24,8 @@ def test_micron_outcome_moves_from_pending_release_to_verified_market(tmp_path):
     assert "Verified market scoring receipt" not in release
     result.update(observed_equity_return_unrounded_pct="-1.49", observed_relative_return_pp="-1.77",
                   market_window={"before_close": "2026-12-17", "after_close": "2026-12-18"},
-                  benchmark="Nasdaq", stock_interval_covered=True)
+                  benchmark="Nasdaq", sealed_stock_range_pct=["-5.45", "12.17"], stock_interval_covered=True,
+                  sealed_range_pp=["0.00", "2.00"], interval_covered=False)
     (tmp_path / f"{stem}-market-receipt.json").write_text(json.dumps(result), encoding="utf-8")
     (tmp_path / "sealed-release-evidence.html").write_text("<p>Archived fixture</p>", encoding="utf-8")
     completed = micron_outcome(tmp_path, SEAL_FILE)
@@ -33,5 +34,6 @@ def test_micron_outcome_moves_from_pending_release_to_verified_market(tmp_path):
     assert f'href="{stem}-market-receipt.json">Verified market scoring receipt</a>' in completed
     assert 'href="sealed-release-evidence.html">Archived SEC exhibit</a>' in completed
     assert "-1.49%" in completed and "-1.77 pp" in completed
-    assert "within the sealed stock range" in completed
+    assert "Stock return was inside the sealed interval (-5.45 to +12.17 %)." in completed
+    assert "Nasdaq-relative return was outside the sealed interval (+0.00 to +2.00 percentage points)." in completed
     assert "Return scoring is pending" not in completed

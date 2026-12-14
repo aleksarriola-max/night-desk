@@ -36,14 +36,17 @@ def micron_outcome(root, seal_name):
         actual = Decimal(result["observed_equity_return_unrounded_pct"])
         relative = Decimal(result["observed_relative_return_pp"])
         window = result["market_window"]
-        covered = result["stock_interval_covered"]
-        scoring = ("The observed return landed within the sealed stock range." if covered is True else
-                   "The observed return landed outside the sealed stock range." if covered is False else
-                   "The sealed cohort has insufficient history to score a stock range.")
+        from scripts.replay_bundle import outcome_interval
+
+        stock_score = outcome_interval("Stock return", result["sealed_stock_range_pct"],
+                                       result["stock_interval_covered"], "%")
+        relative_score = outcome_interval("Nasdaq-relative return", result["sealed_range_pp"],
+                                          result["interval_covered"], "percentage points")
         summary += (
             f'<p>{escape(window["before_close"][:10])} to {escape(window["after_close"][:10])} regular closes · '
             f'<strong>{actual:+.2f}%</strong> stock return · {relative:+.2f} pp relative to '
-            f'{escape(result["benchmark"])}. {scoring}</p>'
+            f'{escape(result["benchmark"])}.</p>'
+            f'<ul><li>{stock_score}</li><li>{relative_score}</li></ul>'
         )
     else:
         summary += '<p>Return scoring is pending the completed market window.</p>'
