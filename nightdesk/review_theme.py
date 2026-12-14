@@ -49,6 +49,7 @@ body.nd-review{margin:0;background:radial-gradient(ellipse at 69% -20%,#2c2017,t
 .nd-review #micron-eps{box-sizing:border-box;min-height:2.75rem;width:min(100%,14rem);padding:.5rem .75rem;border:1px solid #846d5e;border-radius:.5rem;background:#161210;color:var(--paper);font:inherit}
 .nd-review #micron-eps:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .nd-review #micron-eps[aria-invalid=true]{border-color:#efa49a}
+.nd-review [data-share-fallback] input{box-sizing:border-box;display:block;min-height:2.75rem;width:100%;max-width:32rem;padding:.5rem .75rem;border:1px solid #846d5e;border-radius:.5rem;background:#161210;color:var(--paper);font:inherit}
 .nd-micron-actions{display:flex;flex-wrap:wrap;gap:.5rem}
 .nd-review .nd-micron-actions button{min-height:2.75rem;padding:.45rem .75rem;border:1px solid #846d5e;border-radius:.5rem;font:inherit}
 .nd-review .nd-micron-actions button[aria-pressed=true]{background:var(--gold);color:#181410;border-color:var(--gold)}

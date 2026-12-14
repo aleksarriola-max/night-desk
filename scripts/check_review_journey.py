@@ -213,6 +213,27 @@ def verify_journey(page, base_url):
     expect(checkpoint).to_have_attribute("data-copy-checkpoint", receipt["checkpoint_sha256"])
     page.remove_listener("request", collect_request)
     assert not requests, requests
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=page.evaluate("location.origin"))
+    input_field.fill("40,00")
+    expect(result).to_contain_text("+$1.85 per share")
+    page.get_by_role("button", name="Copy scenario link").press("Enter")
+    expect(page.locator("[data-share-status]")).to_contain_text("Scenario link copied")
+    scenario_url = page.evaluate("navigator.clipboard.readText()")
+    assert scenario_url == base_url + "sealed.html?scenario-eps=40.00#micron-lab"
+    visitor = page.context.browser.new_page(viewport=page.viewport_size)
+    try:
+        visitor.add_init_script("Object.defineProperty(navigator, 'clipboard', {value: undefined})")
+        visitor.goto(scenario_url)
+        expect(visitor.get_by_label("Hypothetical EPS (USD/share)")).to_have_value("40.00")
+        expect(visitor.get_by_role("status", name="Scenario result")).to_contain_text("+$1.85 per share")
+        expect(visitor.get_by_role("status", name="Scenario result")).to_contain_text("11 comparable cases")
+        visitor.get_by_role("button", name="Copy scenario link").press("Enter")
+        expect(visitor.get_by_label("Scenario link", exact=True)).to_have_value(scenario_url)
+        expect(visitor.get_by_label("Scenario link", exact=True)).to_be_focused()
+        visitor.goto(base_url + "sealed.html?scenario-eps=Infinity#micron-lab")
+        expect(visitor.get_by_label("Hypothetical EPS (USD/share)")).to_have_value("38.15")
+    finally:
+        visitor.context.close()
     page.get_by_role("link", name="Inspect checkpoint evidence").click()
     forks = page.get_by_role("region", name="One Micron checkpoint, two scenarios")
     expect(forks).to_be_focused()

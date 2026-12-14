@@ -124,7 +124,10 @@ def micron_lab(receipt, seal):
         '<p id="micron-eps-hint">Use up to five whole digits and two decimal places. A period or comma works as the decimal separator.</p>'
         '<div class="nd-micron-actions" role="group" aria-label="Example EPS values">' + ' '.join(presets) + ' '
         '<button type="reset">Restore reference</button></div>'
-        '<output id="micron-explorer-result" for="micron-eps" aria-label="Scenario result" aria-live="polite" aria-atomic="true"></output></form></section>'
+        '<output id="micron-explorer-result" for="micron-eps" aria-label="Scenario result" aria-live="polite" aria-atomic="true"></output>'
+        '<div class="nd-micron-actions"><button type="button" data-share-scenario>Copy scenario link</button>'
+        '<span role="status" data-share-status></span></div>'
+        '<label data-share-fallback hidden>Scenario link <input type="url" readonly></label></form></section>'
     )
 
 
@@ -146,6 +149,13 @@ EXPLORER_SCRIPT = """
   });
   const input = form.querySelector('input');
   const output = form.querySelector('output');
+  const share = form.querySelector('[data-share-scenario]');
+  const shareStatus = form.querySelector('[data-share-status]');
+  const shareFallback = form.querySelector('[data-share-fallback]');
+  const shareField = shareFallback.querySelector('input');
+  const epsPattern = /^(-?)([0-9]{1,5})(?:[.,]([0-9]{1,2}))?$/;
+  const shared = new URLSearchParams(location.search).get('scenario-eps');
+  if (shared && epsPattern.test(shared)) input.value = shared.replace(',', '.');
   const reference = Number(form.dataset.reference);
   const presets = [...form.querySelectorAll('[data-fork]')];
   let pendingResult;
@@ -155,7 +165,10 @@ EXPLORER_SCRIPT = """
   };
   const render = () => {
     clearTimeout(pendingResult);
-    const match = input.value.trim().match(/^(-?)([0-9]{1,5})(?:[.,]([0-9]{1,2}))?$/);
+    const match = input.value.trim().match(epsPattern);
+    share.disabled = !match;
+    shareStatus.textContent = '';
+    shareFallback.hidden = true;
     input.setAttribute('aria-invalid', String(!match));
     for (const button of presets) {
       button.setAttribute('aria-pressed', String(Boolean(match) &&
@@ -193,6 +206,23 @@ EXPLORER_SCRIPT = """
       render();
     });
   }
+  share.addEventListener('click', async () => {
+    render();
+    if (share.disabled) return;
+    const link = new URL(location.pathname, location.origin);
+    link.searchParams.set('scenario-eps', input.value.trim().replace(',', '.'));
+    link.hash = 'micron-lab';
+    try {
+      await navigator.clipboard.writeText(link.href);
+      shareStatus.textContent = 'Scenario link copied. Anyone with it can see the hypothetical EPS.';
+    } catch {
+      shareFallback.hidden = false;
+      shareField.value = link.href;
+      shareField.focus();
+      shareField.select();
+      shareStatus.textContent = 'Copy the selected scenario link.';
+    }
+  });
   form.hidden = false;
   render();
 })();
