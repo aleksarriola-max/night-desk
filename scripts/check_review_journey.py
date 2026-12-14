@@ -2,6 +2,7 @@
 import argparse
 import csv
 import json
+import sys
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from functools import partial
@@ -1344,6 +1345,7 @@ def check_review_journey(root, *, chromium=None, visual_output=None, browser_zoo
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("--chromium")
