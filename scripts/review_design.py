@@ -1,6 +1,7 @@
 """Build the public dashboard from the verified review inputs."""
 import json
 from decimal import Decimal
+from hashlib import sha256
 from html import escape
 from pathlib import Path
 from shutil import copyfile
@@ -20,6 +21,17 @@ from scripts.review_tonight import write_tonight
 from scripts.review_cover import STYLE as COVER_STYLE, SCRIPT as COVER_SCRIPT, cover_markup
 from nightdesk.review_theme import display_time, document
 from scripts import review_polish as P
+
+
+ARCHIL_RECEIPT_RUNS = {
+    "913f1855b58ceb01808b0f48ff7e50718347d2d8bb18aeb83744760421715185": 49174360864,
+    "29e6c627ffbaa2988dd3afcec147755ad455516acf40a99b3112a671ada96c4b": 49173989526,
+}
+
+
+def receipt_run(document):
+    run = ARCHIL_RECEIPT_RUNS.get(sha256(document).hexdigest())
+    return f"https://github.com/aleksarriola-max/night-desk/actions/runs/{run}" if run else ""
 
 
 def read(root, name, default):
@@ -176,20 +188,22 @@ for(const node of document.querySelectorAll('[data-countdown]')){
     micron_forks = micron_fork_comparison(micron_receipt) if micron_receipt else ""
     recovery_path = micron_path.with_name(RECOVERY_FILE)
     if recovery_path.is_file() and seal:
-        recovery_receipt = json.loads(recovery_path.read_bytes())
+        recovery_document = recovery_path.read_bytes()
+        recovery_receipt = json.loads(recovery_document)
         verify_fork_receipt(recovery_receipt, (root / SEAL_FILE).read_bytes())
-        micron_forks += micron_recovery(recovery_receipt)
+        micron_forks += micron_recovery(recovery_receipt, receipt_run(recovery_document))
         copyfile(recovery_path, root / RECOVERY_FILE)
     sweep_path = micron_path.with_name("archil-incremental-sweep.json")
     sweep = ""
     if sweep_path.is_file():
         from scripts.replay_bundle import verify_incremental_sweep
 
-        sweep_receipt = json.loads(sweep_path.read_bytes())
+        sweep_document = sweep_path.read_bytes()
+        sweep_receipt = json.loads(sweep_document)
         verify_incremental_sweep(sweep_receipt)
         if sweep_receipt["backend"] != "archil":
             raise ValueError("Proof requires an Archil workload sweep")
-        sweep = incremental_sweep(sweep_receipt)
+        sweep = incremental_sweep(sweep_receipt, receipt_run(sweep_document))
         copyfile(sweep_path, root / sweep_path.name)
     checkpoints_link = (
         '<p><a href="research.html#research-checkpoints">Research checkpoints</a></p>'

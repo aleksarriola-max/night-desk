@@ -138,7 +138,8 @@ def workload_phase_chart(samples):
     )
 
 
-def incremental_sweep(receipt):
+def incremental_sweep(receipt, run_url=""):
+    provenance = f'<p><a href="{escape(run_url)}">Open the original Archil run</a></p>' if run_url else ""
     labels = {"unchanged": "Warm · unchanged", "single": "Warm · one edit",
               "partial": "Warm · eight edits", "full": "Warm · full update", "cold": "Cold · unchanged input"}
     rows = []
@@ -174,7 +175,8 @@ def incremental_sweep(receipt):
         '<th scope="col">Detect</th><th scope="col">Replay + write</th><th scope="col">Verify + commit</th>'
         '<th scope="col">Total</th><th scope="col">Input bytes</th><th scope="col">Output bytes</th>'
         f'</tr></thead><tbody>{"".join(rows)}</tbody></table></div></details>'
-        '<p><a href="archil-incremental-sweep.json" download>Download the workload receipt</a></p></section>'
+        '<p><a href="archil-incremental-sweep.json" download>Download the workload receipt</a></p>'
+        + provenance + '</section>'
     )
 
 
@@ -227,7 +229,8 @@ def micron_fork_comparison(receipt):
     )
 
 
-def micron_recovery(receipt):
+def micron_recovery(receipt, run_url=""):
+    provenance = f'<p><a href="{escape(run_url)}">Open the original Archil run</a></p>' if run_url else ""
     result = receipt["recovery"]
     output = escape(result["restored_output_sha256"][:12])
     sibling = escape(result["sibling_after_sha256"][:12])
@@ -244,7 +247,8 @@ def micron_recovery(receipt):
         f'<dt>Reproduced output</dt><dd><code>{output}…</code></dd>'
         f'<dt>Surviving sibling output</dt><dd><code>{sibling}…</code></dd>'
         '</dl><p>One controlled stop in a scratch sandbox. Times include client calls.</p>'
-        '<a class="nd-stamp" href="micron-fork-recovery.json" download>Download the recovery receipt</a></section>'
+        '<a class="nd-stamp" href="micron-fork-recovery.json" download>Download the recovery receipt</a>'
+        + provenance + '</section>'
     )
 
 
