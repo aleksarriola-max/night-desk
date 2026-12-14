@@ -225,6 +225,25 @@ def test_staged_browser_files_keep_previous_release_during_truncated_update(tmp_
             assert wait_for_release(rollback, attempts=1, fetch=fetch) == 1
             assert b'data-nightly-run="124"' in fetch("morning-brief.html")
             assert json.loads(fetch("nightly-state.json")) == state
+
+            report["source_failures"]["filings"] = {"MU": "PRIVATE_SENTINEL"}
+            report["tickers_confirmed_for_attempted_sources"] = 1
+            artifact_c, _, identity_c = artifact_for("125", 15)
+            partial_review = tmp_path / "partial"
+            assert stage_review(rollback, artifact_c, partial_review, seal_registry=registry,
+                                **identity_c)[0] == "promoted"
+            serving = partial_review
+            assert wait_for_release(partial_review, attempts=1, fetch=fetch) == 1
+            partial_state = json.loads(fetch("nightly-state.json"))
+            assert partial_state["latest_run"]["coverage"]["status"] == "partial"
+            assert partial_state["latest_run"]["run_id"] == "125"
+            assert partial_state["latest_run"]["brief_written"] is True
+            assert partial_state["latest_brief_run"] == state["latest_brief_run"]
+            html = fetch("morning-brief.html")
+            assert b'data-nightly-run="125"' in html
+            assert b'data-nightly-cutoff="2026-12-15T10:30:00+00:00"' in html
+            assert b'data-nightly-cutoff="2026-12-14T10:30:00+00:00"' in html
+            assert b"PRIVATE_SENTINEL" not in html
         finally:
             server.shutdown()
             server_thread.join()
