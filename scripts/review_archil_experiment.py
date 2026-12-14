@@ -107,7 +107,8 @@ def reader_visibility(receipt):
         '<p>Both readers showed the previous committed brief while the interrupted version was staged. '
         'They each saw one new complete brief after recovery, and it stayed unchanged after a repeat.</p>'
         + demo +
-        '<div class="nd-table"><table><thead><tr><th scope="col">Reader</th><th scope="col">During the fault</th>'
+        '<div class="nd-table"><table><caption>Publication recovery by reader</caption>'
+        '<thead><tr><th scope="col">Reader</th><th scope="col">During the fault</th>'
         '<th scope="col">First new result after recovery dispatch</th><th scope="col">Since fault observed</th>'
         '<th scope="col">Samples</th></tr></thead>'
         f'<tbody>{"".join(rows)}</tbody></table></div>'

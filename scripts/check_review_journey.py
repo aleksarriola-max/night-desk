@@ -683,16 +683,25 @@ def verify_nested_links(page, base_url):
     proof_links.get_by_role("link", name="Did the reader see a broken brief?").click()
     expect(page).to_have_url(base_url + "proof.html#reader-visibility")
     receipt = page.request.get(base_url + "brief-reader-visibility.json").json()
+    summary = page.get_by_role("table", name="Publication recovery by reader")
+    expect(summary.locator("tbody tr")).to_have_count(len(receipt["readers"]))
     demo = page.get_by_label("Recorded publication walkthrough")
     expect(demo.get_by_text(receipt["staged_sha256"][:10], exact=True)).to_be_visible()
     expect(demo).to_contain_text(receipt["readers"]["mounted"]["during_failure"]["brief"]["path"])
     demo.get_by_text("Open the brief readers saw during the fault", exact=True).click()
     expect(demo.locator("pre").first).to_be_visible()
+    assert demo.locator("pre").first.text_content() == receipt["briefs"]["previous"]
     demo.get_by_text("2 · Retry and recover", exact=True).click()
     for reader in receipt["readers"].values():
         expect(demo.get_by_text(f'{reader["first_new_ms"] / 1000:.3f} s', exact=True)).to_be_visible()
     demo.get_by_text("Open the recovered brief", exact=True).click()
     expect(demo.locator("pre").last).to_be_visible()
+    assert demo.locator("pre").last.text_content() == receipt["briefs"]["recovered"]
+    source = page.get_by_role("link", name="Download reader timeline and full hashes")
+    with page.expect_download() as download:
+        source.press("Enter")
+    assert download.value.suggested_filename == "brief-reader-visibility.json"
+    assert download.value.path().read_bytes() == page.request.get(base_url + download.value.suggested_filename).body()
     page.get_by_text("Inspect each recovery probe", exact=True).click()
     probes = page.get_by_role("table", name="Observed reader results during recovery")
     expect(probes.locator("tbody tr")).to_have_count(sum(len(entry["polls"]) for entry in receipt["readers"].values()))
