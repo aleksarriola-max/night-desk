@@ -268,7 +268,11 @@ def event_card(event, micron_reference, metadata, *, micron_deadline=None, calen
     )
 
 
-def brief_visit_section(nightly_state, *, has_archived_brief=False):
+def brief_visit_section(nightly_state, *, has_archived_brief=False, has_recovery_receipt=False):
+    recovery = (
+        '<p><a href="proof.html#reader-visibility">See what readers opened during a test publication failure</a>.</p>'
+        if has_recovery_receipt else ""
+    )
     run = (nightly_state or {}).get("latest_brief_run")
     if not run:
         archived = (' <a href="#archived-research-brief">Read the archived Morning Brief</a>.'
@@ -276,7 +280,7 @@ def brief_visit_section(nightly_state, *, has_archived_brief=False):
         return (
             '<section class="nd-card" data-brief-visit><h2>Brief availability</h2>'
             '<p>No complete nightly brief is available for a visit-to-visit comparison.'
-            + archived + '</p></section>'
+            + archived + '</p>' + recovery + '</section>'
         )
     identity = ":".join(str(run.get(key) or "") for key in ("run_id", "run_attempt", "as_of"))
     return (
@@ -284,7 +288,8 @@ def brief_visit_section(nightly_state, *, has_archived_brief=False):
         '<h2>Since your last visit</h2><p data-brief-visit-summary role="status">'
         'This review contains the most recent complete brief available in the publication.</p>'
         '<ul data-visit-links aria-label="Filings to review" hidden></ul>'
-        '<p>Visit history stays on this device. This comparison covers the available complete brief.</p></section>'
+        '<p>Visit history stays on this device. This comparison covers the available complete brief.</p>'
+        + recovery + '</section>'
     )
 
 
@@ -504,7 +509,8 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
             + archived_brief + '</details>'
         )
     save_page("morning-brief.html", "Morning brief", "Verified overnight research",
-              brief_visit_section(nightly_state, has_archived_brief=bool(archived_brief))
+              brief_visit_section(nightly_state, has_archived_brief=bool(archived_brief),
+                                  has_recovery_receipt=(root / "brief-reader-visibility.json").is_file())
               + personal_desk(calendar_feed, heading="Your watchlist brief", nightly_state=nightly_state,
                               observations_feed=observations_feed, show_upcoming=True, micron_reference=micron_reference)
               + coverage_gaps(nightly_state) + eps_visit + nightly + brief_filters + nightly_filing_section(nightly_state)

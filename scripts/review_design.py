@@ -123,9 +123,6 @@ for(const node of document.querySelectorAll('[data-countdown]')){
     candidate = root / "earnings-calendar.json"
     calendar_feed = load_calendar(candidate if candidate.is_file() else CALENDAR)
     events = calendar_events(calendar_feed)
-    write_workspaces(root, report, calendar_feed=calendar_feed, micron_reference=ref if seal else None,
-                     micron_deadline=scheduled if seal else None, festive=festive,
-                     nightly=nightly, observations_feed=observations_feed, nightly_state=nightly_state, night=latest)
     illustration = Path(__file__).resolve().parents[1] / "docs/img/hero.png"
     write_tonight(root, report=report, latest=latest, nightly=nightly, nightly_state=nightly_state,
                   calendar_feed=calendar_feed, observations_feed=observations_feed, replay=replay if nvidia_featured else (),
@@ -171,6 +168,9 @@ for(const node of document.querySelectorAll('[data-countdown]')){
             copyfile(archived, root / name)
     benchmark = read(root, "archil-replay-benchmark.json", {})
     visibility = read(root, "brief-reader-visibility.json", {})
+    write_workspaces(root, report, calendar_feed=calendar_feed, micron_reference=ref if seal else None,
+                     micron_deadline=scheduled if seal else None, festive=festive,
+                     nightly=nightly, observations_feed=observations_feed, nightly_state=nightly_state, night=latest)
     repeat_path = Path(__file__).resolve().parents[1] / "docs/evidence/brief-reader-visibility-repeat.json"
     visibility_repeat = ""
     if repeat_path.is_file():
