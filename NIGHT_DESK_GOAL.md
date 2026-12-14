@@ -156,7 +156,11 @@ En Windows pasaron las 234 pruebas de Python de esta revisión. Chromium verific
 
 - En Chrome, al activar el escenario de EPS superior de Micron, el historial de voz del Narrador registró la variación frente a la guía, los 11 casos comparables y los rangos históricos de la acción y frente al Nasdaq.
 - Para Morning Brief se abrieron dos ediciones simuladas en el mismo perfil y origen local. Chrome mostró un filing nuevo al abrir la segunda, pero el historial del Narrador solo registró la carga de la página. Con la corrección de `6839a8f`, la misma secuencia registró el anuncio de un filing nuevo sin mover el foco al aviso. Pasó también el recorrido automatizado con el brief retenido a 390 y 1440 px.
-- La prueba comprobó la transcripción del lector de pantalla integrado en Windows. Quedan por probar el anuncio de validación del EPS, otros lectores y el recorrido desde el sitio público.
+- La prueba comprobó la transcripción del lector de pantalla integrado en Windows. El historial de Narrador también registró la instrucción para corregir un EPS inválido después de escribir texto en el campo. Quedan por probar otros lectores y el recorrido desde el sitio público.
+
+### Último turno programado observado en producción
+
+La descarga de la corrida programada 49196172877 contiene un `run-report.json` que identifica el commit 02c0d5a y la expresión `30 10 * * *`. GitHub registró el inicio a las 02:06:50 UTC del 14 de diciembre. El informe del agente quedó fechado a las 02:07:33 UTC. Se confirmaron 20 de 20 empresas para las fuentes intentadas, se verificaron cero cambios y el informe registró que no se publicó otro brief. La corrida tiene un artefacto interno del sitio. Sigue pendiente observar un turno del código del PR con la proyección pública estructurada y comprobar la cadencia real. [Corrida programada](https://github.com/aleksarriola-max/night-desk/actions/runs/49196172877) · [Informe descargado](https://github.com/aleksarriola-max/night-desk/actions/runs/49196172877/artifacts/16710576477)
 
 ## Resultado
 
