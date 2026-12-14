@@ -66,7 +66,16 @@ def parse_announced_call(raw, *, known_date=None):
         if not year and known_date is None:
             continue
         hour, minute, meridiem, zone = when.groups()
-        stamp = f"{month[:3]} {dd} {year or known_date.year} {hour}:{minute or '00'} {meridiem.upper()}M"
+        if year:
+            call_year = int(year)
+        else:
+            call_year = known_date.year
+            month_name = month[:3].lower()
+            if known_date.month == 12 and month_name == "jan":
+                call_year += 1
+            elif known_date.month == 1 and month_name == "dec":
+                call_year -= 1
+        stamp = f"{month[:3]} {dd} {call_year} {hour}:{minute or '00'} {meridiem.upper()}M"
         local = datetime.strptime(stamp, "%b %d %Y %I:%M %p").replace(tzinfo=ZoneInfo(CLOCKS[zone[0].lower()]))
         if not year and abs((local.date() - known_date).days) > 31:
             continue

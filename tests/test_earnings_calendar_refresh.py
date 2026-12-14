@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
@@ -79,7 +79,17 @@ def test_calendar_revisions_and_failed_refresh_retains_known_call():
     assert b"UID:MU-Q1-FY2027@night-desk" in confirmed and b"UID:MU-Q1-FY2027@night-desk" in invite
 
 
+@pytest.mark.parametrize("known, announcement, expected", [
+    (date(2026, 12, 29), b"<p>Earnings call on January 4 at 8:00 a.m. ET</p>", "2027-01-04T08:00:00-05:00"),
+    (date(2027, 1, 4), b"<p>Earnings call on December 30 at 5:00 p.m. ET</p>", "2026-12-30T17:00:00-05:00"),
+])
+def test_yearless_revision_can_cross_new_year(known, announcement, expected):
+    assert parse_announced_call(announcement, known_date=known) == expected
+
+
 def test_ambiguous_call_is_not_imported():
+    with pytest.raises(ValueError, match="unambiguous"):
+        parse_announced_call(b"<p>The conference call will begin at 5 p.m. ET.</p>", known_date=date(2026, 12, 17))
     with pytest.raises(ValueError, match="unambiguous"):
         parse_announced_call(b"<p>Conference call on November 1, 2026 at 1:30 a.m. ET</p>")
     with pytest.raises(ValueError, match="unambiguous"):
