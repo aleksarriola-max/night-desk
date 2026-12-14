@@ -231,10 +231,12 @@ def cmd_run(a):
     if discover_transcripts:
         from .transcript import discover_amd_transcripts, discover_nvidia_transcripts
 
+        planned_discovery = {row["ticker"] for row in (transcript_rows or ()) if row.get("source") is None}
+
         def check_transcript_index(ticker, discover, stage):
             start = time.monotonic()
             report = {"ticker": ticker, "status": "skipped"}
-            if ticker in expected:
+            if ticker in expected or ticker in planned_discovery:
                 try:
                     report = {**discover(), "status": "completed"}
                 except (OSError, ValueError) as exc:
@@ -902,7 +904,7 @@ def main():
     s = sp.add_parser("run", help="run the whole night shift")
     s.add_argument("--watchlist"); s.add_argument("--shards", type=int, default=4)
     s.add_argument("--as-of", help="YYYY-MM-DD: replay the world as of that date (filings only)")
-    s.add_argument("--discover-transcripts", action="store_true", help="discover transcripts for watchlisted AMD")
+    s.add_argument("--discover-transcripts", action="store_true", help="check supported publisher indexes for watchlisted issuers and planned index lookups")
     s.add_argument("--transcript-plan", help="verify and archive authorized publisher locators during the live run")
     s.add_argument("--lookback", type=int, default=45); s.add_argument("--no-earnings", action="store_true"); s.add_argument("--no-insiders", action="store_true")
     s.add_argument("--seed-estimates", type=int, metavar="DAYS", help="with --as-of: seed consensus snapshots from Yahoo's own trend table N days back (labeled backfill)")

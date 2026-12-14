@@ -75,6 +75,8 @@ python -c 'import json; from pathlib import Path; from scripts.replay_bundle imp
 
 El turno automático del 14 de diciembre registró el intento a las 02:07:33 UTC. Confirmó 20 de 20 emisores para cada fuente de filings, earnings e insiders, con cero cambios verificados. No promovió una alerta nueva. La prueba de transcripciones verificó cinco entradas de NVIDIA y dos de Micron. Las 14 entradas de AMD quedaron en estado `index_unavailable`. El disparo figura como programado y el informe conserva el cron de las 10:30 UTC. La hora observada y el cron declarado siguen siendo distintos. [Corrida programada](https://github.com/aleksarriola-max/night-desk/actions/runs/49196172877)
 
+El diagnóstico posterior confirmó que el turno omitió la consulta a AMD al excluirlo de la watchlist general, aunque el plan pedía búsquedas en su índice. La corrección permite la consulta cuando el plan la solicita. En una comprobación local de solo lectura se verificaron los 14 localizadores y sus huellas contra las fuentes oficiales de AMD. Queda pendiente observar el arreglo en un turno programado de Archil.
+
 ## Resultado
 
 Un analista puede abrir el brief de la mañana y reconstruir qué sabía Night Desk antes del reporte, qué publicó la compañía, qué dijo la dirección, qué hizo la acción y qué evidencia cambiaría la tesis. Un segundo analista puede repetir el flujo con los mismos insumos y comprobar cada afirmación material.
