@@ -3,6 +3,21 @@ import pytest
 from scripts.replay_bundle import create_manifest, verify_manifest
 
 
+def test_offline_verifier_checks_dynamic_compare_observation_links(tmp_path):
+    from scripts.replay_bundle import verify_offline_links
+
+    names = {"compare.html": None, "release.html": None}
+    (tmp_path / "compare.html").write_text(
+        '<tr data-release-evidence="release.html#obs-adjusted_eps"></tr>', encoding="utf-8"
+    )
+    release = tmp_path / "release.html"
+    release.write_text('<tr id="obs-adjusted_eps"></tr>', encoding="utf-8")
+    verify_offline_links(tmp_path, names)
+    release.write_text('<tr id="obs-other"></tr>', encoding="utf-8")
+    with pytest.raises(ValueError, match="release.html#obs-adjusted_eps"):
+        verify_offline_links(tmp_path, names)
+
+
 def test_reader_visibility_rejects_interrupted_draft_as_a_committed_brief():
     import json
     from pathlib import Path

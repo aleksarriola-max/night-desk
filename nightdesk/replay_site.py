@@ -791,7 +791,8 @@ def write_replay_comparison(bundles, destination, *, review_overview=None, festi
             }))
             relative_move = f'{Decimal(raw_relative):+.2f} pp' if raw_relative is not None else "Unavailable"
             eps_rows.append(f'<tr data-eps="{direction.lower()}" data-move="{reaction}" {relative_filter} {reference_filter} {threshold_filter} {filters} '
-                            f'data-reference-observation="{reference_key}" data-export="{export}">'
+                            f'data-reference-evidence="{escape(link)}#obs-{reference_key}" '
+                            f'data-release-evidence="{release_link}#obs-adjusted_eps" data-export="{export}">'
                             f'<th scope="row"><a href="{escape(link)}">{name}</a></th>'
                             f'<td>{estimate}<br>{reference_link}</td>'
                             f'<td>{actual}{basis_note}</td><td>{surprise}</td>'
@@ -978,7 +979,8 @@ const comparisonChoices = [...(comparison?.querySelectorAll("[data-compare-choic
 const comparisonPoints = document.querySelectorAll("[data-compare-id]");
 const eventRecords = new Map(Array.from(document.querySelectorAll("#eps-comparison tr[data-export]"), row => {
     const data = JSON.parse(row.dataset.export);
-    data.reference_observation = row.dataset.referenceObservation;
+    data.reference_evidence = row.dataset.referenceEvidence;
+    data.release_evidence = row.dataset.releaseEvidence;
     return [data.replay_sha256, {row, data}];
 }));
 function eventLabel(data) {
@@ -1024,12 +1026,12 @@ function drawComparison() {
     const number = new Intl.NumberFormat("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
     const metric = (value, unit) => value === null || value === undefined ? "Unavailable" : number.format(value) + unit;
     const fields = [
-        ["EPS reference", data => data.reference_label, "Reference evidence", data => data.case_replay_path + "#obs-" + data.reference_observation],
+        ["EPS reference", data => data.reference_label, "Reference evidence", data => data.reference_evidence],
         ["Reference EPS basis", data => data.reference_eps_basis || data.eps_share_basis || "Unspecified"],
         ["Reported EPS basis", data => data.reported_eps_basis || data.eps_share_basis || "Unspecified"],
         ["Reference EPS", data => metric(data.reference_eps_usd_per_share, " USD/share")],
         ["Reported EPS", data => metric(data.reported_eps_usd_per_share, " USD/share"), "Release evidence",
-            data => data.case_replay_path.replace(/[^/]+$/, "release.html#obs-adjusted_eps")],
+            data => data.release_evidence],
         ["EPS surprise in dollars", data => metric(data.eps_surprise_usd_per_share, " USD/share")],
         ["EPS surprise", data => metric(data.eps_surprise_pct, "%")],
         ["Next-close stock return", data => metric(data.stock_return_pct, "%"), "Market evidence",
