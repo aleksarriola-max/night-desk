@@ -97,6 +97,14 @@ Se descargó anónimamente el ZIP público fijado a e3b0720 y se reconstruyeron 
 
 Las reglas de Archil piden un repositorio público con README, un proyecto construido en Archil, un demo de YouTube accesible por enlace y una publicación en X con ambos enlaces, @archildata y #ArchilHolidayHack. El plazo oficial de X es el 14 de diciembre a las 11:59 p. m. del Pacífico. La medición en producción y la prueba con participantes forman parte de la meta de producto de Night Desk. [Reglas oficiales](https://archil.com/holiday-hackathon)
 
+### Quinta vuelta, base bfc3894
+
+| Área | Evidencia | Criterio abierto |
+| --- | --- | --- |
+| Personalización y accesibilidad | El recorrido de Chrome abre el escritorio con teclado, sigue Micron, entrega el foco a la llamada confirmada y continúa al laboratorio. El control se ejecuta con un brief anterior y una corrida parcial simulada. [CI](https://github.com/aleksarriola-max/night-desk/actions/runs/49295593193) | Observación con una persona nueva y escucha de los anuncios del laboratorio. |
+| Calendario e investigación | La ficha, el escritorio y la descarga distinguen la última hora conocida. La descarga confirmada se probó desde Chrome. El simulador muestra diferencia de EPS en dólares y porcentaje. El recorrido a 200 % verificó la navegación por teclado y los sellos se comprobaron al reconstruir el paquete. | Informe oficial de Micron, cierre regular posterior y observación del plan de AMD en una corrida programada. |
+| Archil y publicación | El ensayo aislado verificó 373 archivos y el turno parcial de EDGAR registró un cambio. Chromium comprobó que Morning Brief indicaba la ausencia de un brief completo. La conservación de un brief previo pasó en un escenario de prueba separado. [Ensayo aislado](https://github.com/aleksarriola-max/night-desk/actions/runs/49294265365) | Confirmar la pareja de brief e informe estructurado en producción. La última corrida programada observada sigue en la revisión 02c0d5a de main. [Corrida programada](https://github.com/aleksarriola-max/night-desk/actions/runs/49196172877) |
+
 ## Resultado
 
 Un analista puede abrir el brief de la mañana y reconstruir qué sabía Night Desk antes del reporte, qué publicó la compañía, qué dijo la dirección, qué hizo la acción y qué evidencia cambiaría la tesis. Un segundo analista puede repetir el flujo con los mismos insumos y comprobar cada afirmación material.
