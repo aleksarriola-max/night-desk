@@ -24,6 +24,18 @@ En cada vuelta, revisar todas las áreas de la tabla con la revisión y los arte
 | Operación y workflows | CI verifica la revisión, staging reproduce un turno histórico y el PR separa verificación de despliegue. | Tras autorización, comprobar en producción qué brief ve el lector durante la promoción y el rollback. Registrar primera verificación pública, ID de corrida y huella del paquete. |
 | Entrega de hackathon | Hay un video narrado local, borrador de publicación y una reconstrucción desde el ZIP público. | Confirmar acceso anónimo al video y a la versión que se mencione en la entrada. Toda publicación y despliegue requieren autorización. |
 
+### Primera vuelta, base 95289c4
+
+| Área | Evidencia de esta vuelta | Siguiente verificación |
+| --- | --- | --- |
+| Experiencia | Chrome confirmó que una watchlist funciona dentro de la página con almacenamiento bloqueado y que se puede exportar. | Observar si una primera visita descubre cómo seguir a Micron y cómo abrir la fuente sin ayuda. |
+| UI y accesibilidad | Chrome verificó el foco de los cinco destinos de Proof, controles de Micron de al menos 44 px y el recorrido a 390 y 1440 px. | Probar los anuncios del formulario y los cambios de foco con un lector de pantalla. |
+| Frontend | El recorrido comprueba que la elección de un ejemplo, la edición del EPS y la restauración de la referencia actualizan el resultado. | Revisar la restauración del contexto al volver del laboratorio al calendario filtrado. |
+| Investigación y Micron | El paquete verificó 53 replays, los 370 archivos y los sellos originales. El explorador muestra el tamaño y la ausencia de muestra junto al EPS. | Conciliar con el EPS y los cierres observados cuando estén disponibles. |
+| Backend y Archil | El verificador acepta los dos recibos originales y rechaza tiempos manipulados. Los sellos y recibos archivados no cambiaron en esta vuelta. | Verificar la evidencia accesible desde el mismo paquete que se utilizará para entregar la aplicación. |
+| Workflows y operación | El staging local validó un turno parcial tras el rollback, preservó el último brief completo y mostró las dos fechas por separado. | Medir esa distinción en la entrega pública cuando se autorice. |
+| Entrega | La rama de revisión y su ZIP de código son públicos. El video local corresponde a una revisión anterior fijada. | Mantener explícita la referencia del video y verificar los enlaces externos si se autoriza publicarlos. |
+
 ## Resultado
 
 Un analista puede abrir el brief de la mañana y reconstruir qué sabía Night Desk antes del reporte, qué publicó la compañía, qué dijo la dirección, qué hizo la acción y qué evidencia cambiaría la tesis. Un segundo analista puede repetir el flujo con los mismos insumos y comprobar cada afirmación material.
