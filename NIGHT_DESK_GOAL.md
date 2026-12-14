@@ -152,6 +152,12 @@ En Windows pasaron las 234 pruebas de Python de esta revisión. Chromium verific
 | Archil y continuidad | El ensayo aislado sobre 0ef263e obtuvo un cambio verificado con cobertura parcial y conservó seis hallazgos. Chrome volvió a abrir la edición archivada con el código corregido. El archivo de la edición coincidió byte por byte con el del ensayo. [Ejecución](https://github.com/aleksarriola-max/night-desk/actions/runs/49327382704) · [Artefacto](https://github.com/aleksarriola-max/night-desk/actions/runs/49327382704/artifacts/16777030581) | Observar un turno programado con informe estructurado y verificar su promoción desde la URL pública tras autorización. |
 | Investigación y entrega | Los dos sellos originales se verificaron durante la compilación de 374 archivos y 53 replays. La prueba de retorno posterior a la llamada verificó el acceso al estado pendiente mediante un reloj de prueba. | Contrastar el reporte y el siguiente cierre real con los sellos, verificar la reproducción pública del video y confirmar la inscripción. |
 
+### Verificación con Narrador de Windows
+
+- En Chrome, al activar el escenario de EPS superior de Micron, el historial de voz del Narrador registró la variación frente a la guía, los 11 casos comparables y los rangos históricos de la acción y frente al Nasdaq.
+- Para Morning Brief se abrieron dos ediciones simuladas en el mismo perfil y origen local. Chrome mostró un filing nuevo al abrir la segunda, pero el historial del Narrador solo registró la carga de la página. Con la corrección de `6839a8f`, la misma secuencia registró el anuncio de un filing nuevo sin mover el foco al aviso. Pasó también el recorrido automatizado con el brief retenido a 390 y 1440 px.
+- La prueba comprobó la transcripción del lector de pantalla integrado en Windows. Quedan por probar el anuncio de validación del EPS, otros lectores y el recorrido desde el sitio público.
+
 ## Resultado
 
 Un analista puede abrir el brief de la mañana y reconstruir qué sabía Night Desk antes del reporte, qué publicó la compañía, qué dijo la dirección, qué hizo la acción y qué evidencia cambiaría la tesis. Un segundo analista puede repetir el flujo con los mismos insumos y comprobar cada afirmación material.
