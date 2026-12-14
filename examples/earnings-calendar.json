@@ -9,7 +9,7 @@
       "call_at": "2026-12-14T17:00:00-05:00",
       "release_note": "Results after market close",
       "source_url": "https://investor.oracle.com/investor-news/news-details/2026/Oracle-Sets-the-Date-for-its-Second-Quarter-Fiscal-Year-2027-Earnings-Announcement/",
-      "checked_at": "2026-12-14T06:30:17.291557+00:00",
+      "checked_at": "2026-12-14T12:31:33.384795+00:00",
       "source_sha256": "0713d00cb36014d6bf3051996a4d60d45e6848ec43581289056eecaa9dc74b01",
       "release_window": "after-close"
     },
@@ -20,8 +20,8 @@
       "call_at": "2026-12-17T08:00:00-05:00",
       "release_note": "Results before the call",
       "source_url": "https://newsroom.accenture.com/news/2026/accenture-to-announce-first-quarter-fiscal-2027-results",
-      "checked_at": "2026-12-14T06:30:17.291557+00:00",
-      "source_sha256": "9e924254cf8d24003860f1e21a59aa34acedd889cdd5ca89730bdcfaeb5bf012",
+      "checked_at": "2026-12-14T12:31:33.384795+00:00",
+      "source_sha256": "56e979e7e1d541adced0c394d59b2c5e739267c81917c9b41075de41bf2f760a",
       "release_window": "before-call"
     },
     {
@@ -31,7 +31,7 @@
       "call_at": "2026-12-17T16:30:00-05:00",
       "release_note": "Historical EPS scenarios available",
       "source_url": "https://investors.micron.com/news/press-release/2026/Micron-Technology-to-Report-Fiscal-First-Quarter-Results-on-December-17-2026/",
-      "checked_at": "2026-12-14T06:30:17.291557+00:00",
+      "checked_at": "2026-12-14T12:31:33.384795+00:00",
       "source_sha256": "d053925470a7ab01f388023c051443069148325955102084521535d2c2015b5f"
     },
     {
@@ -41,13 +41,13 @@
       "call_at": "2026-12-17T17:00:00-05:00",
       "release_note": "Results scheduled around 4:15 PM ET",
       "source_url": "https://investors.nikeinc.com/investors/news-events-and-reports/investor-news/investor-news-details/2026/NIKE-Inc--Announces-Second-Quarter-Fiscal-2027-Earnings-and-Conference-Call/default.aspx",
-      "checked_at": "2026-12-14T06:30:17.291557+00:00",
-      "source_sha256": "ee52e2c1a778c69668444131c0c09bbe0f837cb1e6797504a32340d2b35e543e",
+      "checked_at": "2026-12-14T12:31:33.384795+00:00",
+      "source_sha256": "2dc92ec3eaeff7bb78b81d47745a58512b18452107d0e1c6c626e87a7232dcc6",
       "release_window": "after-close"
     }
   ],
   "discovery": {
-    "checked_at": "2026-12-14T06:30:17.291557+00:00",
+    "checked_at": "2026-12-14T12:31:33.384795+00:00",
     "issuers": [
       {
         "ticker": "ACN",
