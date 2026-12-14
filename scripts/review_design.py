@@ -119,7 +119,7 @@ for(const node of document.querySelectorAll('[data-countdown]')){
     nightly_state = read(root, "nightly-state.json", {})
     nightly = nightly_status(nightly_state)
     observations_feed = replay_observations(root)
-    (root / "replay-observations.json").write_text(json.dumps(observations_feed, indent=2) + "\n", encoding="utf-8")
+    (root / "replay-observations.json").write_text(json.dumps(observations_feed, indent=2) + "\n", encoding="utf-8", newline="\n")
     candidate = root / "earnings-calendar.json"
     calendar_feed = load_calendar(candidate if candidate.is_file() else CALENDAR)
     events = calendar_events(calendar_feed)
@@ -145,7 +145,7 @@ for(const node of document.querySelectorAll('[data-countdown]')){
                      + envelope + '</div>' + (micron_outcome(root, SEAL_FILE) if seal else '') + (micron_lab(micron_receipt, seal) if micron_receipt else '') + '<div class="nd-seal-chart">'
                      + card("Seal 1 · Historical next-close return", "If Micron beats its own guidance", seal_range)
                      + '</div>' + (P.seal_steps() if seal else '') + (P.humanize_times(sealed) if sealed else '<p>No pre-release seals are included in this bundle.</p>'))
-    (root / "sealed.html").write_text(document("Sealed before release", sealed_screen, "sealed.html", festive=festive, script=countdown + EXPLORER_SCRIPT), encoding="utf-8")
+    (root / "sealed.html").write_text(document("Sealed before release", sealed_screen, "sealed.html", festive=festive, script=countdown + EXPLORER_SCRIPT), encoding="utf-8", newline="\n")
     proof_intro = hero("Trust · Proof on Archil", "The machine forgets.<br><em>The disk doesn’t.</em>",
                        "<p>Fresh executions recover archived state and recheck the evidence on the same disk.</p>")
     diagram = ""
@@ -240,13 +240,13 @@ for(const node of document.querySelectorAll('[data-countdown]')){
                          '<dt>Source quality</dt><dd>Open the original citation to inspect its timing, basis and scope.</dd></dl>'
                          '<a class="nd-stamp" href="bundle-manifest.json">Bundle hashes</a>')
                   + '</div>' + proof + checkpoints_link)
-    (root / "proof.html").write_text(document("Proof on Archil", proof_body, "proof.html", festive=festive), encoding="utf-8")
+    (root / "proof.html").write_text(document("Proof on Archil", proof_body, "proof.html", festive=festive), encoding="utf-8", newline="\n")
     if illustration.is_file():
         copyfile(illustration, root / "night-desk-hero.png")
         cover = cover_markup(report, latest, nightly_run=nightly_state.get("latest_run"),
                              featured_replay=nvidia_featured, has_recovery_demo=visibility.get("status") == "passed")
         page = document("Night Desk", cover, "", festive=festive, script=COVER_SCRIPT)
-        (root / "hero.html").write_text(page.replace("</style>", COVER_STYLE + "</style>", 1), encoding="utf-8")
+        (root / "hero.html").write_text(page.replace("</style>", COVER_STYLE + "</style>", 1), encoding="utf-8", newline="\n")
     listing = []
     with_current_call = with_qa = 0
     for case in reversed(cases):
@@ -274,7 +274,7 @@ for(const node of document.querySelectorAll('[data-countdown]')){
                + f'{with_qa} cite Q&amp;A. See each case below for its coverage.</p></section>'
                + P.replay_strips(root, cases, study, featured_replay=nvidia_featured)
                + f'<details class="nd-card"><summary>All replays as a list</summary><ul>{"".join(listing)}</ul></details>')
-    (root / "replays.html").write_text(document("Earnings replays", catalog, "replays.html", festive=festive), encoding="utf-8")
+    (root / "replays.html").write_text(document("Earnings replays", catalog, "replays.html", festive=festive), encoding="utf-8", newline="\n")
     write_ask_page(root, events=events, nightly_state=nightly_state,
                    micron_receipt=micron_receipt, festive=festive, featured_replay=nvidia_featured,
                    observations_feed=observations_feed, replay=replay if nvidia_featured else (),
@@ -286,6 +286,6 @@ for(const node of document.querySelectorAll('[data-countdown]')){
                    '<p>The curated NVIDIA case is unavailable in this bundle.</p>'
                    '<a href="replays.html">Browse the available replays</a></section>')
         (root / "earnings.html").write_text(document("Earnings replay", content, "replays.html", festive=festive),
-                                            encoding="utf-8")
+                                            encoding="utf-8", newline="\n")
     write_comparison_review(root, cases, study, festive=festive)
-    (root / "agent.html").write_text(document("Ask your agent", P.agent_page(latest), "agent.html", festive=festive), encoding="utf-8")
+    (root / "agent.html").write_text(document("Ask your agent", P.agent_page(latest), "agent.html", festive=festive), encoding="utf-8", newline="\n")

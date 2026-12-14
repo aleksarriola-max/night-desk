@@ -125,4 +125,4 @@ def write_tonight(root, *, report, latest, nightly, nightly_state, events, obser
         dashboard += '<p><a href="hero.html">About Night Desk</a></p>'
     script = countdown + LEGACY_REVIEW_LINKS + WATCH_SCRIPT + P.DRAWER + FRESHNESS_SCRIPT
     page = document("Tonight", dashboard, "review.html", festive=festive, script=script, extra_style=WATCH_STYLE)
-    (root / "review.html").write_text(page, encoding="utf-8")
+    (root / "review.html").write_text(page, encoding="utf-8", newline="\n")

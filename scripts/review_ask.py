@@ -151,4 +151,4 @@ def write_ask_page(root, *, events, nightly_state, micron_receipt, festive, feat
                         "[data-ask-form]{margin-bottom:1rem}[data-ask-form] input{width:min(100%,24rem);box-sizing:border-box}"
                         "#nd-mcp-command{white-space:pre-wrap;overflow-wrap:anywhere}"
                     ))
-    (root / "ask.html").write_text(page, encoding="utf-8")
+    (root / "ask.html").write_text(page, encoding="utf-8", newline="\n")

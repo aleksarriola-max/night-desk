@@ -229,7 +229,7 @@ addEventListener('hashchange',showStage);showStage();
     )
     page = document("NVIDIA earnings replay", content, "replays.html", festive=festive,
                     script=script + P.DRAWER, leading_style=stage_style)
-    (root / "earnings.html").write_text(page, encoding="utf-8")
+    (root / "earnings.html").write_text(page, encoding="utf-8", newline="\n")
 
 
 def replay_highlight(stage, *, call_comparison=""):

@@ -62,7 +62,7 @@ def load_night(root):
     from nightdesk.public_latest_night import public_latest_night
 
     data = public_latest_night(json.loads(source.read_bytes()))
-    (root / "latest-night.json").write_text(json.dumps(data, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    (root / "latest-night.json").write_text(json.dumps(data, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     runs = data.get("runs") or []
     if not runs:
         return None

@@ -143,7 +143,7 @@ def write_replay_site(results, outdir, history=None, *, case_input=None, history
         scenarios = scenario_preview_with_thresholds(results[0], prior)
         alternatives = scenarios["threshold_alternatives"]
         (outdir / "pre-release-scenarios.json").write_text(
-            json.dumps(scenarios, indent=2) + "\n", encoding="utf-8",
+            json.dumps(scenarios, indent=2) + "\n", encoding="utf-8", newline="\n",
         )
     timeline = PHASES[:len(results)]
     if len(results) == len(PHASES) and "after_close" not in results[2]["observations"]:
@@ -161,10 +161,10 @@ def write_replay_site(results, outdir, history=None, *, case_input=None, history
         if phase == 0 and not has_reference:
             panel = '<p>No pre-release EPS reference has been verified on a comparable basis for this event.</p>'
         html = render_phase(data, phase, timeline, panel, input_available=case_input is not None)
-        (outdir / filename).write_text(html, encoding="utf-8")
+        (outdir / filename).write_text(html, encoding="utf-8", newline="\n")
     if case_input is not None:
         (outdir / "input.json").write_bytes(case_input)
-    (outdir / "replay.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+    (outdir / "replay.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8", newline="\n")
     return outdir / PHASES[0][0]
 
 
@@ -1394,5 +1394,5 @@ summary:focus-visible {{outline:3px solid #98562c;outline-offset:3px}}
 <p>Each market page shows the two regular closes used for that event. The window can include additional news.</p>
 {eps}
 {hyperscale}
-</section></main>{filters_script}{footer}</body></html>""", encoding="utf-8")
+</section></main>{filters_script}{footer}</body></html>""", encoding="utf-8", newline="\n")
     return destination

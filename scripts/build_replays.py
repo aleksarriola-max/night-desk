@@ -64,13 +64,13 @@ def build_collection(source, destination, disk=None):
 
     write_replay_comparison(bundles, destination / "compare.html")
     (destination / "return-study.json").write_text(
-        json.dumps(validate(completed), indent=2) + "\n", encoding="utf-8",
+        json.dumps(validate(completed), indent=2) + "\n", encoding="utf-8", newline="\n",
     )
     (destination / "return-threshold-study.json").write_text(
-        json.dumps(threshold_sensitivity(completed), indent=2) + "\n", encoding="utf-8",
+        json.dumps(threshold_sensitivity(completed), indent=2) + "\n", encoding="utf-8", newline="\n",
     )
     (destination / "replay-cases.json").write_text(
-        json.dumps(cases_index, indent=2) + "\n", encoding="utf-8",
+        json.dumps(cases_index, indent=2) + "\n", encoding="utf-8", newline="\n",
     )
     checks_source = source / "research-checks.json"
     if checks_source.is_file():
@@ -79,7 +79,7 @@ def build_collection(source, destination, disk=None):
         specifications = json.loads(checks_input)
         by_case = {entry["case"]: report for entry, report in zip(cases_index, completed, strict=True)}
         (destination / "research-checks.json").write_text(
-            json.dumps(evaluate_checks(specifications, by_case), indent=2) + "\n", encoding="utf-8",
+            json.dumps(evaluate_checks(specifications, by_case), indent=2) + "\n", encoding="utf-8", newline="\n",
         )
     for version in (source / "upcoming" / "training-versions").glob("*.json"):
         archived = destination / "training-versions" / version.name

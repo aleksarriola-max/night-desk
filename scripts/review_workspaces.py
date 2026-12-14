@@ -939,12 +939,12 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
         content = (f'<header class="nd-hero"><div><div class="nd-label">{label}</div><h1>{title}</h1></div></header>'
                    f'<div class="nd-workspace">{watch_controls()}{body}{empty}</div>')
         page = document(title, content, filename, festive=festive, script=SCRIPT + P.DRAWER + FRESHNESS_SCRIPT)
-        (root / filename).write_text(page.replace("</style>", STYLE + "</style>", 1), encoding="utf-8")
+        (root / filename).write_text(page.replace("</style>", STYLE + "</style>", 1), encoding="utf-8", newline="\n")
 
     events = calendar_events(calendar_feed)
     for filename, payload in calendar_downloads(calendar_feed).items():
         (root / filename).write_bytes(payload)
-    (root / "earnings-calendar.json").write_text(json.dumps(calendar_feed, indent=2) + "\n", encoding="utf-8")
+    (root / "earnings-calendar.json").write_text(json.dumps(calendar_feed, indent=2) + "\n", encoding="utf-8", newline="\n")
 
     archive_day = date.fromisoformat(events[-1][3][:10]) if events else None
     archive_week = archive_day - timedelta(days=archive_day.weekday()) if archive_day else ""

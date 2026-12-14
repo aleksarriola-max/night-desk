@@ -81,6 +81,8 @@ En Chrome para Windows se abrió el paquete generado de 5771893 en una ventana d
 
 La repetición en Archil se ejecutó en un segundo disco temporal con la revisión c0bdbbe. Sus 10 muestras reprodujeron las mismas huellas de insumo, motor y salida del piloto original. El workflow confirmó la eliminación del disco. Con ocho cambios, se reutilizaron 45 casos, se reprocesaron ocho y el total fue 0,973 s con uno y 0,932 s con cuatro workers. Proof conserva los dos recibos y presenta las mediciones como dos observaciones independientes. [Corrida](https://github.com/aleksarriola-max/night-desk/actions/runs/49284560718) · [Artefacto verificado](https://github.com/aleksarriola-max/night-desk/actions/runs/49284560718/artifacts/16749339956)
 
+Se descargó anónimamente el ZIP público fijado a e3b0720 y se reconstruyeron los 371 archivos sin credenciales de Archil. Chrome pasó el recorrido del paquete extraído a 390 y 1440 px. La comparación inicial con CI detectó diferencias de salto de línea de Windows. Después de fijar LF en las salidas de texto generadas, 369 huellas coincidieron sin contexto de CI. Las dos páginas restantes incluyen los enlaces de procedencia de CI. Al reproducir por separado esos metadatos verificados, coincidieron byte por byte el manifiesto y las 371 huellas. [Artefacto de referencia](https://github.com/aleksarriola-max/night-desk/actions/runs/49285230979/artifacts/16749443419)
+
 ## Resultado
 
 Un analista puede abrir el brief de la mañana y reconstruir qué sabía Night Desk antes del reporte, qué publicó la compañía, qué dijo la dirección, qué hizo la acción y qué evidencia cambiaría la tesis. Un segundo analista puede repetir el flujo con los mismos insumos y comprobar cada afirmación material.

@@ -27,7 +27,7 @@ def reconcile_available(destination, receipts, outcomes, disk):
             continue
         result = reconcile(receipt, cases[key], disk=disk)
         path = destination / name.replace("-seal.json", "-outcome.json")
-        path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8", newline="\n")
         print(f"Reconciled {name}")
 
 
@@ -51,11 +51,11 @@ def reconcile_release(destination, receipts, raw, disk):
         for name, content in exhibits.items():
             (shared / name).write_bytes(content)
         evidence = render_release_evidence(destination, next(iter(results.values())))
-        (destination / RELEASE_EVIDENCE).write_text(evidence, encoding="utf-8")
+        (destination / RELEASE_EVIDENCE).write_text(evidence, encoding="utf-8", newline="\n")
     for name, result in results.items():
         (destination / name.replace("-seal.json", "-release-input.json")).write_bytes(raw)
         (destination / name.replace("-seal.json", "-release-receipt.json")).write_text(
-            json.dumps(result, indent=2) + "\n", encoding="utf-8")
+            json.dumps(result, indent=2) + "\n", encoding="utf-8", newline="\n")
     return matching
 
 
@@ -72,11 +72,11 @@ def reconcile_market(destination, receipts, release_raw, market, documents, disk
     retained.mkdir(parents=True, exist_ok=True)
     for digest in set(market_documents(market).values()):
         (retained / digest).write_bytes((documents / digest).read_bytes())
-    (shared / "market.json").write_text(json.dumps(market, indent=2) + "\n", encoding="utf-8")
+    (shared / "market.json").write_text(json.dumps(market, indent=2) + "\n", encoding="utf-8", newline="\n")
     for name, result in results.items():
         result["checked_market_documents"] = True
         (destination / name.replace("-seal.json", "-market-receipt.json")).write_text(
-            json.dumps(result, indent=2) + "\n", encoding="utf-8")
+            json.dumps(result, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
 def restore_pinned_seals(destination, inventory, disk, *, verbose=True):
@@ -92,7 +92,7 @@ def restore_pinned_seals(destination, inventory, disk, *, verbose=True):
                 raise ValueError(f"Existing receipt does not match the pinned seal for {name}")
         else:
             receipt = read_seal(disk, digest)
-            path.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+            path.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8", newline="\n")
             if verbose:
                 print(f"Restored {name}")
         receipts[name] = receipt

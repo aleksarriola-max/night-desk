@@ -1819,7 +1819,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 <p><a href="{MANIFEST}" download>Bundle manifest and file hashes</a></p>
 {reproduce}
 </main></body></html>
-""", encoding="utf-8")
+""", encoding="utf-8", newline="\n")
     from scripts.review_design import write_dashboard
 
     replay_path = root / "replay.json"
@@ -1832,7 +1832,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 def create_manifest(root):
     files = inventory(root)
     manifest = {"schema": 1, "workflow": workflow_provenance(), "files": files}
-    (root / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (root / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
     return manifest
 
 
@@ -2376,7 +2376,7 @@ def main():
         if args.check_evidence:
             coverage = verify_evidence_coverage(args.directory)
             (args.directory / "evidence-coverage.json").write_text(
-                json.dumps(coverage, indent=2) + "\n", encoding="utf-8",
+                json.dumps(coverage, indent=2) + "\n", encoding="utf-8", newline="\n",
             )
         if args.review_page:
             write_review_page(args.directory)
