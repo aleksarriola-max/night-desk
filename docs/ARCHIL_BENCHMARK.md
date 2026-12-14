@@ -58,6 +58,20 @@ Build the review bundle with `python scripts/build_replays.py out/judge-current 
 
 The walkthrough uses the [checked-in visibility receipt](evidence/brief-reader-visibility.json) from revision [8838a189](https://github.com/aleksarriola-max/night-desk/tree/8838a189db1fb0a51ef6de63e9777a06f019f3d9). Its SHA-256 is `760d1506cf5461b82109cb7f1b7cf272383f9a9695c7b7cc71c3513b0f0fb7c1`. The first Actions experiment linked above produced a separate receipt. Use the walkthrough's download to reproduce the displayed timings.
 
+### Repeated trial on a temporary disk
+
+A second isolated trial used the same synthetic fixture on a newly provisioned Archil disk. Both readers returned the earlier committed brief during the stop. From recovery dispatch, the first probe with the new brief returned after 0.774 s on a fresh microVM and 0.528 s over Archil S3. These are two observations from one trial. The receipt was written after the runner confirmed removal of its temporary disk. [Repeat execution](https://github.com/aleksarriola-max/night-desk/actions/runs/49218427533) · [Repeat receipt](evidence/brief-reader-visibility-repeat.json)
+
+The Proof section at `proof.html#reader-visibility-repeat` links to the Action run and the exact downloaded receipt. The bundle verifier checks its reader observations, brief bytes, staged draft hash and disk removal flag. The original walkthrough retains its own receipt and timings.
+
+To repeat the trial from a configured Archil CLI, run:
+
+```bash
+python scripts/check_brief_reader_visibility.py out/reader-recovery.json --temporary-pilot-disk
+```
+
+The `verify_reader_recovery` input on the review branch runs the same command through GitHub Actions without deploying Pages.
+
 ## Incremental replay with a warm cache
 
 The experiment stages two frozen snapshots of the same earnings cases and seeds the cache from the original snapshot once. The partial snapshot adds a synthetic $0.01 to the closing price in every seventh fixture, for eight revised inputs. These fixture revisions are for replay testing only and are never treated as market observations. Every timed trial starts from the same original cache. Results written by one trial cannot warm the next one.
