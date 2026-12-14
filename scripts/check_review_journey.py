@@ -484,6 +484,16 @@ def verify_nested_links(page, base_url):
     receipts.get_by_text("Reproduce the verification", exact=True).press("Enter")
     expect(receipts.locator("pre code")).to_have_text(
         "python scripts/replay_bundle.py verify review --seal-registry examples/upcoming/verified-seals.json --require-training")
+    proof_links.get_by_role("link", name="What happened on a second run?").press("Enter")
+    expect(page).to_have_url(base_url + "proof.html#reader-visibility-repeat")
+    repeat_panel = page.locator("#reader-visibility-repeat")
+    repeat_link = repeat_panel.get_by_role("link", name="Download the repeat receipt")
+    repeat = page.request.get(base_url + repeat_link.get_attribute("href")).json()
+    assert repeat["temporary_disk_deleted"] is True
+    for reader in repeat["readers"].values():
+        expect(repeat_panel).to_contain_text(f'{reader["first_new_ms"] / 1000:.3f} s')
+    expect(repeat_panel.get_by_role("link", name="Open the original Archil run")).to_have_attribute(
+        "href", "https://github.com/aleksarriola-max/night-desk/actions/runs/49218427533")
     expect(receipts.get_by_role("link", name="Bundle manifest and file hashes")).to_have_attribute("href", "bundle-manifest.json")
     assert not errors, errors
     assert not failures, failures
@@ -520,6 +530,7 @@ def verify_proof_navigation(page, base_url):
     header = page.locator(".nd-sidebar")
     checks = (
         ("Did the reader see a broken brief?", "reader-visibility"),
+        ("What happened on a second run?", "reader-visibility-repeat"),
         ("How much work was reused?", "incremental-replay"),
         ("Can two scenarios stay isolated?", "micron-checkpoint-forks"),
         ("Can I reproduce a claim?", "verification-receipts"),

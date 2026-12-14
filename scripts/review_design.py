@@ -237,6 +237,8 @@ for(const node of document.querySelectorAll('[data-countdown]')){
     questions = []
     if visibility.get("status") == "passed":
         questions.append(("#reader-visibility", "Did the reader see a broken brief?"))
+    if visibility_repeat:
+        questions.append(("#reader-visibility-repeat", "What happened on a second run?"))
     if incremental.get("backend") == "archil":
         questions.append(("#incremental-replay", "How much work was reused?"))
     if micron_receipt:
