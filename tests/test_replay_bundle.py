@@ -858,6 +858,16 @@ def test_tonight_links_latest_archived_replay_without_the_curated_case(tmp_path)
         verify_manifest(review)
 
     calendar.write_bytes(original)
+    proof = review / "proof.html"
+    original_proof = proof.read_bytes()
+    comparison_cell = b"<td>0.964 s</td><td>0.774 s</td>"
+    assert original_proof.count(comparison_cell) == 1
+    proof.write_bytes(original_proof.replace(comparison_cell, b"<td>0.964 s</td><td>0.700 s</td>"))
+    create_manifest(review)
+    with pytest.raises(ValueError, match="Proof does not display the verified reader visibility repetition"):
+        verify_manifest(review)
+    proof.write_bytes(original_proof)
+
     week = review / "earnings-week.html"
     html = week.read_text(encoding="utf-8")
     assert "2026-12-17T16:30:00-05:00" in html

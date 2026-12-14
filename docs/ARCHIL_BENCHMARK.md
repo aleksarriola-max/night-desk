@@ -56,13 +56,13 @@ Recovery timing starts just before the recovery call is dispatched from the orch
 
 Build the review bundle with `python scripts/build_replays.py out/judge-current --local --with-pinned-seals` and open `proof.html#reader-visibility` from a local HTTP server. Open the previous brief under **Interrupt publication**, then open **Retry and recover** and the recovered brief. Use **Inspect each recovery probe** to check the reader and sample behind each observation.
 
-The walkthrough uses the [checked-in visibility receipt](evidence/brief-reader-visibility.json) from revision [8838a189](https://github.com/aleksarriola-max/night-desk/tree/8838a189db1fb0a51ef6de63e9777a06f019f3d9). Its SHA-256 is `760d1506cf5461b82109cb7f1b7cf272383f9a9695c7b7cc71c3513b0f0fb7c1`. The first Actions experiment linked above produced a separate receipt. Use the walkthrough's download to reproduce the displayed timings.
+The walkthrough uses the archived visibility receipt, SHA-256 `760d1506cf5461b82109cb7f1b7cf272383f9a9695c7b7cc71c3513b0f0fb7c1`. Its download and pinned GitHub copy contain the same bytes. The first Actions experiment linked above produced a separate receipt. [Pinned walkthrough receipt](https://github.com/aleksarriola-max/night-desk/blob/12946278dffead38fca092eca99f9cbfaa556403/docs/evidence/brief-reader-visibility.json)
 
 ### Repeated trial on a temporary disk
 
 A second isolated trial used the same synthetic fixture on a newly provisioned Archil disk. Both readers returned the earlier committed brief during the stop. From recovery dispatch, the first probe with the new brief returned after 0.774 s on a fresh microVM and 0.528 s over Archil S3. These are two observations from one trial. The receipt was written after the runner confirmed removal of its temporary disk. [Repeat execution](https://github.com/aleksarriola-max/night-desk/actions/runs/49218427533) · [Repeat receipt](evidence/brief-reader-visibility-repeat.json)
 
-The Proof section at `proof.html#reader-visibility-repeat` links to the Action run and the exact downloaded receipt. The bundle verifier checks its reader observations, brief bytes, staged draft hash and disk removal flag. The original walkthrough retains its own receipt and timings.
+Use **Compare with the repeat trial** to open the side-by-side timing table at `proof.html#reader-visibility-repeat`. The repeat section links to its Actions run and downloadable receipt. The bundle verifier checks both receipts and rebuilds the timing table from their recorded first reads, so changing a displayed timing fails verification even after rebuilding the file manifest.
 
 To repeat the trial from a configured Archil CLI, run:
 
