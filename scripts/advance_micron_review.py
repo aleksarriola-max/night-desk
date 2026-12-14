@@ -15,7 +15,10 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "remote"))
 from nd_filings import html_to_text
 from nightdesk import archil_io
-from nightdesk.market_capture import CALENDAR, MarketClosesPending, capture, expected_market_closes, fetch_market_document, read_nasdaq_calendar
+from nightdesk.market_capture import (
+    CALENDAR, MarketClosesPending, NasdaqCalendarUnavailable, capture,
+    expected_market_closes, fetch_market_document, read_nasdaq_calendar,
+)
 from nightdesk.replay import timestamp
 from nightdesk.scenario_capture import MicronReleasePending, micron_release_from_archive, micron_release_period, read_seal
 from scripts.build_replays import build_collection
@@ -139,6 +142,14 @@ def market_status(release_at, observed, *, fetch):
     return {**window, "status": "market_inputs_available", "source_rows": result["source_rows"]}
 
 
+def market_status_or_unavailable(check, *args, fetch):
+    """Keep independently established release status when only the Nasdaq calendar is unavailable."""
+    try:
+        return check(*args, fetch=fetch)
+    except NasdaqCalendarUnavailable as error:
+        return {"status": "calendar_unavailable", "calendar_source": CALENDAR, "detail": str(error)}
+
+
 def public_status(*, now=None, edgar_fetch=fetch_edgar, market_fetch=None):
     """Check release evidence independently of the archival and seal state."""
     scenario = json.loads(PUBLIC_SCENARIO.read_bytes())
@@ -153,14 +164,14 @@ def public_status(*, now=None, edgar_fetch=fetch_edgar, market_fetch=None):
     }
     if observed < cutoff:
         if market_fetch is not None:
-            result["market"] = planned_market_window(cutoff, fetch=market_fetch)
+            result["market"] = market_status_or_unavailable(planned_market_window, cutoff, fetch=market_fetch)
         return {**result, "status": "awaiting_scheduled_release"}
     candidate = find_micron_edgar_release(scenario["quarter"], cutoff, observed, fetch=edgar_fetch)
     if candidate is None:
         return {**result, "status": "awaiting_edgar_release"}
     result.update(status="edgar_release_found", **candidate)
     if market_fetch is not None:
-        result["market"] = market_status(candidate["edgar_accepted_at"], observed, fetch=market_fetch)
+        result["market"] = market_status_or_unavailable(market_status, candidate["edgar_accepted_at"], observed, fetch=market_fetch)
     return result
 
 
@@ -175,7 +186,7 @@ def review_status(disk, *, registry=SEAL_REGISTRY, now=None, edgar_fetch=None, m
     scheduled_at = timestamp(scheduled)
     if observed < scheduled_at:
         if market_fetch is not None:
-            result["market"] = planned_market_window(scheduled_at, fetch=market_fetch)
+            result["market"] = market_status_or_unavailable(planned_market_window, scheduled_at, fetch=market_fetch)
         return {**result, "status": "awaiting_scheduled_release"}
     try:
         release = json.loads(micron_release_from_archive(next(iter(receipts.values())), None, disk))
@@ -190,7 +201,7 @@ def review_status(disk, *, registry=SEAL_REGISTRY, now=None, edgar_fetch=None, m
             return {**result, "status": "awaiting_edgar_release"}
         result.update(status="awaiting_sec_archive", **candidate)
         if market_fetch is not None:
-            result["market"] = market_status(candidate["edgar_accepted_at"], observed, fetch=market_fetch)
+            result["market"] = market_status_or_unavailable(market_status, candidate["edgar_accepted_at"], observed, fetch=market_fetch)
         return result
     result.update(status="release_verified", accession=source["accession"], edgar_accepted_at=source["available"])
     if edgar_fetch is not None:
@@ -206,7 +217,7 @@ def review_status(disk, *, registry=SEAL_REGISTRY, now=None, edgar_fetch=None, m
                 raise ValueError("Public EDGAR release differs from the archived Micron exhibit")
             result.update(edgar_corroboration="confirmed", edgar=candidate)
     if market_fetch is not None:
-        result["market"] = market_status(source["available"], observed, fetch=market_fetch)
+        result["market"] = market_status_or_unavailable(market_status, source["available"], observed, fetch=market_fetch)
     return result
 
 

@@ -827,6 +827,27 @@ def test_public_micron_status_never_claims_archil_verification(monkeypatch):
         assert result["archive_status"] == "unchecked"
         assert result["seals_checked"] == 0
 
+
+def test_micron_public_status_keeps_edgar_result_when_nasdaq_is_unavailable(monkeypatch):
+    from urllib.error import HTTPError
+    from scripts import advance_micron_review as review
+
+    def forbidden(url):
+        raise HTTPError(url, 403, "Forbidden", None, None)
+
+    cutoff = datetime.fromisoformat("2026-12-17T16:00:00-05:00")
+    monkeypatch.setattr(review, "find_micron_edgar_release", lambda *_args, **_kw: {
+        "accession": "example", "edgar_accepted_at": "2026-12-17T16:05:00-05:00"
+    })
+    release = review.public_status(now=cutoff, market_fetch=forbidden)
+    assert release["status"] == "edgar_release_found"
+    assert release["accession"] == "example"
+    assert release["market"]["status"] == "calendar_unavailable"
+    assert "before_close" not in release["market"]
+    assert "after_close" not in release["market"]
+    assert "403" in release["market"]["detail"]
+
+
 def test_pinned_seals_rederive_ranges_from_their_exact_training_versions():
     import json
 

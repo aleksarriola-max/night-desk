@@ -121,6 +121,10 @@ def session_close(day, provided, exceptions):
     return scheduled
 
 
+class NasdaqCalendarUnavailable(ValueError):
+    """Neither official Nasdaq URL supplied a usable session calendar."""
+
+
 def read_nasdaq_calendar(fetch):
     failures = []
     for url in (CALENDAR, CALENDAR_CANONICAL):
@@ -132,7 +136,7 @@ def read_nasdaq_calendar(fetch):
         else:
             return document
     details = " | ".join(failures)
-    raise ValueError(
+    raise NasdaqCalendarUnavailable(
         f"Nasdaq calendar download failed ({details}). "
         "Supply the saved official HTML with --calendar-document."
     )
