@@ -180,15 +180,23 @@ function shiftWeek(day, offset) {
   return new Date(Date.parse(day) + offset * 7 * dayMs).toISOString().slice(0, 10);
 }
 const archiveWeek = weekNav?.dataset.archiveWeek;
-const etToday = new Intl.DateTimeFormat('sv-SE', {timeZone: 'America/New_York'}).format(new Date());
+const easternDate = new Intl.DateTimeFormat('sv-SE', {timeZone: 'America/New_York'});
 function currentWeek() {
-  return monday(deviceTimes.checked ? localDate.format(new Date()) : etToday);
+  const formatter = deviceTimes?.checked ? localDate : easternDate;
+  return monday(formatter.format(new Date()));
 }
-let week = monday(calendarQuery.get('week') || '') || archiveWeek || monday(etToday);
+function latestArchivedWeek(useDevice) {
+  return useDevice && rows.length
+    ? monday(localDate.format(new Date(rows.at(-1).querySelector('time').dateTime)))
+    : archiveWeek;
+}
+const selectedWeek = monday(calendarQuery.get('week') || '');
+const startsInDeviceTime = calendarQuery.get('device-time') === '1';
+if (deviceTimes) deviceTimes.checked = startsInDeviceTime;
+let week = selectedWeek || latestArchivedWeek(startsInDeviceTime) || currentWeek();
 if (dateJump) {
   dateJump.hidden = false;
   dateJump.elements.date.value = week;
-  deviceTimes.checked = calendarQuery.get('device-time') === '1';
   const savedWindow = calendarQuery.get('release');
   releaseWindow.value = [...releaseWindow.options].some(option => option.value === savedWindow) ? savedWindow : '';
   releaseWindow.addEventListener('change', () => { saveFilters(); render(); });
@@ -486,8 +494,7 @@ function render(message = '') {
   if (weekNav) {
     weekNav.hidden = false;
     const destinations = {previous: shiftWeek(week, -1), next: shiftWeek(week, 1),
-        current: currentWeek(), archive: usingDeviceDays && rows.length
-          ? monday(localDate.format(new Date(rows.at(-1).querySelector('time').dateTime))) : archiveWeek};
+      current: currentWeek(), archive: latestArchivedWeek(usingDeviceDays)};
     for (const link of weekNav.querySelectorAll('[data-week]')) {
       const destination = destinations[link.dataset.week];
       link.querySelector('time').dateTime = destination || '';
