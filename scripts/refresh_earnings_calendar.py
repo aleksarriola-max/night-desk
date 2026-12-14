@@ -99,6 +99,13 @@ def refresh(feed, *, checked_at, load=fetch):
         if source.scheme != "https" or source.netloc != ISSUER_HOSTS.get(row["ticker"]):
             raise ValueError("Calendar source is outside the issuer's configured publication host")
         identity = f'{row["ticker"]}:{row["period"]}'
+        latest = max(
+            (datetime.fromisoformat(row[key]) for key in ("checked_at", "last_failed_check_at") if row.get(key)),
+            default=None,
+        )
+        if latest is not None and checked_at <= latest:
+            diagnostics.append({"event_id": identity, "status": "stale_check", "latest_check_at": latest.isoformat()})
+            continue
         try:
             raw = load(row["source_url"])
             proposed = parse_announced_call(raw, known_date=datetime.fromisoformat(row["call_at"]).date())
@@ -241,6 +248,8 @@ def refresh_summary(diagnostics):
         elif status == "retained":
             confirmed = item.get("last_confirmed_at") or "confirmation time unavailable"
             details = f'{item["call_at"]} retained. Last confirmed {confirmed}. {item["reason"]}.'
+        elif status == "stale_check":
+            details = f'Existing check at {item["latest_check_at"]} kept.'
         elif status == "confirmed":
             details = f'{item["call_at"]} confirmed at {item["last_confirmed_at"]}.'
         elif status == "index_checked":

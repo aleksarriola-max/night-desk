@@ -58,6 +58,12 @@ def test_calendar_revisions_and_failed_refresh_retains_known_call():
     assert b"DTSTART:20261217T223000Z\r\n" in invite
     recovered, _ = refresh(retained, checked_at=failed_at + timedelta(hours=1), load=lambda url:
         b"<p>Conference call on December 17, 2026 at 5:30 p.m. ET</p>")
+    for current, last_check in ((retained, failed_at), (recovered, failed_at + timedelta(hours=1))):
+        for stale_clock in (last_check, last_check - timedelta(minutes=1)):
+            replayed, diagnostics = refresh(current, checked_at=stale_clock, load=lambda _: pytest.fail("stale check fetched"))
+            assert replayed == current
+            assert diagnostics[0]["status"] == "stale_check"
+            assert last_check.isoformat() in refresh_summary(diagnostics)
     assert "last_failed_check_at" not in recovered["events"][0]
     assert "Latest source check could not reconfirm this time" not in event_card(event, None, recovered["events"][0])
     assert "Open confirmed call" in personal_desk(recovered, heading="Your desk")
