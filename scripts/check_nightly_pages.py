@@ -6,7 +6,7 @@ from pathlib import Path
 import time
 from urllib.error import HTTPError, URLError
 
-from scripts.carry_pages_nightly_state import STATE_FILE, fetch_public
+from scripts.carry_pages_nightly_state import LEGACY_FILE, STATE_FILE, fetch_public
 
 
 def wait_for_release(root, *, attempts=12, interval=5, fetch=fetch_public, pause=time.sleep):
@@ -14,22 +14,26 @@ def wait_for_release(root, *, attempts=12, interval=5, fetch=fetch_public, pause
     filenames = [manifest, "review.html", "morning-brief.html", "proof.html"]
     requested = (
         "hero.html", "earnings-week.html", "sealed.html", "compare.html", "ask.html",
-        "earnings-calendar.json", "replay-observations.json", STATE_FILE,
+        "earnings-calendar.json", "replay-observations.json", STATE_FILE, LEGACY_FILE,
         "scheduled-night-archil.json", "brief-reader-visibility.json", "brief-reader-visibility-repeat.json",
         "archil-incremental-sweep.json", "archil-incremental-sweep-repeat.json", "micron-scenario-forks.json",
         "micron-any-beat-pre-release-release-receipt.json", "micron-any-beat-pre-release-market-receipt.json",
     )
     filenames += [name for name in requested if (root / name).is_file()]
     expected = {name: (root / name).read_bytes() for name in filenames}
+    pending = manifest
     for attempt in range(attempts):
         try:
-            if all(fetch(name) == raw for name, raw in expected.items()) and fetch(manifest) == expected[manifest]:
+            for pending in (*filenames, manifest):
+                if fetch(pending) != expected[pending]:
+                    break
+            else:
                 return attempt + 1
         except (HTTPError, URLError, TimeoutError):
             pass
         if attempt + 1 < attempts:
             pause(interval)
-    raise RuntimeError("Public Pages did not return the exact staged review files")
+    raise RuntimeError(f"Public Pages did not return the exact staged review files; last unverified file: {pending}")
 
 
 def main():

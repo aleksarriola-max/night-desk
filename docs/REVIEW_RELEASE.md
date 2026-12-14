@@ -53,6 +53,9 @@ attempt, the upgrade fails before it rewrites the candidate.
 The rehearsal checks the structured state and the archived brief against the
 same public manifest. Morning Brief keeps the archived research available in
 its own disclosure when structured reports are present.
+After an authorized deployment, the Pages check compares both data files with
+the staged bytes. Its error names the last file it could not verify so the
+operator can identify a stale response.
 
 The isolated EDGAR staging smoke covers the structured-state path. Its
 December 14 receipt verified one filing change and marked the batch partial
