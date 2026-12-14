@@ -137,10 +137,6 @@ for(const node of document.querySelectorAll('[data-countdown]')){
                      micron_deadline=scheduled if seal else None, festive=festive,
                      nightly=nightly, observations_feed=observations_feed, nightly_state=nightly_state, night=latest)
     illustration = Path(__file__).resolve().parents[1] / "docs/img/hero.png"
-    if illustration.is_file():
-        copyfile(illustration, root / "night-desk-hero.png")
-        page = document("Night Desk", cover_markup(report, latest, nightly_run=nightly_state.get("latest_run"), featured_replay=nvidia_featured), "", festive=festive, script=COVER_SCRIPT)
-        (root / "hero.html").write_text(page.replace("</style>", COVER_STYLE + "</style>", 1), encoding="utf-8")
     write_tonight(root, report=report, latest=latest, nightly=nightly, nightly_state=nightly_state,
                   events=events, observations_feed=observations_feed, replay=replay if nvidia_featured else (),
                   cases=cases, eligible_cases=study["eligible_cases"], seal_count=len(seal_paths),
@@ -259,6 +255,12 @@ for(const node of document.querySelectorAll('[data-countdown]')){
                          '<a class="nd-stamp" href="bundle-manifest.json">Bundle hashes</a>')
                   + '</div>' + proof + checkpoints_link)
     (root / "proof.html").write_text(document("Proof on Archil", proof_body, "proof.html", festive=festive), encoding="utf-8")
+    if illustration.is_file():
+        copyfile(illustration, root / "night-desk-hero.png")
+        cover = cover_markup(report, latest, nightly_run=nightly_state.get("latest_run"),
+                             featured_replay=nvidia_featured, has_recovery_demo=visibility.get("status") == "passed")
+        page = document("Night Desk", cover, "", festive=festive, script=COVER_SCRIPT)
+        (root / "hero.html").write_text(page.replace("</style>", COVER_STYLE + "</style>", 1), encoding="utf-8")
     listing = []
     with_current_call = with_qa = 0
     for case in reversed(cases):

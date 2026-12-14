@@ -549,7 +549,10 @@ def verify_catalog_coverage(page, base_url):
 
 
 def verify_proof_navigation(page, base_url):
-    page.goto(base_url + "proof.html")
+    page.goto(base_url + "hero.html")
+    page.get_by_role("link", name="See the Archil recovery demo").press("Enter")
+    expect(page).to_have_url(base_url + "proof.html#reader-visibility")
+    expect(page.get_by_role("heading", name="What did the reader see?")).to_be_in_viewport()
     index = page.get_by_role("navigation", name="Proof questions")
     header = page.locator(".nd-sidebar")
     checks = (

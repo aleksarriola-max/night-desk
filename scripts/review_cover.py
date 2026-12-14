@@ -129,7 +129,7 @@ syncPrimaryAction();
 """
 
 
-def cover_markup(report, night=None, *, nightly_run=None, featured_replay=True):
+def cover_markup(report, night=None, *, nightly_run=None, featured_replay=True, has_recovery_demo=False):
     def amount(key, noun):
         value = report[key]
         return f"{value} {noun}{'' if value == 1 else 's'}"
@@ -177,6 +177,8 @@ def cover_markup(report, night=None, *, nightly_run=None, featured_replay=True):
 
     replay_link = ('<a href="earnings.html#call">Explore NVDA replay</a>' if featured_replay
                    else '<a href="replays.html">Browse earnings replays</a>')
+    recovery_link = ('<a class="nd-landing-back" href="proof.html#reader-visibility">'
+                     'See the Archil recovery demo</a>' if has_recovery_demo else "")
     lines = "".join(f'<li style="--row:{index}"><b>{command}</b>{escape(value)}</li>'
                     for index, (command, value) in enumerate(rows))
     return (
@@ -189,7 +191,7 @@ def cover_markup(report, night=None, *, nightly_run=None, featured_replay=True):
         f'<ol>{lines}</ol><footer>{footer} <span class="nd-terminal-cursor" aria-hidden="true"></span></footer></section>'
         '<nav aria-label="Enter Night Desk"><a href="review.html#your-desk" data-cover-primary>Set up my desk</a>'
         + replay_link + '</nav></figure>'
-        '<div class="nd-scene-tools"><p>See what changed in your companies overnight.</p>'
+        '<div class="nd-scene-tools">' + recovery_link +
         '<a class="nd-landing-back" href="sealed.html">Explore sealed scenarios</a>'
         '<button type="button" data-cover-motion hidden>Pause animation</button>'
         '<button type="button" data-cover-skip hidden>Skip terminal animation</button></div>'
