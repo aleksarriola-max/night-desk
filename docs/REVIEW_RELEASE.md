@@ -32,6 +32,18 @@ For each task record the participant code, commit, device, elapsed time, whether
 
 For a code-only rehearsal, dispatch CI on the review branch with **Rehearse carrying the public brief into the PR review without deploying** enabled. CI renders the Pages entry point, copies the currently served nightly state into the candidate, and reruns bundle and browser verification. The artifact is `night-desk-pages-preflight-<attempt>`. This rehearsal uses the account-free review and verifies the code upgrade path. The live Archil-backed release and public deployment retain their existing workflow gates.
 
+To inspect the candidate locally, unzip the artifact and serve the extracted
+directory under a parent directory as `night-desk`. Open `/night-desk/` in the
+browser. The entry redirects into `/night-desk/review/`, matching the public
+path. The manifest and seal checks apply to the `review/` subtree.
+
+Use the CI step **Build and verify the Pages preflight from the account-free
+review** to check which nightly state was carried forward. If it reports a
+legacy brief, the rehearsal demonstrates that the existing public brief survives
+the upgrade. A separate scheduled run with a structured report is required to
+verify the production pairing of the promoted brief and its run report.
+[Passing rehearsal with the Pages entry check](https://github.com/aleksarriola-max/night-desk/actions/runs/49293023774)
+
 Pull requests run the offline review checks. All workflow installations use the Python 3.12 Linux constraints in `requirements-ci.txt`. The offline CI job checks the resolved dependency graph before running the repository gate. The live replay and CLI checks can be selected explicitly when dispatching CI on `main`. A push to `main` builds and verifies the Archil-backed release artifact. After publication is authorized, dispatch CI on `main` with **Publish this verified main revision to GitHub Pages** enabled. That dispatch reruns verification and the deployment consumes the artifact from that same execution. The publication input defaults to off. Nightly publication follows its separate promotion gate.
 
 1. Find the successful Night Shift run ID and attempt and copy its public manifest SHA-256 from the run summary.
