@@ -145,12 +145,16 @@ def verify_journey(page, base_url):
     collect_request = lambda request: requests.append(request.url)
     page.on("request", collect_request)
     input_field = page.get_by_label("Hypothetical EPS (USD/share)")
-    result = page.locator("#micron-explorer-result")
+    result = page.get_by_role("status", name="Scenario result")
+    expect(input_field).to_have_accessible_description("Use up to five whole digits and two decimal places.")
+    expect(result).to_have_attribute("aria-atomic", "true")
     for value, label in (("38.14", "(below)"), ("38.15", "(at)"), ("38,16", "(above)"),
                          ("99999.99", "(above)"), ("100000.00", "Enter an EPS"),
                          ("38.151", "Enter an EPS"), ("Infinity", "Enter an EPS"), ("", "Enter an EPS")):
         input_field.fill(value)
         expect(result).to_contain_text(label)
+        expect(input_field).to_be_focused()
+        expect(input_field).to_have_attribute("aria-invalid", str(label == "Enter an EPS").lower())
     presets = page.get_by_role("group", name="Example EPS values")
     for control in presets.get_by_role("button").all():
         assert control.bounding_box()["height"] >= 44

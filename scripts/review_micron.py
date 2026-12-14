@@ -117,10 +117,11 @@ def micron_lab(receipt, seal):
         'The range summarizes historical returns from that cohort.</p>'
         '<label for="micron-eps">Hypothetical EPS (USD/share)</label> '
         f'<input id="micron-eps" inputmode="decimal" autocomplete="off" value="{reference:.2f}" '
-        'aria-describedby="micron-explorer-result">'
+        'aria-describedby="micron-eps-hint">'
+        '<p id="micron-eps-hint">Use up to five whole digits and two decimal places.</p>'
         '<div class="nd-micron-actions" role="group" aria-label="Example EPS values">' + ' '.join(presets) + ' '
         '<button type="reset">Restore reference</button></div>'
-        '<output id="micron-explorer-result" for="micron-eps" aria-live="polite"></output></form></section>'
+        '<output id="micron-explorer-result" for="micron-eps" aria-label="Scenario result" aria-live="polite" aria-atomic="true"></output></form></section>'
     )
 
 
