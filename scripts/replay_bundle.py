@@ -2279,10 +2279,20 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
         if "proof.html" not in actual or rendered_sweep not in (root / "proof.html").read_text(encoding="utf-8"):
             raise ValueError("Proof does not display the verified incremental workload")
     verify_bundle_seals(root, seal_registry)
+    from nightdesk.micron_forks import RECOVERY_FILE, SEAL_FILE, verify_fork_receipt
+
+    if "hero.html" in actual and SEAL_FILE in actual:
+        from scripts.review_micron import micron_outcome
+
+        expected_outcome = micron_outcome(root, SEAL_FILE)
+        for name in ("sealed.html", "ask.html"):
+            if name not in actual:
+                raise ValueError(f"{name} is missing from the sealed Micron review")
+            html = (root / name).read_text(encoding="utf-8")
+            if expected_outcome not in html or html.count('id="micron-outcome"') != 1:
+                raise ValueError(f"{name} does not display the verified Micron outcome")
     for micron_receipt_name in ("micron-scenario-forks.json", "micron-fork-recovery.json"):
         if micron_receipt_name in actual:
-            from nightdesk.micron_forks import RECOVERY_FILE, SEAL_FILE, verify_fork_receipt
-
             receipt = json.loads((root / micron_receipt_name).read_bytes())
             seal_bytes = (root / SEAL_FILE).read_bytes()
             if micron_receipt_name == RECOVERY_FILE and "recovery" not in receipt:
