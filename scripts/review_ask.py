@@ -73,14 +73,14 @@ def question(topic, prompt, answer):
     return f'<details class="nd-card" id="ask-{topic}" data-ask-topic="{topic}"><summary>{escape(prompt)}</summary>{answer}</details>'
 
 
-def write_ask_page(root, *, events, nightly_state, micron_receipt, festive, featured_replay=True, observations_feed=None, replay=(), micron_seal=None):
+def write_ask_page(root, *, calendar_feed, nightly_state, micron_receipt, festive, featured_replay=True, observations_feed=None, replay=(), micron_seal=None):
     shift = nightly_status(nightly_state) or (
         '<p>This review has no promoted nightly summary. '
         '<a href="morning-brief.html">Open the archived Morning Brief</a>.</p>'
     )
     if nightly_state.get("latest_run"):
         shift += '<p>The public nightly summary contains batch totals. The brief lists individual SEC filings when public evidence is available.</p>'
-    watchlist = personal_desk(events, heading="Upcoming confirmed calls",
+    watchlist = personal_desk(calendar_feed, heading="Upcoming calls",
                              nightly_state=nightly_state, observations_feed=observations_feed) + watch_controls(filterable=False)
     micron = '<p>The verified scenario receipt is unavailable in this review.</p>'
     if micron_receipt:

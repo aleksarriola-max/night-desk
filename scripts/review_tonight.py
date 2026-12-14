@@ -68,7 +68,7 @@ def featured_card(replay, eligible_cases, latest_replay):
     return featured
 
 
-def write_tonight(root, *, report, latest, nightly, nightly_state, events, observations_feed,
+def write_tonight(root, *, report, latest, nightly, nightly_state, calendar_feed, observations_feed,
                   replay, cases, eligible_cases, seal_count, has_seal, seal_summary, days,
                   countdown, festive, has_cover):
     report_state = "Verified snapshot" if report else "Historical review bundle"
@@ -104,7 +104,7 @@ def write_tonight(root, *, report, latest, nightly, nightly_state, events, obser
         seal_card = card("Research", "Pre-release scenarios", '<p>No pre-release seal is included in this bundle.</p>')
     dashboard = (hero("Night Desk · Overnight research", "Tonight<em>.</em>", status)
                  + '<div class="nd-workspace" id="your-desk">' + personal_desk(
-                     events, heading="Your desk", nightly_state=nightly_state,
+                     calendar_feed, heading="Your desk", nightly_state=nightly_state,
                      observations_feed=observations_feed, starter_symbols=True)
                  + watch_controls(filterable=False) + '</div>' + nightly
                  + '<p><a class="nd-outline" href="ask.html">Ask Night Desk</a></p>'

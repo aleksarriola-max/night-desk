@@ -18,7 +18,10 @@ def test_explicit_eastern_time_in_publisher_call_text(publisher, snippet, expect
 def test_calendar_revisions_and_failed_refresh_retains_known_call():
     source = "https://investors.micron.com/announcement.htm"
     initial = "2026-12-17T16:30:00-05:00"
-    feed = {"events": [{"ticker": "MU", "period": "Q1 FY2027", "source_url": source, "call_at": initial}]}
+    feed = {"schema": 1, "timezone": "America/New_York", "events": [
+        {"ticker": "MU", "issuer": "Micron", "period": "Q1 FY2027", "source_url": source,
+         "call_at": initial, "release_note": "After the close"},
+    ]}
     clock = datetime(2026, 12, 13, 16, tzinfo=UTC)
     updated, status = refresh(feed, checked_at=clock, load=lambda url:
         b"<p>Conference call on December 17, 2026 at 5:30 p.m. ET</p>")
@@ -37,7 +40,7 @@ def test_calendar_revisions_and_failed_refresh_retains_known_call():
     assert status[0]["status"] == "retained"
     assert status[0]["last_confirmed_at"] == clock.isoformat()
     assert "retained. Last confirmed" in refresh_summary(status)
-    from scripts.review_workspaces import event_card
+    from scripts.review_workspaces import event_card, personal_desk
     event = ("MU", "Micron", "Q1 FY2027", row["call_at"], "After the close", source)
     html = event_card(event, None, retained["events"][0])
     assert "Latest source check could not reconfirm this time" in html
@@ -45,10 +48,14 @@ def test_calendar_revisions_and_failed_refresh_retains_known_call():
     assert "Publisher-confirmed earnings call." not in html
     assert f'datetime="{clock.isoformat()}"' in html
     assert f'datetime="{failed_at.isoformat()}"' in html
+    desk = personal_desk(retained, heading="Your desk")
+    assert "<template data-retained " in desk
+    assert "Review last known call" in desk
     recovered, _ = refresh(retained, checked_at=failed_at + timedelta(hours=1), load=lambda url:
         b"<p>Conference call on December 17, 2026 at 5:30 p.m. ET</p>")
     assert "last_failed_check_at" not in recovered["events"][0]
     assert "Latest source check could not reconfirm this time" not in event_card(event, None, recovered["events"][0])
+    assert "Open confirmed call" in personal_desk(recovered, heading="Your desk")
 
 
 def test_ambiguous_call_is_not_imported():

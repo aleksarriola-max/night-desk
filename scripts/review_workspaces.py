@@ -368,7 +368,9 @@ function renderDesk() {
     if (!saved.size) {
       const suggestions = new Map();
       for (const call of calls) {
-        if (!suggestions.has(call.dataset.ticker)) suggestions.set(call.dataset.ticker, call.dataset.issuer);
+        if (!call.hasAttribute('data-retained') && !suggestions.has(call.dataset.ticker)) {
+          suggestions.set(call.dataset.ticker, call.dataset.issuer);
+        }
       }
       for (const [ticker, issuer] of [...suggestions].slice(0, 4)) {
         const button = document.createElement('button');
@@ -386,7 +388,7 @@ function renderDesk() {
     list.replaceChildren();
     const selected = calls.filter(call => !saved.size || saved.has(call.dataset.ticker)).slice(0, 3);
     agenda.querySelector('[data-upcoming-status]').textContent = selected.length
-      ? (saved.size ? 'Confirmed calls for followed companies.' : 'Next confirmed calls in the feed.')
+      ? (saved.size ? 'Upcoming calls for followed companies.' : 'Next calls in the feed.')
       : (saved.size ? 'No upcoming calls confirmed for followed companies in this feed.' : 'No upcoming calls confirmed in this feed.');
     for (const call of selected) {
       const entry = document.createElement('li');
@@ -422,7 +424,7 @@ function renderDesk() {
   }
   const unreadCount = [...unread.values()].reduce((count, items) => count + items.length, 0);
   summary.textContent = saved.size + ' followed · ' + unreadCount + ' unread filings in this brief · '
-    + upcoming.size + ' with a confirmed upcoming call in this feed';
+    + upcoming.size + ' with an upcoming call in this feed';
   const ordered = new Set([...unread.keys(), ...upcoming.keys(), ...[...saved].sort()]);
   for (const ticker of ordered) {
     const item = document.createElement('li');
@@ -441,7 +443,8 @@ function renderDesk() {
     const call = upcoming.get(ticker);
     if (call) {
       item.append(call.content.cloneNode(true));
-      reasons.push('The company confirmed an upcoming call.');
+      reasons.push(call.hasAttribute('data-retained') ? 'The latest source check could not reconfirm the call time.'
+        : 'The company confirmed an upcoming call.');
     }
     if (!reasons.length) {
       item.append(' · No unread filings or upcoming calls in the available evidence.');
@@ -453,7 +456,7 @@ function renderDesk() {
     const detail = document.createElement('p');
     detail.textContent = reasons.join(' ');
     const coverage = document.createElement('ul');
-    const calendarStatus = call ? 'Confirmed upcoming call' : listedCalls.has(ticker)
+    const calendarStatus = call ? (call.hasAttribute('data-retained') ? 'Last known call time' : 'Confirmed upcoming call') : listedCalls.has(ticker)
       ? 'Archived call only' : 'No company announcement in this feed';
     const epsStatus = archivedEps.has(ticker) ? 'Verified EPS observations available' : 'No verified EPS observation in this archive';
     const filingStatus = !desk.hasAttribute('data-has-filing-brief') ? 'No promoted filing brief in this review'
@@ -648,7 +651,7 @@ workspace.addEventListener('click', event => {
     const removedFromList = list.contains(toggle);
     change(ticker, !saved.has(ticker));
     if (fromStarter) {
-      (desk.querySelector('[data-desk-entries] [data-confirmed-call]') || form.querySelector('input')).focus();
+      (desk.querySelector('[data-desk-entries] [data-call-link]') || form.querySelector('input')).focus();
     } else if (removedFromList || toggle.closest('[hidden]')) form.querySelector('input').focus();
   }
 });
@@ -728,16 +731,21 @@ def calendar_anchor(ticker, period):
     return "event-" + ticker.lower() + "-" + period.lower().replace(" ", "-")
 
 
-def personal_desk(events, *, heading, nightly_state=None, observations_feed=None, show_upcoming=False, starter_symbols=False):
+def personal_desk(calendar_feed, *, heading, nightly_state=None, observations_feed=None, show_upcoming=False, starter_symbols=False):
     templates = []
-    for ticker, issuer, period, when, _, _ in events:
+    retained = {(row["ticker"], row["period"]) for row in calendar_feed["events"] if row.get("last_failed_check_at")}
+    for ticker, issuer, period, when, _, _ in calendar_events(calendar_feed):
         date_of_call = datetime.fromisoformat(when).date()
         week = date_of_call - timedelta(days=date_of_call.weekday())
+        is_retained = (ticker, period) in retained
+        state = ' data-retained' if is_retained else ''
+        link_label = "Review last known call" if is_retained else "Open confirmed call"
+        time_label = "Last known time · " if is_retained else ""
         templates.append(
-            f'<template data-ticker="{escape(ticker)}" data-call="{escape(when)}" data-issuer="{escape(issuer)}">'
-            f' · <time datetime="{escape(when)}">{display_time(when)}</time> · '
-            f'<a data-confirmed-call href="earnings-week.html?week={week}&amp;watch=1#{calendar_anchor(ticker, period)}">'
-            'Open confirmed call</a></template>'
+            f'<template{state} data-ticker="{escape(ticker)}" data-call="{escape(when)}" data-issuer="{escape(issuer)}">'
+            f' · {time_label}<time datetime="{escape(when)}">{display_time(when)}</time> · '
+            f'<a data-call-link href="earnings-week.html?week={week}&amp;watch=1#{calendar_anchor(ticker, period)}">'
+            f'{link_label}</a></template>'
         )
     historical_tickers = {row["ticker"] for row in (observations_feed or {}).get("observations", [])}
     templates.extend(f'<template data-desk-eps data-ticker="{escape(ticker)}"></template>'
@@ -1000,7 +1008,7 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
                  if observations_feed and observations_feed["observations"] else "")
     save_page("morning-brief.html", "Morning brief", "Verified overnight research",
               brief_visit_section(nightly_state)
-              + personal_desk(events, heading="Your watchlist brief", nightly_state=nightly_state,
+              + personal_desk(calendar_feed, heading="Your watchlist brief", nightly_state=nightly_state,
                               observations_feed=observations_feed, show_upcoming=True)
               + coverage_gaps(nightly_state) + eps_visit + nightly + brief_filters + nightly_filing_section(nightly_state)
               + ((P.brief_paper(night) if night else brief) if not nightly else "") + (observation_section(observations_feed) if observations_feed else "") + '<p><a href="earnings-week.html?watch=1">See upcoming calls for your watchlist</a></p>')

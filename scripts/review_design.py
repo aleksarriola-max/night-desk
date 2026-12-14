@@ -128,7 +128,7 @@ for(const node of document.querySelectorAll('[data-countdown]')){
                      nightly=nightly, observations_feed=observations_feed, nightly_state=nightly_state, night=latest)
     illustration = Path(__file__).resolve().parents[1] / "docs/img/hero.png"
     write_tonight(root, report=report, latest=latest, nightly=nightly, nightly_state=nightly_state,
-                  events=events, observations_feed=observations_feed, replay=replay if nvidia_featured else (),
+                  calendar_feed=calendar_feed, observations_feed=observations_feed, replay=replay if nvidia_featured else (),
                   cases=cases, eligible_cases=study["eligible_cases"], seal_count=len(seal_paths),
                   has_seal=bool(seal), seal_summary=seal_summary, days=days, countdown=countdown,
                   festive=festive, has_cover=illustration.is_file())
@@ -282,7 +282,7 @@ for(const node of document.querySelectorAll('[data-countdown]')){
                + P.replay_strips(root, cases, study, featured_replay=nvidia_featured)
                + f'<details class="nd-card"><summary>All replays as a list</summary><ul>{"".join(listing)}</ul></details>')
     (root / "replays.html").write_text(document("Earnings replays", catalog, "replays.html", festive=festive), encoding="utf-8", newline="\n")
-    write_ask_page(root, events=events, nightly_state=nightly_state,
+    write_ask_page(root, calendar_feed=calendar_feed, nightly_state=nightly_state,
                    micron_receipt=micron_receipt, festive=festive, featured_replay=nvidia_featured,
                    observations_feed=observations_feed, replay=replay if nvidia_featured else (),
                    micron_seal=SEAL_FILE if seal else None)

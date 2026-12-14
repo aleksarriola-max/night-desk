@@ -98,7 +98,7 @@ def verify_journey(page, base_url):
         page.goto(base_url + route)
         desk = page.locator("[data-personal-desk]")
         expect(desk.locator("[data-desk-entries] > li")).to_contain_text("MU")
-        expect(desk).to_contain_text("1 with a confirmed upcoming call")
+        expect(desk).to_contain_text("1 with an upcoming call")
         desk.get_by_text("Why this is here", exact=True).click()
         expect(desk.get_by_text("Calendar · Confirmed upcoming call", exact=True)).to_be_visible()
         expect(desk.get_by_text("Historical research · Verified EPS observations available", exact=True)).to_be_visible()
