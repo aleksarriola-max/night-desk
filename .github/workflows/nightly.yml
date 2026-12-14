@@ -128,3 +128,30 @@ jobs:
           artifact_name: night-desk-nightly-pages-${{ github.run_attempt }}
       - name: Verify the deployed nightly state and Morning Brief
         run: python -m scripts.check_nightly_pages out/public/review
+
+  publication-status:
+    needs: [night, publish-review]
+    if: ${{ !cancelled() && github.repository == 'aleksarriola-max/night-desk' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Report what happened to the public brief
+        env:
+          NIGHT_RESULT: ${{ needs.night.result }}
+          PAGES_RESULT: ${{ needs.publish-review.result }}
+          PAGES_ENABLED: ${{ vars.NIGHTDESK_PUBLISH_NIGHTLY == 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$PAGES_RESULT" == success ]]; then
+            message="The nightly state was deployed and verified on GitHub Pages."
+          elif [[ "$PAGES_RESULT" == failure || "$PAGES_RESULT" == cancelled ]]; then
+            message="Pages promotion did not finish successfully. Check the deployment and public verification steps before relying on the visible edition."
+          elif [[ "$NIGHT_RESULT" != success ]]; then
+            message="Pages promotion was skipped because the nightly job did not finish successfully."
+          elif [[ "$PAGES_ENABLED" != true ]]; then
+            message="Pages promotion was skipped because NIGHTDESK_PUBLISH_NIGHTLY is not enabled."
+          else
+            message="Pages promotion was skipped because the nightly job did not produce a public manifest digest."
+          fi
+          printf '## Public Morning Brief\n\n%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
