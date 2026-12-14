@@ -382,17 +382,32 @@ def verify_temporary_watchlist(page, base_url, *, block_session=False):
     status = page.locator("[data-watch-panel] [role=status]")
     if block_session:
         expect(status).to_contain_text("Export a backup before leaving")
+        expect(page.locator("[data-watch-storage]")).to_have_text("Available on this page only.")
         expect(page.get_by_role("button", name="Following MU", exact=True)).to_be_visible()
         page.get_by_text("Move watchlist between devices", exact=True).press("Enter")
         with page.expect_download() as event:
             page.locator("[data-watch-export]").click()
-        with event.value.path().open(encoding="utf-8") as backup:
+        backup_path = event.value.path()
+        with backup_path.open(encoding="utf-8") as backup:
             assert json.load(backup) == {"version": 2, "tickers": ["MU"]}
         page.locator(".nd-mobile-nav summary").press("Enter")
         page.locator(".nd-mobile-nav").get_by_role("link", name="Morning brief").click()
-        expect(page.locator("[data-desk-entries] > li")).to_have_count(0)
+        desk = page.locator("[data-desk-entries] > li")
+        expect(desk).to_have_count(0)
+        page.get_by_text("Move watchlist between devices", exact=True).press("Enter")
+        restore = page.get_by_label("Import watchlist")
+        restore.set_input_files({
+            "name": "invalid.json", "mimeType": "application/json", "buffer": b'{"version":2,"tickers":["?"]}',
+        })
+        expect(status).to_contain_text("Could not import")
+        expect(desk).to_have_count(0)
+        restore.set_input_files(backup_path)
+        expect(status).to_contain_text("Imported 1 new tickers")
+        expect(desk).to_contain_text("MU")
+        expect(page.locator("[data-watch-storage]")).to_have_text("Available on this page only.")
         return
     expect(status).to_contain_text("Saved for this tab only")
+    expect(page.locator("[data-watch-storage]")).to_have_text("Saved for this tab only.")
     page.get_by_role("link", name="Morning brief").first.click()
     expect(page.locator("[data-desk-entries] > li")).to_contain_text("MU")
     expect(status).to_contain_text("Saved for this tab only")

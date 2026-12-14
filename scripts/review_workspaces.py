@@ -547,6 +547,9 @@ function render(message = '') {
       link.hidden = link.dataset.week === 'archive' && !destinations.archive;
     }
   }
+  panel.querySelector('[data-watch-storage]').textContent = canSave
+    ? 'Saved in this browser.'
+    : savedForTab ? 'Saved for this tab only.' : 'Available on this page only.';
   status.textContent = [message, saved.size + ' followed', ...(canSave ? [] : [savedForTab ? 'Saved for this tab only' : 'Watchlist stays on this page. Export a backup before leaving.'])].filter(Boolean).join(' · ');
 }
 
@@ -702,7 +705,7 @@ render();
 def watch_controls(*, filterable=True):
     return (
         '<section class="nd-card nd-watch-panel" data-watch-panel hidden><div><h2>Your watchlist</h2>'
-        '<small>Saved in this browser.</small></div><form><label for="watch-ticker">Ticker</label>'
+        '<small data-watch-storage></small></div><form><label for="watch-ticker">Ticker</label>'
         '<input id="watch-ticker" name="ticker" placeholder="e.g. MU" maxlength="12" required>'
         '<button type="submit">Follow ticker</button></form>'
         + ('<button type="button" data-filter-watch aria-pressed="false">Following only</button>' if filterable else '')
