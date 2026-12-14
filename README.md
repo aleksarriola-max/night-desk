@@ -20,20 +20,24 @@ One durable disk holds the corpus, snapshots, seals, briefs and rebuildable SQLi
 
 ## Review the hackathon demo
 
-The demo follows NVIDIA Q3 FY2027 from the earnings cutoff through the reported
-results, market close and publisher call evidence. The review bundle also has
-21 historical cases, the walk-forward scores and the two Micron scenarios
-captured before its upcoming release.
+Start at **Proof on Archil**. In a controlled publication interruption, both
+readers kept seeing the previous committed brief. After the retry, a fresh
+microVM and the Archil S3 API each observed the replacement. A second trial
+reproduced the behavior on a temporary disk whose removal was verified.
+[Reproduce the walkthrough](docs/ARCHIL_BENCHMARK.md#reproduce-the-proof-walkthrough) ·
+[Open the second trial in GitHub Actions](https://github.com/aleksarriola-max/night-desk/actions/runs/49218427533)
 
-- [Rebuild the 21-case recording without a GitHub account](DEMO.md#reproduce-the-recorded-case-without-an-account)
-- [Exact source revision for the recorded review bundle](https://github.com/aleksarriola-max/night-desk/tree/e1a0e23e116ad773d1626bb0bc5f04c3280eaab9)
-- [GitHub Actions verification](https://github.com/aleksarriola-max/night-desk/actions/runs/48995767447)
-- [Download the review bundle](https://github.com/aleksarriola-max/night-desk/actions/runs/48995767447/artifacts/16625489718) with a GitHub sign-in. Extract it and open `review.html` to browse offline.
+Build the review below and open the landing page. Choose **See the Archil
+recovery demo**, or follow Micron through Earnings Week into the sealed
+scenario lab. The review includes both recovery receipts, the historical
+comparison and the pinned Micron seals.
+
+The [earlier 21-case recording](DEMO.md#recorded-hackathon-submission) follows
+NVIDIA Q3 FY2027 and has its own pinned source and bundle.
 
 The current collection has 53 cases. It includes two AMD quarters in line with
 consensus and two Micron quarters where a smaller-than-guided loss coincided with
-a falling share price. The links above identify the 21-case package used in the
-recording. The AMD Q4 FY2023 and Q3 FY2026 consensus values are re-derived in CI from retained
+a falling share price. The AMD Q4 FY2023 and Q3 FY2026 consensus values are re-derived in CI from retained
 extracts with source timestamps and original response hashes. The review
 page also marks the retained Interactive Brokers primary reference for
 NVIDIA Q4 FY2025. The separate Newsquawk reference remains the input to the
@@ -45,9 +49,10 @@ credentials.
 ```bash
 python -m pip install -r requirements.txt
 python scripts/build_replays.py out/judge-current --local --with-pinned-seals
+python -m http.server 8000 --bind 127.0.0.1 --directory out/judge-current
 ```
 
-Open `out/judge-current/review.html`. This build checks the seals against the pinned
+Open [the local landing page](http://127.0.0.1:8000/hero.html) while the server is running. This build checks the seals against the pinned
 registry and recomputes their ranges from the exact training versions. Run
 `python scripts/replay_bundle.py verify out/judge-current --seal-registry examples/upcoming/verified-seals.json --require-training`
 to repeat that check. The Actions run checks the public receipt copies against the objects
