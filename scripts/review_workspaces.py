@@ -105,6 +105,8 @@ STYLE = """
 .nd-workspace button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
 .nd-workspace button:focus-visible,.nd-watch-panel input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .nd-desk-start{display:flex;flex-wrap:wrap;gap:.45rem}.nd-desk-start button{min-height:44px}
+.nd-workspace .nd-daily-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin:.8rem 0}
+.nd-workspace .nd-daily-actions a{min-height:44px;display:inline-flex;align-items:center}
 .nd-watch-list{display:flex;gap:.45rem;flex-wrap:wrap;width:100%}.nd-watch-list button{border-radius:2rem}
 .nd-watch-panel [data-watch-backup]{width:100%}.nd-watch-panel [data-watch-backup] input{width:min(100%,16rem)}
 .nd-watch-feedback{flex-basis:100%;margin:0;font-size:.87rem;color:var(--muted)}
@@ -393,6 +395,19 @@ function renderDesk() {
   entries.replaceChildren();
   const calls = [...desk.querySelectorAll('template[data-call]')]
     .filter(call => Date.parse(call.dataset.call) >= Date.now());
+  const daily = desk.querySelector('[data-daily-actions]');
+  if (daily) {
+    const briefLink = daily.querySelector('[data-daily-brief]');
+    const calendarLink = daily.querySelector('[data-daily-calendar]');
+    briefLink.href = saved.size ? 'morning-brief.html?watch=1' : 'morning-brief.html';
+    briefLink.textContent = saved.size ? 'Open my Morning Brief' : 'Open Morning Brief';
+    const nextCall = calls.find(call => saved.has(call.dataset.ticker));
+    const query = new URLSearchParams();
+    if (saved.size) query.set('watch', '1');
+    if (nextCall) query.set('week', monday(easternDate.format(new Date(nextCall.dataset.call))));
+    calendarLink.href = 'earnings-week.html' + (query.size ? '?' + query : '');
+    calendarLink.textContent = saved.size ? 'Open my earnings calendar' : 'Open Earnings Week';
+  }
   const starters = desk.querySelector('[data-desk-starters]');
   if (starters) {
     starters.replaceChildren();
@@ -848,7 +863,8 @@ def calendar_anchor(ticker, period):
     return "event-" + ticker.lower() + "-" + period.lower().replace(" ", "-")
 
 
-def personal_desk(calendar_feed, *, heading, nightly_state=None, observations_feed=None, show_upcoming=False, starter_symbols=False):
+def personal_desk(calendar_feed, *, heading, nightly_state=None, observations_feed=None, show_upcoming=False,
+                  starter_symbols=False, daily_actions=False):
     templates = []
     retained = {(row["ticker"], row["period"]) for row in calendar_feed["events"] if row.get("last_failed_check_at")}
     for ticker, issuer, period, when, _, _ in calendar_events(calendar_feed):
@@ -878,9 +894,15 @@ def personal_desk(calendar_feed, *, heading, nightly_state=None, observations_fe
                 '<ul></ul></section>' if show_upcoming else '')
     starter = ('<div class="nd-desk-start" data-desk-starters aria-label="Companies with confirmed upcoming calls" '
                'role="group" hidden></div>' if starter_symbols else '')
+    actions = (
+        '<nav class="nd-daily-actions" data-daily-actions aria-label="Daily research">'
+        '<a class="nd-button" data-daily-brief href="morning-brief.html">Open Morning Brief</a>'
+        '<a class="nd-outline" data-daily-calendar href="earnings-week.html">Open Earnings Week</a></nav>'
+        if daily_actions else ""
+    )
     return (
         f'<section class="nd-card" data-personal-desk{filing_brief}><h2>{escape(heading)}</h2>'
-        + upcoming + '<p data-desk-summary>Open Earnings Week to browse the calendar.</p>'
+        + actions + upcoming + '<p data-desk-summary>Open Earnings Week to browse the calendar.</p>'
         + starter + '<ul data-desk-entries></ul>'
         '<p class="nd-muted">Following changes this view on this device. The calendar and verified filing '
         'snapshot cover different sets of companies.</p>' + "".join(templates) + '</section>'

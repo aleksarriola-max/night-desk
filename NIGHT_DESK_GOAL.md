@@ -8,6 +8,20 @@
 4. Reproducir recuperación, aislamiento e incrementalidad en Archil con insumos fijados, recibos íntegros y costos acotados. Medir la entrega pública cuando se autorice.
 5. Entregar capturas, instrucciones de reproducción y límites verificados. Fusionar, desplegar o publicar requiere autorización.
 
+### De paquete de revisión a escritorio de uso diario
+
+La tarea principal es abrir Night Desk después del turno, encontrar qué cambió para las empresas que sigo y decidir qué revisar antes del próximo reporte. El escritorio debe llevar a esa tarea desde la portada. Proof queda disponible desde cada afirmación para quien quiera comprobar cómo se obtuvo.
+
+| Prioridad | Resultado para el usuario | Cómo comprobarlo |
+| --- | --- | --- |
+| 1. Primera visita | Desde Tonight puedo seguir una empresa y abrir mi Morning Brief o mi calendario. Ambas vistas heredan la selección y explican cuándo faltan observaciones o llamadas. | Una persona que no conozca el proyecto sigue un emisor, llega a un resultado y abre una fuente. Cronometrar y registrar cada paso que requiera ayuda. |
+| 2. Volver cada mañana | El escritorio muestra qué cambió desde mi visita anterior y separa la corrida de anoche del último brief completo. Puedo marcar investigaciones como leídas y recuperar mi selección local. | Abrir el mismo escritorio antes y después de una corrida quieta, una parcial y una completa. Comparar el brief visible, el indicador de cambios y los estados leídos. |
+| 3. Preparar una decisión de investigación | Desde una llamada futura puedo llegar al escenario, comprobar sus datos y compartirlo. Después del reporte puedo revisar el resultado observado sobre el mismo expediente. | Hacer el recorrido de Micron con teclado y móvil. Conciliar el EPS oficial y el siguiente cierre con los sellos cuando estén disponibles. |
+| 4. Operar el producto | Cada actualización presenta cobertura, fecha y procedencia. Una corrida incompleta y una publicación interrumpida conservan el último brief completo. | Repetir en staging y, tras autorización, observar una promoción real y su tiempo de primera lectura en Pages. |
+| 5. Mantener el código | Identificar los puntos de entrada que sirven el flujo diario, generan evidencia y ejecutan experimentos. Consolidar rutas de datos duplicadas donde afecten publicación, mantenimiento o pruebas. | Una persona puede reconstruir el escritorio y ubicar la implementación del turno y de sus recibos desde el README. Los enlaces, sellos y verificadores se mantienen operativos tras cada consolidación. |
+
+Para la demo, abrir Tonight, seguir un emisor y mostrar dónde aparece su información. Luego abrir la evidencia de una publicación interrumpida para explicar el papel de Archil. El paquete de revisión sigue siendo un medio para probar la aplicación y reproducir sus resultados.
+
 ### Ciclo de auditoría
 
 En cada vuelta, revisar todas las áreas de la tabla con la revisión y los artefactos vigentes. Priorizar las brechas por impacto en la tarea del usuario, la confianza en la evidencia y la capacidad de reproducir la entrega. Corregir las brechas alcanzables y comprobar el cambio en el flujo real. Registrar qué se demostró, qué falta y de qué depende. Volver a auditar después de cada conjunto de cambios. Un check verde demuestra únicamente los casos cubiertos por ese check.

@@ -105,7 +105,7 @@ def write_tonight(root, *, report, latest, nightly, nightly_state, calendar_feed
     dashboard = (hero("Night Desk · Overnight research", "Tonight<em>.</em>", status)
                  + '<div class="nd-workspace" id="your-desk">' + personal_desk(
                      calendar_feed, heading="Your desk", nightly_state=nightly_state,
-                     observations_feed=observations_feed, starter_symbols=True)
+                     observations_feed=observations_feed, starter_symbols=True, daily_actions=True)
                  + watch_controls(filterable=False) + '</div>' + nightly
                  + '<p><a class="nd-outline" href="ask.html">Ask Night Desk</a></p>'
                  + '<details class="nd-card"><summary>Review coverage</summary>'

@@ -35,19 +35,22 @@ Built for the Archil Holiday Hackathon · `#ArchilHolidayHack` `#Archil`
 3. A publication journal gates the visible state. While an interrupted write remains staged, readers continue to resolve the previously committed brief. The retry completes recovery and makes the replacement visible.
 4. The static frontend renders the verified outputs. The review can be rebuilt from pinned public evidence without an Archil account, and CI checks the package and captures it in Chromium. Review, staging and public promotion have separate gates. [Operations and release verification](docs/REVIEW_RELEASE.md)
 
-## Review the hackathon demo
+## Try the daily research flow
 
-Start at **Proof on Archil**. In a controlled publication interruption, both
+Open **Tonight** and follow an issuer. **Open my Morning Brief** and **Open my earnings calendar**
+carry your watchlist into the next screen. Follow Micron through Earnings Week into the sealed
+scenario lab to explore an EPS input and inspect the historical cohort.
+
+Then open **Proof on Archil** to see how the brief survives an interrupted
+publication. In a controlled trial, both
 readers kept seeing the previous committed brief. After the retry, a fresh
 microVM and the Archil S3 API each observed the replacement. A second trial
 reproduced the behavior on a temporary disk whose removal was verified.
 [Reproduce the walkthrough](docs/ARCHIL_BENCHMARK.md#reproduce-the-proof-walkthrough) ·
 [Open the second trial in GitHub Actions](https://github.com/aleksarriola-max/night-desk/actions/runs/49218427533)
 
-Build the review below and open the landing page. Choose **See the Archil
-recovery demo**, or follow Micron through Earnings Week into the sealed
-scenario lab. The review includes both recovery receipts, the historical
-comparison and the pinned Micron seals.
+The local build below serves the same routes and includes both recovery receipts,
+the historical comparison and the pinned Micron seals.
 
 The [75-second Proof-first recording](DEMO.md#proof-first-recording) shows what
 readers saw during recovery and follows Micron from the watchlist into the lab.
