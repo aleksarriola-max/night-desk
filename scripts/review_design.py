@@ -1,7 +1,6 @@
 """Build the public dashboard from the verified review inputs."""
 import json
 from decimal import Decimal
-from hashlib import sha256
 from html import escape
 from pathlib import Path
 from shutil import copyfile
@@ -12,7 +11,10 @@ from nightdesk.micron_forks import RECEIPT_FILE, RECOVERY_FILE, SEAL_FILE, verif
 from scripts.review_ask import write_ask_page
 from scripts.review_nightly import nightly_status
 from scripts.review_micron import EXPLORER_SCRIPT, micron_lab, micron_outcome
-from scripts.review_archil_experiment import experiment, incremental_sweep, micron_fork_comparison, micron_recovery
+from scripts.review_archil_experiment import (
+    experiment, incremental_sweep, micron_fork_comparison, micron_recovery,
+    reader_visibility_repeat, receipt_run,
+)
 from scripts.review_workspaces import CALENDAR, calendar_events, load_calendar, write_workspaces
 from scripts.review_compare import write_comparison_review
 from scripts.review_components import card, hero, range_track
@@ -21,18 +23,6 @@ from scripts.review_tonight import write_tonight
 from scripts.review_cover import STYLE as COVER_STYLE, SCRIPT as COVER_SCRIPT, cover_markup
 from nightdesk.review_theme import display_time, document
 from scripts import review_polish as P
-
-
-ARCHIL_RECEIPT_RUNS = {
-    "9b0103c343e68f308edca97c0b275b62eb33837a189b9def8f985d6a8b77226e": 49218427533,
-    "913f1855b58ceb01808b0f48ff7e50718347d2d8bb18aeb83744760421715185": 49174360864,
-    "29e6c627ffbaa2988dd3afcec147755ad455516acf40a99b3112a671ada96c4b": 49173989526,
-}
-
-
-def receipt_run(document):
-    run = ARCHIL_RECEIPT_RUNS.get(sha256(document).hexdigest())
-    return f"https://github.com/aleksarriola-max/night-desk/actions/runs/{run}" if run else ""
 
 
 def read(root, name, default):
@@ -191,19 +181,7 @@ for(const node of document.querySelectorAll('[data-countdown]')){
         verify_reader_visibility(repeat)
         if repeat.get("temporary_disk_deleted") is not True:
             raise ValueError("Reader repetition requires verified temporary disk removal")
-        mounted = repeat["readers"]["mounted"]
-        api = repeat["readers"]["api"]
-        run_url = receipt_run(document_bytes)
-        run_link = f' · <a href="{escape(run_url)}">Open the original Archil run</a>' if run_url else ""
-        visibility_repeat = (
-            '<section class="nd-card nd-proof" id="reader-visibility-repeat" tabindex="-1"><h2>Repeat on a temporary Archil disk</h2>'
-            f'<p>During the interruption both readers returned <code>{escape(mounted["during_failure"]["brief"]["path"])}</code>. '
-            f'The first reads of <code>{escape(mounted["after_retry"]["brief"]["path"])}</code> after recovery dispatch were '
-            f'<strong>{mounted["first_new_ms"] / 1000:.3f} s</strong> on a fresh microVM and '
-            f'<strong>{api["first_new_ms"] / 1000:.3f} s</strong> through the S3 API.</p>'
-            '<p>Archil confirmed removal of the temporary disk after the trial. '
-            f'<a href="{repeat_path.name}" download>Download the repeat receipt</a>{run_link}</p></section>'
-        )
+        visibility_repeat = reader_visibility_repeat(repeat, receipt_run(document_bytes))
         copyfile(repeat_path, root / repeat_path.name)
     incremental = read(root, "archil-incremental-replay.json", {})
     micron_forks = micron_fork_comparison(micron_receipt) if micron_receipt else ""

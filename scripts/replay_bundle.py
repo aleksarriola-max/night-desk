@@ -2248,10 +2248,16 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
         if "proof.html" not in actual or reader_visibility(visibility) not in (root / "proof.html").read_text(encoding="utf-8"):
             raise ValueError("Proof does not display the verified reader visibility results")
     if "brief-reader-visibility-repeat.json" in actual:
-        repeat = json.loads((root / "brief-reader-visibility-repeat.json").read_bytes())
+        from scripts.review_archil_experiment import reader_visibility_repeat, receipt_run
+
+        repeat_bytes = (root / "brief-reader-visibility-repeat.json").read_bytes()
+        repeat = json.loads(repeat_bytes)
         verify_reader_visibility(repeat)
         if repeat.get("temporary_disk_deleted") is not True:
             raise ValueError("Reader repetition requires verified temporary disk removal")
+        expected_repeat = reader_visibility_repeat(repeat, receipt_run(repeat_bytes))
+        if "proof.html" not in actual or expected_repeat not in (root / "proof.html").read_text(encoding="utf-8"):
+            raise ValueError("Proof does not display the verified reader visibility repetition")
     if "archil-incremental-replay.json" in actual:
         verify_incremental_replay(json.loads((root / "archil-incremental-replay.json").read_bytes()))
     if "archil-incremental-sweep.json" in actual:

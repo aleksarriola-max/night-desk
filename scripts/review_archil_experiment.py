@@ -1,7 +1,35 @@
 """Render the public Archil experiment from included measurements."""
 from decimal import Decimal
+from hashlib import sha256
 from html import escape
 from statistics import median
+
+
+ARCHIL_RECEIPT_RUNS = {
+    "9b0103c343e68f308edca97c0b275b62eb33837a189b9def8f985d6a8b77226e": 49218427533,
+    "913f1855b58ceb01808b0f48ff7e50718347d2d8bb18aeb83744760421715185": 49174360864,
+    "29e6c627ffbaa2988dd3afcec147755ad455516acf40a99b3112a671ada96c4b": 49173989526,
+}
+
+
+def receipt_run(document):
+    run = ARCHIL_RECEIPT_RUNS.get(sha256(document).hexdigest())
+    return f"https://github.com/aleksarriola-max/night-desk/actions/runs/{run}" if run else ""
+
+
+def reader_visibility_repeat(repeat, run_url):
+    mounted = repeat["readers"]["mounted"]
+    api = repeat["readers"]["api"]
+    run_link = f' · <a href="{escape(run_url)}">Open the original Archil run</a>' if run_url else ""
+    return (
+        '<section class="nd-card nd-proof" id="reader-visibility-repeat" tabindex="-1"><h2>Repeat on a temporary Archil disk</h2>'
+        f'<p>During the interruption both readers returned <code>{escape(mounted["during_failure"]["brief"]["path"])}</code>. '
+        f'The first reads of <code>{escape(mounted["after_retry"]["brief"]["path"])}</code> after recovery dispatch were '
+        f'<strong>{mounted["first_new_ms"] / 1000:.3f} s</strong> on a fresh microVM and '
+        f'<strong>{api["first_new_ms"] / 1000:.3f} s</strong> through the S3 API.</p>'
+        '<p>Archil confirmed removal of the temporary disk after the trial. '
+        f'<a href="brief-reader-visibility-repeat.json" download>Download the repeat receipt</a>{run_link}</p></section>'
+    )
 
 
 def reader_visibility(receipt):
