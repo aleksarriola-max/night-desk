@@ -113,6 +113,7 @@ def refresh(feed, *, checked_at, load=fetch):
             raw = load(row["source_url"])
             proposed = parse_announced_call(raw, known_date=datetime.fromisoformat(row["call_at"]).date())
         except (OSError, ValueError) as problem:
+            row["last_failed_check_at"] = clock
             diagnostics.append({"event_id": identity, "status": "retained", "reason": type(problem).__name__,
                                 "call_at": row["call_at"], "last_confirmed_at": row.get("checked_at")})
             continue
@@ -123,6 +124,7 @@ def refresh(feed, *, checked_at, load=fetch):
                 "source_sha256": sha256(raw).hexdigest(),
             })
             row["call_at"] = proposed
+        row.pop("last_failed_check_at", None)
         row["checked_at"] = clock
         row["source_sha256"] = sha256(raw).hexdigest()
         diagnostics.append({"event_id": identity, "status": "revised" if proposed != previous_at else "confirmed",

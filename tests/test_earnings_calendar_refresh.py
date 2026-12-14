@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -30,12 +30,23 @@ def test_calendar_revisions_and_failed_refresh_retains_known_call():
     assert row["call_at"] == "2026-12-17T17:30:00-05:00"
     assert row["checked_at"] == clock.isoformat()
     assert feed["events"][0]["call_at"] == initial
-    retained, status = refresh(updated, checked_at=clock, load=lambda url:
+    failed_at = clock + timedelta(hours=1)
+    retained, status = refresh(updated, checked_at=failed_at, load=lambda url:
         b"<p>Conference call replay will be available on December 20, 2026 at 5:00 p.m. ET.</p>")
-    assert retained == updated
+    assert retained["events"][0] == {**row, "last_failed_check_at": failed_at.isoformat()}
     assert status[0]["status"] == "retained"
     assert status[0]["last_confirmed_at"] == clock.isoformat()
     assert "retained. Last confirmed" in refresh_summary(status)
+    from scripts.review_workspaces import event_card
+    event = ("MU", "Micron", "Q1 FY2027", row["call_at"], "After the close", source)
+    html = event_card(event, None, retained["events"][0])
+    assert "Latest source check could not reconfirm this time" in html
+    assert f'datetime="{clock.isoformat()}"' in html
+    assert f'datetime="{failed_at.isoformat()}"' in html
+    recovered, _ = refresh(retained, checked_at=failed_at + timedelta(hours=1), load=lambda url:
+        b"<p>Conference call on December 17, 2026 at 5:30 p.m. ET</p>")
+    assert "last_failed_check_at" not in recovered["events"][0]
+    assert "Latest source check could not reconfirm this time" not in event_card(event, None, recovered["events"][0])
 
 
 def test_ambiguous_call_is_not_imported():

@@ -43,6 +43,9 @@ def calendar_events(feed):
                 or identity in seen
                 or row.get("release_window", "") not in {"", "before-call", "before-open", "after-close"}):
             raise ValueError(f"Invalid or duplicate earnings call for {identity}")
+        for date_field in ("checked_at", "last_failed_check_at"):
+            if date_field in row and datetime.fromisoformat(row[date_field]).utcoffset() is None:
+                raise ValueError(f"Invalid calendar source check time for {identity}")
         seen.add(identity)
         events.append((ticker, issuer, period, when, note, url))
     return sorted(events, key=lambda event: event[3])
@@ -730,8 +733,13 @@ def event_card(event, micron_reference, metadata, *, micron_deadline=None):
             extra += (f'<p>Seal deadline <time datetime="{escape(micron_deadline)}">{display_time(micron_deadline)}</time>. '
                       'This cutoff fixes the scenario inputs.</p>'
                       '<p>Return evaluation uses the next regular close after the verified release.</p>')
+    failed_check = metadata.get("last_failed_check_at")
+    status = '<small>Latest source check could not reconfirm this time</small>' if failed_check else ""
     if checked := metadata.get("checked_at"):
-        extra += f'<p>Source checked <time datetime="{escape(checked)}">{display_time(checked)}</time>.</p>'
+        extra += f'<p>Last confirmed <time datetime="{escape(checked)}">{display_time(checked)}</time>.</p>'
+    if failed_check:
+        extra += (f'<p>Latest check <time datetime="{escape(failed_check)}">{display_time(failed_check)}</time>. '
+                  'The calendar kept the last known time.</p>')
     if revisions := metadata.get("revisions"):
         extra += '<h4>Call time revisions</h4><ul>' + "".join(
             f'<li>{display_time(revision["previous_call_at"])} → {display_time(revision["call_at"])} '
@@ -742,7 +750,7 @@ def event_card(event, micron_reference, metadata, *, micron_deadline=None):
         f'data-watch-row="{ticker}" data-release-window="{escape(metadata.get("release_window", ""))}">'
         f'<div><div class="nd-label">{ticker} · {quarter}</div><h3>{escape(name)}</h3></div>'
         f'<div><strong>Earnings call</strong> <time datetime="{escape(when)}">{display_time(when)}</time>'
-        f'<small data-device-time hidden></small><small>{escape(release)}</small></div>'
+        f'<small data-device-time hidden></small><small>{escape(release)}</small>{status}</div>'
         f'<div class="nd-agenda-actions"><button type="button" data-watch-toggle="{ticker}" hidden>Follow {ticker}</button>'
         f'<a class="nd-stamp" href="calendar-{ticker.lower()}-{day.isoformat()}.ics" download>Add to calendar</a>'
         + prepare + '</div>'
