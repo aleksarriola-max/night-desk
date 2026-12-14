@@ -108,3 +108,16 @@ def test_discovery_checks_first_party_period_and_call_date_without_replacing_kno
     assert new["period"] == "Q3 FY2027" and new["call_at"] == "2027-03-11T17:00:00-05:00"
     repeated, diagnostics = discover(result, checked_at=now, load=pages.__getitem__)
     assert repeated == result and diagnostics[0]["added"] == 0
+
+def test_discovery_finds_issuer_schedule_link_with_generic_visible_label():
+    from scripts.refresh_earnings_calendar import DISCOVERY_INDEXES, announcement_links
+
+    path = "/news/2026/accenture-to-announce-first-quarter-fiscal-2027-results"
+    raw = f"""
+        <a href="{path}">Read more</a>
+        <a href="/news/2026/accenture-reports-first-quarter-fiscal-2027-results">Read more</a>
+        <a href="https://example.org{path}">Read more</a>
+    """.encode()
+    assert list(announcement_links(DISCOVERY_INDEXES["ACN"], raw, "ACN")) == [
+        ("https://newsroom.accenture.com" + path, "Read more")
+    ]

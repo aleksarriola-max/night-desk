@@ -24,10 +24,10 @@ ISSUER_HOSTS = {
 }
 MONTH = r"Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?"
 DISCOVERY_INDEXES = {
-    "ACN": "https://newsroom.accenture.com/",
+    "ACN": "https://newsroom.accenture.com/news",
     "MU": "https://investors.micron.com/news/default.aspx",
     "NKE": "https://investors.nikeinc.com/Investors/default.aspx",
-    "ORCL": "https://investor.oracle.com/home/default.aspx",
+    "ORCL": "https://investor.oracle.com/investor-news/",
 }
 ANNOUNCEMENT_PATHS = {
     "ACN": "/news/",
@@ -154,9 +154,12 @@ def announcement_links(index, raw, ticker):
             continue
         normalized = url._replace(query="", fragment="").geturl()
         title = " ".join(anchor.get_text(" ", strip=True).split())
-        if ticker == "NKE" and not re.search(r"conference call|sets the date", title, re.I):
+        label = anchor.get("aria-label") or anchor.get("title") or ""
+        slug = " ".join(part.replace("-", " ") for part in url.path.split("/") if part)
+        hints = (title, label, slug)
+        if ticker == "NKE" and not any(re.search(r"conference call|sets the date", hint, re.I) for hint in hints):
             continue
-        if SCHEDULE_TITLE.search(title) and EARNINGS_TITLE.search(title):
+        if any(SCHEDULE_TITLE.search(hint) and EARNINGS_TITLE.search(hint) for hint in hints):
             links.setdefault(normalized, title)
         if len(links) >= MAX_CANDIDATES:
             break
