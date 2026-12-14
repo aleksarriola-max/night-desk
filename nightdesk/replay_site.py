@@ -631,6 +631,7 @@ def surprise_scatter(points, *, benchmark=None):
 <div class="plot-label plot-x-label">EPS surprise (%)</div>
 <p>Dashed lines mark zero. The “no %” lane shows events with an observed return and no percentage surprise. Edge markers identify events beyond the displayed EPS scale.
 Choose a point to add or remove it from the comparison. The comparison links to replay evidence.</p>
+<p class="eps-chart-coverage" hidden></p>
 <p class="eps-point-detail" hidden></p>
 <button type="button" data-jump-comparison hidden>View selected comparison</button>
 <details data-axis-exceptions hidden><summary>Events outside the EPS scale or without a percentage</summary>
@@ -1215,7 +1216,17 @@ function showMatches() {
     for (const chart of charts) {
         chart.hidden = chart.dataset.returnChart !== returnMetric;
         updateChartScale(chart, epsFilters?.elements.scale.value === "full");
-        chart.querySelector(".eps-plot-empty").hidden = chart.querySelector("[data-eps-point]:not([hidden])") !== null;
+        const points = chart.querySelectorAll("[data-eps-point]:not([hidden])");
+        const noPercentage = chart.querySelectorAll('[data-eps-value=""]:not([hidden])').length;
+        const noReturn = epsEvents - points.length;
+        const coverage = chart.querySelector(".eps-chart-coverage");
+        coverage.hidden = epsEvents === 0;
+        coverage.textContent = [
+            `${points.length} of ${epsEvents} matching EPS events plotted`,
+            ...(noPercentage ? [`${noPercentage} in the “no %” lane`] : []),
+            ...(noReturn ? [`${noReturn} without the selected return measure`] : []),
+        ].join(" · ");
+        chart.querySelector(".eps-plot-empty").hidden = points.length > 0;
         if (activePoints.get(chart)?.hidden) chart.querySelector(".eps-point-detail").hidden = true;
     }
     if (directionTable) {

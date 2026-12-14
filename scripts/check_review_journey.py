@@ -301,6 +301,18 @@ def verify_journey(page, base_url):
     expect(page.get_by_role("button", name="Export matching EPS events (CSV)")).to_be_enabled()
     expect(page.get_by_label("First event")).to_be_enabled()
     expect(page.locator("[data-summary-scope]")).not_to_contain_text("0 matching EPS events")
+    eps_rows = page.locator("#eps-comparison tr[data-issuer]:visible").count()
+    for metric in ("stock", "relative"):
+        page.locator("#eps-filters [name=chart]").select_option(metric)
+        chart = page.locator(f'[data-return-chart="{metric}"]')
+        plotted = chart.locator("[data-eps-point]:visible").count()
+        no_pct = chart.locator('[data-eps-value=""]:visible').count()
+        coverage = chart.locator(".eps-chart-coverage")
+        expect(coverage).to_contain_text(f"{plotted} of {eps_rows} matching EPS events plotted")
+        if no_pct:
+            expect(coverage).to_contain_text(f"{no_pct} in the “no %” lane")
+        if plotted < eps_rows:
+            expect(coverage).to_contain_text(f"{eps_rows - plotted} without the selected return measure")
 
 
     page.goto(base_url + "ask.html")
