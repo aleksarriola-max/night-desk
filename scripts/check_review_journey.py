@@ -279,6 +279,24 @@ def verify_journey(page, base_url):
     expect(table).to_contain_text("MU")
     page.get_by_role("button", name="Vs Nasdaq").click()
     share = page.get_by_role("link", name="Link to this comparison").get_attribute("href")
+    page.evaluate("""Object.defineProperty(navigator, "clipboard", {configurable: true,
+        value: {writeText: async url => { window.copiedComparison = url; }}})""")
+    page.get_by_role("button", name="Copy comparison link").press("Enter")
+    expect(page.locator("[data-copy-comparison-status]")).to_have_text("Comparison link copied.")
+    assert page.evaluate("window.copiedComparison") == share
+    reader = page.context.browser.new_page(viewport=page.viewport_size)
+    try:
+        reader.goto(share)
+        expect(reader.locator("[data-return-chart=relative]")).to_be_visible()
+        expect(reader.get_by_label("EPS chart scale")).to_have_value("full")
+        selected = reader.get_by_role("table", name="Selected earnings events")
+        expect(selected).to_contain_text("NVDA")
+        expect(selected).to_contain_text("MU")
+    finally:
+        reader.context.close()
+    page.evaluate("""() => { navigator.clipboard.writeText = async () => { throw new Error("Clipboard blocked"); }; }""")
+    page.get_by_role("button", name="Copy comparison link").press("Enter")
+    expect(page.locator("[data-copy-comparison-status]")).to_contain_text("Clipboard unavailable")
     page.goto(share)
     expect(page.locator("[data-return-chart=relative]")).to_be_visible()
     expect(page.get_by_label("EPS chart scale")).to_have_value("full")

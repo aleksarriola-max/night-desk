@@ -850,6 +850,8 @@ def write_replay_comparison(bundles, destination, *, review_overview=None, festi
 <label>Second event <select data-compare-choice></select></label>
 <button type="button" data-clear-comparison>Clear selection</button>
 <a data-comparison-link hidden>Link to this comparison</a>
+<button type="button" data-copy-comparison hidden>Copy comparison link</button>
+<p role="status" data-copy-comparison-status></p>
 <div class="nd-table"><table hidden>
 <caption>Selected earnings events</caption>
 <thead><tr><th scope="col">Metric</th><th scope="col" data-compare-heading></th>
@@ -995,6 +997,8 @@ function drawComparison() {
     for (const link of document.querySelectorAll("[data-jump-comparison]")) link.hidden = table.hidden;
     comparison.querySelector("[data-clear-comparison]").disabled = !comparisonChoices.some(choice => choice.value);
     comparison.querySelector("[data-comparison-link]").hidden = table.hidden;
+    comparison.querySelector("[data-copy-comparison]").hidden = table.hidden || !navigator.clipboard?.writeText;
+    comparison.querySelector("[data-copy-comparison-status]").textContent = "";
     const selected = new Set(comparisonChoices.map(choice => choice.value).filter(Boolean));
     for (const point of comparisonPoints) {
         point.toggleAttribute("data-compared", selected.has(point.dataset.compareId));
@@ -1071,6 +1075,17 @@ function restoreComparison() {
     if (link) link.href = location.href;
 }
 for (const choice of comparisonChoices) choice.addEventListener("change", syncComparison);
+comparison?.querySelector("[data-copy-comparison]").addEventListener("click", async () => {
+    const link = comparison.querySelector("[data-comparison-link]");
+    const status = comparison.querySelector("[data-copy-comparison-status]");
+    const url = link.href;
+    try {
+        await navigator.clipboard.writeText(url);
+        if (!link.hidden && link.href === url) status.textContent = "Comparison link copied.";
+    } catch {
+        if (!link.hidden && link.href === url) status.textContent = "Clipboard unavailable. Use Link to this comparison.";
+    }
+});
 for (const button of document.querySelectorAll("[data-jump-comparison]")) {
     button.addEventListener("click", () => comparison?.querySelector("h2").focus());
 }
