@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+from urllib.error import HTTPError
 from urllib.parse import urljoin, urlsplit
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
@@ -176,17 +177,23 @@ def discover(feed, *, checked_at, load=fetch, render_index=None):
         index = DISCOVERY_INDEXES.get(ticker)
         if index is None:
             continue
+        attempts = {}
         try:
             links = list(announcement_links(index, load(index), ticker))
-        except (OSError, ValueError):
+            attempts["http"] = "links_found" if links else "no_links"
+        except (OSError, ValueError) as problem:
             links = None
+            attempts["http"] = f"HTTP {problem.code}" if isinstance(problem, HTTPError) else type(problem).__name__
         if not links and render_index is not None:
             try:
                 links = list(announcement_links(index, render_index(index, ticker), ticker))
-            except (OSError, ValueError):
+                attempts["browser"] = "links_found" if links else "no_links"
+            except (OSError, ValueError) as problem:
                 links = None
+                attempts["browser"] = f"HTTP {problem.code}" if isinstance(problem, HTTPError) else type(problem).__name__
         if links is None:
-            diagnostics.append({"ticker": ticker, "status": "index_unavailable", "index_url": index})
+            diagnostics.append({"ticker": ticker, "status": "index_unavailable", "index_url": index,
+                                "attempts": attempts})
             continue
         added = 0
         for url, title in links:
@@ -226,7 +233,9 @@ def render_issuer_index(page, url, ticker):
         response = page.goto(url, wait_until="domcontentloaded", timeout=12_000)
     except Error as exc:
         raise ValueError("Issuer index could not be rendered") from exc
-    if response is None or not response.ok or urlsplit(page.url).netloc != urlsplit(url).netloc:
+    if response is not None and not response.ok:
+        raise HTTPError(url, response.status, "Issuer index request failed", None, None)
+    if response is None or urlsplit(page.url).netloc != urlsplit(url).netloc:
         raise ValueError("Issuer index did not return a successful same-host page")
     try:
         page.locator(f'a[href*="{ANNOUNCEMENT_PATHS[ticker]}"]').first.wait_for(state="attached", timeout=5_000)
@@ -257,7 +266,11 @@ def refresh_summary(diagnostics):
         elif status == "no_parseable_links":
             details = "No announcement links parsed from this issuer index."
         else:
+            attempts = item.get("attempts", {})
+            detail = ", ".join(f"{method}: {outcome}" for method, outcome in attempts.items())
             details = "Issuer index unavailable. Existing events were retained."
+            if detail:
+                details += f" Attempts: {detail}."
         cells = [escape(str(value)).replace("|", "&#124;") for value in (identity, status.replace("_", " "), details)]
         rows.append("| " + " | ".join(cells) + " |")
     return "\n".join(rows) + "\n"

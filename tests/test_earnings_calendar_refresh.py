@@ -167,7 +167,9 @@ def test_failed_rendered_index_is_unavailable_and_retains_the_known_call():
         render_index=lambda url, ticker: render_issuer_index(page, url, ticker),
     )
     assert refreshed == feed
-    assert report == [{"ticker": "MU", "status": "index_unavailable", "index_url": index}]
+    assert report == [{"ticker": "MU", "status": "index_unavailable", "index_url": index,
+                       "attempts": {"http": "no_links", "browser": "HTTP 403"}}]
+    assert "browser: HTTP 403" in refresh_summary(report)
 
 
 def test_rendered_issuer_index_recovers_when_the_http_index_fails():
