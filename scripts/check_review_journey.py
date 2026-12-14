@@ -728,6 +728,12 @@ def verify_calendar_timezone(page, base_url):
 
 
 def verify_static_review(page, base_url):
+    for route in ("hero", "review", "earnings-week", "morning-brief", "sealed", "earnings", "compare", "proof"):
+        page.goto(base_url + route + ".html")
+        exposed = page.locator("[hidden]:visible").evaluate_all(
+            "nodes => nodes.map(node => node.outerHTML.split('>')[0] + '>')")
+        assert not exposed, (route, exposed)
+
     page.goto(base_url + "earnings-week.html")
     expect(page.get_by_text("Showing all confirmed calls in the archive", exact=False)).to_be_visible()
     expect(page.get_by_role("navigation", name="Earnings calendar weeks")).to_be_hidden()
