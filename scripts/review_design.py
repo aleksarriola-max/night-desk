@@ -4,7 +4,6 @@ from decimal import Decimal
 from html import escape
 from pathlib import Path
 from shutil import copyfile
-from statistics import median
 
 from nightdesk.return_study import scenario_bucket
 from nightdesk.public_observations import replay_observations
@@ -14,11 +13,12 @@ from scripts.review_nightly import nightly_status
 from scripts.review_micron import EXPLORER_SCRIPT, micron_lab, micron_outcome
 from scripts.review_archil_experiment import experiment, incremental_sweep, micron_fork_comparison, micron_recovery
 from scripts.review_workspaces import CALENDAR, calendar_events, load_calendar, write_workspaces
-from scripts.review_components import card, hero, range_track, tile
+from scripts.review_compare import write_comparison_review
+from scripts.review_components import card, hero, range_track
 from scripts.review_timeline import write_timeline
 from scripts.review_tonight import write_tonight
 from scripts.review_cover import STYLE as COVER_STYLE, SCRIPT as COVER_SCRIPT, cover_markup
-from nightdesk.review_theme import DISPLAY_SCRIPT, STYLE, display_time, document, festive_decoration, sidebar
+from nightdesk.review_theme import display_time, document
 from scripts import review_polish as P
 
 
@@ -242,41 +242,5 @@ for(const node of document.querySelectorAll('[data-countdown]')){
                    '<a href="replays.html">Browse the available replays</a></section>')
         (root / "earnings.html").write_text(document("Earnings replay", content, "replays.html", festive=festive),
                                             encoding="utf-8")
-    restyle_comparison(root, study, festive=festive)
+    write_comparison_review(root, cases, study, festive=festive)
     (root / "agent.html").write_text(document("Ask your agent", P.agent_page(latest), "agent.html", festive=festive), encoding="utf-8")
-
-
-def restyle_comparison(root, study, *, festive):
-    path = root / "compare.html"
-    source = path.read_text(encoding="utf-8")
-    head = "</head><body><main>"
-    if head not in source:
-        return
-    folds = study.get("folds", [])
-    beats = [fold for fold in folds if fold["realized_scenario"] == "beat" and fold["observed_stock_return_pct"] is not None]
-    fell = [Decimal(fold["observed_stock_return_pct"]) for fold in beats if Decimal(fold["observed_stock_return_pct"]) < 0]
-    rose = [Decimal(fold["observed_stock_return_pct"]) for fold in beats if Decimal(fold["observed_stock_return_pct"]) > 0]
-    other = [fold for fold in folds if fold["realized_scenario"] == "meet_or_miss"]
-    other_fell = sum(Decimal(fold["observed_stock_return_pct"]) < 0 for fold in other
-                     if fold["observed_stock_return_pct"] is not None)
-    issuers = ", ".join(sorted({fold["ticker"] for fold in folds}))
-    down_label = f"Median decline among them {median(fell):+.2f}%" if fell else "No declines"
-    up_label = f"Largest next-close gain {max(rose):+.2f}%" if rose else "No gains"
-    overview = (hero(f"{study['eligible_cases']} earnings events · {issuers}", "A beat is not <em>a rally.</em>",
-                     "<p>Each dot shows the EPS surprise against a pre-release reference and the return by the next regular close.</p>")
-                + '<div class="nd-grid nd-event-stats" data-filtered-summary>'
-                + tile("Beat, then fell", f'{len(fell)} <small>of {len(beats)} beats</small>', down_label)
-                + tile("Beat, then rose", f'{len(rose)} <small>of {len(beats)}</small>', up_label)
-                + tile("Met or missed", f'{len(other)} <small>· {other_fell} fell</small>', "Eligible events")
-                + '</div><p class="nd-muted" data-summary-scope>Full archived study</p>')
-    festive_class = ' class="nd-festive"' if festive else ""
-    garland = festive_decoration(festive)
-    wrapper = f'<style>{STYLE}</style></head><body class="nd-review"><div{festive_class}>{garland}'
-    wrapper += sidebar("compare.html") + f'<main id="nd-main" tabindex="-1">{overview}'
-    source = source.replace(head + '<small>NIGHT DESK</small><h1>Compare earnings replays</h1>', wrapper, 1)
-    source = source.replace('<table id="event-comparison">', '<details class="nd-card nd-table-fold"><summary>All events as a table</summary><table id="event-comparison">', 1)
-    if '<details class="nd-card nd-table-fold">' in source:
-        start = source.index('<details class="nd-card nd-table-fold">')
-        end = source.index('</table>', start) + len('</table>')
-        source = source[:end] + '</details>' + source[end:]
-    path.write_text(source.replace('</body>', '</div>' + DISPLAY_SCRIPT + '</body>', 1), encoding="utf-8")

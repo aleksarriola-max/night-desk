@@ -651,7 +651,7 @@ def eps_direction_table(counts):
 <p>Counts include events with zero or negative EPS references. They describe this historical sample.</p></details>'''
 
 
-def write_replay_comparison(bundles, destination):
+def write_replay_comparison(bundles, destination, *, review_overview=None, festive=False):
     """Compare verified replay bundles without changing their event-specific timelines."""
     import os
 
@@ -1279,6 +1279,19 @@ syncPills();
 <thead><tr><th scope="col">Disclosure</th><th scope="col">Current quarter</th>
 <th scope="col">Prior quarter recast</th></tr></thead><tbody>{body}</tbody></table>
 <p>A recast changes how earlier revenue is classified. Use the recast when comparing across a classification change.</p>"""
+    introduction = '</head><body><main><small>NIGHT DESK</small><h1>Compare earnings replays</h1>'
+    footer = ""
+    all_events_open = all_events_close = ""
+    if review_overview is not None:
+        from .review_theme import DISPLAY_SCRIPT, STYLE, festive_decoration, sidebar
+
+        festive_class = ' class="nd-festive"' if festive else ""
+        introduction = (f'<style>{STYLE}</style></head><body class="nd-review"><div{festive_class}>'
+                        + festive_decoration(festive) + sidebar("compare.html")
+                        + f'<main id="nd-main" tabindex="-1">{review_overview}')
+        footer = "</div>" + DISPLAY_SCRIPT
+        all_events_open = '<details class="nd-card nd-table-fold"><summary>All events as a table</summary>'
+        all_events_close = "</details>"
     archive_scope = (
         '<details class="nd-card" id="compare-coverage"><summary>How many events are covered?</summary>'
         '<dl><dt>Archived replays</dt>'
@@ -1333,7 +1346,7 @@ summary:focus-visible {{outline:3px solid #98562c;outline-offset:3px}}
 .eps-missing-lane {{position:absolute;left:0;top:0;bottom:0;width:6%;background:#a9988115;border-right:1px dashed #a9988160;text-align:center;font: .65rem monospace;white-space:nowrap}}
 .plot-point:focus-visible,.plot-point:hover {{z-index:2}}
 @media(max-width:450px) {{table {{font-size:.83rem}}}}
-</style></head><body><main><small>NIGHT DESK</small><h1>Compare earnings replays</h1>
+</style>{introduction}
 {archive_scope}
 <section class="nd-chart-panel">{charts_markup}</section>
 <section class="nd-chart-data"><h2>Explore the event data</h2><form id="case-filters" hidden>
@@ -1341,11 +1354,11 @@ summary:focus-visible {{outline:3px solid #98562c;outline-offset:3px}}
 <label>Release year <select name="year"><option value="">All years</option>{year_options}</select></label>
 <label>Fiscal quarter <select name="quarter"><option value="">All fiscal quarters</option>{quarter_options}</select></label>
 <p role="status" id="case-matches"></p></form>
-<table id="event-comparison"><thead><tr><th scope="col">Event</th><th scope="col">Revenue vs. guidance midpoint (%)</th>
+{all_events_open}<table id="event-comparison"><thead><tr><th scope="col">Event</th><th scope="col">Revenue vs. guidance midpoint (%)</th>
 <th scope="col">Window return (%)</th><th scope="col">Vs. {escape(benchmark or "")} (pp)</th></tr></thead>
-<tbody>{"".join(rows)}</tbody></table>
+<tbody>{"".join(rows)}</tbody></table>{all_events_close}
 <p>Each market page shows the two regular closes used for that event. The window can include additional news.</p>
 {eps}
 {hyperscale}
-</section></main>{filters_script}</body></html>""", encoding="utf-8")
+</section></main>{filters_script}{footer}</body></html>""", encoding="utf-8")
     return destination
