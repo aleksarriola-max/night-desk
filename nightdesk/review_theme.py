@@ -264,6 +264,13 @@ DISPLAY_SCRIPT = """
     enabled = event.newValue === '1';
     sync();
   });
+  const more = document.querySelector('.nd-mobile-nav details');
+  more?.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !more.open) return;
+    event.preventDefault();
+    more.open = false;
+    more.querySelector('summary').focus();
+  });
   function syncVisibility() { root.toggleAttribute('data-review-background', document.hidden); }
   document.addEventListener('visibilitychange', syncVisibility);
   syncVisibility();
@@ -284,7 +291,7 @@ def sidebar(active="", *, sections=True):
                          ("earnings-week.html", "Earnings week"))),
               ("Research", (("replays.html", "Earnings replays"), ("sealed.html", "Sealed before release"),
                             ("compare.html", "Compare events"))),
-              ("Trust", (("agent.html", "Ask your agent"), ("proof.html", "Proof on Archil")))] if sections else []
+              ("Trust", (("ask.html", "Ask Night Desk"), ("proof.html", "Proof on Archil")))] if sections else []
     def link(href, label):
         current = ' aria-current="page"' if href == active else ""
         return f'<a href="{href}"{current}>{label}</a>'
@@ -297,7 +304,7 @@ def sidebar(active="", *, sections=True):
     mobile = ""
     if sections:
         more = (("morning-brief.html", "Morning brief"), ("sealed.html", "Sealed before release"),
-                ("compare.html", "Compare events"), ("proof.html", "Proof on Archil"))
+                ("compare.html", "Compare events"), ("proof.html", "Proof on Archil"), ("ask.html", "Ask Night Desk"))
         current = ' aria-current="true"' if any(href == active for href, _ in more) else ""
         mobile = (
             '<nav class="nd-mobile-nav" aria-label="Night Desk navigation">'

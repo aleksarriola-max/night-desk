@@ -143,6 +143,7 @@ def write_ask_page(root, *, events, nightly_state, micron_receipt, festive, feat
         '<button type="button" data-copy-mcp hidden>Copy setup command</button><p data-mcp-copy-status role="status"></p>'
         '<p>Once connected, ask your client to open the latest archived brief with <code>nd_brief</code>. '
         'Use <code>nd_read</code> to inspect a cited line and <code>nd_verify</code> to check the archived claims.</p>'
+        '<p><a href="agent.html">Browse the full MCP tool guide</a></p>'
         '</details></div>'
     )
     page = document("Ask Night Desk", content, "ask.html", festive=festive, script=SCRIPT + FRESHNESS_SCRIPT + ASK_SCRIPT,
