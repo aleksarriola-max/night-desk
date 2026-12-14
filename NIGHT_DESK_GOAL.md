@@ -8,6 +8,10 @@
 4. Reproducir recuperación, aislamiento e incrementalidad en Archil con insumos fijados, recibos íntegros y costos acotados. Medir la entrega pública cuando se autorice.
 5. Entregar capturas, instrucciones de reproducción y límites verificados. Fusionar, desplegar o publicar requiere autorización.
 
+### Ciclo de auditoría
+
+En cada vuelta, revisar todas las áreas de la tabla con la revisión y los artefactos vigentes. Priorizar las brechas por impacto en la tarea del usuario, la confianza en la evidencia y la capacidad de reproducir la entrega. Corregir las brechas alcanzables y comprobar el cambio en el flujo real. Registrar qué se demostró, qué falta y de qué depende. Volver a auditar después de cada conjunto de cambios. Un check verde demuestra únicamente los casos cubiertos por ese check.
+
 ### Cómo se demuestra el nivel maestro por área
 
 | Área | Base comprobada | Mejora pendiente y criterio de aceptación |

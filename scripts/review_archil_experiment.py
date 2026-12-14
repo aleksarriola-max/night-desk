@@ -48,8 +48,8 @@ def reader_visibility(receipt):
         f'<pre>{escape(receipt["briefs"]["recovered"])}</pre></details></details></div>'
     )
     return (
-        '<section class="nd-card nd-proof" id="reader-visibility"><div class="nd-label">Publication visibility · controlled experiment</div>'
-        '<h2>What did the reader see?</h2>'
+        '<section class="nd-card nd-proof" id="reader-visibility" tabindex="-1" aria-labelledby="reader-visibility-heading"><div class="nd-label">Publication visibility · controlled experiment</div>'
+        '<h2 id="reader-visibility-heading">What did the reader see?</h2>'
         '<p>Both readers showed the previous committed brief while the interrupted version was staged. '
         'They each saw one new complete brief after recovery, and it stayed unchanged after a repeat.</p>'
         + demo +
