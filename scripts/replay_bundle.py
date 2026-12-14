@@ -2223,6 +2223,11 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
             raise ValueError("Public legacy night summary contains unapproved fields")
     if "brief-reader-visibility.json" in actual:
         verify_reader_visibility(json.loads((root / "brief-reader-visibility.json").read_bytes()))
+    if "brief-reader-visibility-repeat.json" in actual:
+        repeat = json.loads((root / "brief-reader-visibility-repeat.json").read_bytes())
+        verify_reader_visibility(repeat)
+        if repeat.get("temporary_disk_deleted") is not True:
+            raise ValueError("Reader repetition requires verified temporary disk removal")
     if "archil-incremental-replay.json" in actual:
         verify_incremental_replay(json.loads((root / "archil-incremental-replay.json").read_bytes()))
     if "archil-incremental-sweep.json" in actual:

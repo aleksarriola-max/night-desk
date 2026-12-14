@@ -24,6 +24,7 @@ from scripts import review_polish as P
 
 
 ARCHIL_RECEIPT_RUNS = {
+    "9b0103c343e68f308edca97c0b275b62eb33837a189b9def8f985d6a8b77226e": 49218427533,
     "913f1855b58ceb01808b0f48ff7e50718347d2d8bb18aeb83744760421715185": 49174360864,
     "29e6c627ffbaa2988dd3afcec147755ad455516acf40a99b3112a671ada96c4b": 49173989526,
 }
@@ -184,6 +185,30 @@ for(const node of document.querySelectorAll('[data-countdown]')){
             copyfile(archived, root / name)
     benchmark = read(root, "archil-replay-benchmark.json", {})
     visibility = read(root, "brief-reader-visibility.json", {})
+    repeat_path = Path(__file__).resolve().parents[1] / "docs/evidence/brief-reader-visibility-repeat.json"
+    visibility_repeat = ""
+    if repeat_path.is_file():
+        from scripts.replay_bundle import verify_reader_visibility
+
+        document_bytes = repeat_path.read_bytes()
+        repeat = json.loads(document_bytes)
+        verify_reader_visibility(repeat)
+        if repeat.get("temporary_disk_deleted") is not True:
+            raise ValueError("Reader repetition requires verified temporary disk removal")
+        mounted = repeat["readers"]["mounted"]
+        api = repeat["readers"]["api"]
+        run_url = receipt_run(document_bytes)
+        run_link = f' · <a href="{escape(run_url)}">Open the original Archil run</a>' if run_url else ""
+        visibility_repeat = (
+            '<section class="nd-card nd-proof" id="reader-visibility-repeat"><h2>Repeat on a temporary Archil disk</h2>'
+            f'<p>During the interruption both readers returned <code>{escape(mounted["during_failure"]["brief"]["path"])}</code>. '
+            f'The first reads of <code>{escape(mounted["after_retry"]["brief"]["path"])}</code> after recovery dispatch were '
+            f'<strong>{mounted["first_new_ms"] / 1000:.3f} s</strong> on a fresh microVM and '
+            f'<strong>{api["first_new_ms"] / 1000:.3f} s</strong> through the S3 API.</p>'
+            '<p>Archil confirmed removal of the temporary disk after the trial. '
+            f'<a href="{repeat_path.name}" download>Download the repeat receipt</a>{run_link}</p></section>'
+        )
+        copyfile(repeat_path, root / repeat_path.name)
     incremental = read(root, "archil-incremental-replay.json", {})
     micron_forks = micron_fork_comparison(micron_receipt) if micron_receipt else ""
     recovery_path = micron_path.with_name(RECOVERY_FILE)
@@ -220,7 +245,7 @@ for(const node of document.querySelectorAll('[data-countdown]')){
     proof_index = ('<nav class="nd-card nd-proof-index" aria-label="Proof questions"><ul>' + "".join(
         f'<li><a href="{link}">{label}<span aria-hidden="true">↓</span></a></li>' for link, label in questions
     ) + '</ul></nav>')
-    proof_body = (proof_intro + proof_index + micron_forks + experiment(recovery, benchmark, checkpoint, visibility, incremental) + sweep + diagram + P.without_with() + '<div class="nd-grid nd-two">'
+    proof_body = (proof_intro + proof_index + micron_forks + experiment(recovery, benchmark, checkpoint, visibility, incremental) + visibility_repeat + sweep + diagram + P.without_with() + '<div class="nd-grid nd-two">'
                   + card("Durable workspace", P.treat("cookies", 56) + " What the disk keeps",
                          '<ul><li>Earlier filings for paragraph-level diffs</li><li>Dated research snapshots</li>'
                          '<li>Pre-release seals and their archived inputs</li></ul>')
