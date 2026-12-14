@@ -296,6 +296,11 @@ def verify_journey(page, base_url):
             expect(pill).to_contain_text("Earlier complete brief available")
         pill.press("Enter")
         expect(page.locator("#night-shift-status")).to_be_focused()
+        if not state["latest_brief_run"]:
+            expect(pill).to_contain_text("Archived brief available")
+            page.get_by_role("link", name="Read the archived Morning Brief").press("Enter")
+            expect(page).to_have_url(base_url + "morning-brief.html#archived-research-brief")
+            expect(page.locator("#archived-research-brief")).to_be_focused()
         page.goto(base_url + "hero.html")
         expect(terminal.locator("time")).to_have_attribute(
             "datetime", datetime.fromisoformat(latest["as_of"]).isoformat()

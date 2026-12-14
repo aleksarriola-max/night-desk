@@ -90,6 +90,7 @@ def write_tonight(root, *, report, latest, nightly, nightly_state, calendar_feed
     status = (P.night_pill(latest) if latest and not nightly else
               f'<a class="nd-status" href="proof.html"><span aria-hidden="true">●</span> {report_state}'
               f'<small>{report_label} · Archil</small></a>')
+    archived_link = ""
     run = (nightly_state or {}).get("latest_run")
     if run and nightly:
         outcome = {"complete": "Complete coverage", "partial": "Partial coverage",
@@ -99,6 +100,10 @@ def write_tonight(root, *, report, latest, nightly, nightly_state, calendar_feed
             brief_label = "Earlier complete brief available"
         elif brief_run:
             brief_label = "Complete brief available"
+        elif latest:
+            brief_label = "Archived brief available"
+            archived_link = ('<p><a class="nd-outline" href="morning-brief.html#archived-research-brief">'
+                             'Read the archived Morning Brief</a></p>')
         else:
             brief_label = "No complete nightly brief available"
         status = (
@@ -121,7 +126,7 @@ def write_tonight(root, *, report, latest, nightly, nightly_state, calendar_feed
                  + '<div class="nd-workspace" id="your-desk">' + personal_desk(
                      calendar_feed, heading="Your desk", nightly_state=nightly_state,
                      observations_feed=observations_feed, starter_symbols=True, daily_actions=True)
-                 + watch_controls(filterable=False) + '</div>' + nightly
+                 + watch_controls(filterable=False) + '</div>' + archived_link + nightly
                  + '<p><a class="nd-outline" href="ask.html">Ask Night Desk</a></p>'
                  + '<details class="nd-card"><summary>Review coverage</summary>'
                  + f'<div class="nd-grid nd-coverage">{coverage}</div></details>'
