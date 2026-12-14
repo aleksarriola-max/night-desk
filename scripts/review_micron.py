@@ -171,11 +171,13 @@ EXPLORER_SCRIPT = """
   const reference = Number(form.dataset.reference);
   const presets = [...form.querySelectorAll('[data-fork]')];
   let pendingResult;
+  let scenarioVersion = 0;
   const showResult = text => {
     if (output.textContent !== text) output.textContent = text;
     output.removeAttribute('aria-busy');
   };
   const render = () => {
+    scenarioVersion++;
     clearTimeout(pendingResult);
     const match = input.value.trim().match(epsPattern);
     share.disabled = !match;
@@ -202,6 +204,7 @@ EXPLORER_SCRIPT = """
     showResult(dollars + ' per share (' + difference + '%) relative to guidance (' + relation + '). ' + cohort);
   };
   input.addEventListener('input', () => {
+    scenarioVersion++;
     clearTimeout(pendingResult);
     output.setAttribute('aria-busy', 'true');
     pendingResult = setTimeout(render, 300);
@@ -221,13 +224,16 @@ EXPLORER_SCRIPT = """
   share.addEventListener('click', async () => {
     render();
     if (share.disabled) return;
+    const version = scenarioVersion;
     const link = new URL(location.pathname, location.origin);
     link.searchParams.set('scenario-eps', input.value.trim().replace(',', '.'));
     link.hash = 'micron-lab';
     try {
       await navigator.clipboard.writeText(link.href);
+      if (version !== scenarioVersion) return;
       shareStatus.textContent = 'Scenario link copied. Anyone with it can see the hypothetical EPS.';
     } catch {
+      if (version !== scenarioVersion) return;
       shareFallback.hidden = false;
       shareField.value = link.href;
       shareField.focus();

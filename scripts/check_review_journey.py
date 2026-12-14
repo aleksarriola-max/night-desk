@@ -243,6 +243,18 @@ def verify_journey(page, base_url):
     expect(page.locator("[data-share-status]")).to_contain_text("Scenario link copied")
     scenario_url = page.evaluate("navigator.clipboard.readText()")
     assert scenario_url == base_url + "sealed.html?scenario-eps=40.00#micron-lab"
+    page.evaluate("""Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {writeText: () => new Promise((resolve, reject) => { window.rejectScenarioCopy = reject; })}
+    })""")
+    page.get_by_role("button", name="Copy scenario link").press("Enter")
+    page.wait_for_function("typeof window.rejectScenarioCopy === 'function'")
+    input_field.fill("39.00")
+    page.evaluate("window.rejectScenarioCopy(new Error('Clipboard unavailable'))")
+    expect(page.get_by_label("Scenario link", exact=True)).to_be_hidden()
+    expect(input_field).to_be_focused()
+    expect(result).to_contain_text("+$0.85 per share")
+    page.evaluate("delete navigator.clipboard")
     visitor = page.context.browser.new_page(viewport=page.viewport_size)
     try:
         visitor.add_init_script("Object.defineProperty(navigator, 'clipboard', {value: undefined})")
