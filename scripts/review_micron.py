@@ -13,7 +13,8 @@ def micron_outcome(root, seal_name):
     release_path = root / f"{stem}-release-receipt.json"
     market_path = root / f"{stem}-market-receipt.json"
     if not release_path.is_file() and not market_path.is_file():
-        return ('<section class="nd-card" id="micron-outcome"><h2>Reported result</h2>'
+        return ('<section class="nd-card" id="micron-outcome" data-micron-state="awaiting-release">'
+                '<h2>Reported result</h2>'
                 '<p>No verified release is included yet. Return scoring requires the next regular market close.</p></section>')
     complete = market_path.is_file()
     path = market_path if complete else release_path
@@ -24,8 +25,9 @@ def micron_outcome(root, seal_name):
     percentage = f' ({Decimal(relative_eps):+.2f}%)' if relative_eps is not None else ""
     branch = {"beat": "Above guidance", "meet_or_miss": "At or below guidance"}[result["realized_scenario"]]
     accepted = result["actual_release"]["available"]
+    state = "scored" if complete else "awaiting-close"
     summary = (
-        '<section class="nd-card" id="micron-outcome"><h2>Reported result</h2>'
+        f'<section class="nd-card" id="micron-outcome" data-micron-state="{state}"><h2>Reported result</h2>'
         f'<p><strong>{branch}</strong> · ${reported:.2f} adjusted diluted EPS per share · '
         f'{delta:+.2f} USD/share versus the sealed reference{percentage}.</p>'
         f'<p>Release available <time datetime="{escape(accepted)}">{display_time(accepted)}</time>.</p>'
@@ -45,7 +47,14 @@ def micron_outcome(root, seal_name):
         )
     else:
         summary += '<p>Return scoring is pending the completed market window.</p>'
-    return summary + f'<p><a href="{escape(path.name)}">Open the verified outcome receipt</a></p></section>'
+    links = []
+    if release_path.is_file():
+        links.append(f'<a href="{escape(release_path.name)}">Verified release receipt</a>')
+        if (root / "sealed-release-evidence.html").is_file():
+            links.append('<a href="sealed-release-evidence.html">Archived SEC exhibit</a>')
+    if complete:
+        links.append(f'<a href="{escape(market_path.name)}">Verified market scoring receipt</a>')
+    return summary + '<p>' + ' · '.join(links) + '</p></section>'
 
 
 def micron_lab(receipt, seal):

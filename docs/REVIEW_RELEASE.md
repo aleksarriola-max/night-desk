@@ -26,6 +26,14 @@ Pull requests run the offline review checks. All workflow installations use the 
 
 The test suite stages complete review bundles with pinned seals and exercises the exact Pages reader over local HTTP. It checks the visible GitHub run ID and verifies that the previous brief remains available after a truncated artifact, a valid retry replaces it, and a late older artifact is rejected. The HTTP test also stages a prior code artifact with the current brief and checks that every original seal remains byte-for-byte unchanged. A separate case covers partial source coverage. CDN visibility and actual nightly timings still require an authorized run.
 
+## Micron release and market follow-up
+
+Check the public announcement and planned regular-close window with `python scripts/advance_micron_review.py status --public --check-market`. The public status check neither opens the Archil disk nor certifies the seals.
+
+After EDGAR has published the qualifying exhibit and it is available in the verified archive, build the release review with `python scripts/advance_micron_review.py release out/micron-release --check-edgar`. With the correct closing rows available, use a different destination with `python scripts/advance_micron_review.py market out/micron-market --check-edgar`. Recheck each bundle with `python scripts/replay_bundle.py verify <destination> --seal-registry examples/upcoming/verified-seals.json --require-training`.
+
+The release view shows the verified EPS and an explicit pending market window. The scored view retains the release receipt as well as the market receipt. These commands produce review artifacts. Publication requires its own authorization.
+
 ## Calendar and Archil experiments
 
 The source integration workflow saves a calendar candidate with per-event diagnostics and lists confirmed, revised and retained calls in the run summary. It also retains NVIDIA’s transcript discovery output independently. Compare its revisions with the archived feed before including it with `--earnings-calendar`. A failed check retains the last known time. The importer refreshes known announcements and optionally searches bounded issuer indexes for new calls. An index with no usable announcements is recorded as such.
