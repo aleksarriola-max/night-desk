@@ -632,6 +632,7 @@ def surprise_scatter(points, *, benchmark=None):
 <p>Dashed lines mark zero. The “no %” lane shows events with an observed return and no percentage surprise. Edge markers identify events beyond the displayed EPS scale.
 Choose a point to add or remove it from the comparison. The comparison links to replay evidence.</p>
 <p class="eps-point-detail" hidden></p>
+<button type="button" data-jump-comparison hidden>View selected comparison</button>
 <details data-axis-exceptions hidden><summary>Events outside the EPS scale or without a percentage</summary>
 <ul></ul></details>
 <p class="eps-plot-empty" hidden>No matching events can be plotted.</p></figure>'''
@@ -842,7 +843,7 @@ def write_replay_comparison(bundles, destination, *, review_overview=None, festi
 <p id="eps-observed-returns" hidden></p></form>
 {eps_direction_table(directions)}
 <section id="eps-side-by-side" hidden>
-<h2>Compare two events</h2>
+<h2 tabindex="-1">Compare two events</h2>
 <p>Choose from the EPS events matching your filters.</p>
 <label>First event <select data-compare-choice></select></label>
 <label>Second event <select data-compare-choice></select></label>
@@ -983,7 +984,14 @@ function drawComparison() {
     if (available === 0) status.textContent = "No EPS events match these filters.";
     else if (available === 1) status.textContent = "Only one EPS event matches. Widen the filters to compare two.";
     else if (records[0] && records[0] === records[1]) status.textContent = "Choose two different events.";
-    else status.textContent = table.hidden ? "Select two events to compare." : "Comparison ready.";
+    else if (!table.hidden) status.textContent = `Comparing ${eventLabel(records[0])} and ${eventLabel(records[1])}.`;
+    else {
+        const selectedEvent = records.find(Boolean);
+        status.textContent = selectedEvent
+            ? `${eventLabel(selectedEvent)} selected. Choose one more event to compare.`
+            : "Select two events to compare.";
+    }
+    for (const link of document.querySelectorAll("[data-jump-comparison]")) link.hidden = table.hidden;
     comparison.querySelector("[data-clear-comparison]").disabled = !comparisonChoices.some(choice => choice.value);
     comparison.querySelector("[data-comparison-link]").hidden = table.hidden;
     const selected = new Set(comparisonChoices.map(choice => choice.value).filter(Boolean));
@@ -1052,6 +1060,10 @@ function restoreComparison() {
     if (link) link.href = location.href;
 }
 for (const choice of comparisonChoices) choice.addEventListener("change", syncComparison);
+for (const button of document.querySelectorAll("[data-jump-comparison]")) {
+    button.addEventListener("click", () => comparison?.querySelector("h2").focus());
+}
+
 for (const point of comparisonPoints) {
     point.addEventListener("click", event => {
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;

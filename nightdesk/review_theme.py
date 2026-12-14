@@ -155,7 +155,7 @@ radial-gradient(4px 5px at 133px 17px,#f7dc9a 85%,transparent 100%) 0 0/144px 31
 .nd-proof-index a{display:flex;align-items:center;justify-content:space-between;gap:.75rem;min-height:2.75rem;padding:.45rem .65rem;border-radius:.45rem}
 .nd-proof-index a:hover,.nd-proof-index a:focus-visible{background:#30241d}
 .nd-proof-index a span{flex:none;color:var(--gold)}
-.nd-proof[id],.nd-review #verification-receipts,.nd-review #micron-lab{scroll-margin-top:8rem}
+.nd-proof[id],.nd-review #verification-receipts,.nd-review #micron-lab,.nd-review #eps-side-by-side h2{scroll-margin-top:8rem}
 .nd-proof-flow{display:grid;grid-template-columns:1fr .8fr 1.25fr;gap:2.5rem;align-items:center;margin:2rem 1rem}
 .nd-process{display:grid;gap:1.05rem}.nd-process>div,.nd-verified{padding:1rem;border:1px solid #55443a;border-radius:.8rem;background:#171310}
 .nd-process small,.nd-verified small{display:block;color:var(--gold);font:700 .72rem ui-monospace,monospace}
