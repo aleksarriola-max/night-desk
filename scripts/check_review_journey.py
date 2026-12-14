@@ -72,8 +72,13 @@ def verify_journey(page, base_url):
     page.goto(base_url + "earnings-week.html")
     coverage_details = page.get_by_text("Coverage of new call discovery", exact=True)
     coverage_details.press("Enter")
-    expect(page.get_by_text("MU · Announcement links could not be read", exact=False)).to_be_visible()
-    expect(page.get_by_text("NKE · Announcement links reviewed", exact=False)).to_be_visible()
+    discovery = page.request.get(base_url + "earnings-calendar.json").json()["discovery"]
+    coverage_rows = coverage_details.locator("..").get_by_role("listitem")
+    labels = {"index_checked": "Announcement links reviewed",
+              "no_parseable_links": "Announcement links could not be read",
+              "index_unavailable": "Issuer index unavailable"}
+    expect(coverage_rows).to_have_text(
+        [f'{row["ticker"]} · {labels[row["status"]]}' for row in discovery["issuers"]])
     coverage_details.press("Enter")
     expect(page.get_by_role("link", name="Current calendar week 2026-12-07")).to_be_visible()
     expect(page.get_by_role("link", name="Latest archived week 2026-12-14")).to_be_visible()
