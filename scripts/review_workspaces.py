@@ -1013,9 +1013,18 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
     eps_visit = ('<section class="nd-card" data-eps-visit><h2>Historical EPS updates</h2>'
                  '<p role="status" data-eps-visit-status>Open the historical evidence below.</p></section>'
                  if observations_feed and observations_feed["observations"] else "")
+    archived_brief = P.brief_paper(night) if night else ""
+    if nightly and archived_brief:
+        archived_brief = (
+            '<details class="nd-card"><summary>Open the archived research brief</summary>'
+            '<p>This research brief is archived separately from the structured nightly reports above.</p>'
+            + archived_brief + '</details>'
+        )
     save_page("morning-brief.html", "Morning brief", "Verified overnight research",
               brief_visit_section(nightly_state)
               + personal_desk(calendar_feed, heading="Your watchlist brief", nightly_state=nightly_state,
                               observations_feed=observations_feed, show_upcoming=True)
               + coverage_gaps(nightly_state) + eps_visit + nightly + brief_filters + nightly_filing_section(nightly_state)
-              + ((P.brief_paper(night) if night else brief) if not nightly else "") + (observation_section(observations_feed) if observations_feed else "") + '<p><a href="earnings-week.html?watch=1">See upcoming calls for your watchlist</a></p>')
+              + (archived_brief or (brief if not nightly else ""))
+              + (observation_section(observations_feed) if observations_feed else "")
+              + '<p><a href="earnings-week.html?watch=1">See upcoming calls for your watchlist</a></p>')

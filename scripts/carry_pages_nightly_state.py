@@ -34,16 +34,13 @@ def read_public_state(fetch=fetch_public):
     manifest = json.loads(first)
     if manifest["schema"] != 1:
         raise ValueError("Unsupported Pages manifest")
-    filename = STATE_FILE if STATE_FILE in manifest["files"] else LEGACY_FILE
-    expected = manifest["files"].get(filename)
-    data = fetch(filename) if expected is not None else None
+    documents = {name: fetch(name) for name in (STATE_FILE, LEGACY_FILE) if name in manifest["files"]}
     if fetch(MANIFEST) != first:
         raise ValueError("Published release changed while reading its nightly state")
-    if expected is not None and (
-        data is None or expected != {"bytes": len(data), "sha256": sha256(data).hexdigest()}
-    ):
-        raise ValueError("Published nightly state differs from the Pages manifest")
-    return filename, data
+    for name, data in documents.items():
+        if manifest["files"][name] != {"bytes": len(data), "sha256": sha256(data).hexdigest()}:
+            raise ValueError(f"Published nightly state differs from the Pages manifest: {name}")
+    return documents
 
 
 def state_order(data):
@@ -80,22 +77,15 @@ def merge_nightly_state(staged, published):
     }
 
 
-def carry_pages_state(root, *, seal_registry, fetch=fetch_public):
-    verify_manifest(root, seal_registry=seal_registry, require_training=True)
-    filename, public = read_public_state(fetch)
-    if public is None:
-        return "no published nightly state to carry"
-    path = root / filename
-    if filename == LEGACY_FILE:
-        if (root / STATE_FILE).exists():
-            return "staged structured nightly state already available"
+def select_pages_state(path, public):
+    if path.name == LEGACY_FILE:
         incoming = public_latest_night(json.loads(public))
         current = json.loads(path.read_bytes()) if path.exists() else {}
         incoming_runs = incoming["runs"]
         current_runs = current.get("runs", [])
         if not incoming_runs or (current_runs and
                 datetime.fromisoformat(current_runs[0]["ts"]) >= datetime.fromisoformat(incoming_runs[0]["ts"])):
-            return "staged legacy nightly state is current"
+            return None, "staged legacy nightly state is current"
         public = (json.dumps(incoming, indent=1, sort_keys=True) + "\n").encode("utf-8")
         retained = "retained published legacy nightly state"
     else:
@@ -108,15 +98,25 @@ def carry_pages_state(root, *, seal_registry, fetch=fetch_public):
             published = json.loads(public)
             combined = merge_nightly_state(staged, published)
             if combined == staged:
-                return "staged state is newer" if current_order > incoming_order else "staged state already current"
+                return None, "staged state is newer" if current_order > incoming_order else "staged state already current"
             if combined != published:
                 public = json_bytes(combined)
                 retained = "combined staged and published nightly state"
-    path.write_bytes(public)
-    write_review_page(root)
-    create_manifest(root)
+    return public, retained
+
+
+def carry_pages_state(root, *, seal_registry, fetch=fetch_public):
     verify_manifest(root, seal_registry=seal_registry, require_training=True)
-    return retained
+    documents = read_public_state(fetch)
+    selected = {name: select_pages_state(root / name, public) for name, public in documents.items()}
+    changes = {name: data for name, (data, _) in selected.items() if data is not None}
+    if changes:
+        for name, data in changes.items():
+            (root / name).write_bytes(data)
+        write_review_page(root)
+        create_manifest(root)
+        verify_manifest(root, seal_registry=seal_registry, require_training=True)
+    return "; ".join(status for _, status in selected.values()) or "no published nightly state to carry"
 
 
 def main():

@@ -215,7 +215,7 @@ def test_staged_browser_files_keep_previous_release_during_truncated_update(tmp_
             previous_manifest = (first / "bundle-manifest.json").read_bytes()
             rollback = tmp_path / "rollback"
             copytree(first, rollback)
-            assert carry_pages_state(rollback, seal_registry=registry, fetch=fetch) == "retained published nightly state"
+            assert carry_pages_state(rollback, seal_registry=registry, fetch=fetch).split("; ")[0] == "retained published nightly state"
             assert not (rollback / "release-marker.txt").exists()
             assert (first / "bundle-manifest.json").read_bytes() == previous_manifest
             for name in json.loads(registry.read_bytes()):
@@ -234,8 +234,8 @@ def test_staged_browser_files_keep_previous_release_during_truncated_update(tmp_
                                 **identity_c)[0] == "promoted"
             before_carry = json.loads((stale_baseline / "nightly-state.json").read_bytes())
             assert before_carry["latest_brief_run"]["run_id"] == "123"
-            assert carry_pages_state(stale_baseline, seal_registry=registry,
-                                     fetch=fetch) == "combined staged and published nightly state"
+            carried = carry_pages_state(stale_baseline, seal_registry=registry, fetch=fetch)
+            assert carried.split("; ")[0] == "combined staged and published nightly state"
             after_carry = json.loads((stale_baseline / "nightly-state.json").read_bytes())
             assert after_carry["latest_run"] == before_carry["latest_run"]
             assert after_carry["latest_brief_run"] == state["latest_brief_run"]

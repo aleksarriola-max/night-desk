@@ -134,3 +134,21 @@ def test_carry_forward_uses_one_manifest_to_choose_the_nightly_format():
 
     with pytest.raises(ValueError, match="Published release changed"):
         read_public_state(fetch)
+
+
+def test_carry_forward_reads_both_nightly_records_from_one_release():
+    import json
+    from hashlib import sha256
+
+    from scripts.carry_pages_nightly_state import LEGACY_FILE, STATE_FILE, read_public_state
+    from scripts.replay_bundle import MANIFEST
+
+    files = {STATE_FILE: b"structured", LEGACY_FILE: b"archive"}
+    manifest = {"schema": 1, "files": {
+        name: {"bytes": len(data), "sha256": sha256(data).hexdigest()} for name, data in files.items()
+    }}
+    published = {MANIFEST: json.dumps(manifest).encode(), **files}
+    assert read_public_state(published.__getitem__) == files
+    published[LEGACY_FILE] = b"changed"
+    with pytest.raises(ValueError, match="Pages manifest: latest-night.json"):
+        read_public_state(published.__getitem__)

@@ -263,6 +263,11 @@ def verify_journey(page, base_url):
         else:
             expect(page.locator("[data-brief-visit]")).to_contain_text("No complete nightly brief")
             expect(page.locator("#nightly-filings")).to_have_count(0)
+        page.get_by_text("Open the archived research brief", exact=True).press("Enter")
+        archived_claims = page.locator(".nd-paper .nd-revs").first.get_by_role("listitem")
+        expect(archived_claims).to_have_count(len(archived_night["claims"]))
+        if archived_night["claims"]:
+            expect(archived_claims.first).to_be_visible()
     else:
         expect(terminal).to_contain_text("Replaying")
         expect(terminal.locator("time")).to_have_attribute("datetime", archived_night["runs"][0]["ts"])

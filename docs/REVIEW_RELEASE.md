@@ -50,6 +50,9 @@ contain a newer partial run built from an older baseline. The public brief
 survives that upgrade if it is newer than the complete brief in the candidate.
 If those copies assign different snapshots to the same workflow run and
 attempt, the upgrade fails before it rewrites the candidate.
+The rehearsal checks the structured state and the archived brief against the
+same public manifest. Morning Brief keeps the archived research available in
+its own disclosure when structured reports are present.
 
 The isolated EDGAR staging smoke covers the structured-state path. Its
 December 14 receipt verified one filing change and marked the batch partial
