@@ -117,6 +117,9 @@ STYLE = """
 .nd-workspace [data-week-jump] label:has([data-device-times]){display:flex;align-items:center;min-height:44px;gap:.5rem}
 .nd-workspace [data-week-jump] input[type=checkbox]{width:1rem;height:1rem;accent-color:var(--gold)}
 .nd-workspace [data-week-nav] a:focus-visible,.nd-workspace [data-week-jump] :is(input,select):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.nd-workspace .nd-week-results{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.25rem .75rem;margin:.9rem 0 1rem}
+.nd-workspace .nd-week-results p{margin:0}
+.nd-workspace [data-jump-calls]{display:inline-flex;align-items:center;min-height:44px}
 .nd-agenda-day{margin:1.4rem 0}.nd-agenda-day h2{font-size:2rem}
 .nd-agenda-day h2[id]{scroll-margin-top:8rem}
 .nd-workspace .nd-agenda-event{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;align-items:center;gap:1rem;margin:.65rem 0;background:var(--card)}
@@ -181,6 +184,7 @@ function loadPreferences() {
 loadPreferences();
 const weekNav = workspace.querySelector('[data-week-nav]');
 const weekStatus = workspace.querySelector('[data-week-status]');
+const jumpCalls = workspace.querySelector('[data-jump-calls]');
 const dateJump = workspace.querySelector('[data-week-jump]');
 const deviceTimes = workspace.querySelector('[data-device-times]');
 const releaseWindow = workspace.querySelector('[data-release-window-filter]');
@@ -594,6 +598,12 @@ function render(message = '') {
       ? visible + ' of ' + callsInWeek + ' confirmed calls match your filters'
       : callsInWeek + (callsInWeek === 1 ? ' confirmed call in this feed' : ' confirmed calls in this feed');
     weekStatus.textContent = 'Week of ' + week + ' · ' + (usingDeviceDays ? deviceZone : 'Eastern time') + ' · ' + scope;
+  }
+  if (jumpCalls) {
+    const firstMatch = days.find(day => !day.hidden);
+    jumpCalls.hidden = !firstMatch;
+    if (firstMatch) jumpCalls.href = '#agenda-' + firstMatch.dataset.agendaDate;
+    else jumpCalls.removeAttribute('href');
   }
   if (weekNav) {
     weekNav.hidden = false;
@@ -1034,7 +1044,9 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
         '<option value="after-close">After market close</option><option value="before-open">Before market open</option>'
         '<option value="before-call">Before the call</option></select></label> '
         '<label><input type="checkbox" data-device-times>Group by device time</label></form>'
-        '<p id="calendar-week-status" data-week-status role="status" tabindex="-1">Showing all confirmed calls in the archive, in Eastern time.</p>'
+        '<div class="nd-week-results"><p id="calendar-week-status" data-week-status role="status" tabindex="-1">'
+        'Showing all confirmed calls in the archive, in Eastern time.</p>'
+        '<a data-jump-calls hidden>Jump to matching calls</a></div>'
     )
     save_page("earnings-week.html", "Earnings week", "Company-confirmed calls · Eastern time",
               '<p class="nd-muted">This calendar covers selected companies. '
