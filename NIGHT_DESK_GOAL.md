@@ -53,6 +53,15 @@ Chrome confirmó que el enlace de evidencia del laboratorio enfoca una región c
 
 El verificador reconstruye desde el sello y el recibo las secciones de escenarios de Proof y del laboratorio. Rechazó dos copias con los textos alterados incluso después de regenerar el manifiesto. El paquete original pasó con 53 replays, 370 archivos y los recibos fijados de Micron.
 
+### Reproducción de la matriz incremental
+
+En la revisión bbb7c08 se ejecutaron tres repeticiones locales de cinco cargas con uno y cuatro workers. Las 30 muestras pasaron el verificador. Los hashes de todos los insumos, los inventarios de cambios y los hashes de referencia de salida coincidieron con el piloto de Archil en bb6d985. Esta comprobación compara resultados e invalidación de la caché. Las latencias de Archil siguen siendo las de una sola pasada de su propio recibo.
+
+```bash
+python scripts/measure_archil_incremental.py out/incremental-local.json --sweep --repetitions 3
+python -c 'import json; from pathlib import Path; from scripts.replay_bundle import verify_incremental_sweep; paths = ("out/incremental-local.json", "docs/evidence/archil-incremental-sweep.json"); local, archil = (json.loads(Path(p).read_bytes()) for p in paths); verify_incremental_sweep(local); verify_incremental_sweep(archil); assert all(local[k] == archil[k] for k in ("inputs", "changed_cases_by_scenario", "reference_sha256"))'
+```
+
 ## Resultado
 
 Un analista puede abrir el brief de la mañana y reconstruir qué sabía Night Desk antes del reporte, qué publicó la compañía, qué dijo la dirección, qué hizo la acción y qué evidencia cambiaría la tesis. Un segundo analista puede repetir el flujo con los mismos insumos y comprobar cada afirmación material.
