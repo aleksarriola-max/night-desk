@@ -11,7 +11,7 @@ from time import perf_counter
 from uuid import uuid4
 from zipfile import ZipFile
 
-from check_archil_checkpoint_forks import IMAGE, ROOT, SANDBOX_DIR, exec_checked
+from check_archil_checkpoint_forks import IMAGE, ROOT, SANDBOX_DIR, clean_experiment_sandboxes, exec_checked
 
 sys.path.insert(0, str(ROOT))
 from nightdesk import archil_io
@@ -129,15 +129,15 @@ def run(output, *, interrupt_child=False):
         report.update(status="failed", failed_step=step, error_type=type(error).__name__)
         raise
     finally:
-        for sandbox in [*children, parent]:
-            if sandbox is not None:
-                try:
-                    if sandbox.refresh().status == "running":
-                        sandbox.stop()
-                except Exception:
-                    report["cleanup_warning"] = "A scratch sandbox may stay active until its configured TTL."
+        report["sandbox_cleanup"] = clean_experiment_sandboxes(tag, [*children, parent])
+        cleanup_failed = any(not resource["deleted"] for resource in report["sandbox_cleanup"])
+        completed = report["status"] == "passed"
+        if cleanup_failed and completed:
+            report.update(status="failed", failed_step="cleanup")
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_bytes(encode(report))
+        if completed and cleanup_failed:
+            raise RuntimeError("Could not confirm deletion of all Micron experiment sandboxes")
 
 
 if __name__ == "__main__":

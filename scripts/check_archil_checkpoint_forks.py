@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-from time import perf_counter
+from time import monotonic, perf_counter, sleep
 from uuid import uuid4
 from zipfile import ZipFile
 
@@ -23,6 +23,44 @@ def exec_checked(sandbox, command):
     if result.exit_code:
         raise RuntimeError(f"Scratch sandbox command exited {result.exit_code}")
     return result.stdout.strip()
+
+
+def clean_experiment_sandboxes(tag, sandboxes, *, pause=sleep, clock=monotonic):
+    """Release only the scratch handles created by this experiment."""
+    from archil import ArchilError
+
+    outcomes = []
+    for sandbox in sandboxes:
+        if sandbox is None:
+            continue
+        row = {"name": sandbox.name, "deleted": False}
+        outcomes.append(row)
+        if sandbox.name != tag and not sandbox.name.startswith(tag + "-"):
+            row["error_type"] = "unexpected_sandbox_name"
+            continue
+
+        try:
+            current = sandbox.refresh()
+            if current.status == "running":
+                current = current.stop()
+            if current.status not in {"deleting", "deleted"}:
+                current.delete()
+            deadline = clock() + 15
+            while current.status != "deleted" and clock() < deadline:
+                current = current.refresh()
+                if current.status != "deleted":
+                    pause(.5)
+            row["deleted"] = current.status == "deleted"
+            if not row["deleted"]:
+                row["error_type"] = "deletion_unconfirmed"
+        except ArchilError as error:
+            if error.status == 404:
+                row["deleted"] = True
+            else:
+                row["error_type"] = type(error).__name__
+        except Exception as error:
+            row["error_type"] = type(error).__name__
+    return outcomes
 
 
 def run(output):
@@ -99,15 +137,15 @@ def run(output):
         report.update(failed_step=step, error_type=type(error).__name__)
         raise
     finally:
-        for sandbox in [*children, parent]:
-            if sandbox is not None:
-                try:
-                    if sandbox.refresh().status == "running":
-                        sandbox.stop()
-                except Exception:
-                    report["cleanup_warning"] = "A scratch sandbox may remain active until its configured TTL."
+        report["sandbox_cleanup"] = clean_experiment_sandboxes(tag, [*children, parent])
+        cleanup_failed = any(not resource["deleted"] for resource in report["sandbox_cleanup"])
+        completed = report["status"] == "passed"
+        if cleanup_failed and completed:
+            report.update(status="failed", failed_step="cleanup")
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_bytes(encoded(report) + b"\n")
+        if completed and cleanup_failed:
+            raise RuntimeError("Could not confirm deletion of all experiment sandboxes")
 
 
 if __name__ == "__main__":
