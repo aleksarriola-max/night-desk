@@ -83,6 +83,20 @@ La repetición en Archil se ejecutó en un segundo disco temporal con la revisi�
 
 Se descargó anónimamente el ZIP público fijado a e3b0720 y se reconstruyeron los 371 archivos sin credenciales de Archil. Chrome pasó el recorrido del paquete extraído a 390 y 1440 px. La comparación inicial con CI detectó diferencias de salto de línea de Windows. Después de fijar LF en las salidas de texto generadas, 369 huellas coincidieron sin contexto de CI. Las dos páginas restantes incluyen los enlaces de procedencia de CI. Al reproducir por separado esos metadatos verificados, coincidieron byte por byte el manifiesto y las 371 huellas. [Artefacto de referencia](https://github.com/aleksarriola-max/night-desk/actions/runs/49285230979/artifacts/16749443419)
 
+### Cuarta vuelta, base 3a6c9ed
+
+| Área | Comprobado | Criterio abierto |
+| --- | --- | --- |
+| Experiencia y personalización | Chrome restauró una watchlist exportada con almacenamiento bloqueado. Replay Practice conserva y comunica el alcance de la nota al revelar una etapa. | Observación de una persona que abra la app por primera vez. |
+| UI y accesibilidad | Chrome pasó móvil y escritorio. Windows UI Automation recibió el estado y los resultados de ambas ramas del simulador de Micron. | Anuncios hablados y orden de lectura en un lector de pantalla. |
+| Frontend y calendario | La agenda confirma cuatro llamadas por comunicado. La última prueba distingue un índice no disponible de un índice sin anuncios de llamadas. El verificador coteja agenda y descargas con el feed. | Encontrar una fuente de descubrimiento interpretable para Oracle y Micron. |
+| Investigación y captura | Los 53 replays se reconstruyen con los sellos fijados. El estado de Micron se valida contra los recibos antes de mostrarlo. El workflow de fuentes confirmó los 14 localizadores de AMD. [Artefacto de AMD](https://github.com/aleksarriola-max/night-desk/actions/runs/49286723656/artifacts/16748924774) | Informe oficial de Micron, los dos cierres verificados y la observación del arreglo de AMD en un turno de Archil. |
+| Archil y reproducibilidad | Dos ensayos incrementales en la nube produjeron las mismas huellas. El segundo verificó la eliminación del disco. Las salidas se reprodujeron también localmente, y los paquetes Windows y Linux coincidieron con los mismos metadatos. | Comprobar la recuperación pública con el paquete autorizado. |
+| Workflows y operación | El ensayo de publicación local rechaza rutas y recibos de una revisión obsoleta. CI verifica la revisión sin credenciales y ya comprobó el nuevo arranque de Chromium. | La cadencia sigue abierta. A las 12:38 UTC, el último turno programado seguía siendo el que comenzó a las 02:06:50 UTC. |
+| Entrega | El video de 75 segundos se decodificó con audio, y su paquete fijado de 370 archivos se verificó. La rama de revisión se mantiene en el PR abierto. | Autorización para YouTube y X, comprobación anónima del video y confirmación del registro en Archil. |
+
+Las reglas de Archil piden un repositorio público con README, un proyecto construido en Archil, un demo de YouTube accesible por enlace y una publicación en X con ambos enlaces, @archildata y #ArchilHolidayHack. El plazo oficial de X es el 14 de diciembre a las 11:59 p. m. del Pacífico. La medición en producción y la prueba con participantes forman parte de la meta de producto de Night Desk. [Reglas oficiales](https://archil.com/holiday-hackathon)
+
 ## Resultado
 
 Un analista puede abrir el brief de la mañana y reconstruir qué sabía Night Desk antes del reporte, qué publicó la compañía, qué dijo la dirección, qué hizo la acción y qué evidencia cambiaría la tesis. Un segundo analista puede repetir el flujo con los mismos insumos y comprobar cada afirmación material.
