@@ -485,12 +485,15 @@ function render(message = '') {
     (hasWeek ? '' : ' · No confirmed calls in this feed');
   if (weekNav) {
     weekNav.hidden = false;
-    for (const link of weekNav.querySelectorAll('[data-week]')) {
-      const destinations = {previous: shiftWeek(week, -1), next: shiftWeek(week, 1),
+    const destinations = {previous: shiftWeek(week, -1), next: shiftWeek(week, 1),
         current: currentWeek(), archive: usingDeviceDays && rows.length
           ? monday(localDate.format(new Date(rows.at(-1).querySelector('time').dateTime))) : archiveWeek};
+    for (const link of weekNav.querySelectorAll('[data-week]')) {
+      const destination = destinations[link.dataset.week];
+      link.querySelector('time').dateTime = destination || '';
+      link.querySelector('time').textContent = destination || '';
       const url = new URL(location.href);
-      url.searchParams.set('week', destinations[link.dataset.week]);
+      url.searchParams.set('week', destination);
       link.href = url;
       link.hidden = link.dataset.week === 'archive' && !destinations.archive;
     }
@@ -883,8 +886,8 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
     archive_week = archive_day - timedelta(days=archive_day.weekday()) if archive_day else ""
     navigation = (
         f'<nav aria-label="Earnings calendar weeks" data-week-nav data-archive-week="{archive_week}" hidden>'
-        '<a data-week="previous">Previous week</a> · <a data-week="current">This week</a> · '
-        '<a data-week="next">Next week</a> · <a data-week="archive">Latest archived week</a></nav>'
+        '<a data-week="previous">Previous week <time></time></a> · <a data-week="current">Current calendar week <time></time></a> · '
+        '<a data-week="next">Next week <time></time></a> · <a data-week="archive">Latest archived week <time></time></a></nav>'
         '<form data-week-jump hidden><label>Choose a date <input type="date" name="date" '
         'min="1900-01-01" max="9999-12-31" required></label> '
         '<button type="submit">Open week</button> '

@@ -69,6 +69,8 @@ def verify_journey(page, base_url):
         expect(page.locator(".nd-desktop-nav").get_by_role("link", name="Proof on Archil")).to_be_visible()
         expect(page.locator(".nd-desktop-nav").get_by_role("link", name="Ask Night Desk")).to_have_attribute("href", "ask.html")
     page.goto(base_url + "earnings-week.html")
+    expect(page.get_by_role("link", name="Current calendar week 2026-12-07")).to_be_visible()
+    expect(page.get_by_role("link", name="Latest archived week 2026-12-14")).to_be_visible()
     page.get_by_role("link", name="Next week").click()
     expect(page.locator("[data-week-status]")).to_contain_text("No confirmed calls")
     page.get_by_role("link", name="Latest archived week").click()
