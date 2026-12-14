@@ -360,15 +360,20 @@ def advent(events):
     first = min(days) if days else None
     doors = []
     if first:
-        for offset in range(5):
+        first = first.fromordinal(first.toordinal() - first.weekday())
+        for offset in range(7):
             day = first.fromordinal(first.toordinal() + offset)
             tickers = days.get(day, [])
             sealed = "MU" in tickers
             label = " · ".join(tickers) if tickers else ""
-            doors.append(f'<li class="nd-door{" nd-door-sealed" if sealed else ""}{" nd-door-open" if offset == 0 else ""}">'
-                         f'<div class="nd-door-inside"><small>{day:%a} {day.day}</small><b>{escape(label) or "quiet"}</b></div>'
-                         f'<div class="nd-door-front"><small>{day:%a}</small><b>{day.day}</b><span>{escape(label)}</span></div></li>')
-    return ('<section class="nd-card nd-advent-cal"><header><h2>This week, one door at a time</h2>'
+            weekend = " hidden" if offset > 4 and not tickers else ""
+            link = (f'<a href="#agenda-{day}" aria-label="Open {day:%A} {day.day} calls: {escape(label, quote=True)}"></a>'
+                    if tickers else '<a hidden></a>')
+            doors.append(f'<li data-calendar-door class="nd-door{" nd-door-sealed" if sealed else ""}{" nd-door-open" if offset == 0 else ""}"{weekend}>'
+                         f'<div class="nd-door-inside" aria-hidden="true"><small>{day:%a} {day.day}</small><b>{escape(label) or "quiet"}</b></div>'
+                         f'<div class="nd-door-front" aria-hidden="true"><small>{day:%a}</small><b>{day.day}</b><span>{escape(label)}</span></div>{link}'
+                         f'<span data-door-empty{" hidden" if tickers else ""}>{day:%A} {day.day}: no matching calls</span></li>')
+    return ('<section class="nd-card nd-advent-cal" data-calendar-doors><header><h2>This week, one door at a time</h2>'
             '<span class="nd-hand">an advent calendar of earnings</span></header>'
             f'<ol>{"".join(doors)}</ol></section>')
 

@@ -74,6 +74,8 @@ POLISH_STYLE = """
 .nd-door-front b{font:400 3rem/1 var(--display)}.nd-door-front span{font:700 .72rem ui-monospace,monospace}
 .nd-door-front::after{content:'';position:absolute;top:0;bottom:0;right:24%;width:6px;background:#ca5551d9}
 .nd-door-sealed .nd-door-front::before{content:'';position:absolute;right:.7rem;top:.7rem;width:1.4rem;height:1.4rem;border-radius:50%;background:#c99a44;box-shadow:inset 0 0 0 3px #a87e34;z-index:1}
+.nd-door>a{position:absolute;inset:0;z-index:2}.nd-door>a:focus-visible{outline:3px solid var(--gold);outline-offset:-4px;border-radius:.8rem}
+.nd-door [data-door-empty]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:760px){.nd-advent-cal ol{grid-template-columns:1fr 1fr}}
 .nd-ww table{width:100%;border-collapse:collapse;margin-top:.6rem}.nd-ww td{padding:.7rem .8rem .7rem 0;border-top:1px solid var(--line);vertical-align:top;font-size:.92rem}.nd-ww td:first-child{color:var(--muted);width:45%}
 .nd-review main table{border-collapse:collapse;margin:.8rem 0}.nd-review main table caption{text-align:left;color:var(--muted);font-size:.85rem;padding-bottom:.4rem}.nd-review main table th,.nd-review main table td{padding:.45rem .9rem .45rem 0;text-align:left;border-bottom:1px solid var(--line)}

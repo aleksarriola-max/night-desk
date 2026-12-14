@@ -118,6 +118,7 @@ STYLE = """
 .nd-workspace [data-week-jump] input[type=checkbox]{width:1rem;height:1rem;accent-color:var(--gold)}
 .nd-workspace [data-week-nav] a:focus-visible,.nd-workspace [data-week-jump] :is(input,select):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .nd-agenda-day{margin:1.4rem 0}.nd-agenda-day h2{font-size:2rem}
+.nd-agenda-day h2[id]{scroll-margin-top:8rem}
 .nd-workspace .nd-agenda-event{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;align-items:center;gap:1rem;margin:.65rem 0;background:var(--card)}
 .nd-agenda-event h3{margin:.25rem 0;font-size:1.75rem}
 .nd-agenda-event small{display:block}.nd-agenda-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
@@ -214,8 +215,11 @@ function groupAgenda() {
       day = document.createElement('div');
       day.className = 'nd-agenda-day';
       day.dataset.agendaDay = '';
+      day.dataset.agendaDate = key;
       day.dataset.week = monday(key);
       const heading = document.createElement('h2');
+      heading.id = 'agenda-' + key;
+      heading.tabIndex = -1;
       heading.textContent = dayHeading.format(call);
       day.append(heading);
       groups.set(key, day);
@@ -492,6 +496,40 @@ function renderDesk() {
   }
 }
 
+const doors = [...workspace.querySelectorAll('[data-calendar-door]')];
+const doorDate = new Intl.DateTimeFormat('en-US', {weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC'});
+function renderCalendarDoors(days) {
+  if (!doors.length) return;
+  const visibleDays = new Map(days.filter(day => !day.hidden).map(day => [day.dataset.agendaDate, day]));
+  doors.forEach((door, index) => {
+    const date = new Date(Date.parse(week) + index * dayMs);
+    const key = date.toISOString().slice(0, 10);
+    const day = visibleDays.get(key);
+    const events = day?.querySelectorAll('[data-watch-row]:not([hidden])') ?? [];
+    const tickers = [...new Set(Array.from(events, row => row.dataset.watchRow))];
+    const detail = tickers.join(' · ');
+    const weekday = date.toLocaleDateString('en-US', {weekday: 'short', timeZone: 'UTC'});
+    door.hidden = index >= 5 && !tickers.length;
+    door.classList.toggle('nd-door-sealed', tickers.includes('MU'));
+    door.querySelector('.nd-door-front small').textContent = weekday;
+    door.querySelector('.nd-door-front b').textContent = date.getUTCDate();
+    door.querySelector('.nd-door-front span').textContent = detail;
+    door.querySelector('.nd-door-inside small').textContent = weekday + ' ' + date.getUTCDate();
+    door.querySelector('.nd-door-inside b').textContent = detail || 'quiet';
+    const link = door.querySelector('a');
+    link.hidden = !day;
+    if (day) {
+      link.href = '#agenda-' + key;
+      link.setAttribute('aria-label', 'Open ' + doorDate.format(date) + ' calls: ' + detail);
+    } else {
+      link.removeAttribute('href');
+    }
+    const emptyDay = door.querySelector('[data-door-empty]');
+    emptyDay.hidden = Boolean(day);
+    emptyDay.textContent = doorDate.format(date) + ': no matching calls';
+  });
+}
+
 function render(message = '') {
   groupAgenda();
   list.replaceChildren();
@@ -543,6 +581,7 @@ function render(message = '') {
   for (const day of days) {
     day.hidden = !day.querySelector('[data-watch-row]:not([hidden])');
   }
+  renderCalendarDoors(days);
   const hasWeek = !weekNav || callsInWeek > 0;
   if (empty) empty.hidden = !hasWeek || (!watchOnly && !typeChoice?.value && !unreadOnly?.checked && !releaseWindow?.value) || visible > 0;
   if (briefFilters) {
@@ -959,7 +998,8 @@ def calendar_agenda(feed, *, micron_reference=None, micron_deadline=None):
     days = []
     for day, entries in groupby(events, key=lambda event: date.fromisoformat(event[3][:10])):
         monday = day - timedelta(days=day.weekday())
-        days.append(f'<div class="nd-agenda-day" data-agenda-day data-week="{monday}"><h2>{day:%A %b} {day.day}</h2>'
+        days.append(f'<div class="nd-agenda-day" data-agenda-day data-agenda-date="{day}" data-week="{monday}">'
+                    f'<h2 id="agenda-{day}" tabindex="-1">{day:%A %b} {day.day}</h2>'
                     + "".join(event_card(entry, micron_reference, metadata[entry[0], entry[2]], micron_deadline=micron_deadline) for entry in entries) + "</div>")
     return '<div data-agenda>' + ("".join(days) or '<p>No confirmed calls in this feed.</p>') + '</div>'
 

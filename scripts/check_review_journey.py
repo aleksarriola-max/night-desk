@@ -631,6 +631,24 @@ def verify_calendar_timezone(page, base_url):
     toggle.uncheck()
     expect(group.get_by_role("heading", name="Thursday Dec 17")).to_be_visible()
     expect(micron.locator("[data-device-time]")).to_be_hidden()
+    doors = page.locator("[data-calendar-doors]")
+    if doors.count():
+        expect(doors.get_by_role("link", name="Open Thursday, Dec 17 calls: MU", exact=True)).to_be_visible()
+        followed_only.press("Enter")
+        thursday = doors.get_by_role("link", name="Open Thursday, Dec 17 calls: ACN · MU · NKE")
+        thursday.press("Enter")
+        expect(page).to_have_url(base_url + "earnings-week.html?week=2026-12-14#agenda-2026-12-17")
+        expect(group.get_by_role("heading", level=2)).to_be_focused()
+        page.get_by_label("Group by device time").check()
+        expect(doors.get_by_role("link", name="Open Friday, Dec 18 calls: MU · NKE")).to_have_attribute(
+            "href", "#agenda-2026-12-18")
+        page.get_by_label("Release timing").select_option("before-call")
+        expect(doors.get_by_role("link")).to_have_count(1)
+        expect(doors.get_by_role("link", name="Open Thursday, Dec 17 calls: ACN")).to_be_visible()
+        page.get_by_role("link", name="Next week 2026-12-21").press("Enter")
+        expect(page.locator("#calendar-week-status")).to_contain_text("Week of 2026-12-21")
+        expect(doors.get_by_role("link")).to_have_count(0)
+        expect(doors).to_contain_text("Monday, Dec 21: no matching calls")
 
 
 def verify_static_review(page, base_url):
