@@ -295,6 +295,10 @@ def verify_journey(page, base_url):
         expect(page).to_have_url(base_url + "morning-brief.html")
         complete = state["latest_brief_run"]
         if complete:
+            visit = page.locator("[data-brief-visit]")
+            expect(visit.locator("time")).to_have_attribute("datetime", complete["as_of"])
+            visit.get_by_role("link", name="Read the filings in this brief").press("Enter")
+            expect(page.locator("#nightly-filings")).to_be_focused()
             status = page.get_by_role("region", name="Verified nightly status")
             expect(status.locator("[data-nightly-cutoff]")).to_have_count(1)
             if latest["coverage"]["status"] != "complete":

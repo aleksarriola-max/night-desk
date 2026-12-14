@@ -289,8 +289,10 @@ def brief_visit_section(nightly_state, *, has_archived_brief=False, has_recovery
     identity = ":".join(str(run.get(key) or "") for key in ("run_id", "run_attempt", "as_of"))
     return (
         f'<section class="nd-card" data-brief-visit data-brief-run="{escape(identity)}" data-brief-as-of="{escape(run["as_of"])}">'
-        '<h2>Since your last visit</h2><p data-brief-visit-summary role="status">'
-        'This review contains the most recent complete brief available in the publication.</p>'
+        '<h2>Since your last visit</h2>'
+        f'<p>Showing the complete brief from <time datetime="{escape(run["as_of"])}">{display_time(run["as_of"])}</time>. '
+        '<a href="#nightly-filings">Read the filings in this brief</a>.</p>'
+        '<p data-brief-visit-summary role="status"></p>'
         '<ul data-visit-links aria-label="Filings to review" hidden></ul>'
         '<p>Visit history stays on this device. This comparison covers the available complete brief.</p>'
         + recovery + '</section>'
