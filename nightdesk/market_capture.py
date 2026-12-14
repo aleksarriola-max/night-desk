@@ -16,6 +16,7 @@ from .replay import closed_weekdays_between, timestamp
 
 EASTERN = ZoneInfo("America/New_York")
 CALENDAR = "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule?lang=en"
+CALENDAR_CANONICAL = CALENDAR.partition("?")[0]
 BENCHMARK_TABLE = "https://fred.stlouisfed.org/data/NASDAQCOM"
 
 
@@ -121,12 +122,20 @@ def session_close(day, provided, exceptions):
 
 
 def read_nasdaq_calendar(fetch):
-    try:
-        return fetch(CALENDAR)
-    except (URLError, TimeoutError) as exc:
-        raise ValueError(
-            f"Nasdaq calendar download failed ({exc}). Supply the saved official HTML with --calendar-document."
-        ) from exc
+    failures = []
+    for url in (CALENDAR, CALENDAR_CANONICAL):
+        try:
+            document = fetch(url)
+            nasdaq_calendar_exceptions(document)
+        except (URLError, TimeoutError, ValueError) as exc:
+            failures.append(f"{url}: {exc}")
+        else:
+            return document
+    details = " | ".join(failures)
+    raise ValueError(
+        f"Nasdaq calendar download failed ({details}). "
+        "Supply the saved official HTML with --calendar-document."
+    )
 
 
 def expected_market_closes(release, raw_calendar):

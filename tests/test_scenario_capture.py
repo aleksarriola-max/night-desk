@@ -606,7 +606,7 @@ def test_micron_capture_waits_for_the_next_session_and_both_stock_closes(tmp_pat
     from urllib.error import HTTPError
 
     def calendar_forbidden(url):
-        assert url == CALENDAR
+        assert url in (CALENDAR, CALENDAR.partition("?")[0])
         raise HTTPError(url, 403, "Forbidden", None, None)
 
     with pytest.raises(ValueError, match="Nasdaq calendar download failed.*--calendar-document"):
@@ -675,6 +675,30 @@ def test_micron_market_download_retries_temporary_timeout(monkeypatch):
     monkeypatch.setattr(market, "sleep", delays.append)
     assert market.fetch_market_document("https://example.org/quotes") == b"source bytes"
     assert delays == [1]
+
+
+@pytest.mark.parametrize("forbidden", [True, False])
+def test_micron_calendar_falls_back_to_official_canonical_url(forbidden):
+    from urllib.error import HTTPError
+    from nightdesk.market_capture import CALENDAR, CALENDAR_CANONICAL, read_nasdaq_calendar
+
+    official = (
+        b"<table><tr><th>Holiday</th><th>Date</th><th>Market Status</th></tr>"
+        b"<tr><td>Christmas Day</td><td>December 25, 2026</td><td>Closed</td></tr></table>"
+    )
+    requested = []
+
+    def fetch(url):
+        requested.append(url)
+        if url == CALENDAR:
+            if forbidden:
+                raise HTTPError(url, 403, "Forbidden", None, None)
+            return b"<html>Access denied</html>"
+        assert url == CALENDAR_CANONICAL
+        return official
+
+    assert read_nasdaq_calendar(fetch) == official
+    assert requested == [CALENDAR, CALENDAR_CANONICAL]
 
 
 def test_micron_market_falls_back_to_fred_table_with_explicit_closure():
