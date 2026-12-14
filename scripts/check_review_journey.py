@@ -244,6 +244,7 @@ def verify_journey(page, base_url):
             expect(page.locator("#nightly-filings article")).to_have_count(len(complete["filing_observations"]))
         else:
             expect(page.locator("[data-brief-visit]")).to_contain_text("No complete nightly brief")
+            expect(page.locator("#nightly-filings")).to_have_count(0)
     else:
         expect(terminal).to_contain_text("Replaying")
         expect(terminal.locator("time")).to_have_attribute("datetime", archived_night["runs"][0]["ts"])

@@ -648,7 +648,7 @@ workspace.addEventListener('click', event => {
     const removedFromList = list.contains(toggle);
     change(ticker, !saved.has(ticker));
     if (fromStarter) {
-      (desk.querySelector('[data-desk-entries] a') || form.querySelector('input')).focus();
+      (desk.querySelector('[data-desk-entries] [data-confirmed-call]') || form.querySelector('input')).focus();
     } else if (removedFromList || toggle.closest('[hidden]')) form.querySelector('input').focus();
   }
 });
@@ -736,7 +736,7 @@ def personal_desk(events, *, heading, nightly_state=None, observations_feed=None
         templates.append(
             f'<template data-ticker="{escape(ticker)}" data-call="{escape(when)}" data-issuer="{escape(issuer)}">'
             f' · <time datetime="{escape(when)}">{display_time(when)}</time> · '
-            f'<a href="earnings-week.html?week={week}&amp;watch=1#{calendar_anchor(ticker, period)}">'
+            f'<a data-confirmed-call href="earnings-week.html?week={week}&amp;watch=1#{calendar_anchor(ticker, period)}">'
             'Open confirmed call</a></template>'
         )
     historical_tickers = {row["ticker"] for row in (observations_feed or {}).get("observations", [])}

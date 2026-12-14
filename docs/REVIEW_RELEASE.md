@@ -44,6 +44,14 @@ the upgrade. A separate scheduled run with a structured report is required to
 verify the production pairing of the promoted brief and its run report.
 [Passing rehearsal with the Pages entry check](https://github.com/aleksarriola-max/night-desk/actions/runs/49293023774)
 
+The isolated EDGAR staging smoke covers the structured-state path. Its
+December 14 receipt verified one filing change and marked the batch partial
+because earnings and insider collection were skipped. The staged state records
+that attempt in `latest_run` and leaves `latest_brief_run` empty. Chromium
+opened Morning Brief from the Pages entry and checked that it reported the
+absence of a complete nightly brief.
+[Staging smoke and downloadable receipt](https://github.com/aleksarriola-max/night-desk/actions/runs/49294265365)
+
 Pull requests run the offline review checks. All workflow installations use the Python 3.12 Linux constraints in `requirements-ci.txt`. The offline CI job checks the resolved dependency graph before running the repository gate. The live replay and CLI checks can be selected explicitly when dispatching CI on `main`. A push to `main` builds and verifies the Archil-backed release artifact. After publication is authorized, dispatch CI on `main` with **Publish this verified main revision to GitHub Pages** enabled. That dispatch reruns verification and the deployment consumes the artifact from that same execution. The publication input defaults to off. Nightly publication follows its separate promotion gate.
 
 1. Find the successful Night Shift run ID and attempt and copy its public manifest SHA-256 from the run summary.
