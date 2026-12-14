@@ -62,6 +62,19 @@ python scripts/measure_archil_incremental.py out/incremental-local.json --sweep 
 python -c 'import json; from pathlib import Path; from scripts.replay_bundle import verify_incremental_sweep; paths = ("out/incremental-local.json", "docs/evidence/archil-incremental-sweep.json"); local, archil = (json.loads(Path(p).read_bytes()) for p in paths); verify_incremental_sweep(local); verify_incremental_sweep(archil); assert all(local[k] == archil[k] for k in ("inputs", "changed_cases_by_scenario", "reference_sha256"))'
 ```
 
+### Tercera vuelta, base 5771893
+
+| Área | Evidencia de esta vuelta | Criterio pendiente |
+| --- | --- | --- |
+| Experiencia y personalización | Con almacenamiento bloqueado, Chrome exportó la lista desde el calendario y la restauró en Morning Brief. Un respaldo inválido dejó la lista intacta. | Observar el recorrido con una persona que abra Night Desk por primera vez. |
+| UI, accesibilidad y frontend | El selector de semana enfoca el resumen por teclado. Proof conserva la legibilidad de la tabla de Micron en móvil y permite recorrerla con el teclado. Compare cuenta puntos, casos sin sorpresa porcentual y casos sin retorno observado para la medida seleccionada. | Escuchar el recorrido en un lector de pantalla y documentar fallos de anuncio u orden si aparecen. |
+| Investigación y Micron | Se verificó que Proof y el laboratorio reproducen las secciones del recibo y el sello. Los rangos siguen ligados a los comparables. | Conciliar el comunicado, los cierres y los escenarios cuando estén disponibles las fuentes. |
+| Archil y reproducibilidad | Se cotejaron los dos paneles de recuperación con los recibos y se reprodujeron localmente las salidas del piloto incremental. | Repetir las latencias en Archil con insumos fijados y retener el recibo de limpieza. |
+| CI y entrega | Se verificó el ZIP exacto de CI de la revisión f1059f0 por SHA-256, con 370 archivos. Chrome abrió ocho rutas al 200 %. La corrección de cobertura de Compare también pasó su CI. [ZIP verificado](https://github.com/aleksarriola-max/night-desk/actions/runs/49230022590/artifacts/16724308183) · [CI de Compare](https://github.com/aleksarriola-max/night-desk/actions/runs/49231587487) | Verificar el artefacto de la revisión autorizada para entrega y sus enlaces públicos. |
+| Operación | La segunda corrida programada dejó informe estructurado y un brief idéntico al incluido en su sitio. Se confirmó el ZIP contra la huella reportada por GitHub. [Artefacto de la corrida](https://github.com/aleksarriola-max/night-desk/actions/runs/49196172877/artifacts/16710576477) | Medir cadencia, diagnosticar la cobertura de AMD y medir recuperación pública después de la autorización de despliegue. |
+
+El turno automático del 14 de diciembre registró el intento a las 02:07:33 UTC. Confirmó 20 de 20 emisores para cada fuente de filings, earnings e insiders, con cero cambios verificados. No promovió una alerta nueva. La prueba de transcripciones verificó cinco entradas de NVIDIA y dos de Micron. Las 14 entradas de AMD quedaron en estado `index_unavailable`. El disparo figura como programado y el informe conserva el cron de las 10:30 UTC. La hora observada y el cron declarado siguen siendo distintos. [Corrida programada](https://github.com/aleksarriola-max/night-desk/actions/runs/49196172877)
+
 ## Resultado
 
 Un analista puede abrir el brief de la mañana y reconstruir qué sabía Night Desk antes del reporte, qué publicó la compañía, qué dijo la dirección, qué hizo la acción y qué evidencia cambiaría la tesis. Un segundo analista puede repetir el flujo con los mismos insumos y comprobar cada afirmación material.
