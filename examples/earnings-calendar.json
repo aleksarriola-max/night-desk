@@ -9,7 +9,7 @@
       "call_at": "2026-12-14T17:00:00-05:00",
       "release_note": "Results after market close",
       "source_url": "https://investor.oracle.com/investor-news/news-details/2026/Oracle-Sets-the-Date-for-its-Second-Quarter-Fiscal-Year-2027-Earnings-Announcement/",
-      "checked_at": "2026-12-14T12:36:03.963063+00:00",
+      "checked_at": "2026-12-14T15:37:35.509229+00:00",
       "source_sha256": "0713d00cb36014d6bf3051996a4d60d45e6848ec43581289056eecaa9dc74b01",
       "release_window": "after-close"
     },
@@ -20,8 +20,8 @@
       "call_at": "2026-12-17T08:00:00-05:00",
       "release_note": "Results before the call",
       "source_url": "https://newsroom.accenture.com/news/2026/accenture-to-announce-first-quarter-fiscal-2027-results",
-      "checked_at": "2026-12-14T12:36:03.963063+00:00",
-      "source_sha256": "02ebce1ad5aaa1d349db95b78403dd8dc6643d06f3cdc41e00ca8826f6dcc3cc",
+      "checked_at": "2026-12-14T15:37:35.509229+00:00",
+      "source_sha256": "1acb528339b67c8b0c75515aa06cd1beee3bf1b5cf5ce9206e3f81c4635b1be0",
       "release_window": "before-call"
     },
     {
@@ -31,7 +31,7 @@
       "call_at": "2026-12-17T16:30:00-05:00",
       "release_note": "Historical EPS scenarios available",
       "source_url": "https://investors.micron.com/news/press-release/2026/Micron-Technology-to-Report-Fiscal-First-Quarter-Results-on-December-17-2026/",
-      "checked_at": "2026-12-14T12:36:03.963063+00:00",
+      "checked_at": "2026-12-14T15:37:35.509229+00:00",
       "source_sha256": "d053925470a7ab01f388023c051443069148325955102084521535d2c2015b5f"
     },
     {
@@ -41,33 +41,37 @@
       "call_at": "2026-12-17T17:00:00-05:00",
       "release_note": "Results scheduled around 4:15 PM ET",
       "source_url": "https://investors.nikeinc.com/investors/news-events-and-reports/investor-news/investor-news-details/2026/NIKE-Inc--Announces-Second-Quarter-Fiscal-2027-Earnings-and-Conference-Call/default.aspx",
-      "checked_at": "2026-12-14T12:36:03.963063+00:00",
-      "source_sha256": "2dc92ec3eaeff7bb78b81d47745a58512b18452107d0e1c6c626e87a7232dcc6",
+      "checked_at": "2026-12-14T15:37:35.509229+00:00",
+      "source_sha256": "80eab8771b1bec98cfc6b8a61ca73144740356ff0215f2086c46121be0ea90ea",
       "release_window": "after-close"
     }
   ],
   "discovery": {
-    "checked_at": "2026-12-14T12:36:03.963063+00:00",
+    "checked_at": "2026-12-14T15:37:35.509229+00:00",
     "issuers": [
       {
         "ticker": "ACN",
+        "index_url": "https://newsroom.accenture.com/news",
         "status": "index_checked",
         "candidate_links": 1,
         "added": 0
       },
       {
         "ticker": "MU",
-        "status": "index_unavailable"
+        "status": "index_unavailable",
+        "index_url": "https://investors.micron.com/news/default.aspx"
       },
       {
         "ticker": "NKE",
+        "index_url": "https://investors.nikeinc.com/Investors/default.aspx",
         "status": "index_checked",
         "candidate_links": 1,
         "added": 0
       },
       {
         "ticker": "ORCL",
-        "status": "index_unavailable"
+        "status": "index_unavailable",
+        "index_url": "https://investor.oracle.com/investor-news/"
       }
     ]
   }
