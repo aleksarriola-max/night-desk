@@ -210,7 +210,10 @@ A nightly run is automated by `.github/workflows/nightly.yml` (add `ARCHIL_API_K
 The [source integration workflow](.github/workflows/source-integration.yml)
 refreshes the earnings calendar each weekday at 12:25 UTC. It checks existing
 calls against issuer announcements, looks for newly announced calls and
-stores a verified calendar candidate with its source check report. Transcript
+stores the calendar candidate, its source check report and the verified review
+site. To inspect the candidate in the app, download the calendar review artifact,
+serve the extracted directory with the local server command above, and open
+`earnings-week.html`. Transcript
 source checks share this workflow on Tuesdays and when the workflow is launched
 manually. The workflow stores review artifacts. A public calendar update
 requires promoting the verified candidate through the release process.

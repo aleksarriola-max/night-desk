@@ -109,3 +109,9 @@ jobs:
           name: night-desk-calendar-candidate-${{ github.run_id }}-${{ github.run_attempt }}
           path: out/calendar
           if-no-files-found: error
+      - uses: actions/upload-artifact@v5
+        with:
+          name: night-desk-calendar-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/calendar-review
+          if-no-files-found: error
+          retention-days: 7
