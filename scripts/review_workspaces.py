@@ -487,10 +487,12 @@ function render(message = '') {
   }
   filter?.setAttribute('aria-pressed', String(watchOnly));
   let visible = 0;
+  let callsInWeek = 0;
   for (const row of rows) {
     const ticker = row.dataset.watchRow;
     const following = saved.has(ticker);
     const agendaDay = row.closest('[data-agenda-day]');
+    if (agendaDay?.dataset.week === week) callsInWeek++;
     const deviceTime = row.querySelector('[data-device-time]');
     if (deviceTime) {
       deviceTime.hidden = !deviceTimes?.checked;
@@ -518,15 +520,19 @@ function render(message = '') {
   for (const day of days) {
     day.hidden = !day.querySelector('[data-watch-row]:not([hidden])');
   }
-  const hasWeek = !weekNav || days.some(day => day.dataset.week === week);
+  const hasWeek = !weekNav || callsInWeek > 0;
   if (empty) empty.hidden = !hasWeek || (!watchOnly && !typeChoice?.value && !unreadOnly?.checked && !releaseWindow?.value) || visible > 0;
   if (briefFilters) {
     const count = briefFilters.querySelector('[data-brief-count]');
     count.textContent = visible + (visible === 1 ? ' matching observation' : ' matching observations');
     undoRead.hidden = !lastReadChange;
   }
-  if (weekStatus) weekStatus.textContent = 'Week of ' + week + ' · ' + (usingDeviceDays ? deviceZone : 'Eastern time') +
-    (hasWeek ? '' : ' · No confirmed calls in this feed');
+  if (weekStatus) {
+    const scope = !hasWeek ? 'No confirmed calls in this feed' : (watchOnly || releaseWindow?.value)
+      ? visible + ' of ' + callsInWeek + ' confirmed calls match your filters'
+      : callsInWeek + (callsInWeek === 1 ? ' confirmed call in this feed' : ' confirmed calls in this feed');
+    weekStatus.textContent = 'Week of ' + week + ' · ' + (usingDeviceDays ? deviceZone : 'Eastern time') + ' · ' + scope;
+  }
   if (weekNav) {
     weekNav.hidden = false;
     const destinations = {previous: shiftWeek(week, -1), next: shiftWeek(week, 1),
