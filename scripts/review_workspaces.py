@@ -1,6 +1,7 @@
 """Build the sourced earnings calendar and browser-local watchlist views."""
 
 import json
+from base64 import b64encode
 from hashlib import sha256
 from datetime import UTC, date, datetime, timedelta
 from html import escape
@@ -549,7 +550,9 @@ exportAgenda?.addEventListener('click', async () => {
   exportAgendaStatus.textContent = 'Preparing calendar file…';
   try {
     const entries = await Promise.all(matching.map(async link => {
-      const response = await fetch(link.href, {credentials: 'same-origin', redirect: 'error'});
+      const response = await fetch(link.href, {
+        credentials: 'same-origin', redirect: 'error', integrity: link.dataset.calendarFile,
+      });
       if (!response.ok) throw new Error('Calendar event unavailable');
       const invite = await response.text();
       const block = invite.match(/\\r\\n(BEGIN:VEVENT\\r\\n[\\s\\S]*?\\r\\nEND:VEVENT)\\r\\nEND:VCALENDAR\\r\\n$/);
@@ -884,7 +887,7 @@ def personal_desk(calendar_feed, *, heading, nightly_state=None, observations_fe
     )
 
 
-def event_card(event, micron_reference, metadata, *, micron_deadline=None):
+def event_card(event, micron_reference, metadata, *, micron_deadline=None, calendar_integrity=""):
     ticker, name, quarter, when, note, url = event
     day = datetime.fromisoformat(when).date()
     extra = ""
@@ -920,7 +923,7 @@ def event_card(event, micron_reference, metadata, *, micron_deadline=None):
         f'<div><strong>Earnings call</strong> <time datetime="{escape(when)}">{display_time(when)}</time>'
         f'<small data-device-time hidden></small><small>{escape(release)}</small>{status}</div>'
         f'<div class="nd-agenda-actions"><button type="button" data-watch-toggle="{ticker}" hidden>Follow {ticker}</button>'
-        f'<a class="nd-stamp" data-calendar-file href="calendar-{ticker.lower()}-{day.isoformat()}.ics" download>{download_label}</a>'
+        f'<a class="nd-stamp" data-calendar-file="{calendar_integrity}" href="{calendar_filename(ticker, day)}" download>{download_label}</a>'
         + prepare + '</div>'
         f'<details><summary>Release details</summary><p>{provenance} '
         f'<a href="{escape(url)}">Open the company announcement</a>.</p>{extra}</details></article>'
@@ -1018,6 +1021,10 @@ def fold_ical_line(line):
     return b"\r\n".join(segments)
 
 
+def calendar_filename(ticker, day):
+    return f"calendar-{ticker.lower()}-{day.isoformat()}.ics"
+
+
 def calendar_downloads(calendar_feed):
     events = calendar_events(calendar_feed)
     metadata = {(row["ticker"], row["period"]): row for row in calendar_feed["events"]}
@@ -1025,7 +1032,7 @@ def calendar_downloads(calendar_feed):
     for ticker, name, period, when, _, url in events:
         start = datetime.fromisoformat(when)
         utc = start.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
-        filename = f"calendar-{ticker.lower()}-{start.date().isoformat()}.ics"
+        filename = calendar_filename(ticker, start.date())
         event_metadata = metadata[ticker, period]
         checked = datetime.fromisoformat(event_metadata.get("checked_at", "2026-12-13T00:00:00+00:00"))
         stamp = checked.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
@@ -1048,15 +1055,23 @@ def calendar_downloads(calendar_feed):
     return downloads
 
 
-def calendar_agenda(feed, *, micron_reference=None, micron_deadline=None):
+def calendar_agenda(feed, *, micron_reference=None, micron_deadline=None, downloads=None):
     events = calendar_events(feed)
+    if downloads is None:
+        downloads = calendar_downloads(feed)
     metadata = {(row["ticker"], row["period"]): row for row in feed["events"]}
     days = []
     for day, entries in groupby(events, key=lambda event: date.fromisoformat(event[3][:10])):
         monday = day - timedelta(days=day.weekday())
+        cards = []
+        for entry in entries:
+            ticker, _, period, *_ = entry
+            digest = b64encode(sha256(downloads[calendar_filename(ticker, day)]).digest()).decode("ascii")
+            cards.append(event_card(entry, micron_reference, metadata[ticker, period], micron_deadline=micron_deadline,
+                                    calendar_integrity="sha256-" + digest))
         days.append(f'<div class="nd-agenda-day" data-agenda-day data-agenda-date="{day}" data-week="{monday}">'
                     f'<h2 id="agenda-{day}" tabindex="-1">{day:%A %b} {day.day}</h2>'
-                    + "".join(event_card(entry, micron_reference, metadata[entry[0], entry[2]], micron_deadline=micron_deadline) for entry in entries) + "</div>")
+                    + "".join(cards) + "</div>")
     return '<div data-agenda>' + ("".join(days) or '<p>No confirmed calls in this feed.</p>') + '</div>'
 
 
@@ -1073,7 +1088,8 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
         (root / filename).write_text(page.replace("</style>", STYLE + "</style>", 1), encoding="utf-8", newline="\n")
 
     events = calendar_events(calendar_feed)
-    for filename, payload in calendar_downloads(calendar_feed).items():
+    downloads = calendar_downloads(calendar_feed)
+    for filename, payload in downloads.items():
         (root / filename).write_bytes(payload)
     (root / "earnings-calendar.json").write_text(json.dumps(calendar_feed, indent=2) + "\n", encoding="utf-8", newline="\n")
 
@@ -1101,7 +1117,8 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
               'Check the company announcement if a call could not be reconfirmed. '
               '<a href="earnings-calendar.json">Download the source feed</a>.</p>'
               + calendar_discovery(calendar_feed) + (P.advent(events) if festive else "")
-              + calendar_agenda(calendar_feed, micron_reference=micron_reference, micron_deadline=micron_deadline),
+              + calendar_agenda(calendar_feed, micron_reference=micron_reference, micron_deadline=micron_deadline,
+                                downloads=downloads),
               leading=navigation)
 
     brief = '<p class="nd-muted">This bundle has no verified night shift receipt.</p>'

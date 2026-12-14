@@ -635,6 +635,12 @@ def verify_calendar_timezone(page, base_url):
     export.press("Enter")
     expect(page.locator("[data-export-agenda-status]")).to_contain_text("The calendar file could not be prepared")
     page.unroute(blocked_calendar)
+    old_invite = individual.body().replace(b"DTSTART:20261217T213000Z", b"DTSTART:20261217T220000Z")
+    assert old_invite != individual.body()
+    page.route(blocked_calendar, lambda route: route.fulfill(status=200, body=old_invite, content_type="text/calendar"))
+    export.press("Enter")
+    expect(page.locator("[data-export-agenda-status]")).to_contain_text("The calendar file could not be prepared")
+    page.unroute(blocked_calendar)
     jump.press("Enter")
     expect(group.get_by_role("heading", level=2)).to_be_focused()
     calendar_url = page.url
