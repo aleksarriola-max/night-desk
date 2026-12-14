@@ -140,6 +140,11 @@ radial-gradient(4px 5px at 133px 17px,#f7dc9a 85%,transparent 100%) 0 0/144px 31
 .nd-review .nd-light h2{font-size:clamp(2.2rem,4vw,3.1rem);max-width:34ch;margin:.65rem 0 1rem}
 .nd-light mark{background:linear-gradient(transparent 62%,#f2d481 62%);color:inherit}
 .nd-light em{color:#a14440}
+.nd-proof-index ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.35rem 1rem;margin:0;padding:0;list-style:none}
+.nd-proof-index a{display:flex;align-items:center;justify-content:space-between;gap:.75rem;min-height:2.75rem;padding:.45rem .65rem;border-radius:.45rem}
+.nd-proof-index a:hover,.nd-proof-index a:focus-visible{background:#30241d}
+.nd-proof-index a span{flex:none;color:var(--gold)}
+.nd-proof[id]{scroll-margin-top:8rem}
 .nd-proof-flow{display:grid;grid-template-columns:1fr .8fr 1.25fr;gap:2.5rem;align-items:center;margin:2rem 1rem}
 .nd-process{display:grid;gap:1.05rem}.nd-process>div,.nd-verified{padding:1rem;border:1px solid #55443a;border-radius:.8rem;background:#171310}
 .nd-process small,.nd-verified small{display:block;color:var(--gold);font:700 .72rem ui-monospace,monospace}

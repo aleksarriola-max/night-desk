@@ -217,8 +217,8 @@ for(const node of document.querySelectorAll('[data-countdown]')){
     if micron_receipt:
         questions.append(("#micron-checkpoint-forks", "Can two scenarios stay isolated?"))
     questions.append(("#verification-receipts", "Can I reproduce a claim?"))
-    proof_index = ('<nav class="nd-card" aria-label="Proof questions"><ul>' + "".join(
-        f'<li><a href="{link}">{label}</a></li>' for link, label in questions
+    proof_index = ('<nav class="nd-card nd-proof-index" aria-label="Proof questions"><ul>' + "".join(
+        f'<li><a href="{link}">{label}<span aria-hidden="true">↓</span></a></li>' for link, label in questions
     ) + '</ul></nav>')
     proof_body = (proof_intro + proof_index + micron_forks + experiment(recovery, benchmark, checkpoint, visibility, incremental) + sweep + diagram + P.without_with() + '<div class="nd-grid nd-two">'
                   + card("Durable workspace", P.treat("cookies", 56) + " What the disk keeps",
