@@ -1,12 +1,21 @@
 """Render the illustrated cover and its evidence-backed run terminal."""
 
-from datetime import date
+from datetime import date, datetime
 from html import escape
+from zoneinfo import ZoneInfo
 
 
 STYLE = """
 .nd-living-cover{position:relative;isolation:isolate;container-type:inline-size}
-.nd-living-cover>img{position:relative;z-index:0}
+.nd-living-cover>img,.nd-living-cover>picture>img{position:relative;z-index:0}
+.nd-review .nd-living-cover nav a{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box}
+@media(min-width:761px){
+.nd-living-cover>img,.nd-living-cover>picture>img{mask-image:linear-gradient(#000 88%,transparent 89.6%)}
+}
+.nd-lamp-link{position:absolute;z-index:2;left:45.7%;top:34.7cqi;width:max(44px,4.8%);height:max(44px,8.6cqi);border-radius:.5rem}
+.nd-lamp-link span{position:absolute;inset:auto auto 100% 50%;transform:translateX(-50%);padding:.25rem .55rem;border-radius:.35rem;background:var(--ink);color:var(--paper);font-size:.8rem;white-space:nowrap;opacity:0}
+.nd-lamp-link:is(:hover,:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
+.nd-lamp-link:is(:hover,:focus-visible) span{opacity:1}
 .nd-scene{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .nd-cat-tail{position:absolute;left:35.35%;top:75.8%;width:2.44%;height:2%;transform-origin:9% 65%;transform:rotate(-9deg)}
 .nd-cat-ear{position:absolute;left:33.68%;top:74.08%;width:.72%;height:1.3%;background:#403835;clip-path:polygon(2% 0,100% 76%,0 100%);transform-origin:25% 98%}
@@ -27,17 +36,20 @@ STYLE = """
 .nd-terminal-cursor{display:inline-block;width:.55em;height:.85em;vertical-align:-.08em;background:#a9ddbc}
 .nd-scene-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.8rem;padding:.75rem}
 .nd-review .nd-scene-tools button{border:1px solid var(--line);border-radius:1rem;padding:.35rem .8rem;cursor:pointer;font:inherit}
+.nd-scene-tools :is(a,button):not([hidden]){display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box}
 .nd-scene-tools .nd-landing-back{padding:.35rem}
 @media(prefers-reduced-motion:no-preference){
-.nd-living-cover:not([data-paused]) .nd-cat-tail{animation:nd-tail 6s ease-in-out infinite}
-.nd-living-cover:not([data-paused]) .nd-cat-ear{animation:nd-ear 7s ease-in-out infinite}
-.nd-living-cover:not([data-paused]) .nd-cat-dream{animation:nd-dream 4.8s ease-out infinite}
-.nd-living-cover:not([data-paused]) .nd-mouse{animation:nd-mouse 12s ease-in-out infinite}
-.nd-living-cover:not([data-paused]) .nd-moth{animation:nd-moth 8s ease-in-out infinite}
-.nd-living-cover:not([data-paused]) .nd-flake-layer{animation:nd-flurry 9s linear infinite}
-.nd-living-cover:not([data-paused]) .nd-flake-layer:nth-child(2){animation-duration:14s;animation-delay:-5s}
-.nd-living-cover:not([data-paused]) .nd-terminal-cursor{animation:nd-cursor 1.2s step-end 5}
-.nd-living-cover[data-typing]:not([data-paused]) .nd-terminal li{animation:nd-type .62s steps(26,end) both;animation-delay:calc(var(--row) * .46s)}
+.nd-living-cover .nd-cat-tail{animation:nd-tail 6s ease-in-out infinite}
+.nd-living-cover .nd-cat-ear{animation:nd-ear 7s ease-in-out infinite}
+.nd-living-cover .nd-cat-dream{animation:nd-dream 4.8s ease-out infinite}
+.nd-living-cover .nd-mouse{animation:nd-mouse 12s ease-in-out infinite}
+.nd-living-cover .nd-moth{animation:nd-moth 8s ease-in-out infinite}
+.nd-living-cover .nd-flake-layer{animation:nd-flurry 9s linear infinite}
+.nd-living-cover .nd-flake-layer:nth-child(2){animation-duration:14s;animation-delay:-5s}
+.nd-living-cover .nd-terminal-cursor{animation:nd-cursor 1.2s step-end 5}
+.nd-living-cover[data-typing] .nd-terminal li{animation:nd-type .62s steps(26,end) both;animation-delay:calc(var(--row) * .46s)}
+.nd-living-cover[data-paused] :is(.nd-cat-tail,.nd-cat-ear,.nd-cat-dream,.nd-mouse,.nd-moth,.nd-flake-layer,.nd-terminal-cursor),
+.nd-living-cover[data-paused][data-typing] .nd-terminal li{animation-play-state:paused}
 @keyframes nd-tail{0%,42%,75%,100%{transform:rotate(-9deg)}52%,64%{transform:rotate(-29deg)}58%{transform:rotate(4deg)}}
 @keyframes nd-ear{0%,54%,70%,100%{transform:none}58%,66%{transform:rotate(-22deg)}}
 @keyframes nd-dream{0%,20%,100%{opacity:0;transform:translate(0,0)}36%{opacity:.6}72%{opacity:0;transform:translate(55%,-190%)}}
@@ -51,8 +63,10 @@ STYLE = """
 @media(max-width:760px){
 .nd-living-cover::before{content:'';position:absolute;left:55%;top:27.94cqi;width:16.45%;height:10.85cqi;background:#101d1c;z-index:1;border-radius:.3cqi}
 .nd-review .nd-terminal{position:relative;inset:auto;width:auto;height:auto;margin:.55rem .85rem 0;padding:.65rem .8rem;font-size:clamp(.74rem,2.4vw,.93rem);min-height:9.1rem}
-.nd-living-cover>img{clip-path:inset(0 0 10%);margin-bottom:-6.25cqi}
+.nd-living-cover>img,.nd-living-cover>picture>img{clip-path:inset(0 0 10%);margin-bottom:-6.25cqi}
 .nd-terminal ol{margin:.45rem 0;gap:.22rem}
+.nd-terminal li{display:grid;grid-template-columns:8ch minmax(0,1fr);width:100%;white-space:normal}
+.nd-terminal li span{overflow-wrap:anywhere}
 .nd-scene{inset:0 0 auto;aspect-ratio:8/5}
 }
 @media(max-width:360px){.nd-terminal{font-size:.69rem}}
@@ -73,66 +87,120 @@ SCRIPT = """
 const cover = document.querySelector('.nd-living-cover');
 const motion = document.querySelector('[data-cover-motion]');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const skip = document.querySelector('[data-cover-skip]');
+const primary = document.querySelector('[data-cover-primary]');
+let userPaused = false;
+let skipped = false;
+
 function syncCoverMotion() {
+  const paused = userPaused || document.hidden || reduced.matches;
+  cover.toggleAttribute('data-paused', paused);
+  cover.toggleAttribute('data-typing', !reduced.matches && !skipped);
   motion.hidden = reduced.matches;
-  if (!reduced.matches && !cover.hasAttribute('data-paused')) cover.setAttribute('data-typing', '');
+  skip.hidden = reduced.matches || skipped;
+  motion.textContent = userPaused ? 'Resume animation' : 'Pause animation';
 }
 motion.addEventListener('click', () => {
-  const paused = cover.toggleAttribute('data-paused');
-  cover.removeAttribute('data-typing');
-  motion.textContent = paused ? 'Resume animation' : 'Pause animation';
+  userPaused = !userPaused;
+  if (userPaused) skipped = true;
+  syncCoverMotion();
 });
+skip.addEventListener('click', () => {
+  skipped = true;
+  syncCoverMotion();
+  cover.querySelector('.nd-terminal a').focus();
+});
+function syncPrimaryAction() {
+  let saved;
+  try {
+    const temporary = JSON.parse(sessionStorage.getItem('night-desk.watchlist.v2') || 'null');
+    if (temporary?.version === 2 && Array.isArray(temporary.tickers)) saved = temporary.tickers;
+  } catch {}
+  try {
+    const current = JSON.parse(localStorage.getItem('night-desk.watchlist.v2') || 'null');
+    saved ??= current?.version === 2 && Array.isArray(current.tickers)
+      ? current.tickers : JSON.parse(localStorage.getItem('night-desk.watchlist.v1') || '[]');
+  } catch {}
+  const following = Array.isArray(saved) && saved.some(ticker =>
+    typeof ticker === 'string' && /^[A-Z][A-Z0-9.-]{0,11}$/.test(ticker));
+  primary.textContent = following ? 'Open my brief' : 'Set up my desk';
+  primary.href = following ? 'morning-brief.html' : 'review.html#your-desk';
+}
+document.addEventListener('visibilitychange', syncCoverMotion);
+window.addEventListener('storage', syncPrimaryAction);
 reduced.addEventListener('change', syncCoverMotion);
 syncCoverMotion();
+syncPrimaryAction();
 </script>
 """
 
 
-def cover_markup(report, night=None):
+def cover_markup(report, night=None, *, nightly_run=None, featured_replay=True, has_recovery_demo=False, has_webp=False):
     def amount(key, noun):
         value = report[key]
         return f"{value} {noun}{'' if value == 1 else 's'}"
 
-    if night:
-        from nightdesk.review_theme import display_time
-        when = display_time(night["ts"])
-        context = f'<time datetime="{escape(night["ts"])}">{escape(when.split(" · ")[0])}</time>'
+    if nightly_run:
+        as_of = datetime.fromisoformat(nightly_run["as_of"])
+        coverage = nightly_run["coverage"]
+        coverage_label = {"complete": "Complete", "partial": "Partial", "unavailable": "Unavailable"}[coverage["status"]]
+        context = f'<time datetime="{escape(as_of.isoformat())}">{as_of:%b} {as_of.day} UTC</time>'
+        changes = nightly_run["changes"]
+        diff = f'{changes["verified_count"]} verified changes' if changes["status"] != "unknown" else "Inconclusive"
+        rows = (
+            ("coverage", f'{coverage["confirmed_tickers"]}/{coverage["expected_tickers"]} confirmed'),
+            ("status", coverage_label),
+            ("diff", diff),
+            ("archive", "New brief recorded" if nightly_run["brief_written"] else "No new brief recorded"),
+        )
+        footer = '<a href="nightly-state.json">Verified run metadata</a>'
+    elif night:
+        as_of = datetime.fromisoformat(night["ts"]).astimezone(ZoneInfo("America/New_York"))
+        context = f'<time datetime="{escape(night["ts"])}">Replaying {as_of:%b} {as_of.day}</time>'
         refreshed = night["tickers"] - len(night["failed"])
         rows = (
-            ("boot", "fresh microVM · disk mounted"),
+            ("status", night["state"].capitalize()),
             ("fetch", f"SEC + consensus · {refreshed}/{night['tickers']}"),
             ("diff", "nothing changed · said once" if night["changes"] == 0
              else f"{night['changes']} verified change{'s' if night['changes'] != 1 else ''}"),
             ("verify", f"{night['brief_claims']} re-derived · {night['dropped']} dropped"),
-            ("sleep", "the disk keeps the night"),
         )
-        footer = '<a href="latest-night.json">Latest run, read from the Archil disk</a>'
+        footer = '<a href="latest-night.json">Archived Archil run metadata</a>'
     elif report:
         cutoff = date.fromisoformat(report["cutoff"])
-        context = f'<time datetime="{cutoff.isoformat()}">{cutoff:%b} {cutoff.day}</time>'
+        context = f'<time datetime="{cutoff.isoformat()}">Replaying {cutoff:%b} {cutoff.day}</time>'
         rows = (
             ("fetch", f'SEC · {amount("filings_added", "new filing")}'),
             ("diff", amount("changes", "verified change")),
             ("verify", f'{amount("verified_claims", "claim")} · {amount("verified_exhibits", "exhibit")}'),
             ("archive", "Published on Archil" if report["published"] else "No new publication"),
         )
-        footer = '<a href="sec-night-shift-receipt.json">Latest verified run receipt</a>'
+        footer = '<a href="sec-night-shift-receipt.json">Verified snapshot receipt</a>'
     else:
         context = "Offline review"
         rows = (("replay", "Earnings archive loaded"), ("status", "Live run receipt unavailable"))
         footer = '<a href="proof.html">Open proof on Archil</a>'
 
-    lines = "".join(f'<li style="--row:{index}"><b>{command}</b>{escape(value)}</li>'
+    replay_link = ('<a href="earnings.html#call">Explore NVDA replay</a>' if featured_replay
+                   else '<a href="replays.html">Browse earnings replays</a>')
+    recovery_link = ('<a class="nd-landing-back" href="proof.html#reader-visibility">'
+                     'See the Archil recovery demo</a>' if has_recovery_demo else "")
+    lines = "".join(f'<li style="--row:{index}"><b>{command}</b><span>{escape(value)}</span></li>'
                     for index, (command, value) in enumerate(rows))
+    art = ('<img src="night-desk-hero.png" width="1440" height="900" '
+           'alt="Night Desk. A sleeping analyst and cat beside a lit desk and holiday tree.">')
+    if has_webp:
+        art = '<picture><source type="image/webp" srcset="night-desk-hero.webp">' + art + '</picture>'
     return (
-        '<figure class="nd-landing nd-living-cover"><img src="night-desk-hero.png" width="1440" height="900" '
-        'alt="Night Desk. A sleeping analyst and cat beside a lit desk and holiday tree.">'
-        + SCENE
-        + '<section class="nd-terminal" aria-label="Latest verified night shift">'
-        f'<header><strong>● Night shift</strong><small>{context}</small></header>'
+        '<figure class="nd-landing nd-living-cover">' + art + SCENE
+        + '<a class="nd-lamp-link" href="review.html"><span>Open Tonight</span></a>'
+        + '<section class="nd-terminal" aria-label="Night shift snapshot">'
+        f'<header><strong>{"Night shift" if nightly_run or night or not report else "Replay"}</strong><small>{context}</small></header>'
         f'<ol>{lines}</ol><footer>{footer} <span class="nd-terminal-cursor" aria-hidden="true"></span></footer></section>'
-        '<nav aria-label="Enter Night Desk"><a href="earnings.html#call">Replay an earnings night</a>'
-        '<a href="sealed.html">See what is sealed for Dec 17</a></nav></figure>'
-        '<div class="nd-scene-tools"><a class="nd-landing-back" href="review.html">Open Tonight</a>'
-        '<button type="button" data-cover-motion hidden>Pause animation</button></div>'
+        '<nav aria-label="Enter Night Desk"><a href="review.html#your-desk" data-cover-primary>Set up my desk</a>'
+        + replay_link + '</nav></figure>'
+        '<div class="nd-scene-tools">' + recovery_link +
+        '<a class="nd-landing-back" href="sealed.html">Explore sealed scenarios</a>'
+        '<button type="button" data-cover-motion hidden>Pause animation</button>'
+        '<button type="button" data-cover-skip hidden>Skip terminal animation</button></div>'
     )

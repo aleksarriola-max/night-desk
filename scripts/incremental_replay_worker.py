@@ -49,7 +49,7 @@ def main(action, scenario, attempt, index=0, count=1):
         write_bytes(baseline / "index.json", encode({"engine": engine, "cases": rows}))
         return {"case_count": len(rows)}
 
-    saved = get_json(baseline / "index.json")
+    saved = {"engine": engine, "cases": {}} if scenario == "cold" else get_json(baseline / "index.json")
     prior = saved["cases"]
     if action == "plan":
         inputs = {case.name: digest(case.read_bytes()) for case in sorted(snapshot.iterdir())}
@@ -69,19 +69,22 @@ def main(action, scenario, attempt, index=0, count=1):
         compute_seconds = 0.0
         write_seconds = 0.0
         rows = {}
+        input_bytes = output_bytes = 0
         for name in dirty[index::count]:
             started = perf_counter()
             raw = (snapshot / name).read_bytes()
             if digest(raw) != plan["inputs"][name]:
                 raise ValueError("Replay input changed after planning")
             replay = encode(phases(raw))
+            input_bytes += len(raw)
+            output_bytes += len(replay)
             rows[name] = digest(replay)
             compute_seconds += perf_counter() - started
             started = perf_counter()
             write_bytes(run / "changed" / name, replay)
             write_seconds += perf_counter() - started
         write_bytes(run / f"worker-{index}.json", encode(rows))
-        return {"reprocessed": len(rows), "compute_seconds": round(compute_seconds, 6),
+        return {"reprocessed": len(rows), "input_bytes": input_bytes, "output_bytes": output_bytes, "compute_seconds": round(compute_seconds, 6),
                 "write_seconds": round(write_seconds, 6)}
 
     if action != "verify":

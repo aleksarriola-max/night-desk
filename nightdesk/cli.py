@@ -2,6 +2,7 @@
 import argparse, concurrent.futures as cf, datetime as dt, hashlib, json, os, pathlib, sys, time
 from collections import Counter
 from . import archil_io as A
+from .brief_archive import read_archive
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "out"
@@ -178,6 +179,7 @@ def read_committed_result(disk, attempt_id, record):
 
 def cmd_run(a):
     t0 = time.monotonic()
+    started_at = dt.datetime.now(dt.timezone.utc).isoformat()
     if a.seed_estimates is not None and not a.as_of:
         raise SystemExit("--seed-estimates requires --as-of")
     if a.as_of:
@@ -229,10 +231,12 @@ def cmd_run(a):
     if discover_transcripts:
         from .transcript import discover_amd_transcripts, discover_nvidia_transcripts
 
+        planned_discovery = {row["ticker"] for row in (transcript_rows or ()) if row.get("source") is None}
+
         def check_transcript_index(ticker, discover, stage):
             start = time.monotonic()
             report = {"ticker": ticker, "status": "skipped"}
-            if ticker in expected:
+            if ticker in expected or ticker in planned_discovery:
                 try:
                     report = {**discover(), "status": "completed"}
                 except (OSError, ValueError) as exc:
@@ -302,7 +306,7 @@ def cmd_run(a):
     }
     if workflow["event"] == "schedule" and (cron := os.environ.get("NIGHT_SCHEDULE_CRON")):
         workflow["schedule_cron"] = cron
-    report = {"run": None, "attempt_id": attempt_id, "coverage_sha256": coverage_id, "ticker_count": len(expected),
+    report = {"run": None, "started_at": started_at, "finished_at": None, "attempt_id": attempt_id, "coverage_sha256": coverage_id, "ticker_count": len(expected),
               "workflow": workflow,
               "stages": timings, "source_failures": source_failures, "skipped_sources": skipped_sources,
               "source_coverage": source_coverage, "ambiguous_eps": ambiguous_eps,
@@ -345,6 +349,7 @@ def cmd_run(a):
                 timings["publish"]["status"] = "confirmed_from_archil"
                 report.update(run=committed["ts"], published=committed["wrote"],
                               verified_changes=committed["changes"])
+            report["finished_at"] = dt.datetime.now(dt.timezone.utc).isoformat()
             save_report()
             print("night stage failed:", json.dumps(n_out)[:1200])
             sys.exit(1)
@@ -356,6 +361,8 @@ def cmd_run(a):
         n_out["publication_withheld"] = True
         n_out["brief"] = "> Preview. Publication held because the coverage failure budget was exceeded.\n\n" + n_out["brief"]
     report.update(run=n_out["run_ts"], verified_changes=n_out["changes"], published=n_out["wrote"])
+    if n_out["wrote"] and n_out.get("public_filing_changes"):
+        report["public_filing_changes"] = n_out["public_filing_changes"]
     if over_budget and not n_out["wrote"]:
         held = {
             "attempt_id": attempt_id, "coverage_sha256": coverage_id, "run": n_out["run_ts"],
@@ -364,6 +371,7 @@ def cmd_run(a):
         }
         held_raw = json.dumps(held, sort_keys=True).encode()
         report["held_receipt_sha256"] = hashlib.sha256(held_raw).hexdigest()
+    report["finished_at"] = dt.datetime.now(dt.timezone.utc).isoformat()
     save_report()
     (OUT / "latest_brief.md").write_text(n_out["brief"], encoding="utf-8")
     if "held_receipt_sha256" in report:
@@ -496,10 +504,14 @@ def cmd_check_run(a):
 
 def cmd_brief(a):
     d = A.connect(a.disk, create=False)
-    keys = sorted(o.key for o in d.list_objects("briefs/").objects if o.key.endswith(".md")) if hasattr(d.list_objects("briefs/"), "objects") else []
-    if not keys:
-        print("no briefs yet (the last run had no changes, or nothing has run)."); return
-    print(A.read(d, a.file or keys[-1]))
+    wanted = a.file if a.file not in (None, "latest") else None
+    if wanted and not wanted.startswith("briefs/"):
+        wanted = f"briefs/{wanted}"
+    archive = read_archive(lambda key: A.read_optional_object(d, key), wanted)
+    if archive is None:
+        print("No committed brief available for that selection." if wanted else "No committed briefs yet.")
+        return
+    print(archive["brief"].decode("utf-8"))
 
 
 def cmd_status(a):
@@ -892,7 +904,7 @@ def main():
     s = sp.add_parser("run", help="run the whole night shift")
     s.add_argument("--watchlist"); s.add_argument("--shards", type=int, default=4)
     s.add_argument("--as-of", help="YYYY-MM-DD: replay the world as of that date (filings only)")
-    s.add_argument("--discover-transcripts", action="store_true", help="discover transcripts for watchlisted AMD")
+    s.add_argument("--discover-transcripts", action="store_true", help="check supported publisher indexes for watchlisted issuers and planned index lookups")
     s.add_argument("--transcript-plan", help="verify and archive authorized publisher locators during the live run")
     s.add_argument("--lookback", type=int, default=45); s.add_argument("--no-earnings", action="store_true"); s.add_argument("--no-insiders", action="store_true")
     s.add_argument("--seed-estimates", type=int, metavar="DAYS", help="with --as-of: seed consensus snapshots from Yahoo's own trend table N days back (labeled backfill)")

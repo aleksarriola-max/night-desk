@@ -12,6 +12,7 @@ from collections import Counter
 from decimal import Decimal
 from html import escape
 from html.parser import HTMLParser
+from math import isfinite
 from pathlib import Path
 from statistics import median
 from urllib.parse import unquote, urlsplit
@@ -90,6 +91,10 @@ class ReviewPage(HTMLParser):
             self.anchors.add(attrs["id"])
         if tag == "a" and attrs.get("href"):
             self.links.append(attrs["href"])
+        if tag == "link" and attrs.get("rel") == "stylesheet" and attrs.get("href"):
+            self.links.append(attrs["href"])
+        if tag == "tr":
+            self.links.extend(attrs[key] for key in ("data-reference-evidence", "data-release-evidence") if attrs.get(key))
 
 
 def verify_offline_links(root, files):
@@ -1740,21 +1745,38 @@ def write_review_page(root):
         f'<li><span class="nd-proof-dot" aria-hidden="true">✓</span> <a href="{escape(name)}">{escape(label)}</a></li>'
         for name, label in receipts if (root / name).is_file()
     )
-    missing_receipts = sum(not (root / name).is_file() for name, _ in receipts)
-    more_receipts = (f'<p>{missing_receipts} additional receipts are available in the '
-                     '<a href="https://github.com/aleksarriola-max/night-desk/actions/runs/49137166181/artifacts/16686001995">'
-                     'signed-in Actions bundle</a>.</p>') if missing_receipts else ""
-    proof = ('<section id="verification-receipts" class="nd-card"><h2>Verification receipts</h2>'
-             f'{review_workflow_links(workflow_provenance())}<ul>{links}</ul>{more_receipts}'
-             f'<p><a href="{MANIFEST}">Bundle manifest and file hashes</a></p></section>')
+    omitted = [label for name, label in receipts if not (root / name).is_file()]
+    unavailable = (
+        '<details><summary>Receipts unavailable in this bundle</summary><ul>'
+        + "".join(f"<li>{escape(label)}</li>" for label in omitted) + "</ul></details>"
+        if omitted else ""
+    )
+    verify_command = "python scripts/replay_bundle.py verify review"
+    if any(root.glob("*-pre-release-seal.json")):
+        verify_command += " --seal-registry examples/upcoming/verified-seals.json --require-training"
+    reproduce = (
+        '<details><summary>Reproduce the verification</summary>'
+        '<p>Unpack the review bundle into a directory named <code>review</code> in the Night Desk repository. '
+        'Use the source revision for the downloaded bundle and run this command from the repository root.</p>'
+        f'<pre><code>{escape(verify_command)}</code></pre>'
+        '<p>The verifier checks the receipt inventory, reproduces the replay calculations from pinned inputs '
+        'and verifies the cited paths. The local verification command uses the archived bundle.</p></details>'
+    )
+    proof = (
+        '<section id="verification-receipts" class="nd-card" tabindex="-1"><h2>Verification receipts</h2>'
+        f'{review_workflow_links(workflow_provenance())}<ul>{links}</ul>{unavailable}'
+        f'<p><a href="{MANIFEST}" download>Bundle manifest and file hashes</a></p>{reproduce}</section>'
+    )
     market_note = ""
     if (root / "market-close-receipt.json").is_file() and not (root / "evidence-coverage.json").is_file():
         market_note = ('<p>The local bundle compares each replay with retained stock and Nasdaq Composite closing rows. '
                        'The verifier checks the dates, prices and returns against those rows offline.</p>')
+    from nightdesk.review_theme import FAVICON
+
     (root / "review.html").write_text(f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Review Night Desk</title>
+<title>Review Night Desk</title>{FAVICON}
 <style>
 :root {{color-scheme:dark;background:#161310;color:#f8eee1;font:18px/1.55 system-ui,sans-serif}}
 main {{width:min(42rem,calc(100% - 2rem));margin:clamp(1rem,6vw,4rem) auto;overflow-wrap:anywhere}}
@@ -1797,14 +1819,15 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 {review_workflow_links(workflow_provenance())}
 {market_note}
 <ul>{links}</ul>
-{more_receipts}
-<p><a href="{MANIFEST}">Bundle manifest and file hashes</a></p>
+{unavailable}
+<p><a href="{MANIFEST}" download>Bundle manifest and file hashes</a></p>
+{reproduce}
 </main></body></html>
-""", encoding="utf-8")
+""", encoding="utf-8", newline="\n")
     from scripts.review_design import write_dashboard
 
     replay_path = root / "replay.json"
-    if replay_path.is_file() and len(json.loads(replay_path.read_bytes())) == 4 and len(case_pages) > 1:
+    if len(case_pages) > 1 and (root / "replay-cases.json").is_file() and replay_path.is_file():
         (root / "review.html").replace(root / "research.html")
         write_dashboard(root, study, sealed, proof, training={**archived_training, **market_replays},
                         festive=os.environ.get("NIGHTDESK_FESTIVE") == "1")
@@ -1813,7 +1836,7 @@ th,td {{text-align:left;padding:.4rem;border-bottom:1px solid currentColor;verti
 def create_manifest(root):
     files = inventory(root)
     manifest = {"schema": 1, "workflow": workflow_provenance(), "files": files}
-    (root / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (root / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
     return manifest
 
 
@@ -2089,10 +2112,26 @@ def verify_reader_visibility(receipt):
     old_hash, new_hash = hashlib.sha256(previous).hexdigest(), hashlib.sha256(recovered).hexdigest()
     if not previous or not recovered or old_hash == new_hash:
         raise ValueError("Reader visibility receipt does not show two distinct briefs")
+    staged_hash = receipt["staged_sha256"]
+    if len(staged_hash) != 64 or any(char not in "0123456789abcdef" for char in staged_hash):
+        raise ValueError("Invalid interrupted draft hash")
+    if staged_hash in {old_hash, new_hash}:
+        raise ValueError("Interrupted draft matches a committed reader result")
+    def valid_time(value):
+        return type(value) in (float, int) and value >= 0 and (
+            not isinstance(value, float) or isfinite(value)
+        )
+
+    if not all(valid_time(receipt.get(key)) for key in ("fault_hold_ms", "recovery_response_ms")):
+        raise ValueError("Reader recovery clock values must be finite and nonnegative")
+    baseline = receipt["readers"]["mounted"]["baseline"]["brief"]
+    recovered_brief = receipt["readers"]["mounted"]["after_retry"]["brief"]
     for reader in receipt["readers"].values():
         old = reader["baseline"]["brief"]
         new = reader["after_retry"]["brief"]
-        if (reader["during_failure"]["brief"] != old or old["sha256"] != old_hash
+        if (old != baseline or new != recovered_brief
+                or reader["during_failure"]["brief"] != old or old["sha256"] != old_hash
+                or old["committed_paths"] != [old["path"]]
                 or new["sha256"] != new_hash or old["bytes"] != len(previous)
                 or new["bytes"] != len(recovered) or new["committed_paths"] != [old["path"], new["path"]]
                 or old["path"] == new["path"] or old["attempt"] == new["attempt"]):
@@ -2101,11 +2140,18 @@ def verify_reader_visibility(receipt):
                 or any(row["brief"] != old for row in reader["polls"][:-1])
                 or reader["first_new_ms"] != reader["polls"][-1]["result_ms"]):
             raise ValueError("Reader recovery timing does not match its probes")
+        previous_probes = reader["polls"][:-1]
+        last_old_start = previous_probes[-1]["start_ms"] if previous_probes else None
+        if reader["last_old_probe_start_ms"] != last_old_start:
+            raise ValueError("Last previous-brief timing does not match its probe")
+        if not valid_time(reader["first_new_ms"]):
+            raise ValueError("Invalid first new brief timing")
         last = 0
         for row in reader["polls"]:
-            if not last <= row["start_ms"] <= row["result_ms"]:
-                raise ValueError("Reader visibility probe timings are out of order")
-            last = row["result_ms"]
+            start, result = row["start_ms"], row["result_ms"]
+            if not valid_time(start) or not valid_time(result) or not last <= start <= result:
+                raise ValueError("Reader visibility probe timings are invalid or out of order")
+            last = result
 
 
 def verify_incremental_replay(receipt):
@@ -2136,6 +2182,54 @@ def verify_incremental_replay(receipt):
         raise ValueError("Incremental benchmark trial matrix is incomplete")
 
 
+def verify_incremental_sweep(receipt):
+    """Check the full workload matrix and parity for the extended pilot."""
+    inputs = receipt["inputs"]
+    sizes = {"unchanged": 0, "single": 1, "partial": 8, "full": None, "cold": 0}
+    if receipt["schema"] != 2 or inputs.keys() != sizes.keys() or receipt["repeats"] not in (1, 2, 3):
+        raise ValueError("Unexpected incremental workload matrix")
+    base = inputs["unchanged"]
+    inventory = receipt["changed_cases_by_scenario"]
+    if len(base) != 53 or inventory.keys() != sizes.keys():
+        raise ValueError("Expected the pinned 53-case incremental corpus")
+    for case, count in sizes.items():
+        snapshot = inputs[case]
+        if snapshot.keys() != base.keys():
+            raise ValueError("Incremental workload changed the case inventory")
+        changed = sorted(name for name in base if base[name] != snapshot[name])
+        if changed != inventory[case] or len(changed) != (len(base) if count is None else count):
+            raise ValueError("Incremental workload changed an unexpected number of inputs")
+    if receipt["reference_sha256"]["cold"] != receipt["reference_sha256"]["unchanged"]:
+        raise ValueError("Cold and warm baselines must match")
+    if receipt["backend"] == "archil" and receipt.get("scratch_cleanup_verified") is not True:
+        raise ValueError("Archil scratch cleanup was not confirmed")
+    completed = set()
+    for row in receipt["samples"]:
+        case, workers, repeat = row["scenario"], row["configured_workers"], row["repeat"]
+        key = (case, workers, repeat)
+        dirty = len(base) if case == "cold" else len(inventory[case])
+        if (workers not in (1, 4) or repeat not in range(1, receipt["repeats"] + 1) or key in completed
+                or row["reused"] != len(base) - dirty or row["reprocessed"] != dirty
+                or row["active_workers"] != min(workers, dirty) or len(row["workers"]) != min(workers, dirty)
+                or sum(worker["reprocessed"] for worker in row["workers"]) != dirty
+                or row["result_sha256"] != receipt["reference_sha256"][case]):
+            raise ValueError("Incremental sweep result disagrees with the independent replay")
+        phases = [row[key] for key in ("detect_seconds", "replay_seconds", "verify_seconds")]
+        total = row["total_seconds"]
+        if any(type(value) not in (float, int) or not isfinite(value) or value < 0 for value in (*phases, total)):
+            raise ValueError("Incremental sweep timings must be finite and nonnegative")
+        # Four values are independently rounded to microseconds.
+        if sum(phases) > total + 0.000002 or (not dirty and row["replay_seconds"] != 0):
+            raise ValueError("Incremental sweep timing disagrees with the recorded phases")
+        for worker in row["workers"]:
+            if any(type(worker[metric]) is not int or worker[metric] <= 0 for metric in ("input_bytes", "output_bytes")):
+                raise ValueError("Incremental worker byte counters must be positive integers")
+        completed.add(key)
+    if len(completed) != len(inputs) * 2 * receipt["repeats"]:
+        raise ValueError("Incremental sweep results are incomplete")
+
+
+
 def verify_manifest(root, *, seal_registry=None, require_training=False):
     manifest = json.loads((root / MANIFEST).read_text(encoding="utf-8"))
     expected, actual = manifest["files"], inventory(root)
@@ -2151,16 +2245,147 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
         observed = verify_evidence_coverage(root, include_transcript="transcript" in recorded["coverage"])
         if recorded != observed:
             raise ValueError("Evidence coverage does not match the bundled source receipts")
+    if "latest-night.json" in actual:
+        from nightdesk.public_latest_night import public_latest_night
+
+        night_summary = json.loads((root / "latest-night.json").read_bytes())
+        if public_latest_night(night_summary) != night_summary:
+            raise ValueError("Public legacy night summary contains unapproved fields")
+    if "scheduled-night-archil.json" in actual:
+        from scripts.review_archil_experiment import receipt_run, scheduled_night_evidence
+
+        document = (root / "scheduled-night-archil.json").read_bytes()
+        run_url = receipt_run(document)
+        if not run_url:
+            raise ValueError("Scheduled night evidence lacks pinned run provenance")
+        scheduled_evidence = scheduled_night_evidence(json.loads(document), run_url)
+        if "proof.html" not in actual or scheduled_evidence not in (root / "proof.html").read_text(encoding="utf-8"):
+            raise ValueError("Proof does not display the verified scheduled night evidence")
+    visibility = None
     if "brief-reader-visibility.json" in actual:
-        verify_reader_visibility(json.loads((root / "brief-reader-visibility.json").read_bytes()))
+        from scripts.review_archil_experiment import first_reader_receipt_source, reader_visibility
+
+        visibility_bytes = (root / "brief-reader-visibility.json").read_bytes()
+        visibility = json.loads(visibility_bytes)
+        verify_reader_visibility(visibility)
+        expected_visibility = reader_visibility(visibility, first_receipt_url=first_reader_receipt_source(visibility_bytes),
+                                                has_repeat="brief-reader-visibility-repeat.json" in actual)
+        if "proof.html" not in actual or expected_visibility not in (root / "proof.html").read_text(encoding="utf-8"):
+            raise ValueError("Proof does not display the verified reader visibility results")
+    if "brief-reader-visibility-repeat.json" in actual:
+        from scripts.review_archil_experiment import reader_visibility_repeat, receipt_run
+
+        repeat_bytes = (root / "brief-reader-visibility-repeat.json").read_bytes()
+        repeat = json.loads(repeat_bytes)
+        verify_reader_visibility(repeat)
+        if repeat.get("temporary_disk_deleted") is not True:
+            raise ValueError("Reader repetition requires verified temporary disk removal")
+        expected_repeat = reader_visibility_repeat(repeat, receipt_run(repeat_bytes), visibility)
+        if "proof.html" not in actual or expected_repeat not in (root / "proof.html").read_text(encoding="utf-8"):
+            raise ValueError("Proof does not display the verified reader visibility repetition")
     if "archil-incremental-replay.json" in actual:
         verify_incremental_replay(json.loads((root / "archil-incremental-replay.json").read_bytes()))
-    verify_bundle_seals(root, seal_registry)
-    if "micron-scenario-forks.json" in actual:
-        from nightdesk.micron_forks import RECEIPT_FILE, SEAL_FILE, verify_fork_receipt
+    if "archil-incremental-sweep.json" in actual:
+        from scripts.review_archil_experiment import incremental_sweep, receipt_run
 
-        verify_fork_receipt(json.loads((root / RECEIPT_FILE).read_bytes()), (root / SEAL_FILE).read_bytes())
+        sweep_bytes = (root / "archil-incremental-sweep.json").read_bytes()
+        sweep = json.loads(sweep_bytes)
+        if sweep["backend"] != "archil":
+            raise ValueError("Public workload sweep requires Archil measurements")
+        verify_incremental_sweep(sweep)
+        rendered_sweep = incremental_sweep(sweep, receipt_run(sweep_bytes))
+        if "proof.html" not in actual or rendered_sweep not in (root / "proof.html").read_text(encoding="utf-8"):
+            raise ValueError("Proof does not display the verified incremental workload")
+    if "archil-incremental-sweep-repeat.json" in actual:
+        from scripts.review_archil_experiment import incremental_sweep_repeat, receipt_run
+
+        if "archil-incremental-sweep.json" not in actual:
+            raise ValueError("Incremental repetition requires the baseline pilot receipt")
+        repeat_bytes = (root / "archil-incremental-sweep-repeat.json").read_bytes()
+        repeat_run_url = receipt_run(repeat_bytes)
+        if not repeat_run_url:
+            raise ValueError("Incremental repetition is missing pinned Archil run provenance")
+        repeat_sweep = json.loads(repeat_bytes)
+        verify_incremental_sweep(repeat_sweep)
+        compared = ("inputs", "reference_sha256", "changed_cases_by_scenario", "engine_sha256")
+        if (repeat_sweep["backend"] != "archil" or repeat_sweep["repeats"] != 1
+                or repeat_sweep.get("temporary_disk_deleted") is not True
+                or any(repeat_sweep[key] != sweep[key] for key in compared)):
+            raise ValueError("Incremental repetition differs from the pinned Archil pilot")
+        if incremental_sweep_repeat(repeat_sweep, repeat_run_url) not in (root / "proof.html").read_text(encoding="utf-8"):
+            raise ValueError("Proof does not display the verified incremental repetition")
+    verify_bundle_seals(root, seal_registry)
+    from nightdesk.micron_forks import RECOVERY_FILE, SEAL_FILE, verify_fork_receipt
+
+    if "hero.html" in actual and SEAL_FILE in actual:
+        from scripts.review_micron import micron_outcome
+
+        expected_outcome = micron_outcome(root, SEAL_FILE)
+        for name in ("sealed.html", "ask.html"):
+            if name not in actual:
+                raise ValueError(f"{name} is missing from the sealed Micron review")
+            html = (root / name).read_text(encoding="utf-8")
+            if expected_outcome not in html or html.count('id="micron-outcome"') != 1:
+                raise ValueError(f"{name} does not display the verified Micron outcome")
+    for micron_receipt_name in ("micron-scenario-forks.json", "micron-fork-recovery.json"):
+        if micron_receipt_name in actual:
+            receipt = json.loads((root / micron_receipt_name).read_bytes())
+            seal_bytes = (root / SEAL_FILE).read_bytes()
+            if micron_receipt_name == RECOVERY_FILE and "recovery" not in receipt:
+                raise ValueError("Micron recovery receipt is missing the recovery result")
+            verify_fork_receipt(receipt, seal_bytes)
+            if micron_receipt_name != RECOVERY_FILE:
+                from scripts.review_archil_experiment import micron_fork_comparison
+                from scripts.review_micron import micron_lab
+
+                rendered_sections = {
+                    "proof.html": micron_fork_comparison(receipt),
+                    "sealed.html": micron_lab(receipt, json.loads(seal_bytes)),
+                }
+                for name, section in rendered_sections.items():
+                    if name not in actual or section not in (root / name).read_text(encoding="utf-8"):
+                        raise ValueError(f"{name} does not display the verified Micron scenarios")
     verify_bundle_replays(root, actual, require_training=require_training)
+    if "replay-observations.json" in actual:
+        from nightdesk.public_observations import replay_observations
+        from scripts.review_workspaces import (
+            WORKSPACE_SCRIPT, WORKSPACE_SCRIPT_NAME, WORKSPACE_SCRIPT_TAG, observation_section,
+        )
+
+        if WORKSPACE_SCRIPT_NAME not in actual or (root / WORKSPACE_SCRIPT_NAME).read_bytes() != WORKSPACE_SCRIPT.encode("utf-8"):
+            raise ValueError("Workspace script differs from the verified implementation")
+        for page in ("review.html", "morning-brief.html", "earnings-week.html", "ask.html"):
+            if page not in actual or (root / page).read_text(encoding="utf-8").count(WORKSPACE_SCRIPT_TAG) != 1:
+                raise ValueError(f"{page} does not load the verified workspace script")
+
+        expected_feed = replay_observations(root)
+        if json.loads((root / "replay-observations.json").read_bytes()) != expected_feed:
+            raise ValueError("Public observations differ from the verified replay phases")
+        expected_section = observation_section(expected_feed)
+        if "morning-brief.html" not in actual:
+            raise ValueError("Morning Brief is missing from the public observations bundle")
+        morning_brief = (root / "morning-brief.html").read_text(encoding="utf-8")
+        marker = 'data-observation-kind="eps"'
+        if (expected_section and expected_section not in morning_brief
+                or morning_brief.count(marker) != expected_section.count(marker)):
+            raise ValueError("Morning Brief EPS observations differ from the verified evidence")
+    if "earnings-calendar.json" in actual:
+        from scripts.review_workspaces import calendar_agenda, calendar_discovery, calendar_downloads, load_calendar
+
+        feed = load_calendar(root / "earnings-calendar.json")
+        for name, payload in calendar_downloads(feed).items():
+            if name not in actual or (root / name).read_bytes() != payload:
+                raise ValueError(f"Earnings calendar download differs from the sourced feed: {name}")
+        if "earnings-week.html" in actual:
+            reference = deadline = None
+            if SEAL_FILE in actual:
+                packet = json.loads((root / SEAL_FILE).read_bytes())["packet"]
+                reference = packet["scenario"]["eps_reference"]["value"]
+                deadline = packet["scheduled_release"]["at"]
+            agenda = calendar_agenda(feed, micron_reference=reference, micron_deadline=deadline)
+            calendar = (root / "earnings-week.html").read_text(encoding="utf-8")
+            if agenda not in calendar or calendar_discovery(feed) not in calendar:
+                raise ValueError("Earnings Week differs from the sourced calendar feed")
     verify_offline_links(root, actual)
     return manifest
 
@@ -2180,7 +2405,7 @@ def main():
         if args.check_evidence:
             coverage = verify_evidence_coverage(args.directory)
             (args.directory / "evidence-coverage.json").write_text(
-                json.dumps(coverage, indent=2) + "\n", encoding="utf-8",
+                json.dumps(coverage, indent=2) + "\n", encoding="utf-8", newline="\n",
             )
         if args.review_page:
             write_review_page(args.directory)

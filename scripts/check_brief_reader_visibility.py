@@ -1,4 +1,5 @@
 """Measure what the Night Desk archive reader can display during recovery on Archil."""
+import argparse
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
@@ -135,8 +136,31 @@ def measure(disk):
     return evidence
 
 
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    backend = parser.add_mutually_exclusive_group(required=True)
+    backend.add_argument("--disk", help="dedicated Archil experiment disk")
+    backend.add_argument("--temporary-pilot-disk", action="store_true",
+                         help="provision and remove an isolated disk for a single experiment")
+    args = parser.parse_args()
+    if args.temporary_pilot_disk:
+        from scripts.measure_archil_incremental import temporary_pilot_disk
+
+        with temporary_pilot_disk("reader") as disk_name:
+            receipt = measure(archil_io.connect(disk_name, create=False))
+        receipt["temporary_disk_deleted"] = True
+    else:
+        disk_name = args.disk.strip()
+        if not disk_name or disk_name.casefold() == archil_io.DEFAULT_DISK.casefold():
+            parser.error("--disk must identify a dedicated experiment disk")
+        receipt = measure(archil_io.connect(disk_name, create=False))
+    from scripts.replay_bundle import verify_reader_visibility
+
+    verify_reader_visibility(receipt)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+
+
 if __name__ == "__main__":
-    target = Path(sys.argv[1])
-    receipt = measure(archil_io.connect(create=False))
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    main()

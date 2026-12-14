@@ -42,15 +42,35 @@ This is one trial per configuration in a persistent sandbox. The startup times i
 
 ## What a reader sees during an interrupted publish
 
-The fixture writes a prior committed brief and interrupts the next publish after the run ledger was appended and before the publication journal is removed. Both readers use the same committed-archive resolver as the archived brief page. The resolver limits the claims and run ledgers to the byte counts recorded in the pending journal and checks recorded result hashes where available. The fixture uses synthetic filings in an isolated Archil prefix.
+The fixture writes a prior committed brief and interrupts the next publish after the run ledger was appended and before the publication journal is removed. Both readers use the same committed-archive resolver as the archived brief page. The resolver limits the claims and run ledgers to the byte counts recorded in the pending journal and checks recorded result hashes where available. The fixture uses synthetic filings in a unique prefix on the dedicated experiment disk.
 
 ```bash
-python scripts/check_brief_reader_visibility.py out/brief-reader-visibility.json
+python scripts/check_brief_reader_visibility.py out/brief-reader-visibility.json --disk <experiment-disk>
 ```
 
 The proof records both readers before the fault, after deliberate exit and before recovery, during recovery, and after a further retry. The prior brief and the recovered brief are included in the receipt with full hashes, byte counts and committed publication paths. It also records the staged version's hash and verifies that it was never returned by a probe.
 
 Recovery timing starts just before the recovery call is dispatched from the orchestrator. The receipt reports the end of the first successful probe returning the new brief. The mounted probe starts a fresh microVM for each observation. The S3 adapter performs fresh GETs against the Archil API. Both times include probe work and transport, and timings from a single run cannot establish a performance advantage. The interval from fault observation includes an intentional diagnostic hold before recovery. No browser or CDN refresh is measured. [First mounted and S3 reader experiment](https://github.com/aleksarriola-max/night-desk/actions/runs/49163069443)
+
+### Reproduce the Proof walkthrough
+
+Build the review bundle with `python scripts/build_replays.py out/judge-current --local --with-pinned-seals` and open `proof.html#reader-visibility` from a local HTTP server. Open the previous brief under **Interrupt publication**, then open **Retry and recover** and the recovered brief. Use **Inspect each recovery probe** to check the reader and sample behind each observation.
+
+The walkthrough uses the archived visibility receipt, SHA-256 `760d1506cf5461b82109cb7f1b7cf272383f9a9695c7b7cc71c3513b0f0fb7c1`. Its download and pinned GitHub copy contain the same bytes. The first Actions experiment linked above produced a separate receipt. [Pinned walkthrough receipt](https://github.com/aleksarriola-max/night-desk/blob/12946278dffead38fca092eca99f9cbfaa556403/docs/evidence/brief-reader-visibility.json)
+
+### Repeated trial on a temporary disk
+
+A second isolated trial used the same synthetic fixture on a newly provisioned Archil disk. Both readers returned the earlier committed brief during the stop. From recovery dispatch, the first probe with the new brief returned after 0.774 s on a fresh microVM and 0.528 s over Archil S3. These are two observations from one trial. The receipt was written after the runner confirmed removal of its temporary disk. [Repeat execution](https://github.com/aleksarriola-max/night-desk/actions/runs/49218427533) · [Repeat receipt](evidence/brief-reader-visibility-repeat.json)
+
+Use **Compare with the repeat trial** to open the side-by-side timing table at `proof.html#reader-visibility-repeat`. The repeat section links to its Actions run and downloadable receipt. The bundle verifier checks both receipts and rebuilds the timing table from their recorded first reads, so changing a displayed timing fails verification even after rebuilding the file manifest.
+
+To repeat the trial from a configured Archil CLI, run:
+
+```bash
+python scripts/check_brief_reader_visibility.py out/reader-recovery.json --temporary-pilot-disk
+```
+
+The `verify_reader_recovery` input on the review branch runs the same command through GitHub Actions without deploying Pages.
 
 ## Incremental replay with a warm cache
 

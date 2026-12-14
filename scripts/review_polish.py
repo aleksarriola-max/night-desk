@@ -10,7 +10,6 @@ from datetime import datetime
 from decimal import Decimal
 from html import escape
 from pathlib import Path
-from shutil import copyfile
 from zoneinfo import ZoneInfo
 
 from nightdesk.review_theme import display_time
@@ -57,11 +56,15 @@ def treat(kind, size=64, extra=""):
 # ---------------------------------------------------------------- latest night from the Archil disk
 def load_night(root):
     """Copy the exported latest-night file into the bundle and summarise it."""
-    source = ROOT / "docs/evidence/latest-night.json"
+    source = root / "latest-night.json"
+    if not source.is_file():
+        source = ROOT / "docs/evidence/latest-night.json"
     if not source.is_file():
         return None
-    copyfile(source, root / "latest-night.json")
-    data = json.loads(source.read_bytes())
+    from nightdesk.public_latest_night import public_latest_night
+
+    data = public_latest_night(json.loads(source.read_bytes()))
+    (root / "latest-night.json").write_text(json.dumps(data, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     runs = data.get("runs") or []
     if not runs:
         return None
@@ -103,7 +106,8 @@ def stamp_for(claim):
     short = name if len(name) < 22 else name[:9] + "…" + name[-9:]
     return (f'<button type="button" class="nd-stamp" data-evidence-open data-path="{escape(first["path"])}" '
             f'data-line="{first["line"]}" data-sha="{escape(first["line_sha256"])}" '
-            f'data-preview="{escape(first.get("preview", ""))}">{escape(short)} · L{first["line"]}</button>')
+            f'data-preview="Line contents are available through the read-only MCP archive.">'
+            f'{escape(short)} · L{first["line"]}</button>')
 
 
 def revision_rows(claims, limit=8):
@@ -141,7 +145,7 @@ def night_tiles(night):
             '<small>companies refreshed last night</small></div>'
             f'<div class="nd-card"><div class="nd-label">Last night</div><strong class="nd-value">{night["changes"]}</strong>'
             f'<small>{"changes, said once" if night["changes"] == 0 else "verified changes"}</small></div>'
-            f'<div class="nd-card"><div class="nd-label">Latest changes</div><strong class="nd-value nd-up">{len(night["claims"])}</strong>'
+            f'<div class="nd-card"><div class="nd-label">Published revisions</div><strong class="nd-value nd-up">{len(night["claims"])}</strong>'
             f'<small>{last_changes} consensus revisions · {changed_when}</small></div>'
             f'<div class="nd-card"><div class="nd-label">Verifier</div><strong class="nd-value">{night["brief_claims"]}</strong>'
             f'<small>claims re-derived from file:line · {night["dropped"]} dropped</small></div>')
@@ -156,26 +160,35 @@ def night_section(night):
                    'so nothing new was written. The most recent changes are below.</p></div>')
     rows = revision_rows(night["claims"])
     return ('<section id="nd-night" class="nd-card nd-brief"><header><h2>What changed overnight</h2>'
+            '<a href="morning-brief.html">Open Morning brief</a>'
             f'<span class="nd-muted">consensus EPS for the next print · Yahoo Finance, unofficial · {when}</span></header>'
             f'{quiet}<ul class="nd-revs">{rows}</ul>'
             '<p class="nd-muted nd-small">Each line is backed by two dated snapshots on the Archil disk. '
-            'Tap a stamp to see the line.</p></section>')
+            'Tap a stamp to see the source locator and SHA-256.</p></section>')
 
 
 # ---------------------------------------------------------------- evidence drawer (shared)
 DRAWER = """
-<div class="nd-drawer-scrim" data-drawer-close hidden></div>
-<aside class="nd-drawer" role="dialog" aria-modal="true" aria-labelledby="nd-drawer-title" hidden>
+<dialog class="nd-drawer" aria-labelledby="nd-drawer-title">
 <header><span class="nd-label" id="nd-drawer-title">Evidence</span><button type="button" data-drawer-close aria-label="Close">×</button></header>
-<div class="nd-drawer-body"></div></aside>
+<div class="nd-drawer-body"></div></dialog>
 <script>
 (function(){
-const drawer=document.querySelector('.nd-drawer'),scrim=document.querySelector('.nd-drawer-scrim');
-if(!drawer)return;let back=null;
-function close(){drawer.hidden=true;scrim.hidden=true;if(back)back.focus();}
-function open(html,title,from){drawer.querySelector('.nd-drawer-body').innerHTML=html;
- drawer.querySelector('#nd-drawer-title').textContent=title;drawer.hidden=false;scrim.hidden=false;back=from;
- drawer.querySelector('button').focus();}
+const drawer=document.querySelector('.nd-drawer');
+if(!drawer)return;
+let opener=null;
+drawer.addEventListener('close',()=>{if(opener?.isConnected)opener.focus();});
+drawer.addEventListener('click',event=>{
+ if(event.target!==drawer)return;
+ const bounds=drawer.getBoundingClientRect();
+ if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)drawer.close();
+});
+function open(html,title,from){
+ drawer.querySelector('.nd-drawer-body').innerHTML=html;
+ drawer.querySelector('#nd-drawer-title').textContent=title;
+ opener=from;
+ drawer.showModal();
+}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-evidence-open]');
@@ -184,10 +197,9 @@ document.addEventListener('click',e=>{
   +'<dl><dt>line</dt><dd>'+esc(d.line)+'</dd><dt>line sha256</dt><dd>'+esc(d.sha.slice(0,12))+'…</dd></dl>'
   +'<p class="nd-ok">✓ The verifier re-hashes this line before the claim can appear.</p>','Evidence · on the Archil disk',b);return;}
  const m=e.target.closest('[data-drawer-template]');
- if(m){const t=document.getElementById(m.dataset.drawerTemplate);open(t.innerHTML,m.dataset.drawerTitle||'Detail',m);return;}
- if(e.target.closest('[data-drawer-close]'))close();
+ if(m){const t=document.getElementById(m.dataset.drawerTemplate);if(t)open(t.innerHTML,m.dataset.drawerTitle||'Detail',m);return;}
+ if(e.target.closest('[data-drawer-close]'))drawer.close();
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!drawer.hidden)close();});
 })();
 </script>
 """
@@ -260,26 +272,23 @@ def math_template(stage):
             '<p class="nd-ok">✓ Recomputed offline from the retained closing rows.</p></template>')
 
 
-def abstention_card(article):
-    """Turn the 'Insufficient comparable events' box into a designed abstention state."""
-    pattern = re.compile(r'<div class="nd-card"><h3>Insufficient comparable events</h3><p>(.*?)</p></div>', re.S)
-    return pattern.sub(lambda m: ('<div class="nd-card nd-abstain"><span class="nd-abstain-icon" aria-hidden="true">!</span>'
-                                  '<div><h3>Night Desk <em>abstained</em>.</h3>'
-                                  f'<p>{m.group(1)}</p><p class="nd-muted nd-small">Ranges are only drawn from comparable '
-                                  'events; mixing EPS bases would be false precision. '
-                                  '<a href="sealed.html">See Micron, where 11 events allow a sealed range →</a></p></div></div>'),
-                       article, count=1)
+def abstention_card(message):
+    return ('<div class="nd-card nd-abstain"><span class="nd-abstain-icon" aria-hidden="true">!</span>'
+            '<div><h3>Night Desk <em>abstained</em>.</h3>'
+            f'<p>{escape(message)}</p><p class="nd-muted nd-small">Ranges are only drawn from comparable '
+            'events; mixing EPS bases would be false precision. '
+            '<a href="sealed.html">See Micron, where 11 events allow a sealed range →</a></p></div></div>')
 
 
 # ---------------------------------------------------------------- replays index
-def replay_strips(root, cases, study):
+def replay_strips(root, cases, study, *, featured_replay=True):
     folds = {(f["ticker"], f["quarter"]): f for f in study.get("folds", [])}
     by_issuer = OrderedDict((t, []) for t in ISSUERS)
     for case in cases:
         replay = json.loads((root / case["replay"]).read_bytes())[-1]
         ticker, quarter = replay["ticker"], replay["quarter"]
         path = Path(case["replay"])
-        link = "earnings.html#before" if path.parent == Path(".") else path.with_name("index.html").as_posix()
+        link = "earnings.html#before" if path.parent == Path(".") and featured_replay else path.with_name("index.html").as_posix()
         fold = folds.get((ticker, quarter))
         ret = fold.get("observed_stock_return_pct") if fold else replay.get("metrics", {}).get("close_to_close_return_pct")
         outcome = fold.get("realized_scenario") if fold else None
@@ -330,15 +339,14 @@ def humanize_times(html):
 
 
 def seal_steps():
-    steps = (("Dec 17 · after the close", "Micron publishes. Night Desk reads the release and classifies EPS against the sealed reference."),
-             ("Dec 17 · calls at 4:30 and 6:00 PM ET", "Both calls are archived as evidence, page by page."),
-             ("Dec 18 · 4:00 PM ET", "The next regular close is recorded and the move is scored against the sealed range."),
-             ("Dec 18 · evening", "The result is published next to the untouched seal, with its receipts."))
+    steps = (("Issuer release", "Night Desk checks the release and classifies the reported EPS against the sealed reference."),
+             ("Call evidence", "Official call material can be added when its source and availability are verified."),
+             ("Next regular close", "Once the closing prices are verified, Night Desk compares the stock and Nasdaq-relative returns with their sealed ranges."))
     items = "".join(f'<li><span>{i + 1}</span><div><small>{escape(w)}</small><p>{escape(t)}</p></div></li>'
                     for i, (w, t) in enumerate(steps))
-    return ('<div class="nd-grid nd-two"><section class="nd-card nd-steps"><h2>How Dec 17 plays out</h2>'
+    return ('<div class="nd-grid nd-two"><section class="nd-card nd-steps"><h2>How Micron’s result is verified</h2>'
             f'<ol>{items}</ol></section><section class="nd-card nd-gift-card">' + treat("gift", 96, "nd-bob")
-            + '<p class="nd-hand">opened together on Dec 18,<br>after the close.</p>'
+            + '<p class="nd-hand"><a href="#micron-outcome">Check the reported result</a></p>'
             '<p class="nd-muted nd-small">The ranges describe history. The real move can land outside them, '
             'and the page will say so.</p></section></div>')
 
@@ -352,15 +360,20 @@ def advent(events):
     first = min(days) if days else None
     doors = []
     if first:
-        for offset in range(5):
+        first = first.fromordinal(first.toordinal() - first.weekday())
+        for offset in range(7):
             day = first.fromordinal(first.toordinal() + offset)
             tickers = days.get(day, [])
             sealed = "MU" in tickers
             label = " · ".join(tickers) if tickers else ""
-            doors.append(f'<li class="nd-door{" nd-door-sealed" if sealed else ""}{" nd-door-open" if offset == 0 else ""}">'
-                         f'<div class="nd-door-inside"><small>{day:%a} {day.day}</small><b>{escape(label) or "quiet"}</b></div>'
-                         f'<div class="nd-door-front"><small>{day:%a}</small><b>{day.day}</b><span>{escape(label)}</span></div></li>')
-    return ('<section class="nd-card nd-advent-cal"><header><h2>This week, one door at a time</h2>'
+            weekend = " hidden" if offset > 4 and not tickers else ""
+            link = (f'<a href="#agenda-{day}" aria-label="Open {day:%A} {day.day} calls: {escape(label, quote=True)}"></a>'
+                    if tickers else '<a hidden></a>')
+            doors.append(f'<li data-calendar-door class="nd-door{" nd-door-sealed" if sealed else ""}{" nd-door-open" if offset == 0 else ""}"{weekend}>'
+                         f'<div class="nd-door-inside" aria-hidden="true"><small>{day:%a} {day.day}</small><b>{escape(label) or "quiet"}</b></div>'
+                         f'<div class="nd-door-front" aria-hidden="true"><small>{day:%a}</small><b>{day.day}</b><span>{escape(label)}</span></div>{link}'
+                         f'<span data-door-empty{" hidden" if tickers else ""}>{day:%A} {day.day}: no matching calls</span></li>')
+    return ('<section class="nd-card nd-advent-cal" data-calendar-doors><header><h2>This week, one door at a time</h2>'
             '<span class="nd-hand">an advent calendar of earnings</span></header>'
             f'<ol>{"".join(doors)}</ol></section>')
 
@@ -421,7 +434,8 @@ def brief_paper(night):
         return ""
     day = display_time(night["changed_ts"]) if night.get("changed_ts") else ""
     return ('<section class="nd-card nd-paper">' + treat("holly", 70)
-            + f'<div class="nd-label">Morning brief · {escape(day)}</div><h2>What moved, with receipts.</h2>'
+            + f'<div class="nd-label">Morning brief · {escape(day)}</div>'
+            '<h2 id="archived-research-brief" tabindex="-1">What moved, with receipts.</h2>'
             f'<ul class="nd-revs">{revision_rows(night["claims"])}</ul>'
             '<h3>Setups for this week’s reports</h3><ul class="nd-revs">' + setup_rows(night["setups"]) + '</ul>'
             '<p class="nd-muted nd-small">Descriptive evidence from stated rules, not a recommendation. '
@@ -450,5 +464,3 @@ def agent_page(night=None):
             '<pre><code>claude mcp add night-desk -- python -m nightdesk.cli mcp</code></pre>'
             '<p class="nd-muted nd-small">The database opens read-only, and nd_read refuses paths outside the disk.</p>'
             '</section><div class="nd-sign">' + treat("cocoa", 64) + '<p class="nd-hand">your agent thinks.<br>the disk remembers.</p></div></div></div>')
-
-

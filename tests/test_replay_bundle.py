@@ -3,6 +3,67 @@ import pytest
 from scripts.replay_bundle import create_manifest, verify_manifest
 
 
+def test_offline_verifier_checks_dynamic_compare_observation_links(tmp_path):
+    from scripts.replay_bundle import verify_offline_links
+
+    names = {"compare.html": None, "release.html": None}
+    (tmp_path / "compare.html").write_text(
+        '<tr data-release-evidence="release.html#obs-adjusted_eps"></tr>', encoding="utf-8"
+    )
+    release = tmp_path / "release.html"
+    release.write_text('<tr id="obs-adjusted_eps"></tr>', encoding="utf-8")
+    verify_offline_links(tmp_path, names)
+    release.write_text('<tr id="obs-other"></tr>', encoding="utf-8")
+    with pytest.raises(ValueError, match="release.html#obs-adjusted_eps"):
+        verify_offline_links(tmp_path, names)
+
+
+def test_reader_visibility_rejects_interrupted_draft_as_a_committed_brief():
+    import json
+    from pathlib import Path
+
+    from scripts.replay_bundle import verify_reader_visibility
+
+    path = Path(__file__).resolve().parents[1] / "docs/evidence/brief-reader-visibility.json"
+    receipt = json.loads(path.read_bytes())
+    verify_reader_visibility(receipt)
+
+    mounted = receipt["readers"]["mounted"]
+    for observation in ("during_failure", "after_retry"):
+        receipt["staged_sha256"] = mounted[observation]["brief"]["sha256"]
+        with pytest.raises(ValueError, match="Interrupted draft matches a committed reader result"):
+            verify_reader_visibility(receipt)
+    receipt["staged_sha256"] = "z" * 64
+    with pytest.raises(ValueError, match="Invalid interrupted draft hash"):
+        verify_reader_visibility(receipt)
+
+
+@pytest.mark.parametrize(("field", "value", "error"), [
+    ("fault_hold_ms", -1, "clock values"),
+    ("recovery_response_ms", float("inf"), "clock values"),
+    ("last_old_probe_start_ms", 99, "does not match its probe"),
+    ("start_ms", False, "invalid or out of order"),
+])
+def test_reader_visibility_rejects_altered_clock_values(field, value, error):
+    import json
+    from pathlib import Path
+
+    from scripts.replay_bundle import verify_reader_visibility
+
+    path = Path(__file__).resolve().parents[1] / "docs/evidence/brief-reader-visibility-repeat.json"
+    receipt = json.loads(path.read_bytes())
+    verify_reader_visibility(receipt)
+    mounted = receipt["readers"]["mounted"]
+    if field == "last_old_probe_start_ms":
+        mounted[field] = value
+    elif field == "start_ms":
+        mounted["polls"][-1][field] = value
+    else:
+        receipt[field] = value
+    with pytest.raises(ValueError, match=error):
+        verify_reader_visibility(receipt)
+
+
 def test_sealed_ranges_show_medians_only_when_the_sample_supports_an_interval():
     from decimal import Decimal
 
@@ -111,6 +172,23 @@ def test_collection_discovers_cases_and_uses_only_earlier_cutoffs(tmp_path):
     write_review_page(destination)
     create_manifest(destination)
     verify_manifest(destination)
+    brief = destination / "morning-brief.html"
+    original_brief = brief.read_text(encoding="utf-8")
+    reported = next(row["reported"] for row in json.loads(
+        (destination / "replay-observations.json").read_bytes())["observations"] if row["ticker"] == "NVDA")
+    for original, altered in (
+        ("2.68 USD/share</strong>", "999.99 USD/share</strong>"),
+        (f'href="{reported["url"]}">Reported EPS', 'href="https://example.org/other">Reported EPS'),
+    ):
+        assert original in original_brief
+        brief.write_text(original_brief.replace(original, altered, 1), encoding="utf-8")
+        create_manifest(destination)
+        with pytest.raises(ValueError, match="Morning Brief EPS observations differ"):
+            verify_manifest(destination)
+    brief.write_text(original_brief, encoding="utf-8")
+    create_manifest(destination)
+    verify_manifest(destination)
+
     export = destination / EPS_MARKET_CSV
     export_bytes = export.read_bytes()
     assert b",2.68," in export_bytes
@@ -767,3 +845,71 @@ def test_micron_guidance_comparison_keeps_midpoint_and_band_separate():
                              ("39.15", "within"), ("39.16", "above")):
         assert f"Reported EPS was {expected} this band." in micron_guidance_comparison(reference, prior, result)
     assert not micron_guidance_comparison({**reference, "value": "38.16"}, prior)
+
+
+
+def test_tonight_links_latest_archived_replay_without_the_curated_case(tmp_path):
+    import json
+
+    from scripts.build_replays import ROOT, build_collection
+    from scripts.replay_bundle import create_manifest, verify_manifest, write_review_page
+
+    source = tmp_path / "inputs"
+    source.mkdir()
+    for name in ("amd-fy26q3.json", "mu-fy26q4.json"):
+        (source / name).write_bytes((ROOT / "examples" / name).read_bytes())
+    review = tmp_path / "review"
+    assert build_collection(source, review) == 2
+    write_review_page(review)
+    create_manifest(review)
+    verify_manifest(review)
+
+    from scripts.review_workspaces import WORKSPACE_SCRIPT_NAME
+
+    workspace_script = review / WORKSPACE_SCRIPT_NAME
+    original_script = workspace_script.read_bytes()
+    workspace_script.write_bytes(original_script + b"\n/* altered */\n")
+    create_manifest(review)
+    with pytest.raises(ValueError, match="Workspace script differs from the verified implementation"):
+        verify_manifest(review)
+    workspace_script.write_bytes(original_script)
+
+    calendar = review / "calendar-mu-2026-12-17.ics"
+    original = calendar.read_bytes()
+    assert b"DTSTART:20261217T213000Z" in original
+    calendar.write_bytes(original.replace(b"DTSTART:20261217T213000Z", b"DTSTART:20261217T220000Z"))
+    create_manifest(review)
+    with pytest.raises(ValueError, match="Earnings calendar download differs from the sourced feed"):
+        verify_manifest(review)
+
+    calendar.write_bytes(original)
+    proof = review / "proof.html"
+    original_proof = proof.read_bytes()
+    comparison_cell = b"<td>0.964 s</td><td>0.774 s</td>"
+    assert original_proof.count(comparison_cell) == 1
+    proof.write_bytes(original_proof.replace(comparison_cell, b"<td>0.964 s</td><td>0.700 s</td>"))
+    create_manifest(review)
+    with pytest.raises(ValueError, match="Proof does not display the verified reader visibility repetition"):
+        verify_manifest(review)
+    proof.write_bytes(original_proof)
+
+    week = review / "earnings-week.html"
+    html = week.read_text(encoding="utf-8")
+    assert "2026-12-17T16:30:00-05:00" in html
+    week.write_text(html.replace("2026-12-17T16:30:00-05:00", "2026-12-17T17:30:00-05:00"), encoding="utf-8")
+    create_manifest(review)
+    with pytest.raises(ValueError, match="Earnings Week differs from the sourced calendar feed"):
+        verify_manifest(review)
+
+    week.write_text(html, encoding="utf-8", newline="\n")
+    repeat_path = review / "archil-incremental-sweep-repeat.json"
+    repeat = json.loads(repeat_path.read_bytes())
+    repeat["samples"][0]["total_seconds"] += 0.1
+    repeat_path.write_text(json.dumps(repeat), encoding="utf-8")
+    create_manifest(review)
+    with pytest.raises(ValueError, match="missing pinned Archil run provenance"):
+        verify_manifest(review)
+
+    html = (review / "review.html").read_text(encoding="utf-8")
+    assert 'href="release.html" data-latest-replay>Latest archived replay · AMD · Q3 FY2026' in html
+    assert "Featured replay · NVDA" not in html

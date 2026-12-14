@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "region": "aws-us-east-1",
+  "revision": "8838a189db1fb0a51ef6de63e9777a06f019f3d9",
+  "origin": "recovery_dispatch",
+  "poll_interval_seconds": 0.15,
+  "fault": "process_exit_after_run_log_before_journal_removal",
+  "readers": {
+    "mounted": {
+      "baseline": {
+        "brief": {
+          "path": "briefs/2026-12-11.md",
+          "attempt": "00000000000000000000000000000000",
+          "sha256": "929a46b6ebd0b9f709389e2359bc51a6c8b8e2fa334f2320b2839f3143c5ffe8",
+          "bytes": 2108,
+          "committed_paths": [
+            "briefs/2026-12-11.md"
+          ]
+        }
+      },
+      "during_failure": {
+        "brief": {
+          "path": "briefs/2026-12-11.md",
+          "attempt": "00000000000000000000000000000000",
+          "sha256": "929a46b6ebd0b9f709389e2359bc51a6c8b8e2fa334f2320b2839f3143c5ffe8",
+          "bytes": 2108,
+          "committed_paths": [
+            "briefs/2026-12-11.md"
+          ]
+        }
+      },
+      "polls": [
+        {
+          "brief": {
+            "path": "briefs/2026-12-11.md",
+            "attempt": "00000000000000000000000000000000",
+            "sha256": "929a46b6ebd0b9f709389e2359bc51a6c8b8e2fa334f2320b2839f3143c5ffe8",
+            "bytes": 2108,
+            "committed_paths": [
+              "briefs/2026-12-11.md"
+            ]
+          },
+          "start_ms": 0.12,
+          "result_ms": 405.85
+        },
+        {
+          "brief": {
+            "path": "briefs/2026-12-11-2.md",
+            "attempt": "22222222222222222222222222222222",
+            "sha256": "76f61b142290f90d8d13362613f046e2447144efb9a37d9e1119142c7bae36ad",
+            "bytes": 2101,
+            "committed_paths": [
+              "briefs/2026-12-11.md",
+              "briefs/2026-12-11-2.md"
+            ]
+          },
+          "start_ms": 555.94,
+          "result_ms": 964.05
+        }
+      ],
+      "after_retry": {
+        "brief": {
+          "path": "briefs/2026-12-11-2.md",
+          "attempt": "22222222222222222222222222222222",
+          "sha256": "76f61b142290f90d8d13362613f046e2447144efb9a37d9e1119142c7bae36ad",
+          "bytes": 2101,
+          "committed_paths": [
+            "briefs/2026-12-11.md",
+            "briefs/2026-12-11-2.md"
+          ]
+        }
+      },
+      "first_new_ms": 964.05,
+      "last_old_probe_start_ms": 0.12
+    },
+    "api": {
+      "baseline": {
+        "brief": {
+          "path": "briefs/2026-12-11.md",
+          "attempt": "00000000000000000000000000000000",
+          "sha256": "929a46b6ebd0b9f709389e2359bc51a6c8b8e2fa334f2320b2839f3143c5ffe8",
+          "bytes": 2108,
+          "committed_paths": [
+            "briefs/2026-12-11.md"
+          ]
+        }
+      },
+      "during_failure": {
+        "brief": {
+          "path": "briefs/2026-12-11.md",
+          "attempt": "00000000000000000000000000000000",
+          "sha256": "929a46b6ebd0b9f709389e2359bc51a6c8b8e2fa334f2320b2839f3143c5ffe8",
+          "bytes": 2108,
+          "committed_paths": [
+            "briefs/2026-12-11.md"
+          ]
+        }
+      },
+      "polls": [
+        {
+          "brief": {
+            "path": "briefs/2026-12-11-2.md",
+            "attempt": "22222222222222222222222222222222",
+            "sha256": "76f61b142290f90d8d13362613f046e2447144efb9a37d9e1119142c7bae36ad",
+            "bytes": 2101,
+            "committed_paths": [
+              "briefs/2026-12-11.md",
+              "briefs/2026-12-11-2.md"
+            ]
+          },
+          "start_ms": 0.2,
+          "result_ms": 1127.14
+        }
+      ],
+      "after_retry": {
+        "brief": {
+          "path": "briefs/2026-12-11-2.md",
+          "attempt": "22222222222222222222222222222222",
+          "sha256": "76f61b142290f90d8d13362613f046e2447144efb9a37d9e1119142c7bae36ad",
+          "bytes": 2101,
+          "committed_paths": [
+            "briefs/2026-12-11.md",
+            "briefs/2026-12-11-2.md"
+          ]
+        }
+      },
+      "first_new_ms": 1127.14,
+      "last_old_probe_start_ms": null
+    }
+  },
+  "staged_sha256": "1182f529216d3aefee1398e177c1217074a4014402c2777dba3191b185d57e7b",
+  "fault_hold_ms": 561.9,
+  "recovery_response_ms": 1242.82,
+  "briefs": {
+    "previous": "# Night Desk brief \u2014 2026-12-11\n\n*Run 2026-12-13T21:20:29Z UTC \u00b7 1 tickers watched \u00b7 1 verified change \u00b7 0 claims dropped by the verifier*\n\n**At a glance:** 1 new filings.\n\n## What changed\n\n### AAA \u2014 AAA Inc\n\n- AAA filed an 8-K on 2026-12-10 (Items: 2.02 Results of Operations and Financial Condition, 9.01 Financial Statements and Exhibits). [corpus/AAA/index.jsonl:L1] [corpus/AAA/filings/0001-26-000001.txt:L2]\n\n## Verification\n\nEvery bullet above carries pointers into files on the Archil disk. The verifier re-opened each pointed line, checked its recorded hash (filings also by whole-file hash) and re-derived the numbers; claims that failed were dropped, not softened.\n\n- Verified 1 claims; dropped 0.\n- Coverage: all 1 tickers refreshed.\n\n## Sources and honest limits\n\n- Filings covered: 8-K, 10-K, 10-Q (and amendments) from SEC EDGAR; Item 2.02 HTML exhibits are archived separately for research packets. Proxy statements are not imported. Form 4 insider filings are read only to surface open-market purchases of $100k or more (sales are not surfaced: plans and tax withholding make them mostly noise). Diffs cannot see what a filing omits or text inside images/exhibits.\n- Restatement flags compare XBRL values for the same period across filings: they include legitimate reclassifications and are candidates, not conclusions.\n- Consensus, dates and reported EPS come from Yahoo Finance via yfinance, unofficial; it can be wrong, stale or blocked. Revision history before our first snapshot is Yahoo's own trend table.\n- Surprise ranges are descriptive statistics over at most 8 quarters (thin). Percent surprises are unreliable when estimates are near zero or change sign (e.g. fair-value accounting) and no range is shown then.\n- Nothing here is investment advice; setups state rules and evidence, never a recommendation.\n\nSetup rules: (1) conservative if n>=6, beat rate >=75%, median surprise >=+3% and consensus not cut; (2) high if the last two prints missed or beat rate <=40%, and consensus not raised; (3) otherwise mixed. Range = consensus moved by the company's own surprise IQR.\n",
+    "recovered": "# Night Desk brief \u2014 2026-12-11\n\n*Run 2026-12-13T21:20:31Z UTC \u00b7 1 tickers watched \u00b7 1 verified change \u00b7 0 claims dropped by the verifier*\n\n**At a glance:** 1 high-signal 8-Ks.\n\n## What changed\n\n### AAA \u2014 AAA Inc\n\n- AAA filed an 8-K on 2026-12-11 (Items: 5.02 Departure or Appointment of Directors or Officers). High-signal item: 5.02. [corpus/AAA/index.jsonl:L2] [corpus/AAA/filings/0001-26-000002.txt:L2]\n\n## Verification\n\nEvery bullet above carries pointers into files on the Archil disk. The verifier re-opened each pointed line, checked its recorded hash (filings also by whole-file hash) and re-derived the numbers; claims that failed were dropped, not softened.\n\n- Verified 1 claims; dropped 0.\n- Coverage: all 1 tickers refreshed.\n\n## Sources and honest limits\n\n- Filings covered: 8-K, 10-K, 10-Q (and amendments) from SEC EDGAR; Item 2.02 HTML exhibits are archived separately for research packets. Proxy statements are not imported. Form 4 insider filings are read only to surface open-market purchases of $100k or more (sales are not surfaced: plans and tax withholding make them mostly noise). Diffs cannot see what a filing omits or text inside images/exhibits.\n- Restatement flags compare XBRL values for the same period across filings: they include legitimate reclassifications and are candidates, not conclusions.\n- Consensus, dates and reported EPS come from Yahoo Finance via yfinance, unofficial; it can be wrong, stale or blocked. Revision history before our first snapshot is Yahoo's own trend table.\n- Surprise ranges are descriptive statistics over at most 8 quarters (thin). Percent surprises are unreliable when estimates are near zero or change sign (e.g. fair-value accounting) and no range is shown then.\n- Nothing here is investment advice; setups state rules and evidence, never a recommendation.\n\nSetup rules: (1) conservative if n>=6, beat rate >=75%, median surprise >=+3% and consensus not cut; (2) high if the last two prints missed or beat rate <=40%, and consensus not raised; (3) otherwise mixed. Range = consensus moved by the company's own surprise IQR.\n"
+  }
+}

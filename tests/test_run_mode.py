@@ -140,7 +140,8 @@ def test_failed_tickers_keep_parallel_capacity_on_retry(monkeypatch):
     assert cli.stage_coverage(expected, outcomes) == {}
 
 
-def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch, tmp_path):
+@pytest.mark.parametrize("plan_ticker", ["AAA", "AMD"])
+def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch, tmp_path, plan_ticker):
     import json
 
     from nightdesk import cli, transcript
@@ -158,8 +159,21 @@ def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch
     monkeypatch.setattr(cli.A, "connect", lambda _: disk)
     monkeypatch.setattr(cli.A, "read", lambda *_: None)
     monkeypatch.setattr(cli, "prepare", lambda *_: None)
-    monkeypatch.setattr(transcript, "read_plan", lambda _: [{"ticker": "AAA"}])
-    monkeypatch.setattr(transcript, "refresh_transcripts", lambda *_, **__: [{"status": "verified"}])
+    monkeypatch.setattr(transcript, "read_plan", lambda _: [{"ticker": plan_ticker}])
+    discovery = {"ticker": "AMD", "index_sha256": "verified-index"}
+    monkeypatch.setattr(transcript, "discover_amd_transcripts", lambda: discovery)
+    monkeypatch.setattr(cli.A, "store_transcript_index", lambda *_: "transcripts/AMD/index.json")
+
+    def refresh_plan(_, rows, *, discovery):
+        assert rows == [{"ticker": plan_ticker}]
+        if plan_ticker == "AMD":
+            assert discovery["index_sha256"] == "verified-index"
+            assert discovery["archive_path"] == "transcripts/AMD/index.json"
+        else:
+            assert discovery == {"ticker": "AMD", "status": "skipped"}
+        return [{"status": "verified"}]
+
+    monkeypatch.setattr(transcript, "refresh_transcripts", refresh_plan)
     monkeypatch.setattr(cli, "pexec_retry", lambda *args: ([
         {"ok": True, "results": [{"ticker": "AAA", "new": []}]},
         {"ok": False, "error": "exec disappeared", "remote_failure": "transport"},
@@ -185,7 +199,7 @@ def test_run_receipt_and_failure_budget_include_silent_shard_failure(monkeypatch
         "run": "https://github.com/example/night-desk/actions/runs/12",
     }
     assert report["skipped_sources"] == ["earnings", "insiders"]
-    assert report["stages"]["transcript_discovery"]["status"] == "skipped"
+    assert report["stages"]["transcript_discovery"]["status"] == ("completed" if plan_ticker == "AMD" else "skipped")
     assert report["stages"]["transcripts"]["confirmed"] == report["stages"]["transcripts"]["attempted"] == 1
     assert set(report["source_coverage"]) == {"filings", "earnings", "insiders"}
     assert report["source_coverage"]["filings"] == {"attempted": 2, "confirmed": 1, "skipped": False}
@@ -406,7 +420,10 @@ def test_nightly_summary_distinguishes_no_changes_partial_coverage_and_failed_ex
     from scripts.nightly_summary import render_summary
 
     report = {
-        "workflow": {"event": "schedule", "attempt": "2"},
+        "workflow": {"event": "schedule", "attempt": "2", "schedule_cron": "30 10 * * *"},
+        "started_at": "2026-12-14T02:07:06Z",
+        "run": "2026-12-14T02:07:33Z",
+        "finished_at": "2026-12-13T21:07:34-05:00",
         "attempt_id": "a" * 32, "coverage_sha256": "b" * 64,
         "published": False, "publication_withheld": False, "dry_run": False, "verified_changes": 0,
         "ticker_count": 3, "tickers_confirmed_for_attempted_sources": 2, "seconds": 8.123,
@@ -428,6 +445,10 @@ def test_nightly_summary_distinguishes_no_changes_partial_coverage_and_failed_ex
     assert "Execution **Succeeded**" in summary
     assert "**No verified changes**" in summary
     assert "| Workflow trigger | Scheduled |" in summary
+    assert "| Configured cron (UTC) | `30 10 * * *` |" in summary
+    assert "| CLI started (UTC) | 2026-12-14 02:07:06 |" in summary
+    assert "| Archil report timestamp (UTC) | 2026-12-14 02:07:33 |" in summary
+    assert "| CLI finished (UTC) | 2026-12-14 02:07:34 |" in summary
     assert "| Workflow attempt | 2 |" in summary
     assert f"| Archil attempt ID | `{'a' * 32}` |" in summary
     assert f"| Coverage SHA-256 | `{'b' * 64}` |" in summary

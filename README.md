@@ -4,7 +4,11 @@
 
 **An overnight analyst agent whose memory is an Archil disk.** Each shift mounts the same disk in a fresh microVM, checks SEC filings and estimates, and writes a brief linked to its sources. The earnings replays show what was known before the release, at the release, at the next close, and at the call review.
 
-**[Open the live demo →](https://aleksarriola-max.github.io/night-desk/)** · [Demo guide](DEMO.md) · Built for the Archil Holiday Hackathon `#ArchilHolidayHack`
+**[Open the published app](https://aleksarriola-max.github.io/night-desk/)** · **[Browse the latest review code](https://github.com/aleksarriola-max/night-desk/tree/codex/night-desk-product)** · **[Download the latest review source ZIP](https://codeload.github.com/aleksarriola-max/night-desk/zip/refs/heads/codex/night-desk-product)**
+
+The published app and the review branch have separate release schedules. The source ZIP is public and includes the pinned inputs for the latest review. Build it locally using the instructions below. [Demo guide](DEMO.md) · [Quality and acceptance criteria](NIGHT_DESK_GOAL.md#meta-de-nivel-maestro)
+
+Built for the Archil Holiday Hackathon · `#ArchilHolidayHack` `#Archil`
 
 | Replay a release | Sealed before Micron reports |
 |---|---|
@@ -14,26 +18,53 @@
 
 [See the Tonight design](docs/img/tonight.png). These screenshots show the design handoff. The live review links to its run receipts.
 
-### How it uses Archil
+## What you can do
 
-One durable disk holds the corpus, snapshots, seals, briefs and rebuildable SQLite index. The night shift fetches and verifies evidence in Archil microVMs. The review includes receipts from the repeated run and interrupted publication tests.
+| Area | What to try |
+| --- | --- |
+| Tonight and Morning Brief | Follow issuers, open their overnight changes, and inspect source evidence. The watchlist panel shows whether changes are stored in this browser, this tab, or this page. Export a JSON backup to move the list. |
+| Earnings Week | Browse confirmed earnings calls in Eastern or device time, filter to your watchlist, open issuer sources, and download matching calls as one calendar file. |
+| Earnings replays and Compare | Step through the cutoff, release, next close and available call evidence. Compare EPS surprise and return against the Nasdaq Composite. |
+| Micron Scenario Lab | Explore a hypothetical EPS against the sealed guidance reference and share a link to that scenario. Inspect historical stock and Nasdaq-relative ranges when the cohort supports them. |
+| Proof on Archil | Open both briefs from the interrupted publication, read the first observed recovery times and download the original and repeated receipts. |
 
-## Review the hackathon demo
+## How it works with Archil
 
-The demo follows NVIDIA Q3 FY2027 from the earnings cutoff through the reported
-results, market close and publisher call evidence. The review bundle also has
-21 historical cases, the walk-forward scores and the two Micron scenarios
-captured before its upcoming release.
+1. A fresh Archil microVM mounts the durable disk and collects or recovers dated source documents.
+2. The research pipeline normalizes the inputs and verifies material claims against retained evidence. The disk retains the corpus, snapshots, seals, briefs and rebuildable SQLite index.
+3. A publication journal gates the visible state. While an interrupted write remains staged, readers continue to resolve the previously committed brief. The retry completes recovery and makes the replacement visible.
+4. The static frontend renders the verified outputs. The review can be rebuilt from pinned public evidence without an Archil account, and CI checks the package and captures it in Chromium. Review, staging and public promotion have separate gates. [Operations and release verification](docs/REVIEW_RELEASE.md)
 
-- [Rebuild the 21-case recording without a GitHub account](DEMO.md#reproduce-the-recorded-case-without-an-account)
-- [Exact source revision for the recorded review bundle](https://github.com/aleksarriola-max/night-desk/tree/e1a0e23e116ad773d1626bb0bc5f04c3280eaab9)
-- [GitHub Actions verification](https://github.com/aleksarriola-max/night-desk/actions/runs/48995767447)
-- [Download the review bundle](https://github.com/aleksarriola-max/night-desk/actions/runs/48995767447/artifacts/16625489718) with a GitHub sign-in. Extract it and open `review.html` to browse offline.
+## Try the daily research flow
+
+Open **Tonight** and follow an issuer. **Open my Morning Brief** and **Open my earnings calendar**
+carry your watchlist into the next screen. Follow Micron through Earnings Week into the sealed
+scenario lab to explore an EPS input and inspect the historical cohort.
+
+Then open **Proof on Archil** to see how the brief survives an interrupted
+publication. In a controlled trial, both
+readers kept seeing the previous committed brief. After the retry, a fresh
+microVM and the Archil S3 API each observed the replacement. A second trial
+reproduced the behavior on a temporary disk whose removal was verified.
+[Reproduce the walkthrough](docs/ARCHIL_BENCHMARK.md#reproduce-the-proof-walkthrough) ·
+[Open the second trial in GitHub Actions](https://github.com/aleksarriola-max/night-desk/actions/runs/49218427533)
+
+The local build below serves the same routes and includes both recovery receipts,
+the historical comparison and the pinned Micron seals.
+
+The daily workspace uses one [shared browser script](scripts/review_workspace.js)
+for watchlists, research filters and calendar actions. The build names that file from its content and
+verifies it in the package alongside the evidence. The experimental runners
+and browser-test harness are used to verify the product and generate receipts.
+
+The [75-second Proof-first recording](DEMO.md#proof-first-recording) shows what
+readers saw during recovery and follows Micron from the watchlist into the lab.
+The [earlier 21-case recording](DEMO.md#recorded-hackathon-submission) follows
+NVIDIA Q3 FY2027 and has its own pinned source and bundle.
 
 The current collection has 53 cases. It includes two AMD quarters in line with
 consensus and two Micron quarters where a smaller-than-guided loss coincided with
-a falling share price. The links above identify the 21-case package used in the
-recording. The AMD Q4 FY2023 and Q3 FY2026 consensus values are re-derived in CI from retained
+a falling share price. The AMD Q4 FY2023 and Q3 FY2026 consensus values are re-derived in CI from retained
 extracts with source timestamps and original response hashes. The review
 page also marks the retained Interactive Brokers primary reference for
 NVIDIA Q4 FY2025. The separate Newsquawk reference remains the input to the
@@ -45,9 +76,10 @@ credentials.
 ```bash
 python -m pip install -r requirements.txt
 python scripts/build_replays.py out/judge-current --local --with-pinned-seals
+python -m http.server 8000 --bind 127.0.0.1 --directory out/judge-current
 ```
 
-Open `out/judge-current/review.html`. This build checks the seals against the pinned
+Open [the local landing page](http://127.0.0.1:8000/hero.html) while the server is running. This build checks the seals against the pinned
 registry and recomputes their ranges from the exact training versions. Run
 `python scripts/replay_bundle.py verify out/judge-current --seal-registry examples/upcoming/verified-seals.json --require-training`
 to repeat that check. The Actions run checks the public receipt copies against the objects
@@ -114,7 +146,7 @@ How Archil is used, precisely:
 - **Durable disk** (`archil.create_disk`): holds the corpus, snapshots, notebooks, briefs, a SQLite index, the Python dependencies (installed once into `/mnt/archil/.pylib`) and the code itself (`/mnt/archil/app`).
 - **Serverless tool calls** (`disk.exec(..., stream=True)`): every fetch, diff, verification and commit runs *inside* a Firecracker microVM with the disk mounted at `/mnt/archil`. The local CLI is only an orchestrator. It uploads code and reads results through the disk's S3-compatible object API (`put_object` / `get_object`), which keeps exec calls to about 9 per night.
 - **Parallelism**: `fetch-filings` and `fetch-earnings` each fan out across shards of the watchlist, one microVM per shard.
-- Not used: persistent sandboxes and disk branches (a deliberate choice: nothing here needs a long-lived machine).
+- **Checkpoint forks**: the Micron experiment forks one paused Archil sandbox into separate above- and below-guidance scenarios. The scheduled night shift uses fresh exec microVMs. [Fork and recovery evidence](docs/ARCHIL_BENCHMARK.md)
 
 ## Scale and reliability (measured on real data)
 
@@ -174,6 +206,17 @@ python -m nightdesk.cli run --site         # the whole night shift; opens out/si
 | `--disk NAME` (global) | use another disk (e.g. a scratch demo disk) |
 
 A nightly run is automated by `.github/workflows/nightly.yml` (add `ARCHIL_API_KEY` and `SEC_CONTACT` as repo secrets). The runner is a blank VM each time; the disk is the memory. The Actions summary shows execution status, publication outcome, and coverage for each source. The detailed brief can be expanded below those results.
+
+The [source integration workflow](.github/workflows/source-integration.yml)
+refreshes the earnings calendar each weekday at 12:25 UTC. It checks existing
+calls against issuer announcements, looks for newly announced calls and
+stores the calendar candidate, its source check report and the verified review
+site. To inspect the candidate in the app, download the calendar review artifact,
+serve the extracted directory with the local server command above, and open
+`earnings-week.html`. Transcript
+source checks share this workflow on Tuesdays and when the workflow is launched
+manually. The workflow stores review artifacts. A public calendar update
+requires promoting the verified candidate through the release process.
 
 ## How a night works
 
@@ -250,7 +293,7 @@ python scripts/e2e.py                             # real EDGAR + Yahoo + a scrat
 - First 20-ticker night (cold disk, includes installing dependencies): **2 min 7 s**; later nights: **7–20 s**.
 - About **9 exec calls** per night at the default 4 shards (plus 1 for `verify`/`site`). At Archil's $0.05 per 1,000 tool calls that is a fraction of a cent.
 - The 20-company corpus after the first night is **3 MB** (130 filings, 5,293 XBRL facts); the dependencies add 26 MB.
-- Tested at 20 tickers. Work is sharded and every stage is resumable (progress is saved per filing on the disk), so a larger watchlist means more shards, but 100 companies has not been tested.
+- The scheduled watchlist covers 20 tickers. The 100-ticker cold and warm runs in the scale table used an isolated scratch disk. Each shard saves progress per filing so a later run can resume incomplete work.
 
 ## Data sources and honest limits
 
@@ -266,7 +309,7 @@ python scripts/e2e.py                             # real EDGAR + Yahoo + a scrat
 1. Built on Archil: disk + parallel serverless `exec` microVMs (this README, the video).
 2. Public repo with this README.
 3. Demo video: see `DEMO.md`.
-4. X post tagging `@archildata` with `#ArchilHolidayHack`: draft in `DEMO.md`.
+4. X draft with `@archildata`, `#ArchilHolidayHack` and `#Archil` in [the demo guide](DEMO.md).
 
 MIT licensed. Code, design and brief were built during the hackathon window.
 
@@ -394,6 +437,29 @@ weekly PDFs expose creation timestamps, which is recorded separately from the
 replays' issue-date availability convention. AMD and Broadcom Q3 FY2025 add two peer issuers to the historical NVIDIA cohort. Both exclude equity compensation from adjusted EPS. The pooled reference has too few events to estimate a range.
 
 ### Recovering an interrupted publication
+
+The local build above includes the recorded Archil experiment. Open
+[Proof → What did the reader see?](http://127.0.0.1:8000/proof.html#reader-visibility)
+to expand the brief served during the fault and the brief served after recovery.
+The [original receipt](docs/evidence/brief-reader-visibility.json) and
+[repeat receipt](docs/evidence/brief-reader-visibility-repeat.json) contain the
+full hashes and sampled read times. The build validates both receipts. This
+offline check uses the recorded evidence and requires no Archil credentials.
+
+To collect new observations, configure an Archil API key for a disposable
+environment and run the same experiment as the
+[reader-recovery CI job](.github/workflows/ci.yml):
+
+```bash
+python scripts/check_brief_reader_visibility.py out/reader-recovery.json --temporary-pilot-disk
+```
+
+The experiment uses a synthetic filing and a temporary Archil disk. Compare
+the previous, staged and recovered hashes before comparing times. Recovery
+times measure the first completed probe that returned the new brief, including
+transport and, for the mounted reader, microVM startup.
+
+#### Recover a journaled run
 
 An exclusive directory on the Archil disk serializes publication. A journal
 records the research files and state before changes are attempted. Catchable

@@ -1,7 +1,9 @@
 """Render the nightly Actions summary from the run report and brief."""
 import json
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
+from re import fullmatch
 
 from nightdesk.run_report import incomplete_source_rows, run_stage_rows
 
@@ -42,6 +44,17 @@ def render_summary(report, brief, outcome, *, archived_brief=None):
         workflow = report.get("workflow") or {}
         if event := {"schedule": "Scheduled", "workflow_dispatch": "Manual"}.get(workflow.get("event")):
             lines.append(f"| Workflow trigger | {event} |")
+        cron = workflow.get("schedule_cron")
+        if event == "Scheduled" and isinstance(cron, str) and fullmatch(r"[A-Za-z0-9,*/ -]{5,80}", cron):
+            lines.append(f"| Configured cron (UTC) | `{cron}` |")
+        for key, label in (("started_at", "CLI started"), ("run", "Archil report timestamp"),
+                           ("finished_at", "CLI finished")):
+            try:
+                observed = datetime.fromisoformat(report.get(key))
+            except (TypeError, ValueError):
+                continue
+            if observed.utcoffset() is not None:
+                lines.append(f"| {label} (UTC) | {observed.astimezone(UTC):%Y-%m-%d %H:%M:%S} |")
         if (attempt := str(workflow.get("attempt") or "")).isascii() and attempt.isdecimal():
             lines.append(f"| Workflow attempt | {attempt} |")
         for key, label, width in (("attempt_id", "Archil attempt ID", 32), ("coverage_sha256", "Coverage SHA-256", 64)):

@@ -472,13 +472,25 @@ def test_prepare_micron_release_from_archived_sec_exhibit(monkeypatch, tmp_path,
         build_review(market_review, disk, stage="market", registry=registry, fetch=incomplete_market)
     assert not market_review.exists()
     assert (release_review / "review.html").read_bytes() == initial_release_page
-    result = build_review(market_review, disk, stage="market", registry=registry, fetch=fetch, edgar_fetch=public_fetch)
+    bad_calendar = tmp_path / "wrong-calendar.html"
+    bad_calendar.write_text("different calendar", encoding="utf-8")
+    good_calendar = tmp_path / "nasdaq-calendar.html"
+    good_calendar.write_bytes(fetch(CALENDAR))
+
+    def fetch_without_calendar(url):
+        assert not url.startswith(CALENDAR.partition("?")[0])
+        return fetch(url)
+
+    with pytest.raises(ValueError, match="Nasdaq calendar download failed"):
+        build_review(market_review, disk, stage="market", registry=registry, fetch=fetch_without_calendar,
+                     calendar_document=bad_calendar)
+    assert not market_review.exists()
+    result = build_review(market_review, disk, stage="market", registry=registry, fetch=fetch_without_calendar,
+                          calendar_document=good_calendar, edgar_fetch=public_fetch)
     assert result["seals_checked"] == 2 and result["public_exhibit_checked"] is True
     assert build_review(market_review, None, stage="market", registry=registry) == {**result, "reused": True}
     with pytest.raises(ValueError, match="different stage"):
         build_review(market_review, None, stage="release", registry=registry)
-    bad_calendar = tmp_path / "wrong-calendar.html"
-    bad_calendar.write_text("different calendar", encoding="utf-8")
     with pytest.raises(ValueError, match="different Nasdaq calendar"):
         build_review(market_review, None, stage="market", registry=registry, calendar_document=bad_calendar)
     market_input = json.loads((market_review / "sealed-market/market.json").read_bytes())
@@ -606,7 +618,7 @@ def test_micron_capture_waits_for_the_next_session_and_both_stock_closes(tmp_pat
     from urllib.error import HTTPError
 
     def calendar_forbidden(url):
-        assert url == CALENDAR
+        assert url in (CALENDAR, CALENDAR.partition("?")[0])
         raise HTTPError(url, 403, "Forbidden", None, None)
 
     with pytest.raises(ValueError, match="Nasdaq calendar download failed.*--calendar-document"):
@@ -675,6 +687,32 @@ def test_micron_market_download_retries_temporary_timeout(monkeypatch):
     monkeypatch.setattr(market, "sleep", delays.append)
     assert market.fetch_market_document("https://example.org/quotes") == b"source bytes"
     assert delays == [1]
+
+
+@pytest.mark.parametrize("forbidden", [True, False])
+def test_micron_calendar_falls_back_to_official_canonical_url(forbidden):
+    from urllib.error import HTTPError
+    from nightdesk.market_capture import CALENDAR, CALENDAR_CANONICAL, read_nasdaq_calendar
+
+    official = (
+        b"<table><tr><th>Holiday</th><th>Date</th><th>Market Status</th></tr>"
+        b"<tr><td>Christmas Day</td><td>December 25, 2026</td><td>Closed</td></tr></table>"
+    )
+    requested = []
+
+    def fetch(url):
+        requested.append(url)
+        if url == CALENDAR:
+            if forbidden:
+                raise HTTPError(url, 403, "Forbidden", None, None)
+            return b"<html>Access denied</html>"
+        assert url == CALENDAR_CANONICAL
+        return official
+
+    assert read_nasdaq_calendar(fetch, year=2026) == official
+    assert requested == [CALENDAR, CALENDAR_CANONICAL]
+    with pytest.raises(ValueError, match="no session exceptions for 2027"):
+        read_nasdaq_calendar(fetch, year=2027)
 
 
 def test_micron_market_falls_back_to_fred_table_with_explicit_closure():
@@ -802,6 +840,27 @@ def test_public_micron_status_never_claims_archil_verification(monkeypatch):
     for result in (early, missing, found):
         assert result["archive_status"] == "unchecked"
         assert result["seals_checked"] == 0
+
+
+def test_micron_public_status_keeps_edgar_result_when_nasdaq_is_unavailable(monkeypatch):
+    from urllib.error import HTTPError
+    from scripts import advance_micron_review as review
+
+    def forbidden(url):
+        raise HTTPError(url, 403, "Forbidden", None, None)
+
+    cutoff = datetime.fromisoformat("2026-12-17T16:00:00-05:00")
+    monkeypatch.setattr(review, "find_micron_edgar_release", lambda *_args, **_kw: {
+        "accession": "example", "edgar_accepted_at": "2026-12-17T16:05:00-05:00"
+    })
+    release = review.public_status(now=cutoff, market_fetch=forbidden)
+    assert release["status"] == "edgar_release_found"
+    assert release["accession"] == "example"
+    assert release["market"]["status"] == "calendar_unavailable"
+    assert "before_close" not in release["market"]
+    assert "after_close" not in release["market"]
+    assert "403" in release["market"]["detail"]
+
 
 def test_pinned_seals_rederive_ranges_from_their_exact_training_versions():
     import json

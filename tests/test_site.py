@@ -263,25 +263,75 @@ def test_quiet_brief_links_to_latest_published_revision(monkeypatch, tmp_path):
     assert 'href="last-change/index.html"' in html
 
 
-def test_archive_reader_holds_previous_brief_during_pending_publication(monkeypatch, tmp_path):
+def test_archive_reader_holds_previous_brief_during_pending_publication(monkeypatch, tmp_path, capsys):
+    from hashlib import sha256
+    import io
+    from types import SimpleNamespace
+
+    from nightdesk import cli, mcp_server
     old, next_brief = "briefs/2026-12-11.md", "briefs/2026-12-11-2.md"
     claim = {"ticker": "NVDA", "kind": "eps_basis", "text": "Verified claim", "data": {}, "evidence": []}
     old_claims = (json.dumps({**claim, "brief": old, "run": "first"}) + "\n").encode()
-    old_runs = (json.dumps({"ts": "first", "brief": old}) + "\n").encode()
+    previous_result = json.dumps({"brief": "Previous verified brief"}).encode()
+    next_result = json.dumps({"brief": "Next verified brief"}).encode()
+    previous_attempt, next_attempt = "a" * 32, "b" * 32
+    old_runs = (json.dumps({"ts": "first", "brief": old, "attempt_id": previous_attempt,
+                            "result_sha256": sha256(previous_result).hexdigest()}) + "\n").encode()
+    next_run = json.dumps({"ts": "next", "brief": next_brief, "attempt_id": next_attempt,
+                           "result_sha256": sha256(next_result).hexdigest()}).encode()
+    next_result_path = f"attempts/completed/{next_attempt}.json"
     objects = {
         old: b"Previous verified brief",
         next_brief: b"Next verified brief",
+        f"attempts/completed/{previous_attempt}.json": previous_result,
+        next_result_path: next_result,
         "briefs/claims.jsonl": old_claims + json.dumps({**claim, "brief": next_brief, "run": "next"}).encode(),
-        "runs.jsonl": old_runs + json.dumps({"ts": "next", "brief": next_brief}).encode(),
+        "runs.jsonl": old_runs + next_run,
         ".night-publish.json": json.dumps({"append_files": {
             "briefs/claims.jsonl": len(old_claims), "runs.jsonl": len(old_runs), next_brief: None,
         }}).encode(),
     }
     monkeypatch.setattr(site.A, "read_optional_object", lambda _, key: objects.get(key))
+    monkeypatch.setattr(site.A, "connect", lambda *args, **kwargs: object())
+    monkeypatch.setattr(site.A, "load_env", lambda: None)
+
+    def read_mcp_brief():
+        requests = [
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05"}},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+            {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "nd_brief"}},
+        ]
+        with monkeypatch.context() as patch:
+            patch.setattr("sys.stdin", io.StringIO("".join(json.dumps(request) + "\n" for request in requests)))
+            mcp_server.serve()
+        hello, tools, brief = map(json.loads, capsys.readouterr().out.splitlines())
+        assert hello["result"]["serverInfo"]["name"] == "night-desk"
+        assert "nd_brief" in {tool["name"] for tool in tools["result"]["tools"]}
+        return json.loads(brief["result"]["content"][0]["text"])
+
     site.build(object(), tmp_path, brief_file="latest")
     assert (tmp_path / "brief.md").read_bytes() == objects[old]
+    assert read_mcp_brief() == {"brief": objects[old].decode(), "file": old}
+    cli.cmd_brief(SimpleNamespace(disk=None, file=next_brief))
+    assert capsys.readouterr().out.strip() == "No committed brief available for that selection."
+    cli.cmd_brief(SimpleNamespace(disk=None, file=None))
+    assert capsys.readouterr().out.strip() == objects[old].decode()
     with pytest.raises(SystemExit, match="no archived brief"):
         site.build(object(), tmp_path, brief_file=next_brief)
     del objects[".night-publish.json"]
     site.build(object(), tmp_path, brief_file="latest")
     assert (tmp_path / "brief.md").read_bytes() == objects[next_brief]
+    assert read_mcp_brief() == {"brief": objects[next_brief].decode(), "file": next_brief}
+    cli.cmd_brief(SimpleNamespace(disk=None, file=next_brief.split("/")[-1]))
+    assert capsys.readouterr().out.strip() == objects[next_brief].decode()
+
+    # The journal is gone, but a corrupted result or altered Markdown still cannot be served.
+    objects[next_result_path] = b"Corrupted result"
+    assert read_mcp_brief() == {"brief": objects[old].decode(), "file": old}
+    objects[next_result_path] = next_result
+    objects[next_brief] = b"Altered Markdown"
+    assert read_mcp_brief() == {"brief": objects[old].decode(), "file": old}
+    site.build(object(), tmp_path, brief_file="latest")
+    assert (tmp_path / "brief.md").read_bytes() == objects[old]
+    cli.cmd_brief(SimpleNamespace(disk=None, file=next_brief))
+    assert capsys.readouterr().out.strip() == "No committed brief available for that selection."

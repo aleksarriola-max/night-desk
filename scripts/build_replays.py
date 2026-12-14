@@ -30,13 +30,12 @@ def build_collection(source, destination, disk=None):
     cases.sort()
     if not cases:
         raise ValueError("No replay cases were found")
-    if not any(path.stem == SHOWCASE for _, path, _ in cases):
-        raise ValueError(f"The showcase case {SHOWCASE} is missing")
+    primary = next((path for _, path, _ in cases if path.stem == SHOWCASE), cases[-1][1])
 
     bundles, completed, history, cases_index = [], [], [], []
     for cutoff, path, raw in cases:
         is_showcase = path.stem == SHOWCASE
-        case_dir = destination if is_showcase else destination / path.stem
+        case_dir = destination if path == primary else destination / path.stem
         if disk is None:
             result = phases(raw)
         else:
@@ -65,13 +64,13 @@ def build_collection(source, destination, disk=None):
 
     write_replay_comparison(bundles, destination / "compare.html")
     (destination / "return-study.json").write_text(
-        json.dumps(validate(completed), indent=2) + "\n", encoding="utf-8",
+        json.dumps(validate(completed), indent=2) + "\n", encoding="utf-8", newline="\n",
     )
     (destination / "return-threshold-study.json").write_text(
-        json.dumps(threshold_sensitivity(completed), indent=2) + "\n", encoding="utf-8",
+        json.dumps(threshold_sensitivity(completed), indent=2) + "\n", encoding="utf-8", newline="\n",
     )
     (destination / "replay-cases.json").write_text(
-        json.dumps(cases_index, indent=2) + "\n", encoding="utf-8",
+        json.dumps(cases_index, indent=2) + "\n", encoding="utf-8", newline="\n",
     )
     checks_source = source / "research-checks.json"
     if checks_source.is_file():
@@ -80,7 +79,7 @@ def build_collection(source, destination, disk=None):
         specifications = json.loads(checks_input)
         by_case = {entry["case"]: report for entry, report in zip(cases_index, completed, strict=True)}
         (destination / "research-checks.json").write_text(
-            json.dumps(evaluate_checks(specifications, by_case), indent=2) + "\n", encoding="utf-8",
+            json.dumps(evaluate_checks(specifications, by_case), indent=2) + "\n", encoding="utf-8", newline="\n",
         )
     for version in (source / "upcoming" / "training-versions").glob("*.json"):
         archived = destination / "training-versions" / version.name
@@ -95,7 +94,14 @@ if __name__ == "__main__":
     parser.add_argument("--local", action="store_true", help="compute the same replays locally")
     parser.add_argument("--with-pinned-seals", action="store_true",
                         help="include the public Micron receipts and verify the local review bundle")
+    parser.add_argument("--nightly-state", type=Path,
+                        help="include an already promoted public nightly state in the local review")
+    parser.add_argument("--earnings-calendar", type=Path, help="include a reviewed calendar candidate")
     args = parser.parse_args()
+    if args.earnings_calendar and not args.with_pinned_seals:
+        parser.error("--earnings-calendar requires --with-pinned-seals")
+    if args.nightly_state and not args.with_pinned_seals:
+        parser.error("--nightly-state requires --with-pinned-seals")
     if args.with_pinned_seals and not args.local:
         parser.error("--with-pinned-seals requires --local")
     examples = ROOT / "examples"
@@ -111,6 +117,13 @@ if __name__ == "__main__":
             (args.destination / name).write_bytes((receipt_directory / name).read_bytes())
         market_receipt = examples / "nvda-market-close-receipt.json"
         (args.destination / "market-close-receipt.json").write_bytes(market_receipt.read_bytes())
+        if args.nightly_state:
+            (args.destination / "nightly-state.json").write_bytes(args.nightly_state.read_bytes())
+        if args.earnings_calendar:
+            from scripts.review_workspaces import load_calendar
+
+            load_calendar(args.earnings_calendar)
+            (args.destination / "earnings-calendar.json").write_bytes(args.earnings_calendar.read_bytes())
         write_review_page(args.destination)
         create_manifest(args.destination)
         manifest = verify_manifest(args.destination, seal_registry=registry, require_training=True)

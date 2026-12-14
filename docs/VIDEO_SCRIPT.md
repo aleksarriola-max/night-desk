@@ -18,3 +18,27 @@ Fallbacks:
 - If the countdown has passed its deadline on recording day, cut the countdown sentence and keep "sealed Dec 12".
 
 Upload title: `Night Desk: an overnight analyst whose memory is an Archil disk`
+
+## Proof-first cut, 75 seconds
+
+Use this cut when the presentation leads with Archil's durable publication. Start with the verified 26-second local Proof segment, then show the remaining flow in Chrome. The segment is at `out/night-desk-archil-proof-demo.mp4` in the local review checkout. SHA-256 `7fc3f01131763c3dfb881f9ac42d94c990b789d3a2b67101df1df373e442d894`.
+
+| Time | Action | Voice-over |
+|---|---|---|
+| 0:00–0:06 | Show **Interrupt publication**. | “We stop the publisher with a brief staged and the publication journal still open.” |
+| 0:06–0:12 | Open the brief both readers saw. | “A fresh microVM and the S3 reader still see the last committed brief.” |
+| 0:12–0:19 | Open **Retry and recover**. | “Retry resolves the journal. Proof shows the first reads of the replacement and their elapsed times.” |
+| 0:19–0:26 | Show the repeat and the linked run. | “A second run on a temporary Archil disk reproduced the behavior. Here is the receipt.” |
+| 0:26–0:34 | Open the illustrated landing page, then **Set up my desk**. | “Night Desk turns archived research into a brief you can use in the morning.” |
+| 0:34–0:45 | Follow Micron and open **Earnings Week**. Point to the official call time. | “Follow an issuer and find its next call, with the source and official time visible.” |
+| 0:45–0:56 | Use **Prepare for Micron**. Select the two recorded scenarios. | “Both scenarios start from the sealed guidance reference. The below-guidance case has insufficient comparable history.” |
+| 0:56–1:09 | Open **Compare events**. Show the difference between the EPS surprise and the next-close return. | “The historical comparison shows the earnings surprise and the price reaction separately. Open a case to trace the inputs.” |
+| 1:09–1:15 | Return to Proof and show the two receipt links. | “Try the review and reproduce the evidence. Night Desk is built on Archil.” |
+
+The demo uses a synthetic filing for the publication failure. The displayed latencies are first observations from two individual trials, measured after recovery dispatch. The Micron examples are hypothetical inputs. Publication of the video and of the app requires authorization.
+
+[Archived first receipt](evidence/brief-reader-visibility.json) · [Temporary-disk trial and receipt](ARCHIL_BENCHMARK.md#repeated-trial-on-a-temporary-disk)
+
+## Hashtags for the submission
+
+Add `#ArchilHolidayHack` and `#Archil` to the YouTube description and the X draft. The contest specifies `#ArchilHolidayHack` and requires tagging `@archildata` on X. `#Archil` is the additional project tag. [Official entry instructions](https://archil.com/holiday-hackathon)

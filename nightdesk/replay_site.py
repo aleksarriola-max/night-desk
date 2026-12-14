@@ -8,6 +8,7 @@ from html import escape
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
+from .review_theme import FAVICON
 from .replay import phases, replay
 from .return_study import SURPRISE_THRESHOLDS, event, scenario_bucket, scenario_preview_with_thresholds, surprise_threshold
 
@@ -142,7 +143,7 @@ def write_replay_site(results, outdir, history=None, *, case_input=None, history
         scenarios = scenario_preview_with_thresholds(results[0], prior)
         alternatives = scenarios["threshold_alternatives"]
         (outdir / "pre-release-scenarios.json").write_text(
-            json.dumps(scenarios, indent=2) + "\n", encoding="utf-8",
+            json.dumps(scenarios, indent=2) + "\n", encoding="utf-8", newline="\n",
         )
     timeline = PHASES[:len(results)]
     if len(results) == len(PHASES) and "after_close" not in results[2]["observations"]:
@@ -160,10 +161,10 @@ def write_replay_site(results, outdir, history=None, *, case_input=None, history
         if phase == 0 and not has_reference:
             panel = '<p>No pre-release EPS reference has been verified on a comparable basis for this event.</p>'
         html = render_phase(data, phase, timeline, panel, input_available=case_input is not None)
-        (outdir / filename).write_text(html, encoding="utf-8")
+        (outdir / filename).write_text(html, encoding="utf-8", newline="\n")
     if case_input is not None:
         (outdir / "input.json").write_bytes(case_input)
-    (outdir / "replay.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+    (outdir / "replay.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8", newline="\n")
     return outdir / PHASES[0][0]
 
 
@@ -264,7 +265,7 @@ def scenario_table(samples, minimum):
             f'<tbody>{"".join(rows)}</tbody></table>')
 
 
-def render_scenarios(data, alternatives=()):
+def render_scenarios(data, alternatives=(), *, abstention=None):
     if data is None:
         return ""
     pooled = data["pooled_baseline"]
@@ -280,12 +281,11 @@ def render_scenarios(data, alternatives=()):
     any_range = any(sample.get("range_pp") is not None or sample.get("stock_range_pct") is not None for _, sample in samples)
     table = scenario_table(samples, minimum)
     if not any_range:
-        table = (
-        '<div class="nd-card"><h3>Insufficient comparable events</h3>'
-        f'<p>{data["baseline"]["n"]} earlier issuer events met the rules. Each range needs at least {minimum}. '
-        'The historical inputs and exclusions are listed below.</p></div>'
-        f'<details><summary>Compare sample counts</summary>{table}</details>'
-        )
+        message = (f'{data["baseline"]["n"]} earlier issuer events met the rules. Each range needs at least {minimum}. '
+                   'The historical inputs and exclusions are listed below.')
+        notice = (abstention(message) if abstention else
+                  f'<div class="nd-card"><h3>Insufficient comparable events</h3><p>{message}</p></div>')
+        table = notice + f'<details><summary>Compare sample counts</summary>{table}</details>'
     thresholds = []
     for alternative in alternatives:
         threshold = alternative["surprise_threshold_pct"]
@@ -343,13 +343,51 @@ def render_scenarios(data, alternatives=()):
             f'{excluded}<p><a href="pre-release-scenarios.json">Scenario inputs and counts (JSON)</a></p></section>')
 
 
-def render_phase(data, phase, timeline, scenario_panel="", *, input_available=False):
-    ticker, quarter = escape(data["ticker"]), escape(data["quarter"])
-    _, title = timeline[phase]
-    nav = "".join(
-        f'<a href="{page}"{" aria-current=step" if phase == i else ""}>{label}</a>'
-        for i, (page, label) in enumerate(timeline)
-    )
+PHASE_STYLE = """
+:root {color-scheme:dark;background:#161310;color:#f8eee1;font:16px/1.55 system-ui,sans-serif}
+body {margin:0;background:radial-gradient(ellipse at top,#37291c,transparent 58%)}
+main {width:min(65rem,calc(100% - 2rem));margin:auto;padding:2rem 0 4rem}
+a {color:#71331d;text-underline-offset:.2em} a:focus-visible,summary:focus-visible {outline:3px solid #98562c;outline-offset:4px}
+tr:target {background:#f4e4cc;scroll-margin-block:1rem}
+#observations {scroll-margin-block:1rem}
+#observations:focus-visible {outline:3px solid #98562c;outline-offset:4px}
+.brand {font-weight:700;letter-spacing:.11em;color:#f1c984}
+h1 {font:normal clamp(2.7rem,8vw,6rem)/1 Georgia,serif;margin:.5em 0 .16em}
+.subtitle {color:#e1ceba;margin:0 0 1.5rem}
+nav {display:flex;flex-wrap:wrap;gap:.65rem;margin-bottom:1.5rem}
+nav a,.next {display:inline-block;border-radius:.45rem;border:1px solid #a17f5c;padding:.5rem .8rem}
+nav a {color:#fae6cb} nav [aria-current] {background:#f1c984;color:#261b12}
+nav a:focus-visible {outline-color:#ffd68c}
+article {color:#251e18;background:#f8efe2;border-radius:.7rem;padding:clamp(1rem,4vw,2.4rem)}
+h2 {font:normal 2rem Georgia,serif;margin:0 0 .7rem}
+dl {display:flex;flex-wrap:wrap;gap:.75rem;margin:1.3rem 0 2rem}
+dl div {flex:1 1 12rem;border:1px solid #d5bc9e;padding:.85rem;border-radius:.4rem}
+dd {font:normal 1.65rem Georgia,serif;margin:.35rem 0 0;font-variant-numeric:tabular-nums}
+dd a {font:normal .9rem/1.5 system-ui,sans-serif}
+table {width:100%;border-collapse:collapse;table-layout:fixed;overflow-wrap:anywhere}
+caption {text-align:left;font:bold 1.14rem system-ui;margin-bottom:.75rem}
+th,td {text-align:left;border-bottom:1px solid #d5bc9e;padding:.58rem .35rem;vertical-align:top}
+td span {white-space:normal;color:#604f41}
+.research {margin-top:2rem} .research li {margin:.75rem 0} .note-sources {margin:.3rem 0;font-size:.9rem}
+.call-evidence {margin:1.5rem 0} .call-evidence h3 {margin-bottom:.25rem} .call-evidence ul {margin-top:0;padding-left:1.4rem}
+footer {margin-top:1rem;color:#5d4c3c}
+code {overflow-wrap:anywhere}
+@media(max-width:460px) {
+  table {font-size:.87rem} nav a {font-size:.9rem}
+  #observations th:nth-child(1) {width:28%}
+  #observations th:nth-child(2) {width:22%}
+}
+"""
+
+
+def render_phase_article(data, phase, timeline, scenario_panel="", *, input_available=False,
+                         collapsible=False, formatted_cutoff=None, notes_markup=""):
+    ticker = escape(data["ticker"])
+    _, raw_title = timeline[phase]
+    title = escape(raw_title)
+    cutoff_label = escape(data["as_of"] if formatted_cutoff is None else formatted_cutoff)
+    evidence_open = '<details data-evidence><summary>Evidence and sources</summary>' if collapsible else ""
+    evidence_close = '</details>' if collapsible else ""
     metrics = data["metrics"]
     observations = data["observations"]
     window = data.get("market_window")
@@ -484,12 +522,18 @@ def render_phase(data, phase, timeline, scenario_panel="", *, input_available=Fa
         window_note = (f'<p>Regular-session window <time datetime="{start}">{start}</time> to '
                        f'<time datetime="{end}">{end}</time>. {basis}. Equity split factor: {split}.</p>')
         if "return_vs_benchmark_pp" in metrics:
+            method_open, method_close = (
+                ('<details id="return-method"><summary>Show the math</summary>', '</details>')
+                if collapsible else ('<section id="return-method" aria-labelledby="return-method-title">'
+                                     '<h2 id="return-method-title">Return calculation</h2>', '</section>')
+            )
             window_note += (
-                '<section id="return-method" aria-labelledby="return-method-title">'
-                '<h2 id="return-method-title">Return calculation</h2>'
+                method_open
+                +
                 '<p>For each series, divide the end close by the start close, then subtract 1 and multiply by 100. '
                 'If the stock prices are raw, multiply the end close by the equity split factor first. '
-                'The relative move subtracts the index return from the stock return in percentage points.</p></section>'
+                'The relative move subtracts the index return from the stock return in percentage points.</p>'
+                + method_close
             )
     bundle = ""
     if phase + 1 == len(timeline):
@@ -497,60 +541,37 @@ def render_phase(data, phase, timeline, scenario_panel="", *, input_available=Fa
         if input_available:
             bundle += ' · <a href="input.json" download>Download the pinned case input (JSON)</a>'
         bundle += '</p>'
-    return f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{ticker} {quarter} · {title} · Night Desk</title>
-<style>
-:root {{color-scheme:dark;background:#161310;color:#f8eee1;font:16px/1.55 system-ui,sans-serif}}
-body {{margin:0;background:radial-gradient(ellipse at top,#37291c,transparent 58%)}}
-main {{width:min(65rem,calc(100% - 2rem));margin:auto;padding:2rem 0 4rem}}
-a {{color:#71331d;text-underline-offset:.2em}} a:focus-visible,summary:focus-visible {{outline:3px solid #98562c;outline-offset:4px}}
-tr:target {{background:#f4e4cc;scroll-margin-block:1rem}}
-#observations {{scroll-margin-block:1rem}}
-#observations:focus-visible {{outline:3px solid #98562c;outline-offset:4px}}
-.brand {{font-weight:700;letter-spacing:.11em;color:#f1c984}}
-h1 {{font:normal clamp(2.7rem,8vw,6rem)/1 Georgia,serif;margin:.5em 0 .16em}}
-.subtitle {{color:#e1ceba;margin:0 0 1.5rem}}
-nav {{display:flex;flex-wrap:wrap;gap:.65rem;margin-bottom:1.5rem}}
-nav a,.next {{display:inline-block;border-radius:.45rem;border:1px solid #a17f5c;padding:.5rem .8rem}}
-nav a {{color:#fae6cb}} nav [aria-current] {{background:#f1c984;color:#261b12}}
-nav a:focus-visible {{outline-color:#ffd68c}}
-article {{color:#251e18;background:#f8efe2;border-radius:.7rem;padding:clamp(1rem,4vw,2.4rem)}}
-h2 {{font:normal 2rem Georgia,serif;margin:0 0 .7rem}}
-dl {{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.3rem 0 2rem}}
-dl div {{flex:1 1 12rem;border:1px solid #d5bc9e;padding:.85rem;border-radius:.4rem}}
-dd {{font:normal 1.65rem Georgia,serif;margin:.35rem 0 0;font-variant-numeric:tabular-nums}}
-dd a {{font:normal .9rem/1.5 system-ui,sans-serif}}
-table {{width:100%;border-collapse:collapse;table-layout:fixed;overflow-wrap:anywhere}}
-caption {{text-align:left;font:bold 1.14rem system-ui;margin-bottom:.75rem}}
-th,td {{text-align:left;border-bottom:1px solid #d5bc9e;padding:.58rem .35rem;vertical-align:top}}
-td span {{white-space:normal;color:#604f41}}
-.research {{margin-top:2rem}} .research li {{margin:.75rem 0}} .note-sources {{margin:.3rem 0;font-size:.9rem}}
-.call-evidence {{margin:1.5rem 0}} .call-evidence h3 {{margin-bottom:.25rem}} .call-evidence ul {{margin-top:0;padding-left:1.4rem}}
-footer {{margin-top:1rem;color:#5d4c3c}}
-code {{overflow-wrap:anywhere}}
-@media(max-width:460px) {{
-  table {{font-size:.87rem}} nav a {{font-size:.9rem}}
-  #observations th:nth-child(1) {{width:28%}}
-  #observations th:nth-child(2) {{width:22%}}
-}}
-</style></head><body><main>
-<header><div class="brand">NIGHT DESK</div><h1>{ticker} · {quarter}</h1>
-<p class="subtitle">Historical earnings replay · CIK {escape(data["cik"])}</p></header>
-<nav aria-label="Replay timeline">{nav}</nav>
-<article><h2>{title}</h2><p>Available through <time datetime="{escape(data["as_of"])}">{escape(data["as_of"])}</time></p>
+    return f"""<article><h2>{title}</h2><p>Available through <time datetime="{escape(data["as_of"])}">{cutoff_label}</time></p>
 <p><a href="#observations">Jump to observations and sources</a></p>
 <dl>{summary}</dl>
 {scenario_panel}
 {call_contents}
-{commentary}
-<table id="observations" tabindex="-1"><caption>Available observations and sources</caption><thead>
+{notes_markup or commentary}
+{evidence_open}<table id="observations" tabindex="-1"><caption>Available observations and sources</caption><thead>
 <tr><th scope="col">Observation</th><th scope="col">Value</th><th scope="col">Source location</th></tr>
-</thead><tbody>{"".join(rows)}</tbody></table>
+</thead><tbody>{"".join(rows)}</tbody></table>{evidence_close}
 <footer>{window_note}<p>The market window includes other news that reached investors between the two closes.</p>
 {bundle}
 <details><summary>Replay input SHA-256</summary><code>{escape(data["input_sha256"])}</code></details>
-<p>{after}</p></footer></article></main></body></html>"""
+<p>{after}</p></footer></article>"""
+
+
+def render_phase(data, phase, timeline, scenario_panel="", *, input_available=False):
+    ticker, quarter = escape(data["ticker"]), escape(data["quarter"])
+    title = escape(timeline[phase][1])
+    nav = "".join(
+        f'<a href="{escape(page)}"{" aria-current=step" if phase == i else ""}>{escape(label)}</a>'
+        for i, (page, label) in enumerate(timeline)
+    )
+    article = render_phase_article(data, phase, timeline, scenario_panel, input_available=input_available)
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{ticker} {quarter} · {title} · Night Desk</title>{FAVICON}
+<style>{PHASE_STYLE}</style></head><body><main>
+<header><div class="brand">NIGHT DESK</div><h1>{ticker} · {quarter}</h1>
+<p class="subtitle">Historical earnings replay · CIK {escape(data["cik"])}</p></header>
+<nav aria-label="Replay timeline">{nav}</nav>
+{article}</main></body></html>"""
 
 
 def observation_value(row):
@@ -577,8 +598,8 @@ def surprise_scatter(points, *, benchmark=None):
 
     lane = any(point[0] is None for point in points)
     offset = 8 if lane else 0
-    x_low, x_high = limits([point[0] for point in points if point[0] is not None] or [0])
-    x_low, x_high = max(-15, x_low), min(50, x_high)
+    full_low, full_high = limits([point[0] for point in points if point[0] is not None] or [0])
+    x_low, x_high = max(-15, full_low), min(50, full_high)
     y_low, y_high = limits([point[1] for point in points])
     x_zero = offset + (100 - offset) * -x_low / (x_high - x_low)
     y_zero = 100 * y_high / (y_high - y_low)
@@ -594,11 +615,13 @@ def surprise_scatter(points, *, benchmark=None):
         featured = ' data-featured' if name.startswith("NVDA") and "Q3 FY2027" in name else ""
         outside = ' data-outside-axis' if surprise is not None and not x_low <= surprise <= x_high else ""
         marker_direction = "up" if move > 0 else "down" if move < 0 else "flat"
-        markers.append(f'<a class="plot-point" data-eps-point data-chart-direction="{marker_direction}"{featured}{outside} {attributes} href="{href}" '
+        eps_value = "" if surprise is None else format(surprise, ".12g")
+        markers.append(f'<a data-eps-value="{eps_value}" class="plot-point" data-eps-point data-chart-direction="{marker_direction}"{featured}{outside} {attributes} href="{href}" '
                        f'aria-label="{label}" title="{label}" style="--x:{x:.4f}%;--y:{y:.4f}%"></a>')
     hidden = " hidden" if benchmark else ""
     lane_label = '<span class="eps-missing-lane" aria-hidden="true">no %</span>' if lane else ""
-    return f'''<figure class="surprise-chart" data-return-chart="{kind}" aria-label="EPS surprise and {label_prefix.lower()} chart"{hidden}>
+    return f'''<figure class="surprise-chart" data-return-chart="{kind}" data-compact-low="{x_low}" data-compact-high="{x_high}"
+ data-full-low="{full_low}" data-full-high="{full_high}" data-lane="{offset}" aria-label="EPS surprise and {label_prefix.lower()} chart"{hidden}>
 <figcaption>{label_prefix} by EPS surprise</figcaption>
 <div class="plot-label">{label_prefix} ({unit.strip()})</div>
 <div class="plot" style="--zero-x:{x_zero:.4f}%;--zero-y:{y_zero:.4f}%">{lane_label}
@@ -607,8 +630,12 @@ def surprise_scatter(points, *, benchmark=None):
 {"".join(markers)}</div>
 <div class="plot-label plot-x-label">EPS surprise (%)</div>
 <p>Dashed lines mark zero. The “no %” lane shows events with an observed return and no percentage surprise. Edge markers identify events beyond the displayed EPS scale.
-Each point links to the market window. The table identifies the EPS reference sources.</p>
+Choose a point to add or remove it from the comparison. The comparison links to replay evidence.</p>
+<p class="eps-chart-coverage" hidden></p>
 <p class="eps-point-detail" hidden></p>
+<button type="button" data-jump-comparison hidden>View selected comparison</button>
+<details data-axis-exceptions hidden><summary>Events outside the EPS scale or without a percentage</summary>
+<ul></ul></details>
 <p class="eps-plot-empty" hidden>No matching events can be plotted.</p></figure>'''
 
 
@@ -627,12 +654,13 @@ def eps_direction_table(counts):
 <p>Counts include events with zero or negative EPS references. They describe this historical sample.</p></details>'''
 
 
-def write_replay_comparison(bundles, destination):
+def write_replay_comparison(bundles, destination, *, review_overview=None, festive=False):
     """Compare verified replay bundles without changing their event-specific timelines."""
     import os
 
     destination = Path(destination).resolve()
     rows, eps_rows, hyperscale_rows = [], [], []
+    observed_stock_cases = percentage_eps_cases = 0
     eps_points = []
     relative_points = []
     directions = Counter()
@@ -652,6 +680,7 @@ def write_replay_comparison(bundles, destination):
         filters = (f'data-issuer="{escape(ticker)}" data-year="{escape(year)}" '
                    f'data-quarter="{escape(quarter)}"')
         metrics = data["metrics"]
+        observed_stock_cases += int(metrics.get("close_to_close_return_pct") is not None)
         current_benchmark = data["benchmark"]
         if not current_benchmark or (benchmark is not None and benchmark != current_benchmark):
             raise ValueError("All replays must use the same benchmark")
@@ -672,7 +701,8 @@ def write_replay_comparison(bundles, destination):
         )
         observations = data.get("observations", {})
         name = escape(f'{data["ticker"]} {data["quarter"]}')
-        reference = observations.get("study_eps_reference") or observations.get("adjusted_eps_reference")
+        reference_key = "study_eps_reference" if observations.get("study_eps_reference") else "adjusted_eps_reference"
+        reference = observations.get(reference_key)
         eps_key = ("adjusted_eps_vs_study_reference_pct" if "study_eps_reference" in observations
                    else "adjusted_eps_vs_estimate_pct")
         reported_eps = observations.get("adjusted_eps")
@@ -698,6 +728,7 @@ def write_replay_comparison(bundles, destination):
             if eps_key in metrics:
                 surprise += f'<br>{Decimal(metrics[eps_key]):+.2f}%'
                 eps_percent = difference / reference_value * 100
+                percentage_eps_cases += 1
             highest_threshold = max((threshold for threshold in SURPRISE_THRESHOLDS
                                      if reference_value > 0 and difference * 100 >= reference_value * threshold),
                                     default=0)
@@ -717,7 +748,8 @@ def write_replay_comparison(bundles, destination):
                 reaction = "up" if raw_return > 0 else "down" if raw_return < 0 else "flat"
                 price_move = f'<a aria-label="{name} market evidence, {price_move}%" href="{market_link}">{price_move}%</a>'
                 point_filters = (f'data-eps="{direction.lower()}" data-move="{reaction}" '
-                                 f'{relative_filter} {reference_filter} {threshold_filter} {filters}')
+                                 f'{relative_filter} {reference_filter} {threshold_filter} {filters} '
+                                 f'data-compare-id="{escape(data["input_sha256"])}"')
                 x = float(eps_percent) if eps_percent is not None else None
                 eps_points.append((x, float(raw_return), name, market_link, point_filters))
                 if raw_relative is not None:
@@ -759,7 +791,9 @@ def write_replay_comparison(bundles, destination):
             }))
             relative_move = f'{Decimal(raw_relative):+.2f} pp' if raw_relative is not None else "Unavailable"
             eps_rows.append(f'<tr data-eps="{direction.lower()}" data-move="{reaction}" {relative_filter} {reference_filter} {threshold_filter} {filters} '
-                            f'data-export="{export}"><th scope="row"><a href="{escape(link)}">{name}</a></th>'
+                            f'data-reference-evidence="{escape(link)}#obs-{reference_key}" '
+                            f'data-release-evidence="{release_link}#obs-adjusted_eps" data-export="{export}">'
+                            f'<th scope="row"><a href="{escape(link)}">{name}</a></th>'
                             f'<td>{estimate}<br>{reference_link}</td>'
                             f'<td>{actual}{basis_note}</td><td>{surprise}</td>'
                             f'<td>{price_move}<br><span class="relative-return">Vs. index {relative_move}</span></td></tr>')
@@ -806,10 +840,29 @@ def write_replay_comparison(bundles, destination):
 <label>EPS reference <select name="reference"><option value="">All EPS references</option>
 {reference_options}</select></label>
 {chart_picker}
+<label>EPS chart scale <select name="scale"><option value="compact">Compact scale</option><option value="full">Full EPS scale</option></select></label>
+<button id="reset-eps" type="button">Reset filters</button>
 <button id="export-eps" type="button">Export matching EPS events (CSV)</button>
+<span id="eps-export-status" role="status" aria-atomic="true"></span>
 <p role="status" id="eps-matches"></p>
 <p id="eps-observed-returns" hidden></p></form>
 {eps_direction_table(directions)}
+<section id="eps-side-by-side" hidden>
+<h2 tabindex="-1">Compare two events</h2>
+<p>Choose from the EPS events matching your filters.</p>
+<label>First event <select data-compare-choice></select></label>
+<label>Second event <select data-compare-choice></select></label>
+<button type="button" data-clear-comparison>Clear selection</button>
+<a data-comparison-link hidden>Link to this comparison</a>
+<button type="button" data-copy-comparison hidden>Copy comparison link</button>
+<p role="status" data-copy-comparison-status></p>
+<div class="nd-table"><table hidden>
+<caption>Selected earnings events</caption>
+<thead><tr><th scope="col">Metric</th><th scope="col" data-compare-heading></th>
+<th scope="col" data-compare-heading></th></tr></thead>
+<tbody></tbody></table></div>
+<p role="status" data-compare-status></p>
+</section>
 <table id="eps-comparison">
 <caption>Adjusted diluted EPS in USD per share and returns over the event window. Relative returns compare with {escape(benchmark)}.</caption>
 <thead><tr><th scope="col">Event</th><th scope="col">Pre-release estimate</th>
@@ -832,6 +885,7 @@ const stockHeadings = {up: "Up", flat: "Flat", down: "Down"};
 const epsOutcomes = {beat: "EPS above reference", met: "EPS met reference", miss: "EPS below reference"};
 const charts = document.querySelectorAll("[data-return-chart]");
 const exportButton = document.getElementById("export-eps");
+const exportStatus = document.getElementById("eps-export-status");
 const observedReturns = document.getElementById("eps-observed-returns");
 const activePoints = new Map();
 const filterFields = document.querySelectorAll("#case-filters select, #eps-filters select");
@@ -856,8 +910,13 @@ function saveFilters() {
     for (const field of filterFields) {
         if (field.value !== filterDefaults.get(field.name)) saved.set(field.name, field.value);
     }
+    for (const [index, choice] of comparisonChoices.entries()) {
+        if (choice.value) saved.set("event" + (index + 1), choice.value);
+    }
     const hash = saved.size ? filterPrefix + saved.toString() : "";
     if (hash !== location.hash) history.replaceState(null, "", location.href.split("#")[0] + hash);
+    const comparisonLink = comparison?.querySelector("[data-comparison-link]");
+    if (comparisonLink) comparisonLink.href = location.href;
 }
 function csvCell(value, column) {
     let text = String(value ?? "");
@@ -877,6 +936,7 @@ function exportMatchingEvents() {
     link.href = url;
     link.download = "night-desk-earnings-comparison.csv";
     link.click();
+    exportStatus.textContent = `CSV prepared with ${events.length} matching EPS ${events.length === 1 ? "event" : "events"}.`;
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 exportButton?.addEventListener("click", exportMatchingEvents);
@@ -913,6 +973,215 @@ function describeIssuerReturns(issuers, relative) {
     const groups = [...issuers].sort(([left], [right]) => left.localeCompare(right));
     return ` By issuer (${direction}/observed): `
         + groups.map(([issuer, counts]) => `${issuer} ${counts.negative}/${counts.observed}`).join(" · ") + ".";
+}
+const comparison = document.getElementById("eps-side-by-side");
+const comparisonChoices = [...(comparison?.querySelectorAll("[data-compare-choice]") ?? [])];
+const comparisonPoints = document.querySelectorAll("[data-compare-id]");
+const eventRecords = new Map(Array.from(document.querySelectorAll("#eps-comparison tr[data-export]"), row => {
+    const data = JSON.parse(row.dataset.export);
+    data.reference_evidence = row.dataset.referenceEvidence;
+    data.release_evidence = row.dataset.releaseEvidence;
+    return [data.replay_sha256, {row, data}];
+}));
+function eventLabel(data) {
+    return `${data.ticker} ${data.quarter} · ${data.release_available_at.slice(0, 10)}`;
+}
+function drawComparison() {
+    const table = comparison.querySelector("table");
+    const status = comparison.querySelector("[data-compare-status]");
+    const records = comparisonChoices.map(choice => eventRecords.get(choice.value)?.data);
+    table.hidden = records.some(record => !record) || records[0] === records[1];
+    const available = comparisonChoices[0].options.length - 1;
+    if (available === 0) status.textContent = "No EPS events match these filters.";
+    else if (available === 1) status.textContent = "Only one EPS event matches. Widen the filters to compare two.";
+    else if (records[0] && records[0] === records[1]) status.textContent = "Choose two different events.";
+    else if (!table.hidden) status.textContent = `Comparing ${eventLabel(records[0])} and ${eventLabel(records[1])}.`;
+    else {
+        const selectedEvent = records.find(Boolean);
+        status.textContent = selectedEvent
+            ? `${eventLabel(selectedEvent)} selected. Choose one more event to compare.`
+            : "Select two events to compare.";
+    }
+    for (const link of document.querySelectorAll("[data-jump-comparison]")) link.hidden = table.hidden;
+    comparison.querySelector("[data-clear-comparison]").disabled = !comparisonChoices.some(choice => choice.value);
+    comparison.querySelector("[data-comparison-link]").hidden = table.hidden;
+    comparison.querySelector("[data-copy-comparison]").hidden = table.hidden || !navigator.clipboard?.writeText;
+    comparison.querySelector("[data-copy-comparison-status]").textContent = "";
+    const selected = new Set(comparisonChoices.map(choice => choice.value).filter(Boolean));
+    for (const point of comparisonPoints) {
+        point.toggleAttribute("data-compared", selected.has(point.dataset.compareId));
+        point.setAttribute("role", "button");
+        point.setAttribute("aria-pressed", String(selected.has(point.dataset.compareId)));
+    }
+    const body = table.tBodies[0];
+    body.replaceChildren();
+    if (table.hidden) return;
+    const headers = table.querySelectorAll("[data-compare-heading]");
+    records.forEach((record, index) => {
+        const link = document.createElement("a");
+        link.href = record.case_replay_path;
+        link.textContent = eventLabel(record);
+        headers[index].replaceChildren(link);
+    });
+    const number = new Intl.NumberFormat("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    const metric = (value, unit) => value === null || value === undefined ? "Unavailable" : number.format(value) + unit;
+    const fields = [
+        ["EPS reference", data => data.reference_label, "Reference evidence", data => data.reference_evidence],
+        ["Reference EPS basis", data => data.reference_eps_basis || data.eps_share_basis || "Unspecified"],
+        ["Reported EPS basis", data => data.reported_eps_basis || data.eps_share_basis || "Unspecified"],
+        ["Reference EPS", data => metric(data.reference_eps_usd_per_share, " USD/share")],
+        ["Reported EPS", data => metric(data.reported_eps_usd_per_share, " USD/share"), "Release evidence",
+            data => data.release_evidence],
+        ["EPS surprise in dollars", data => metric(data.eps_surprise_usd_per_share, " USD/share")],
+        ["EPS surprise", data => metric(data.eps_surprise_pct, "%")],
+        ["Next-close stock return", data => metric(data.stock_return_pct, "%"), "Market evidence",
+            data => data.stock_return_pct != null ? data.market_replay_path : null],
+        ["Return relative to benchmark", data => metric(data.benchmark_relative_pp, " pp") + " · " + data.benchmark],
+    ];
+    for (const [label, getValue, evidenceLabel, evidencePath] of fields) {
+        const row = body.insertRow();
+        const heading = document.createElement("th");
+        heading.scope = "row";
+        heading.textContent = label;
+        row.append(heading);
+        for (const record of records) {
+            const cell = row.insertCell();
+            cell.textContent = getValue(record);
+            const href = evidencePath?.(record);
+            if (href) {
+                const link = document.createElement("a");
+                link.href = href;
+                link.textContent = evidenceLabel;
+                link.setAttribute("aria-label", `${evidenceLabel} for ${eventLabel(record)}`);
+                cell.append(document.createElement("br"), link);
+            }
+        }
+    }
+}
+function updateComparisonChoices() {
+    if (!comparison) return;
+    for (const choice of comparisonChoices) {
+        const selected = choice.value;
+        choice.replaceChildren(new Option("Select an event", ""));
+        for (const [id, {row, data}] of eventRecords) {
+            if (!row.hidden) choice.append(new Option(eventLabel(data), id));
+        }
+        if ([...choice.options].some(option => option.value === selected)) choice.value = selected;
+        choice.disabled = choice.options.length === 1;
+    }
+    comparison.hidden = false;
+    drawComparison();
+}
+function syncComparison() {
+    drawComparison();
+    saveFilters();
+}
+function restoreComparison() {
+    const hash = location.hash;
+    const params = new URLSearchParams(hash.startsWith(filterPrefix) ? hash.slice(filterPrefix.length) : "");
+    for (const [index, choice] of comparisonChoices.entries()) {
+        const id = params.get("event" + (index + 1));
+        choice.value = [...choice.options].some(option => option.value === id) ? id : "";
+    }
+    drawComparison();
+    const link = comparison?.querySelector("[data-comparison-link]");
+    if (link) link.href = location.href;
+}
+for (const choice of comparisonChoices) choice.addEventListener("change", syncComparison);
+comparison?.querySelector("[data-copy-comparison]").addEventListener("click", async () => {
+    const link = comparison.querySelector("[data-comparison-link]");
+    const status = comparison.querySelector("[data-copy-comparison-status]");
+    const url = link.href;
+    try {
+        await navigator.clipboard.writeText(url);
+        if (!link.hidden && link.href === url) status.textContent = "Comparison link copied.";
+    } catch {
+        if (!link.hidden && link.href === url) status.textContent = "Clipboard unavailable. Use Link to this comparison.";
+    }
+});
+for (const button of document.querySelectorAll("[data-jump-comparison]")) {
+    button.addEventListener("click", () => comparison?.querySelector("h2").focus());
+}
+
+for (const point of comparisonPoints) {
+    point.addEventListener("click", event => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        const id = point.dataset.compareId;
+        const chosen = comparisonChoices.find(choice => choice.value === id);
+        if (chosen) chosen.value = "";
+        else (comparisonChoices.find(choice => !choice.value) ?? comparisonChoices[1]).value = id;
+        syncComparison();
+        const detail = point.closest("figure").querySelector(".eps-point-detail");
+        describePoint(event);
+        detail.textContent += chosen ? " · Removed from comparison." : " · Added to comparison.";
+    });
+    point.addEventListener("keydown", event => {
+        if (event.key === " ") {
+            event.preventDefault();
+            point.click();
+        }
+    });
+}
+comparison?.querySelector("[data-clear-comparison]").addEventListener("click", () => {
+    for (const choice of comparisonChoices) choice.value = "";
+    syncComparison();
+    comparisonChoices[0].focus();
+});
+function updateFilteredSummary(counts, epsEvents, relative) {
+    const summary = document.querySelector("[data-filtered-summary]");
+    if (!summary) return;
+    const count = (outcome, direction) => counts.get(`${outcome}:${direction}`) ?? 0;
+    const directions = ["up", "flat", "down", "unavailable"];
+    const beats = directions.reduce((sum, direction) => sum + count("beat", direction), 0);
+    const others = directions.reduce((sum, direction) => sum + count("met", direction) + count("miss", direction), 0);
+    const down = relative ? "underperformed" : "fell";
+    const up = relative ? "outperformed" : "rose";
+    const captions = [
+        [`Beat, then ${down}`, count("beat", "down"), `Of ${beats} EPS beats in this selection`],
+        [`Beat, then ${up}`, count("beat", "up"), `Of ${beats} EPS beats in this selection`],
+        ["Met or missed", others, `${count("met", "down") + count("miss", "down")} ${down}`],
+    ];
+    for (const [index, tile] of Array.from(summary.children).entries()) {
+        const [label, value, detail] = captions[index];
+        tile.querySelector(".nd-label").textContent = label;
+        tile.querySelector("strong").textContent = value;
+        tile.querySelector("small").textContent = detail;
+    }
+    const missing = ["beat", "met", "miss"].reduce((sum, outcome) => sum + count(outcome, "unavailable"), 0);
+    const metric = relative ? "return relative to Nasdaq" : "stock return";
+    document.querySelector("[data-summary-scope]").textContent =
+        `${epsEvents} matching EPS events · ${epsEvents - missing} with observed ${metric}`;
+}
+function updateChartScale(chart, useFullScale) {
+    const plot = chart.querySelector(".plot");
+    const low = Number(useFullScale ? chart.dataset.fullLow : chart.dataset.compactLow);
+    const high = Number(useFullScale ? chart.dataset.fullHigh : chart.dataset.compactHigh);
+    const lane = Number(chart.dataset.lane);
+    const coordinate = value => lane + (100 - lane) * (value - low) / (high - low);
+    plot.style.setProperty("--zero-x", coordinate(0) + "%");
+    const label = value => (value > 0 ? "+" : "") + value + "%";
+    plot.querySelector(".plot-x-low").textContent = label(low);
+    plot.querySelector(".plot-x-high").textContent = label(high);
+    const exceptions = chart.querySelector("[data-axis-exceptions]");
+    const list = exceptions.querySelector("ul");
+    list.replaceChildren();
+    for (const point of plot.querySelectorAll("[data-eps-value]")) {
+        const unavailable = point.dataset.epsValue === "";
+        const value = Number(point.dataset.epsValue);
+        const outside = !unavailable && (value < low || value > high);
+        point.style.setProperty("--x", (unavailable ? 3 : coordinate(Math.min(high, Math.max(low, value)))) + "%");
+        point.toggleAttribute("data-outside-axis", outside);
+        if (!point.hidden && (outside || unavailable)) {
+            const item = document.createElement("li");
+            const link = document.createElement("a");
+            link.href = point.href;
+            link.textContent = point.getAttribute("aria-label");
+            item.append(link);
+            list.append(item);
+        }
+    }
+    exceptions.hidden = list.childElementCount === 0;
 }
 function showMatches() {
     const {issuer, year, quarter} = caseFilters.elements;
@@ -957,8 +1226,11 @@ function showMatches() {
         }
     }
     document.getElementById("case-matches").textContent = events ? `${events} matching events` : "No matching events.";
-    if (epsFilters) document.getElementById("eps-matches").textContent =
-        epsEvents ? `${epsEvents} matching EPS events` : "No matching EPS events.";
+    if (epsFilters) {
+        document.getElementById("eps-matches").textContent =
+            epsEvents ? `${epsEvents} matching EPS event${epsEvents === 1 ? "" : "s"}` : "No matching EPS events.";
+        exportStatus.textContent = "";
+    }
     if (observedReturns) {
         observedReturns.hidden = threshold === 0 || !returns.length;
         if (!observedReturns.hidden) {
@@ -966,10 +1238,23 @@ function showMatches() {
                 + describeIssuerReturns(issuerReturns, countsRelative);
         }
     }
+    updateFilteredSummary(directionCounts, epsEvents, countsRelative);
     if (exportButton) exportButton.disabled = epsEvents === 0;
+    updateComparisonChoices();
     for (const chart of charts) {
         chart.hidden = chart.dataset.returnChart !== returnMetric;
-        chart.querySelector(".eps-plot-empty").hidden = chart.querySelector("[data-eps-point]:not([hidden])") !== null;
+        updateChartScale(chart, epsFilters?.elements.scale.value === "full");
+        const points = chart.querySelectorAll("[data-eps-point]:not([hidden])");
+        const noPercentage = chart.querySelectorAll('[data-eps-value=""]:not([hidden])').length;
+        const noReturn = epsEvents - points.length;
+        const coverage = chart.querySelector(".eps-chart-coverage");
+        coverage.hidden = epsEvents === 0;
+        coverage.textContent = [
+            `${points.length} of ${epsEvents} matching EPS events plotted`,
+            ...(noPercentage ? [`${noPercentage} in the “no %” lane`] : []),
+            ...(noReturn ? [`${noReturn} without the selected return measure`] : []),
+        ].join(" · ");
+        chart.querySelector(".eps-plot-empty").hidden = points.length > 0;
         if (activePoints.get(chart)?.hidden) chart.querySelector(".eps-point-detail").hidden = true;
     }
     if (directionTable) {
@@ -1013,7 +1298,7 @@ for (const form of [caseFilters, epsFilters]) {
     form.addEventListener("change", () => { showMatches(); saveFilters(); });
     form.hidden = false;
 }
-addEventListener("hashchange", () => { restoreFilters(); showMatches(); });
+addEventListener("hashchange", () => { restoreFilters(); showMatches(); restoreComparison(); });
 function syncPills() {
     for (const button of document.querySelectorAll("[data-issuer-choice], [data-chart-choice]")) {
         const selected = button.hasAttribute("data-issuer-choice")
@@ -1030,9 +1315,17 @@ for (const button of document.querySelectorAll("[data-issuer-choice], [data-char
     });
 }
 for (const form of [caseFilters, epsFilters]) form?.addEventListener("change", syncPills);
+document.getElementById("reset-eps")?.addEventListener("click", () => {
+    for (const field of filterFields) field.value = filterDefaults.get(field.name);
+    for (const choice of comparisonChoices) choice.value = "";
+    showMatches();
+    saveFilters();
+    syncPills();
+});
 addEventListener("hashchange", syncPills);
 restoreFilters();
 showMatches();
+restoreComparison();
 syncPills();
 </script>"""
     issuer_options = "".join(f'<option>{escape(issuer)}</option>' for issuer in sorted(issuers))
@@ -1048,11 +1341,40 @@ syncPills();
 <thead><tr><th scope="col">Disclosure</th><th scope="col">Current quarter</th>
 <th scope="col">Prior quarter recast</th></tr></thead><tbody>{body}</tbody></table>
 <p>A recast changes how earlier revenue is classified. Use the recast when comparing across a classification change.</p>"""
+    introduction = '</head><body><main><small>NIGHT DESK</small><h1>Compare earnings replays</h1>'
+    footer = ""
+    all_events_open = all_events_close = ""
+    if review_overview is not None:
+        from .review_theme import DISPLAY_SCRIPT, STYLE, festive_decoration, sidebar
+
+        festive_class = ' class="nd-festive"' if festive else ""
+        introduction = (f'<style>{STYLE}</style></head><body class="nd-review"><div{festive_class}>'
+                        + festive_decoration(festive) + sidebar("compare.html")
+                        + f'<main id="nd-main" tabindex="-1">{review_overview}')
+        footer = "</div>" + DISPLAY_SCRIPT
+        all_events_open = '<details class="nd-card nd-table-fold"><summary>All events as a table</summary>'
+        all_events_close = "</details>"
+    archive_scope = (
+        '<details class="nd-card" id="compare-coverage"><summary>How many events are covered?</summary>'
+        '<dl><dt>Archived replays</dt>'
+        f'<dd data-archive-count="replays">{len(rows)}</dd>'
+        '<dt>Observed stock return</dt>'
+        f'<dd data-archive-count="stock">{observed_stock_cases}</dd>'
+        '<dt>Comparable EPS in USD/share</dt>'
+        f'<dd data-archive-count="eps">{len(eps_rows)}</dd>'
+        '<dt>Percentage EPS surprise</dt>'
+        f'<dd data-archive-count="percentage">{percentage_eps_cases}</dd></dl>'
+        '<p>Stock returns require verified closing prices for the event window. Comparable EPS requires reported EPS '
+        'and a verified pre-release reference with matching units. Percentage surprise also requires a positive '
+        'reference. Compare uses a separate lane for charted events without that percentage.</p>'
+        '<p>These counts cover the full archive. Filtered EPS and return counts are shown with the selection.</p>'
+        '</details>'
+    )
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Earnings comparison · Night Desk</title>
+<title>Earnings comparison · Night Desk</title>{FAVICON}
 <style>
 :root {{background:#161310;color:#f8eee1;font:16px/1.5 system-ui,sans-serif}}
 main {{width:min(62rem,calc(100% - 2rem));margin:3rem auto}}
@@ -1086,18 +1408,19 @@ summary:focus-visible {{outline:3px solid #98562c;outline-offset:3px}}
 .eps-missing-lane {{position:absolute;left:0;top:0;bottom:0;width:6%;background:#a9988115;border-right:1px dashed #a9988160;text-align:center;font: .65rem monospace;white-space:nowrap}}
 .plot-point:focus-visible,.plot-point:hover {{z-index:2}}
 @media(max-width:450px) {{table {{font-size:.83rem}}}}
-</style></head><body><main><small>NIGHT DESK</small><h1>Compare earnings replays</h1>
+</style>{introduction}
+{archive_scope}
 <section class="nd-chart-panel">{charts_markup}</section>
 <section class="nd-chart-data"><h2>Explore the event data</h2><form id="case-filters" hidden>
 <label>Issuer <select name="issuer"><option value="">All issuers</option>{issuer_options}</select></label>
 <label>Release year <select name="year"><option value="">All years</option>{year_options}</select></label>
 <label>Fiscal quarter <select name="quarter"><option value="">All fiscal quarters</option>{quarter_options}</select></label>
 <p role="status" id="case-matches"></p></form>
-<table id="event-comparison"><thead><tr><th scope="col">Event</th><th scope="col">Revenue vs. guidance midpoint (%)</th>
+{all_events_open}<table id="event-comparison"><thead><tr><th scope="col">Event</th><th scope="col">Revenue vs. guidance midpoint (%)</th>
 <th scope="col">Window return (%)</th><th scope="col">Vs. {escape(benchmark or "")} (pp)</th></tr></thead>
-<tbody>{"".join(rows)}</tbody></table>
+<tbody>{"".join(rows)}</tbody></table>{all_events_close}
 <p>Each market page shows the two regular closes used for that event. The window can include additional news.</p>
 {eps}
 {hyperscale}
-</section></main>{filters_script}</body></html>""", encoding="utf-8")
+</section></main>{filters_script}{footer}</body></html>""", encoding="utf-8", newline="\n")
     return destination

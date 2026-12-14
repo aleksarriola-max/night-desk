@@ -1,7 +1,18 @@
 """Shared presentation for the static Night Desk review."""
 from datetime import datetime
 from html import escape
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
+
+
+_LAMP_ICON = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+    '<rect width="32" height="32" rx="7" fill="#1e1918"/>'
+    '<path d="M20 26H9m8 0-4-9 5-7" fill="none" stroke="#ecc06b" stroke-width="2.5" stroke-linecap="round"/>'
+    '<path d="m14 7 8-3 4 10-10 3z" fill="#ffd88b"/>'
+    '</svg>'
+)
+FAVICON = f'<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,{quote(_LAMP_ICON, safe="")}">'
 
 
 STYLE = """
@@ -32,6 +43,20 @@ body.nd-review{margin:0;background:radial-gradient(ellipse at 69% -20%,#2c2017,t
 .nd-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:2rem;margin-bottom:1.65rem}.nd-hero p{max-width:32rem;margin:0;color:var(--muted)}
 .nd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1rem;margin:1.25rem 0}
 .nd-grid.nd-two{grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))}
+.nd-review #micron-explorer:not([hidden]){display:grid;gap:.7rem;margin-top:1.25rem;padding-top:1.15rem;border-top:1px solid var(--line)}
+.nd-review #micron-explorer :is(h3,p){margin:0}
+.nd-review #micron-explorer label{font-weight:650}
+.nd-review #micron-eps{box-sizing:border-box;min-height:2.75rem;width:min(100%,14rem);padding:.5rem .75rem;border:1px solid #846d5e;border-radius:.5rem;background:#161210;color:var(--paper);font:inherit}
+.nd-review #micron-eps:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.nd-review #micron-eps[aria-invalid=true]{border-color:#efa49a}
+.nd-review [data-share-fallback] input{box-sizing:border-box;display:block;min-height:2.75rem;width:100%;max-width:32rem;padding:.5rem .75rem;border:1px solid #846d5e;border-radius:.5rem;background:#161210;color:var(--paper);font:inherit}
+.nd-micron-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.nd-review .nd-micron-actions button{min-height:2.75rem;padding:.45rem .75rem;border:1px solid #846d5e;border-radius:.5rem;font:inherit}
+.nd-review .nd-micron-actions button[aria-pressed=true]{background:var(--gold);color:#181410;border-color:var(--gold)}
+.nd-review #micron-explorer-result{display:block;background:#211a17;border-left:3px solid var(--gold);padding:.75rem .9rem;border-radius:.35rem}
+@media(max-width:32rem){.nd-micron-actions button{flex:1 1 100%;text-align:left}}
+.nd-fork-diagram{display:block;color:var(--gold);margin-block:.75rem .25rem}
+@media(max-width:64rem){.nd-fork-diagram{display:none}}
 .nd-card,.nd-review .sealed-scenarios article{padding:1.35rem;background:var(--card);border:1px solid var(--line);border-radius:1rem;min-width:0}
 .nd-review .sealed-scenarios{list-style:none;padding:0}.nd-review .sealed-scenarios li+li{margin-top:1rem}
 .nd-card h2,.nd-card h3{margin:.3rem 0 .65rem}.nd-card p{margin:.55rem 0}.nd-card .nd-value{font:2.55rem/1 var(--display);color:var(--paper);display:block;margin:.35rem 0}
@@ -41,6 +66,11 @@ body.nd-review{margin:0;background:radial-gradient(ellipse at 69% -20%,#2c2017,t
 .nd-review .nd-light{background:var(--paper);color:#241a16}.nd-light h2{margin:.25rem 0}.nd-review .nd-light .nd-stamp,.nd-light .nd-label{color:#963936}
 .nd-review .nd-card pre{overflow:auto}.nd-review .nd-card td,.nd-review .nd-card th{border-color:var(--line)}
 .nd-review time,.nd-review code{font-variant-numeric:tabular-nums}.nd-review time{white-space:normal}
+#micron-checkpoint-forks .nd-fork-table table{min-width:38rem;table-layout:auto;overflow-wrap:normal}
+#reader-visibility .nd-reader-table table{min-width:36rem;table-layout:auto;overflow-wrap:normal}
+.nd-proof .nd-workload-table table{min-width:54rem;table-layout:auto;overflow-wrap:normal}
+.nd-review .nd-proof-scroll-hint{display:none}
+@media(max-width:1050px){.nd-review .nd-proof-scroll-hint{display:block}}
 .nd-review .nd-table{overflow-x:auto;max-width:100%;margin:.7rem 0}.nd-review a[aria-current=step]{background:#e8b85a;color:#201711}
 .nd-review .nd-stepper{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem}.nd-stepper a{border:1px solid var(--line);padding:.7rem;border-radius:.65rem;text-decoration:none;overflow-wrap:anywhere}
 .nd-review .nd-stepper a[aria-current=step]{color:#201711}.nd-stepper small{display:block;line-height:1.3;font-size:.8rem}
@@ -55,6 +85,7 @@ body.nd-review{margin:0;background:radial-gradient(ellipse at 69% -20%,#2c2017,t
 .nd-review .plot-point[data-issuer=AMD]{background:#e59a94;box-shadow:0 0 0 1px #e59a94}
 .nd-review .plot-point[data-issuer=AVGO]{background:#a8bbd9;box-shadow:0 0 0 1px #a8bbd9}
 .nd-review .plot-point[data-issuer=MU]{background:#f7dc9a;box-shadow:0 0 0 1px #f7dc9a}
+.nd-review .plot .plot-point[data-compared]{outline:3px solid var(--paper);outline-offset:4px;z-index:2}
 .nd-review .plot-point[data-issuer=NVDA][data-year="2026"][data-quarter="Q3"]{outline:2px solid var(--paper);outline-offset:2px}
 .nd-review .nd-hero-image{display:block;width:100%;height:auto;border-radius:1rem;border:1px solid var(--line);margin:1rem 0}
 .nd-review .nd-card label,.nd-review .controls label{color:var(--paper)}
@@ -76,6 +107,8 @@ radial-gradient(4px 5px at 133px 17px,#f7dc9a 85%,transparent 100%) 0 0/144px 31
 .nd-hero h1{font-size:clamp(3.5rem,5.5vw,5.2rem)}
 .nd-hero p{line-height:1.55}
 .nd-review .nd-status{display:grid;grid-template-columns:auto 1fr;column-gap:.55rem;text-decoration:none;color:var(--sage);min-width:min(23rem,100%);box-sizing:border-box}
+.nd-review .nd-status[data-coverage="partial"]{color:var(--gold)}
+.nd-review .nd-status[data-coverage="unavailable"]{color:var(--muted)}
 .nd-status span{grid-row:span 2}.nd-status small{font-family:ui-monospace,monospace;color:var(--muted)}
 .nd-review .nd-coverage{grid-template-columns:repeat(4,minmax(0,1fr))}
 .nd-coverage .nd-card{min-height:5.8rem}.nd-status-key b{color:var(--sage)}.nd-status-key div:nth-child(3) b{color:var(--gold)}
@@ -85,7 +118,10 @@ radial-gradient(4px 5px at 133px 17px,#f7dc9a 85%,transparent 100%) 0 0/144px 31
 .nd-featured h2{font-size:clamp(2rem,3vw,2.55rem);max-width:22ch;line-height:1.02}
 .nd-featured .nd-card:first-child h2,.nd-featured .nd-card:first-child>p{max-width:64%}
 .nd-featured .nd-envelope{position:absolute;top:2.8rem;right:1.5rem;width:22%;margin:0}
-.nd-envelope{background:linear-gradient(90deg,transparent 46%,#ca5551 46% 54%,transparent 54%),linear-gradient(0deg,transparent 44%,#ca5551 44% 56%,transparent 56%),linear-gradient(35deg,transparent 49%,#d8c9ae 50%,transparent 51%),linear-gradient(-35deg,transparent 49%,#d8c9ae 50%,transparent 51%),#f0e6d2;display:grid;place-items:center;border-color:#e3d6bb;box-shadow:1px 14px 24px #0005;color:#735223}
+.nd-review .nd-featured a.nd-envelope{min-height:44px;color:#4b3518;text-decoration:none}
+.nd-review .nd-featured a.nd-envelope:is(:hover,:focus-visible){outline:2px solid var(--gold);outline-offset:4px}
+
+.nd-envelope{background:linear-gradient(90deg,transparent 46%,#ca5551 46% 54%,transparent 54%),linear-gradient(0deg,transparent 44%,#ca5551 44% 56%,transparent 56%),linear-gradient(35deg,transparent 49%,#d8c9ae 50%,transparent 51%),linear-gradient(-35deg,transparent 49%,#d8c9ae 50%,transparent 51%),#f0e6d2;display:grid;place-items:center;border-color:#e3d6bb;box-shadow:1px 14px 24px #0005;color:#4b3518}
 .nd-envelope::after{content:none}
 .nd-envelope i{display:grid;place-items:center;width:24%;aspect-ratio:1;border-radius:49%;background:#d4a34e;box-shadow:inset 0 0 0 3px #b17e3290;font:clamp(.65rem,1.8vw,1.45rem) var(--display)}
 .nd-countdown,.nd-seal-action{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
@@ -123,6 +159,11 @@ radial-gradient(4px 5px at 133px 17px,#f7dc9a 85%,transparent 100%) 0 0/144px 31
 .nd-review .nd-light h2{font-size:clamp(2.2rem,4vw,3.1rem);max-width:34ch;margin:.65rem 0 1rem}
 .nd-light mark{background:linear-gradient(transparent 62%,#f2d481 62%);color:inherit}
 .nd-light em{color:#a14440}
+.nd-proof-index ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.35rem 1rem;margin:0;padding:0;list-style:none}
+.nd-proof-index a{display:flex;align-items:center;justify-content:space-between;gap:.75rem;min-height:2.75rem;padding:.45rem .65rem;border-radius:.45rem}
+.nd-proof-index a:hover,.nd-proof-index a:focus-visible{background:#30241d}
+.nd-proof-index a span{flex:none;color:var(--gold)}
+.nd-proof[id],.nd-review #verification-receipts,.nd-review #micron-lab,.nd-review #eps-side-by-side h2{scroll-margin-top:8rem}
 .nd-proof-flow{display:grid;grid-template-columns:1fr .8fr 1.25fr;gap:2.5rem;align-items:center;margin:2rem 1rem}
 .nd-process{display:grid;gap:1.05rem}.nd-process>div,.nd-verified{padding:1rem;border:1px solid #55443a;border-radius:.8rem;background:#171310}
 .nd-process small,.nd-verified small{display:block;color:var(--gold);font:700 .72rem ui-monospace,monospace}
@@ -153,6 +194,17 @@ radial-gradient(4px 5px at 133px 17px,#f7dc9a 85%,transparent 100%) 0 0/144px 31
 .nd-envelope i{white-space:nowrap;overflow-wrap:normal;font-size:clamp(.55rem,1.5vw,1.35rem)}
 .nd-featured .nd-envelope i{font-size:.83rem}
 .nd-review .nd-card.nd-time-machine,.nd-review .nd-card.nd-proof,.nd-review .nd-card.nd-brief{background:var(--card)}
+.nd-phase-chart{margin:1.25rem 0;padding:1rem;background:var(--ink);border:1px solid var(--line);border-radius:.65rem}
+.nd-phase-chart figcaption{font-weight:700}.nd-phase-chart p{margin:.25rem 0;color:var(--muted)}
+.nd-phase-chart :is(ol,ul){list-style:none;padding:0}
+.nd-phase-key{display:flex;flex-wrap:wrap;gap:.35rem 1rem}
+.nd-phase-key li{display:flex;gap:.35rem;align-items:center}.nd-phase-key span{display:inline-block;width:.75rem;height:.75rem;border-radius:.2rem}
+.nd-phase-bars li{display:grid;grid-template-columns:minmax(9rem,1fr) minmax(0,3fr) auto;gap:.6rem;align-items:center;margin:.65rem 0}
+.nd-phase-bars strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+.nd-phase-track{display:flex;height:.85rem;background:var(--line);border-radius:.35rem;overflow:hidden}
+.nd-phase-detect{background:var(--gold)}.nd-phase-replay{background:var(--sage)}.nd-phase-verify{background:var(--coral)}
+@media(max-width:500px){.nd-phase-bars li{grid-template-columns:minmax(0,1fr) auto}.nd-phase-track{grid-column:1/-1;grid-row:2}}
+
 .nd-review .nd-chart-panel{background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:1.1rem 1.45rem}
 .nd-chart-panel .nd-plot-header{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;justify-content:space-between}
 .nd-review .nd-plot-header h2{font:700 .75rem/1.5 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0}
@@ -178,6 +230,20 @@ body:has(.nd-landing) .nd-snow{display:none}
 @media(prefers-reduced-motion:no-preference){.nd-snow{animation:nd-snow-drift 2s ease-out both}@keyframes nd-snow-drift{from{transform:translateY(-14px);opacity:.15}to{transform:none;opacity:.38}}}
 @media(prefers-reduced-motion:reduce){.nd-snow{display:none}}
 @media(max-width:760px){.nd-review .nd-sidebar nav{display:flex}.nd-review .nd-sidebar h2{display:none}.nd-review .nd-plot-header button{padding:.4rem .52rem}.nd-snow{display:none}}
+.nd-review .nd-sidebar .nd-mobile-nav{display:none}
+.nd-review :is(a,button,summary,input,select):focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media(max-width:760px){
+.nd-review .nd-sidebar .nd-desktop-nav{display:none}
+.nd-review .nd-sidebar .nd-mobile-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.25rem}
+.nd-mobile-nav details{display:contents}
+.nd-mobile-nav :is(a,summary){display:flex;align-items:center;justify-content:center;min-height:44px}
+.nd-mobile-nav summary{cursor:pointer;color:var(--paper);border-radius:.6rem}
+.nd-mobile-nav details[open] summary{background:#2d2421}
+.nd-mobile-nav summary[aria-current]{box-shadow:inset 0 -2px var(--gold)}
+.nd-mobile-nav .nd-mobile-extra{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.nd-mobile-nav details:not([open]) .nd-mobile-extra{display:none}
+.nd-mobile-nav .nd-mobile-extra a{text-align:left;justify-content:flex-start}
+}
 @media(max-width:980px){.nd-review .nd-coverage{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){
 .nd-review main{padding-top:1.35rem}
@@ -202,7 +268,55 @@ body:has(.nd-landing) .nd-snow{display:none}
 
 from nightdesk.review_polish_style import POLISH_STYLE  # noqa: E402
 
-STYLE += POLISH_STYLE
+STYLE += POLISH_STYLE + '''
+.nd-review [data-quiet-toggle]{padding:.55rem .7rem;color:var(--paper);background:transparent;border:1px solid var(--line);border-radius:.55rem;font:inherit;cursor:pointer}
+.nd-review .nd-desktop-nav [data-quiet-toggle]{margin:.7rem .6rem 0}
+.nd-review .nd-mobile-extra [data-quiet-toggle]{grid-column:1/-1;min-height:44px;margin-top:.35rem}
+html[data-quiet] body.nd-review :is(.nd-snow,.nd-garland,.nd-treat){display:none!important}
+html[data-quiet] body.nd-review :is(.nd-festive,.nd-living-cover) *{animation:none!important;transition:none!important}
+html[data-review-background] body.nd-review :is(.nd-festive,.nd-living-cover) *{animation-play-state:paused!important}
+'''
+
+DISPLAY_SCRIPT = """
+<script>
+(() => {
+  const root = document.documentElement;
+  const key = 'night-desk.quiet-display.v1';
+  const controls = [...document.querySelectorAll('[data-quiet-toggle]')];
+  let enabled = false;
+  try { enabled = localStorage.getItem(key) === '1'; } catch {}
+  function sync() {
+    root.toggleAttribute('data-quiet', enabled);
+    for (const button of controls) {
+      button.hidden = false;
+      button.setAttribute('aria-pressed', String(enabled));
+    }
+  }
+  for (const button of controls) button.addEventListener('click', () => {
+    enabled = !enabled;
+    try { localStorage.setItem(key, enabled ? '1' : '0'); } catch {}
+    sync();
+  });
+  window.addEventListener('storage', event => {
+    if (event.key !== key && event.key !== null) return;
+    enabled = event.newValue === '1';
+    sync();
+  });
+  const more = document.querySelector('.nd-mobile-nav details');
+  more?.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !more.open) return;
+    event.preventDefault();
+    more.open = false;
+    more.querySelector('summary').focus();
+  });
+  function syncVisibility() { root.toggleAttribute('data-review-background', document.hidden); }
+  document.addEventListener('visibilitychange', syncVisibility);
+  syncVisibility();
+  sync();
+})();
+</script>
+"""
+
 
 
 def display_time(value):
@@ -215,25 +329,39 @@ def sidebar(active="", *, sections=True):
                          ("earnings-week.html", "Earnings week"))),
               ("Research", (("replays.html", "Earnings replays"), ("sealed.html", "Sealed before release"),
                             ("compare.html", "Compare events"))),
-              ("Trust", (("agent.html", "Ask your agent"), ("proof.html", "Proof on Archil")))] if sections else []
+              ("Trust", (("ask.html", "Ask Night Desk"), ("proof.html", "Proof on Archil")))] if sections else []
+    def link(href, label):
+        current = ' aria-current="page"' if href == active else ""
+        return f'<a href="{href}"{current}>{label}</a>'
+
+    quiet_toggle = '<button type="button" data-quiet-toggle aria-pressed="false" hidden>Reduce decorations</button>'
     links = []
     for title, pages in groups:
         links.append(f"<h2>{title}</h2>")
-        for href, label in pages:
-            current = ' aria-current="page"' if href == active else ""
-            links.append(f'<a href="{href}"{current}>{label}</a>')
+        links.extend(link(href, label) for href, label in pages)
+    mobile = ""
+    if sections:
+        more = (("morning-brief.html", "Morning brief"), ("sealed.html", "Sealed before release"),
+                ("compare.html", "Compare events"), ("proof.html", "Proof on Archil"), ("ask.html", "Ask Night Desk"))
+        current = ' aria-current="true"' if any(href == active for href, _ in more) else ""
+        mobile = (
+            '<nav class="nd-mobile-nav" aria-label="Night Desk navigation">'
+            + link("review.html", "Tonight") + link("earnings-week.html", "Week") + link("replays.html", "Replays")
+            + f'<details><summary{current}>More</summary><div class="nd-mobile-extra">'
+            + "".join(link(href, label) for href, label in more) + quiet_toggle + "</div></details></nav>"
+        )
     return ('<a class="nd-skip" href="#nd-main">Skip to content</a><aside class="nd-sidebar">'
             '<a class="nd-brand" href="hero.html">Night Desk</a>'
-            f'<nav aria-label="Night Desk navigation">{"".join(links)}</nav></aside>')
+            f'<nav class="nd-desktop-nav" aria-label="Night Desk navigation">{"".join(links)}{quiet_toggle if sections else ""}</nav>{mobile}</aside>')
 
 
 def festive_decoration(festive):
     return '<div class="nd-garland" aria-hidden="true"></div><div class="nd-snow" aria-hidden="true"></div>' if festive else ""
 
 
-def document(title, content, active, *, festive=False, script=""):
+def document(title, content, active, *, festive=False, script="", extra_style="", leading_style=""):
     decoration = festive_decoration(festive)
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" '
-            f'content="width=device-width,initial-scale=1"><title>{escape(title)} · Night Desk</title>'
-            f'<style>{STYLE}</style></head><body class="nd-review"><div class="{"nd-festive" if festive else ""}">'
-            f'{decoration}{sidebar(active)}<main id="nd-main" tabindex="-1">{content}</main></div>{script}</body></html>')
+            f'content="width=device-width,initial-scale=1"><title>{escape(title)} · Night Desk</title>{FAVICON}'
+            f'<style>{leading_style}{STYLE}{extra_style}</style></head><body class="nd-review"><div class="{"nd-festive" if festive else ""}">'
+            f'{decoration}{sidebar(active)}<main id="nd-main" tabindex="-1">{content}</main></div>{script}{DISPLAY_SCRIPT}</body></html>')

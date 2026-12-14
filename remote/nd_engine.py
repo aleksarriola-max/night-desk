@@ -29,6 +29,30 @@ def mk(kind, t, text, evidence, data, marks=None):
     return {"id": cid, "kind": kind, "ticker": t, "text": text, "evidence": evidence, "data": data, "marks": marks or {}}
 
 
+def public_filing_changes(claims):
+    """Project independently verified filing claims without exposing raw evidence text."""
+    indexes = {}
+    changes = []
+    for claim in claims:
+        if claim["kind"] not in {"new_filing", "filing_high"}:
+            continue
+        ticker = claim["ticker"]
+        if ticker not in indexes:
+            indexes[ticker] = F.load_index(ticker)
+        data = claim["data"]
+        indexed = indexes[ticker].get(data["acc"])
+        if not indexed or not indexed[1].get("url"):
+            continue
+        evidence = claim["evidence"][-1]
+        changes.append({
+            "ticker": ticker, "kind": claim["kind"], "accession": data["acc"],
+            "form": data["form"], "filed": data["filed"], "source_url": indexed[1]["url"],
+            "filing_sha256": data["sha256"], "line": evidence["line"],
+            "line_sha256": evidence["line_sha256"],
+        })
+    return changes
+
+
 def fmt_refs(evidence):
     by = {}
     for e in evidence:
@@ -831,6 +855,9 @@ def calculate_night(day=None, no_write=False, coverage_id=None, attempt_id=None)
     res = {"ok": True, "date": day, "run_ts": run_ts, "tickers": len(wl), "names": names, "changes": len(ok_changes), "setups": len(ok_setups),
            "dropped": dropped, "wrote": False, "brief": brief, "claims": ok_changes + ok_setups, "notes": notes,
            "series": series_for(sorted({c["ticker"] for c in ok_setups}))}
+    public_changes = public_filing_changes(ok_changes)
+    if public_changes:
+        res["public_filing_changes"] = public_changes
     if no_write:
         return res
     result_path = f"attempts/completed/{attempt_id}.json" if attempt_id else None

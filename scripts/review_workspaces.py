@@ -1,23 +1,100 @@
 """Build the sourced earnings calendar and browser-local watchlist views."""
 
-from datetime import UTC, date, datetime
+import json
+from base64 import b64encode
+from hashlib import sha256
+from datetime import UTC, date, datetime, timedelta
 from html import escape
 from itertools import groupby
+from pathlib import Path
+from re import fullmatch
+from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
+from nightdesk.calendar_sources import DISCOVERY_INDEXES, ISSUER_HOSTS
 from nightdesk.review_theme import display_time, document
+from scripts.review_nightly import FRESHNESS_SCRIPT, coverage_gaps
 
 
-# Times are the publisher-announced conference calls, in New York time.
-EVENTS = (
-    ("ORCL", "Oracle", "Q2 FY2027", "2026-12-14T17:00:00-05:00", "Results after market close",
-     "https://investor.oracle.com/investor-news/news-details/2026/Oracle-Sets-the-Date-for-its-Second-Quarter-Fiscal-Year-2027-Earnings-Announcement/"),
-    ("ACN", "Accenture", "Q1 FY2027", "2026-12-17T08:00:00-05:00", "Results before the call",
-     "https://newsroom.accenture.com/news/2026/accenture-to-announce-first-quarter-fiscal-2027-results"),
-    ("MU", "Micron Technology", "Q1 FY2027", "2026-12-17T16:30:00-05:00", "Historical EPS scenarios available",
-     "https://investors.micron.com/news/press-release/2026/Micron-Technology-to-Report-Fiscal-First-Quarter-Results-on-December-17-2026/"),
-    ("NKE", "Nike", "Q2 FY2027", "2026-12-17T17:00:00-05:00", "Results scheduled around 4:15 PM ET",
-     "https://investors.nikeinc.com/investors/news-events-and-reports/investor-news/investor-news-details/2026/NIKE-Inc--Announces-Second-Quarter-Fiscal-2027-Earnings-and-Conference-Call/default.aspx"),
-)
+CALENDAR = Path(__file__).resolve().parents[1] / "examples/earnings-calendar.json"
+
+
+def load_calendar(path=CALENDAR):
+    feed = json.loads(path.read_bytes())
+    calendar_events(feed)
+    return feed
+
+
+DISCOVERY_LABELS = {
+    "index_checked": "Announcement links reviewed",
+    "no_parseable_links": "No scheduling announcement links found",
+    "index_unavailable": "Issuer index unavailable",
+}
+
+
+def calendar_discovery(feed):
+    if "discovery" not in feed:
+        return ""
+    report = feed["discovery"]
+    checked = report["checked_at"]
+    if datetime.fromisoformat(checked).utcoffset() is None:
+        raise ValueError("Calendar discovery time requires a timezone")
+    issuers = {event["ticker"]: event["issuer"] for event in feed["events"]}
+    seen = set()
+    rows = []
+    for source in report["issuers"]:
+        ticker, status = source["ticker"], source["status"]
+        if ticker not in issuers or ticker in seen or status not in DISCOVERY_LABELS:
+            raise ValueError("Invalid or duplicate calendar discovery source")
+        seen.add(ticker)
+        index_url = source.get("index_url", DISCOVERY_INDEXES.get(ticker))
+        link = ""
+        if index_url:
+            url = urlsplit(index_url)
+            if url.scheme != "https" or url.netloc != ISSUER_HOSTS.get(ticker):
+                raise ValueError("Invalid calendar discovery index URL")
+            link = (f' · <a aria-label="Open {escape(issuers[ticker], quote=True)} announcement index" '
+                    f'href="{escape(index_url, quote=True)}">Open index</a>')
+        rows.append(f'<li><strong>{escape(ticker)}</strong> · {DISCOVERY_LABELS[status]}{link}</li>')
+    if not rows:
+        return ""
+    return (
+        '<details class="nd-card"><summary>Coverage of new call discovery</summary>'
+        f'<p>Issuer indexes checked <time datetime="{escape(checked)}">{display_time(checked)}</time>. '
+        'Known calls are confirmed separately against their announcements.</p>'
+        f'<ul>{"".join(rows)}</ul></details>'
+    )
+
+
+def calendar_events(feed):
+    if feed["schema"] != 1 or feed["timezone"] != "America/New_York":
+        raise ValueError("Unsupported earnings calendar schema or timezone")
+    seen = set()
+    events = []
+    zone = ZoneInfo(feed["timezone"])
+    for row in feed["events"]:
+        ticker, issuer, period, when, note, url = (
+            row[key] for key in ("ticker", "issuer", "period", "call_at", "release_note", "source_url")
+        )
+        call = datetime.fromisoformat(when)
+        source = urlsplit(url)
+        identity = ticker, period
+        if (not fullmatch(r"[A-Z][A-Z0-9.\-]{0,11}", ticker)
+                or not fullmatch(r"Q[1-4] FY[0-9]{4}", period) or not issuer.strip()
+                or call.utcoffset() is None or call.astimezone(zone).isoformat() != call.isoformat()
+                or source.scheme != "https" or not source.hostname or source.username
+                or identity in seen
+                or row.get("release_window", "") not in {"", "before-call", "before-open", "after-close"}):
+            raise ValueError(f"Invalid or duplicate earnings call for {identity}")
+        checks = {key: datetime.fromisoformat(row[key]) for key in ("checked_at", "last_failed_check_at") if key in row}
+        if any(value.utcoffset() is None for value in checks.values()):
+            raise ValueError(f"Invalid calendar source check time for {identity}")
+        if len(checks) == 2 and checks["last_failed_check_at"] <= checks["checked_at"]:
+            raise ValueError(f"Calendar failure must follow the last confirmation for {identity}")
+        seen.add(identity)
+        events.append((ticker, issuer, period, when, note, url))
+    return sorted(events, key=lambda event: event[3])
+
 
 STYLE = """
 .nd-review [hidden]{display:none!important}
@@ -29,9 +106,30 @@ STYLE = """
 .nd-workspace button{border:1px solid #61473e;border-radius:.55rem;padding:.48rem .72rem;font:inherit;cursor:pointer}
 .nd-workspace button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
 .nd-workspace button:focus-visible,.nd-watch-panel input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.nd-desk-start{display:flex;flex-wrap:wrap;gap:.45rem}.nd-desk-start button{min-height:44px}
+.nd-workspace .nd-daily-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin:.8rem 0}
+.nd-workspace .nd-daily-actions a{min-height:44px;display:inline-flex;align-items:center}
 .nd-watch-list{display:flex;gap:.45rem;flex-wrap:wrap;width:100%}.nd-watch-list button{border-radius:2rem}
+.nd-watch-panel [data-watch-backup]{width:100%}.nd-watch-panel [data-watch-backup] input{width:min(100%,16rem)}
 .nd-watch-feedback{flex-basis:100%;margin:0;font-size:.87rem;color:var(--muted)}
+.nd-workspace [data-week-nav]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.5rem;margin-bottom:.9rem}
+.nd-workspace [data-week-nav] a{display:grid;align-content:center;min-height:44px;padding:.45rem .65rem;border:1px solid var(--line);border-radius:.55rem;background:var(--card);text-decoration:none;line-height:1.25}
+.nd-workspace [data-week-nav] a:hover{border-color:var(--gold)}
+.nd-workspace [data-week-nav] time{font-size:.82rem;color:var(--muted)}
+.nd-workspace [data-week-jump]{display:flex;flex-wrap:wrap;align-items:end;gap:.65rem 1rem}
+.nd-workspace [data-week-jump] label{display:grid;gap:.3rem;min-width:0;font-size:.9rem}
+.nd-workspace [data-week-jump] :is(input[type=date],select,button){box-sizing:border-box;min-height:44px;max-width:100%;padding:.42rem .6rem;border:1px solid #61473e;border-radius:.55rem;background:var(--card);color:var(--paper);font:inherit;color-scheme:dark}
+.nd-workspace [data-week-jump] label:has([data-device-times]){display:flex;align-items:center;min-height:44px;gap:.5rem}
+.nd-workspace [data-week-jump] input[type=checkbox]{width:1rem;height:1rem;accent-color:var(--gold)}
+.nd-workspace [data-week-nav] a:focus-visible,.nd-workspace [data-week-jump] :is(input,select):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.nd-workspace .nd-week-results{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.25rem .75rem;margin:.9rem 0 1rem}
+.nd-workspace .nd-week-results p{margin:0}
+.nd-workspace [data-jump-calls]{display:inline-flex;align-items:center;min-height:44px}
+.nd-workspace [data-export-agenda]{min-height:44px}
 .nd-agenda-day{margin:1.4rem 0}.nd-agenda-day h2{font-size:2rem}
+.nd-agenda-day h2[id]{scroll-margin-top:8rem}
+.nd-workspace [data-evidence-heading],.nd-workspace :is(#nightly-filings,#historical-eps,#archived-research-brief){scroll-margin-top:8rem}
+.nd-workspace [data-visit-links] a{display:inline-flex;align-items:center;min-height:44px}
 .nd-workspace .nd-agenda-event{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;align-items:center;gap:1rem;margin:.65rem 0;background:var(--card)}
 .nd-agenda-event h3{margin:.25rem 0;font-size:1.75rem}
 .nd-agenda-event small{display:block}.nd-agenda-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
@@ -41,154 +139,349 @@ STYLE = """
 @media(max-width:760px){.nd-workspace .nd-agenda-event{grid-template-columns:1fr}.nd-agenda-event details{grid-column:auto}}
 """
 
-SCRIPT = """
-<script>
-const workspace = document.querySelector('.nd-workspace');
-const storageKey = 'night-desk.watchlist.v1';
-const panel = workspace.querySelector('[data-watch-panel]');
-const form = panel.querySelector('form');
-const filter = panel.querySelector('[data-filter-watch]');
-const status = panel.querySelector('[role=status]');
-const list = panel.querySelector('[data-watch-list]');
-const rows = [...workspace.querySelectorAll('[data-watch-row]')];
-const empty = workspace.querySelector('[data-watch-empty]');
-const pattern = /^[A-Z][A-Z0-9.-]{0,11}$/;
-let saved = new Set();
-let canSave = true;
-try {
-  const parsed = JSON.parse(localStorage.getItem(storageKey) || '[]');
-  if (Array.isArray(parsed)) saved = new Set(parsed.filter(value => typeof value === 'string' && pattern.test(value)));
-} catch (error) { canSave = false; }
-let watchOnly = new URL(location.href).searchParams.get('watch') === '1';
+WORKSPACE_SCRIPT = Path(__file__).with_name("review_workspace.js").read_text(encoding="utf-8")
 
-function render(message = '') {
-  list.replaceChildren();
-  for (const ticker of [...saved].sort()) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.dataset.watchToggle = ticker;
-    button.setAttribute('aria-label', 'Unfollow ' + ticker);
-    button.textContent = ticker + ' ×';
-    list.append(button);
-  }
-  filter.setAttribute('aria-pressed', String(watchOnly));
-  let visible = 0;
-  for (const row of rows) {
-    const ticker = row.dataset.watchRow;
-    const following = saved.has(ticker);
-    row.hidden = watchOnly && !following;
-    if (!row.hidden) visible++;
-    const toggle = row.querySelector('[data-watch-toggle]');
-    toggle.setAttribute('aria-pressed', String(following));
-    toggle.textContent = following ? 'Following ' + ticker : 'Follow ' + ticker;
-  }
-  for (const day of workspace.querySelectorAll('[data-agenda-day]')) {
-    day.hidden = !day.querySelector('[data-watch-row]:not([hidden])');
-  }
-  empty.hidden = !watchOnly || visible > 0;
-  status.textContent = [message, saved.size + ' followed', ...(canSave ? [] : ['Saved for this page only'])].filter(Boolean).join(' · ');
-}
-
-function change(ticker, following) {
-  following ? saved.add(ticker) : saved.delete(ticker);
-  try { localStorage.setItem(storageKey, JSON.stringify([...saved])); }
-  catch (error) { canSave = false; }
-  render(following ? 'Following ' + ticker : 'Unfollowed ' + ticker);
-}
-form.addEventListener('submit', event => {
-  event.preventDefault();
-  const input = form.querySelector('input');
-  const ticker = input.value.trim().toUpperCase();
-  if (!pattern.test(ticker)) { render('Enter a ticker such as MU or BRK.B'); input.focus(); return; }
-  change(ticker, true);
-  input.value = '';
-  input.focus();
-});
-workspace.addEventListener('click', event => {
-  const toggle = event.target.closest('[data-watch-toggle]');
-  if (toggle) {
-    const ticker = toggle.dataset.watchToggle;
-    const removedFromList = list.contains(toggle);
-    change(ticker, !saved.has(ticker));
-    if (removedFromList || toggle.closest('[hidden]')) form.querySelector('input').focus();
-  }
-});
-filter.addEventListener('click', () => {
-  watchOnly = !watchOnly;
-  const url = new URL(location.href);
-  if (watchOnly) url.searchParams.set('watch', '1'); else url.searchParams.delete('watch');
-  history.replaceState(null, '', url);
-  render();
-});
-workspace.querySelector('[data-clear-filter]').addEventListener('click', () => { filter.click(); filter.focus(); });
-panel.hidden = false;
-for (const button of workspace.querySelectorAll('[data-watch-toggle]')) button.hidden = false;
-render();
-</script>
-"""
+WORKSPACE_SCRIPT_NAME = "workspace-" + sha256(WORKSPACE_SCRIPT.encode("utf-8")).hexdigest()[:16] + ".js"
+WORKSPACE_SCRIPT_TAG = f'<script src="{WORKSPACE_SCRIPT_NAME}"></script>'
 
 
-def watch_controls():
+def watch_controls(*, filterable=True):
     return (
         '<section class="nd-card nd-watch-panel" data-watch-panel hidden><div><h2>Your watchlist</h2>'
-        '<small>Saved in this browser.</small></div><form><label for="watch-ticker">Ticker</label>'
+        '<small data-watch-storage></small></div><form><label for="watch-ticker">Ticker</label>'
         '<input id="watch-ticker" name="ticker" placeholder="e.g. MU" maxlength="12" required>'
         '<button type="submit">Follow ticker</button></form>'
-        '<button type="button" data-filter-watch aria-pressed="false">Following only</button>'
-        '<div class="nd-watch-list" data-watch-list></div><p class="nd-watch-feedback" role="status"></p></section>'
+        + ('<button type="button" data-filter-watch aria-pressed="false">Following only</button>' if filterable else '')
+        + '<button type="button" data-watch-undo hidden>Undo unfollow</button>'
+        '<details data-watch-backup><summary>Move watchlist between devices</summary>'
+        '<p>Import adds tickers to your current watchlist.</p>'
+        '<button type="button" data-watch-export>Export watchlist</button> '
+        '<label>Import watchlist <input type="file" accept=".json,application/json"></label></details>'
+        + '<div class="nd-watch-list" data-watch-list></div><p class="nd-watch-feedback" role="status"></p></section>'
     )
 
 
-def event_card(event, micron_reference):
+def filing_version(row):
+    return sha256(json.dumps(row, sort_keys=True).encode()).hexdigest()
+
+
+def calendar_anchor(ticker, period):
+    return "event-" + ticker.lower() + "-" + period.lower().replace(" ", "-")
+
+
+def personal_desk(calendar_feed, *, heading, nightly_state=None, observations_feed=None, show_upcoming=False,
+                  starter_symbols=False, daily_actions=False, micron_reference=None):
+    templates = []
+    retained = {(row["ticker"], row["period"]) for row in calendar_feed["events"] if row.get("last_failed_check_at")}
+    for ticker, issuer, period, when, _, _ in calendar_events(calendar_feed):
+        date_of_call = datetime.fromisoformat(when).date()
+        week = date_of_call - timedelta(days=date_of_call.weekday())
+        is_retained = (ticker, period) in retained
+        state = ' data-retained' if is_retained else ''
+        link_label = "Review last known call" if is_retained else "Open confirmed call"
+        time_label = "Last known time · " if is_retained else ""
+        templates.append(
+            f'<template{state} data-ticker="{escape(ticker)}" data-call="{escape(when)}" data-issuer="{escape(issuer)}">'
+            f' · {time_label}<time datetime="{escape(when)}">{display_time(when)}</time> · '
+            f'<a data-call-link href="earnings-week.html?week={week}&amp;watch=1#{calendar_anchor(ticker, period)}">'
+            f'{link_label}</a></template>'
+        )
+    if micron_reference:
+        templates.append(
+            '<template data-desk-result data-ticker="MU">'
+            '<a href="sealed.html#micron-outcome">Check Micron result</a></template>'
+        )
+    latest_eps = {}
+    for row in (observations_feed or {}).get("observations", []):
+        latest_eps.setdefault(row["ticker"], row)
+    for ticker, row in sorted(latest_eps.items()):
+        templates.append(
+            f'<template data-desk-eps data-ticker="{escape(ticker)}">'
+            f'<a href="{escape(row["replay_path"], quote=True)}" '
+            f'aria-label="{escape(ticker)} {escape(row["quarter"], quote=True)} EPS replay · latest historical observation">'
+            f'{escape(row["quarter"])} EPS replay</a></template>'
+        )
+    last_brief = (nightly_state or {}).get("latest_brief_run") or {}
+    for row in last_brief.get("filing_observations", []):
+        templates.append(
+            f'<template data-desk-filing="{filing_version(row)}" data-ticker="{escape(row["ticker"])}"></template>'
+        )
+    filing_brief = ' data-has-filing-brief' if last_brief else ''
+    upcoming = ('<section data-desk-upcoming><h3>Upcoming</h3>'
+                '<p data-upcoming-status><a href="earnings-week.html">Open the confirmed earnings calendar</a></p>'
+                '<ul></ul></section>' if show_upcoming else '')
+    starter = ('<div class="nd-desk-start" data-desk-starters aria-label="Companies with confirmed upcoming calls" '
+               'role="group" hidden></div>' if starter_symbols else '')
+    actions = (
+        '<nav class="nd-daily-actions" data-daily-actions aria-label="Daily research">'
+        '<a class="nd-button" data-daily-brief href="morning-brief.html">Open Morning Brief</a>'
+        '<a class="nd-outline" data-daily-calendar href="earnings-week.html">Open Earnings Week</a></nav>'
+        if daily_actions else ""
+    )
+    return (
+        f'<section class="nd-card" data-personal-desk{filing_brief}><h2>{escape(heading)}</h2>'
+        + actions + upcoming + '<p data-desk-summary>Open Earnings Week to browse the calendar.</p>'
+        + starter + '<ul data-desk-entries></ul>'
+        '<p class="nd-muted">Following changes this view on this device. The calendar and verified filing '
+        'snapshot cover different sets of companies.</p>' + "".join(templates) + '</section>'
+    )
+
+
+def event_card(event, micron_reference, metadata, *, micron_deadline=None, calendar_integrity=""):
     ticker, name, quarter, when, note, url = event
     day = datetime.fromisoformat(when).date()
     extra = ""
-    if ticker == "MU" and micron_reference:
+    prepare = ""
+    release = "Release · " + note
+    if ticker == "MU" and quarter == "Q1 FY2027" and micron_reference:
+        prepare = '<a class="nd-outline" href="sealed.html#micron-lab">Prepare for Micron</a>'
+        release = "Release · Exact publication time unverified"
         extra = (f'<p>Sealed adjusted EPS reference: <strong>${escape(micron_reference)}</strong> per share. '
                  '<a href="sealed.html">Open the historical return range and its evidence</a>.</p>')
+        if micron_deadline:
+            extra += (f'<p>Seal deadline <time datetime="{escape(micron_deadline)}">{display_time(micron_deadline)}</time>. '
+                      'This cutoff fixes the scenario inputs.</p>'
+                      '<p>Return evaluation uses the next regular close after the verified release.</p>')
+    failed_check = metadata.get("last_failed_check_at")
+    tentative = ' data-call-tentative' if failed_check else ""
+    status = '<small>Latest source check could not reconfirm this time</small>' if failed_check else ""
+    provenance = "Last known call time from the company announcement." if failed_check else "Publisher-confirmed earnings call."
+    download_label = "Add tentative call to calendar" if failed_check else "Add to calendar"
+    checked = metadata.get("checked_at")
+    confirmed = (f'<small>Last confirmed <time datetime="{escape(checked)}">{display_time(checked)}</time></small>'
+                 if checked else "")
+    if failed_check:
+        extra += (f'<p>Latest check <time datetime="{escape(failed_check)}">{display_time(failed_check)}</time>. '
+                  'The calendar kept the last known time.</p>')
+    if revisions := metadata.get("revisions"):
+        extra += '<h4>Call time revisions</h4><ul>' + "".join(
+            f'<li>{display_time(revision["previous_call_at"])} → {display_time(revision["call_at"])} '
+            f'· checked {display_time(revision["checked_at"])}</li>' for revision in revisions
+        ) + '</ul>'
     return (
-        f'<article class="nd-card nd-agenda-event" data-watch-row="{ticker}">'
-        f'<div><div class="nd-label">{ticker} · {quarter}</div><h3>{name}</h3></div>'
-        f'<div><time datetime="{when}">{display_time(when)}</time><small>{note}</small></div>'
+        f'<article class="nd-card nd-agenda-event" id="{calendar_anchor(ticker, quarter)}" '
+        f'data-watch-row="{ticker}"{tentative} data-release-window="{escape(metadata.get("release_window", ""))}">'
+        f'<div><div class="nd-label">{ticker} · {quarter}</div><h3>{escape(name)}</h3></div>'
+        f'<div><strong>Earnings call</strong> <time datetime="{escape(when)}">{display_time(when)}</time>'
+        f'<small data-device-time hidden></small><small>{escape(release)}</small>{confirmed}{status}</div>'
         f'<div class="nd-agenda-actions"><button type="button" data-watch-toggle="{ticker}" hidden>Follow {ticker}</button>'
-        f'<a class="nd-stamp" href="calendar-{ticker.lower()}-{day.isoformat()}.ics" download>Add to calendar</a></div>'
-        f'<details><summary>Release details</summary><p>Publisher-confirmed earnings call. '
+        f'<a class="nd-stamp" data-calendar-file="{calendar_integrity}" href="{calendar_filename(ticker, day)}" download>{download_label}</a>'
+        + prepare + '</div>'
+        f'<details><summary>Release details</summary><p>{provenance} '
         f'<a href="{escape(url)}">Open the company announcement</a>.</p>{extra}</details></article>'
     )
 
 
-def write_workspaces(root, report, *, micron_reference=None, festive=False, night=None):
-    from scripts import review_polish as P
-    def save_page(filename, title, label, body):
-        empty = ('<div class="nd-empty" data-watch-empty hidden><p>No entries for your watchlist in this view.</p>'
-                 '<button type="button" data-clear-filter>Show all</button></div>')
-        content = (f'<header class="nd-hero"><div><div class="nd-label">{label}</div><h1>{title}</h1></div></header>'
-                   f'<div class="nd-workspace">{watch_controls()}{body}{empty}</div>')
-        page = document(title, content, filename, festive=festive, script=SCRIPT + P.DRAWER)
-        (root / filename).write_text(page.replace("</style>", STYLE + "</style>", 1), encoding="utf-8")
+def brief_visit_section(nightly_state, *, has_archived_brief=False, has_recovery_receipt=False):
+    recovery = (
+        '<p><a href="proof.html#reader-visibility">See what readers opened during a test publication failure</a>.</p>'
+        if has_recovery_receipt else ""
+    )
+    run = (nightly_state or {}).get("latest_brief_run")
+    if not run:
+        archived = (' <a href="#archived-research-brief">Read the archived Morning Brief</a>.'
+                    if has_archived_brief else "")
+        return (
+            '<section class="nd-card" data-brief-visit><h2>Brief availability</h2>'
+            '<p>No complete nightly brief is available for a visit-to-visit comparison.'
+            + archived + '</p>' + recovery + '</section>'
+        )
+    identity = ":".join(str(run.get(key) or "") for key in ("run_id", "run_attempt", "as_of"))
+    return (
+        f'<section class="nd-card" data-brief-visit data-brief-run="{escape(identity)}" data-brief-as-of="{escape(run["as_of"])}">'
+        '<h2>Since your last visit</h2>'
+        f'<p>Showing the complete brief from <time datetime="{escape(run["as_of"])}">{display_time(run["as_of"])}</time>. '
+        '<a href="#nightly-filings">Read the filings in this brief</a>.</p>'
+        '<p data-brief-visit-summary role="status"></p>'
+        '<ul data-visit-links aria-label="Filings to review" hidden></ul>'
+        '<p>Visit history stays on this device. This comparison covers the available complete brief.</p>'
+        + recovery + '</section>'
+    )
 
-    for ticker, name, _, when, _, url in EVENTS:
+
+def nightly_filing_section(state):
+    run = state.get("latest_brief_run") if state else None
+    if not run:
+        return ""
+    rows = []
+    for row in run.get("filing_observations", []):
+        ticker = escape(row["ticker"])
+        form = escape(row["form"])
+        filed = escape(row["filed"])
+        version = filing_version(row)
+        rows.append(
+            f'<article class="nd-card nd-agenda-event" data-watch-row="{ticker}" data-observation-kind="filing" data-observation="{version}">'
+            f'<div><div class="nd-label">{ticker} · SEC filing</div>'
+            f'<h3 id="filing-{version}" data-evidence-heading tabindex="-1">New {form} filing</h3></div>'
+            f'<div><time datetime="{filed}">{filed}</time><small>Archil verified the filing record</small></div>'
+            f'<div class="nd-agenda-actions"><button type="button" data-watch-toggle="{ticker}" hidden>Follow {ticker}</button>'
+            '<button type="button" data-read-toggle hidden>Mark read</button></div>'
+            f'<details><summary>Sources and evidence</summary><p><a href="{escape(row["source_url"])}">'
+            'Open the SEC filing</a> · <a href="nightly-state.json">Open observation metadata</a></p>'
+            f'<p>Archived filing SHA-256 <code>{escape(row["filing_sha256"][:12])}…</code> '
+            f'· verified text line {row["line"]}</p></details></article>'
+        )
+    return (
+        '<section id="nightly-filings" tabindex="-1"><h2>Filings in the last complete brief</h2>'
+        '<p>This list covers individual SEC filings that have publishable evidence.</p>'
+        + ("".join(rows) or '<p>No individual filing observations are available for this brief.</p>')
+        + '</section>'
+    )
+
+
+def observation_section(feed):
+    rows = []
+    seen = set()
+    for row in feed["observations"]:
+        ticker = escape(row["ticker"])
+        if ticker in seen:
+            continue
+        seen.add(ticker)
+        reference, reported = row["reference"], row["reported"]
+        rows.append(
+            f'<article class="nd-card nd-agenda-event" data-watch-row="{ticker}" data-observation-kind="eps" data-observation="{row["version"]}">'
+            f'<div><div class="nd-label">{ticker} · {escape(row["quarter"])}</div>'
+            f'<h3 id="eps-{row["version"]}" data-evidence-heading tabindex="-1">Adjusted diluted EPS</h3></div>'
+            f'<div><strong>{escape(reference["value"])} → {escape(reported["value"])} USD/share</strong>'
+            f'<small>{display_time(row["known_at"])} · Historical release</small></div>'
+            f'<div class="nd-agenda-actions"><button type="button" data-watch-toggle="{ticker}" hidden>Follow {ticker}</button>'
+            '<button type="button" data-read-toggle hidden>Mark read</button></div>'
+            f'<details><summary>Sources and evidence</summary><p><a href="{escape(reference["url"])}">Pre-release reference</a>'
+            f' · <a href="{escape(reported["url"])}">Reported EPS</a> · '
+            f'<a href="{escape(row["replay_path"])}">Open the release replay</a></p></details></article>'
+        )
+    if not rows:
+        return ""
+    return ('<section id="historical-eps" tabindex="-1"><h2>Latest EPS observations in the replay archive</h2>'
+            '<p>Historical releases from the review bundle.</p>'
+            '<p><a href="replay-observations.json">Download verified replay observations</a></p>'
+            + "".join(rows) + '</section>')
+
+
+def ical_text(value):
+    return value.replace("\\", "\\\\").replace("\r\n", "\n").replace("\r", "\n").replace(
+        "\n", "\\n").replace(",", "\\,").replace(";", "\\;")
+
+
+def fold_ical_line(line):
+    segments = []
+    current = bytearray()
+    for character in line:
+        encoded = character.encode("utf-8")
+        if len(current) + len(encoded) > 75:
+            segments.append(bytes(current))
+            current = bytearray(b" ")
+        current.extend(encoded)
+    segments.append(bytes(current))
+    return b"\r\n".join(segments)
+
+
+def calendar_filename(ticker, day):
+    return f"calendar-{ticker.lower()}-{day.isoformat()}.ics"
+
+
+def calendar_downloads(calendar_feed):
+    events = calendar_events(calendar_feed)
+    metadata = {(row["ticker"], row["period"]): row for row in calendar_feed["events"]}
+    downloads = {}
+    for ticker, name, period, when, _, url in events:
         start = datetime.fromisoformat(when)
         utc = start.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
-        filename = f"calendar-{ticker.lower()}-{start.date().isoformat()}.ics"
+        filename = calendar_filename(ticker, start.date())
+        event_metadata = metadata[ticker, period]
+        latest_check = event_metadata.get("last_failed_check_at") or event_metadata.get(
+            "checked_at", "2026-12-13T00:00:00+00:00"
+        )
+        checked = datetime.fromisoformat(latest_check)
+        stamp = checked.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
+        sequence = len(event_metadata.get("revisions", []))
         lines = [
             "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Night Desk//Earnings Calendar//EN",
-            "BEGIN:VEVENT", f"UID:{ticker}-{start.date()}@night-desk",
-            "DTSTAMP:20261213T000000Z", f"DTSTART:{utc}",
-            f"SUMMARY:{name} earnings call", f"URL:{url}", "END:VEVENT", "END:VCALENDAR", "",
+            "BEGIN:VEVENT", f"UID:{ticker}-{period.replace(' ', '-')}@night-desk",
+            f"DTSTAMP:{stamp}", f"DTSTART:{utc}", f"SEQUENCE:{sequence}",
+            f"SUMMARY:{ical_text(name)} earnings call", f"URL:{url}",
         ]
-        # The calendar format folds long UTF-8 content lines at 75 octets.
-        folded = ["\r\n ".join([line[:75], *(line[i:i+74] for i in range(75, len(line), 74))]) for line in lines]
-        (root / filename).write_bytes("\r\n".join(folded).encode("ascii"))
+        if event_metadata.get("last_failed_check_at"):
+            lines.extend([
+                "STATUS:TENTATIVE",
+                "DESCRIPTION:Last known call time. The latest check did not reconfirm it. Check the company announcement.",
+            ])
+        lines.extend(["END:VEVENT", "END:VCALENDAR", ""])
+        if filename in downloads:
+            raise ValueError(f"Earnings call calendar filename collision: {filename}")
+        downloads[filename] = b"\r\n".join(map(fold_ical_line, lines))
+    return downloads
 
+
+def calendar_agenda(feed, *, micron_reference=None, micron_deadline=None, downloads=None):
+    events = calendar_events(feed)
+    if downloads is None:
+        downloads = calendar_downloads(feed)
+    metadata = {(row["ticker"], row["period"]): row for row in feed["events"]}
     days = []
-    for day, entries in groupby(EVENTS, key=lambda event: date.fromisoformat(event[3][:10])):
-        days.append(f'<div class="nd-agenda-day" data-agenda-day><h2>{day:%A %b} {day.day}</h2>'
-                    + "".join(event_card(entry, micron_reference) for entry in entries) + "</div>")
-    save_page("earnings-week.html", "Earnings week", "December 14–18, 2026 · Eastern time",
-              P.advent(EVENTS)
-              + '<p class="nd-muted">Selected company-confirmed earnings calls. Follow a ticker to make this your agenda.</p>'
-              + "".join(days))
+    for day, entries in groupby(events, key=lambda event: date.fromisoformat(event[3][:10])):
+        monday = day - timedelta(days=day.weekday())
+        cards = []
+        for entry in entries:
+            ticker, _, period, *_ = entry
+            digest = b64encode(sha256(downloads[calendar_filename(ticker, day)]).digest()).decode("ascii")
+            cards.append(event_card(entry, micron_reference, metadata[ticker, period], micron_deadline=micron_deadline,
+                                    calendar_integrity="sha256-" + digest))
+        days.append(f'<div class="nd-agenda-day" data-agenda-day data-agenda-date="{day}" data-week="{monday}">'
+                    f'<h2 id="agenda-{day}" tabindex="-1">{day:%A %b} {day.day}</h2>'
+                    + "".join(cards) + "</div>")
+    return '<div data-agenda>' + ("".join(days) or '<p>No confirmed calls in this feed.</p>') + '</div>'
+
+
+def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micron_deadline=None, festive=False, nightly="", observations_feed=None, nightly_state=None, night=None):
+    from scripts import review_polish as P
+
+    def save_page(filename, title, label, body, *, leading=""):
+        is_calendar = filename == "earnings-week.html"
+        reset_label = "Clear calendar filters" if is_calendar else "Show all covered companies"
+        message = "No calls match your filters this week." if is_calendar else "No entries match your current filters."
+        empty = (f'<div class="nd-empty" data-watch-empty hidden><p>{message}</p>'
+                 f'<button type="button" data-clear-filter>{reset_label}</button></div>')
+        content = (f'<header class="nd-hero"><div><div class="nd-label">{label}</div><h1>{title}</h1></div></header>'
+                   f'<div class="nd-workspace">{leading}{watch_controls()}'
+                   + (empty + body if is_calendar else body + empty) + '</div>')
+        page = document(title, content, filename, festive=festive, script=WORKSPACE_SCRIPT_TAG + P.DRAWER + FRESHNESS_SCRIPT)
+        (root / filename).write_text(page.replace("</style>", STYLE + "</style>", 1), encoding="utf-8", newline="\n")
+
+    events = calendar_events(calendar_feed)
+    (root / WORKSPACE_SCRIPT_NAME).write_text(WORKSPACE_SCRIPT, encoding="utf-8", newline="\n")
+    downloads = calendar_downloads(calendar_feed)
+    for filename, payload in downloads.items():
+        (root / filename).write_bytes(payload)
+    (root / "earnings-calendar.json").write_text(json.dumps(calendar_feed, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+    archive_day = date.fromisoformat(events[-1][3][:10]) if events else None
+    archive_week = archive_day - timedelta(days=archive_day.weekday()) if archive_day else ""
+    navigation = (
+        f'<nav aria-label="Earnings calendar weeks" data-week-nav data-archive-week="{archive_week}" hidden>'
+        '<a data-week="previous">Previous week <time></time></a><a data-week="current">Current calendar week <time></time></a>'
+        '<a data-week="next">Next week <time></time></a><a data-week="archive">Latest archived week <time></time></a></nav>'
+        '<form data-week-jump hidden><label>Choose a date <input type="date" name="date" '
+        'min="1900-01-01" max="9999-12-31" required></label> '
+        '<button type="submit">Open week</button> '
+        '<label>Release timing <select data-release-window-filter><option value="">Any announced timing</option>'
+        '<option value="after-close">After market close</option><option value="before-open">Before market open</option>'
+        '<option value="before-call">Before the call</option></select></label> '
+        '<label><input type="checkbox" data-device-times>Group by device time</label></form>'
+        '<div class="nd-week-results"><p id="calendar-week-status" data-week-status role="status" tabindex="-1">'
+        'Showing all listed calls in the archive, in Eastern time.</p>'
+        '<a data-jump-calls hidden>Jump to matching calls</a>'
+        '<button type="button" data-export-agenda hidden>Download matching calls (.ics)</button>'
+        '<span data-export-agenda-status role="status" aria-atomic="true"></span></div>'
+    )
+    save_page("earnings-week.html", "Earnings week", "Company announcements · Eastern time",
+              '<p class="nd-muted">This calendar covers selected companies. '
+              'Check the company announcement if a call could not be reconfirmed. '
+              '<a href="earnings-calendar.json">Download the source feed</a>.</p>'
+              + calendar_discovery(calendar_feed) + (P.advent(events) if festive else "")
+              + calendar_agenda(calendar_feed, micron_reference=micron_reference, micron_deadline=micron_deadline,
+                                downloads=downloads),
+              leading=navigation)
 
     brief = '<p class="nd-muted">This bundle has no verified night shift receipt.</p>'
     if report:
@@ -198,15 +491,42 @@ def write_workspaces(root, report, *, micron_reference=None, festive=False, nigh
         change_label = "verified change" if changes == 1 else "verified changes"
         exhibit_label = "exhibit" if exhibits == 1 else "exhibits"
         brief = (
-            '<p class="nd-muted">Latest verified EDGAR run included in this bundle.</p>'
-            '<article class="nd-card nd-agenda-event" data-watch-row="NVDA"><div>'
-            '<div class="nd-label">NVDA · SEC filing</div><h3>NVIDIA</h3></div>'
+            '<p class="nd-muted">Verified EDGAR snapshot included in this bundle.</p>'
+            '<article class="nd-card nd-agenda-event" ><div>'
+            '<div class="nd-label">SEC filings</div><h3>Batch total</h3></div>'
             f'<div><time datetime="{cutoff.isoformat()}">{cutoff:%a %b} {cutoff.day}</time>'
             f'<small>{changes} {change_label} · {exhibits} {exhibit_label}</small></div>'
-            '<div class="nd-agenda-actions"><button type="button" data-watch-toggle="NVDA" hidden>Follow NVDA</button>'
+            '<div class="nd-agenda-actions">'
             '<a class="nd-stamp" href="earnings.html#call">Open replay</a></div>'
             '<details><summary>Evidence from the run</summary><p><a href="sec-night-shift-receipt.json">Open run receipt</a> · '
             '<a href="proof.html">Proof on Archil</a></p></details></article>'
         )
+    brief_filters = (
+        '<section class="nd-card" data-brief-filters hidden aria-label="Brief filters">'
+        '<label>Research type <select data-observation-type><option value="">All observations</option>'
+        '<option value="filing">SEC filings</option><option value="eps">Historical EPS</option></select></label> '
+        '<label><input type="checkbox" data-unread-only>Unread only</label> '
+        '<button type="button" data-undo-read hidden>Undo read status change</button> '
+        '<span data-brief-count role="status"></span></section>'
+    )
+    eps_visit = ('<section class="nd-card" data-eps-visit><h2>Historical EPS updates</h2>'
+                 '<p role="status" data-eps-visit-status>Open the historical evidence below.</p>'
+                 '<ul data-visit-links aria-label="Updated EPS to review" hidden></ul></section>'
+                 if observations_feed and observations_feed["observations"] else "")
+    archived_brief = P.brief_paper(night) if night else ""
+    if nightly and archived_brief:
+        archived_brief = (
+            '<details class="nd-card"><summary>Open the archived research brief</summary>'
+            '<p>This research brief is archived separately from the structured nightly reports above.</p>'
+            + archived_brief + '</details>'
+        )
     save_page("morning-brief.html", "Morning brief", "Verified overnight research",
-              P.brief_paper(night) + (brief if report or not night else "") + '<p><a href="earnings-week.html?watch=1">See upcoming calls for your watchlist</a></p>')
+              brief_visit_section(nightly_state, has_archived_brief=bool(archived_brief),
+                                  has_recovery_receipt=(root / "brief-reader-visibility.json").is_file())
+              + personal_desk(calendar_feed, heading="Your watchlist brief", nightly_state=nightly_state,
+                              observations_feed=observations_feed, show_upcoming=True, starter_symbols=True,
+                              micron_reference=micron_reference)
+              + coverage_gaps(nightly_state) + eps_visit + nightly + brief_filters + nightly_filing_section(nightly_state)
+              + (archived_brief or (brief if not nightly else ""))
+              + (observation_section(observations_feed) if observations_feed else "")
+              + '<p><a href="earnings-week.html?watch=1">See upcoming calls for your watchlist</a></p>')

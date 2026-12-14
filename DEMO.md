@@ -1,5 +1,17 @@
 # Demo kit: video script, recording recipe, X post
 
+## Proof-first recording
+
+The 75-second English recording shows which brief remained visible during an interrupted Archil publication and which brief appeared after the retry. It follows Micron through the watchlist, calendar, lab and historical comparison. The recording uses source revision `66c65fc` and its local review has 370 verified files. The downloadable source for this recording is pinned to that revision.
+
+- [Exact source ZIP for the recording](https://codeload.github.com/aleksarriola-max/night-desk/zip/66c65fce25241dcdd4a9c1b9788ecc54cee28918)
+- [GitHub Actions verification for the recorded revision](https://github.com/aleksarriola-max/night-desk/actions/runs/49220674918)
+- [Archil reader-recovery receipt](https://github.com/aleksarriola-max/night-desk/actions/runs/49218427533)
+- [Current review branch and build instructions](https://github.com/aleksarriola-max/night-desk/tree/codex/night-desk-product)
+
+The local H.264 video with AAC narration is `out/night-desk-proof-first-75s-narrated.mp4`. Its SHA-256 is `b05cd37d885ae73e8b1976e09a6424b0e05ee6e2675a8be1dc37aed9bd3aa747`. The caption track and prepared YouTube and X copy are in `out/night-desk-hackathon-review-66c65fc.zip`. That ZIP has SHA-256 `e51a8293a343c03f636a726785d7a324088cda79b3f5556231f2359c6b5bb98c`. Upload and public playback are pending authorization.
+
+
 ## Recorded hackathon submission
 
 The 62-second English demo shows NVIDIA Q3 FY2027, a review bundle with 21
@@ -59,7 +71,7 @@ byte for byte.
 
 ### Reproduce the current review without an account
 
-In the [current research branch](https://github.com/aleksarriola-max/night-desk/tree/codex/nvidia-earnings-replay),
+In the [current review branch](https://github.com/aleksarriola-max/night-desk/tree/codex/night-desk-product),
 run `python scripts/build_replays.py out/judge-current --local --with-pinned-seals` after
 installing the requirements. Open `out/judge-current/review.html` for 53 cases and
 both pinned Micron seal receipts. This source build verifies the seals against
@@ -81,10 +93,10 @@ session. The entry draft needs the resulting YouTube URL. Archive the
 published X link once posting is authorized and verified.
 
 The X post is the contest entry and is due December 14 at 11:59 p.m. Pacific
-(December 15 at 2:59 a.m. Eastern). The recorded entry uses the pinned public
-repository revision linked above. Keep that code link when replacing
+(December 15 at 2:59 a.m. Eastern). The Proof-first entry uses the pinned public
+repository revision linked in its recording section. Keep that code link when replacing
 `<YOUTUBE_URL>` in the draft. Check that the published post contains both links,
-`@archildata` and `#ArchilHolidayHack`. Contest signup in the Archil console is
+`@archildata`, `#ArchilHolidayHack` and `#Archil`. Contest signup in the Archil console is
 still unconfirmed. [Official rules](https://archil.com/holiday-hackathon)
 
 ### Keyboard review of the current bundle
@@ -161,10 +173,10 @@ Tips: record at 1080p; terminal font 18pt+; keep the brief page zoomed to ~110%;
 
 Draft (fits 280 chars with two links):
 
-> Night Desk: an overnight analyst agent whose memory is an @archildata disk. It diffs SEC filings + EPS estimates against a corpus that compounds nightly, and every claim in the brief links to the exact file:line. No change = "no changes."
+> Night Desk uses @archildata to verify earnings research overnight. Watch Archil keep the last committed brief visible during a failed publication, then publish the new brief on retry.
 > Repo: <GITHUB_URL>
 > Demo: <YOUTUBE_URL>
-> #ArchilHolidayHack
+> #ArchilHolidayHack #Archil
 
 Attach a screenshot of the brief page. Post **hours** before the deadline, not minutes. Tag teammates if any.
 
@@ -172,7 +184,7 @@ Attach a screenshot of the brief page. Post **hours** before the deadline, not m
 
 - Title: `Night Desk: an overnight analyst agent whose memory is an Archil disk (#ArchilHolidayHack)`
 - Visibility: Public or Unlisted (anyone with the link can watch).
-- Description: first line = the pitch; then repo link; then "Built on Archil: durable disk + parallel serverless exec microVMs; see README 'Why this needs Archil'."
+- Description: open with the pitch and the repository link. Mention the Archil disk, fresh exec microVMs, recovery demo, and both tags, `#ArchilHolidayHack` and `#Archil`.
 
 ## Submission checklist
 
@@ -180,7 +192,7 @@ Attach a screenshot of the brief page. Post **hours** before the deadline, not m
 - [ ] Public GitHub repo with README (Archil use explained)
 - [ ] `.env` is NOT committed (it is gitignored; rotate the Archil key after Dec 22)
 - [ ] Public/unlisted YouTube demo
-- [ ] X post with repo + video links, `@archildata`, `#ArchilHolidayHack`, live before 11:59 PM PT Dec 14
+- [ ] X post with repo + video links, `@archildata`, `#ArchilHolidayHack`, `#Archil`, live before 11:59 PM PT Dec 14
 
 ## Alternate demo opening: NVIDIA earnings replay
 

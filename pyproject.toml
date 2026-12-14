@@ -16,3 +16,6 @@ nightdesk = "nightdesk.cli:main"
 
 [tool.setuptools]
 packages = ["nightdesk"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

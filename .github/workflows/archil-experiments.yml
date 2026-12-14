@@ -1,0 +1,82 @@
+name: Archil experiments
+on:
+  workflow_dispatch:
+    inputs:
+      experiment:
+        description: Run one bounded experiment and retain its JSON receipt
+        required: true
+        type: choice
+        options:
+          - fan-out
+          - publication-recovery
+          - checkpoint
+          - reader-visibility
+          - incremental
+          - incremental-sweep
+          - micron
+permissions:
+  contents: read
+concurrency:
+  group: night-desk-archil-experiments
+  cancel-in-progress: false
+jobs:
+  experiment:
+    if: github.ref == 'refs/heads/main'
+    environment: archil-experiments
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -c requirements-ci.txt -r requirements.txt
+      - name: Run the selected experiment
+        env:
+          ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
+          ARCHIL_REGION: aws-us-east-1
+          EXPERIMENT: ${{ inputs.experiment }}
+          EXPERIMENT_DISK: ${{ vars.ARCHIL_EXPERIMENT_DISK }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out/experiment
+          case "$EXPERIMENT" in
+            fan-out|incremental|incremental-sweep)
+              if [[ -z "$EXPERIMENT_DISK" || "$EXPERIMENT_DISK" == nightdesk ]]; then
+                echo "Set ARCHIL_EXPERIMENT_DISK to a dedicated scratch disk." >&2
+                exit 1
+              fi
+              if [[ "$EXPERIMENT" == fan-out ]]; then
+                python scripts/measure_archil_replays.py out/experiment/archil-replay-benchmark.json --disk "$EXPERIMENT_DISK"
+              elif [[ "$EXPERIMENT" == incremental-sweep ]]; then
+                python scripts/measure_archil_incremental.py out/experiment/archil-incremental-sweep.json --disk "$EXPERIMENT_DISK" --sweep --repetitions 1
+                python -c 'import json; from pathlib import Path; from scripts.replay_bundle import verify_incremental_sweep; verify_incremental_sweep(json.loads(Path("out/experiment/archil-incremental-sweep.json").read_bytes()))'
+              else
+                python scripts/measure_archil_incremental.py out/experiment/archil-incremental-replay.json --disk "$EXPERIMENT_DISK"
+              fi
+              ;;
+            publication-recovery)
+              python scripts/check_publish_recovery.py > out/publication-recovery.tmp
+              mv out/publication-recovery.tmp out/experiment/publication-recovery-receipt.json
+              ;;
+            checkpoint)
+              python scripts/check_archil_checkpoint_forks.py out/experiment/archil-checkpoint-forks.json
+              ;;
+            reader-visibility)
+              python scripts/check_brief_reader_visibility.py out/experiment/brief-reader-visibility.json --disk "$EXPERIMENT_DISK"
+              ;;
+            micron)
+              python scripts/check_micron_scenario_forks.py out/experiment/micron-scenario-forks.json
+              ;;
+            *)
+              echo "Unsupported experiment." >&2
+              exit 1
+              ;;
+          esac
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() && hashFiles('out/experiment/*.json') != '' }}
+        with:
+          name: night-desk-experiment-${{ inputs.experiment }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/experiment/*.json
+          if-no-files-found: error

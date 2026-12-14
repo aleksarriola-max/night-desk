@@ -4,6 +4,45 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish_review:
+        description: Publish this verified main revision to GitHub Pages
+        type: boolean
+        default: false
+      verify_live_replay:
+        description: Verify live sources and replay receipts without deploying
+        type: boolean
+        default: false
+      verify_live_cli:
+        description: Verify the Night Desk CLI under an isolated Archil prefix
+        type: boolean
+        default: false
+      verify_archil_staging:
+        description: Reproduce the historical EDGAR shift and verify staging
+        type: boolean
+        default: false
+      verify_incremental_pilot:
+        description: Run one replay workload sweep on an isolated Archil disk
+        type: boolean
+        default: false
+      verify_micron_fork_recovery:
+        description: Stop and recreate a Micron scenario fork on Archil
+        type: boolean
+        default: false
+      verify_reader_recovery:
+        description: Reproduce visibility during publication recovery on one temporary Archil disk
+        type: boolean
+        default: false
+      verify_source_integration:
+        description: Verify issuer sources and build the calendar candidate without deploying
+        type: boolean
+        default: false
+      verify_pages_preflight:
+        description: Rehearse carrying the public brief into the PR review without deploying
+        type: boolean
+        default: false
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-24.04
@@ -11,29 +50,88 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
-      - run: pip install -r requirements.txt pytest beautifulsoup4 pypdf
+          python-version: "3.12"
+      - run: python -m pip install -c requirements-ci.txt -r requirements.txt pytest beautifulsoup4 pypdf==6.21.4 playwright==1.66.0
+      - run: python -m pip check
       - run: bash scripts/guard.sh
       - name: Rebuild the account-free review with pinned seals
+        env:
+          NIGHTDESK_FESTIVE: '1'
+          NIGHTDESK_PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: python scripts/build_replays.py out/judge-current --local --with-pinned-seals
-      - name: Discover the featured transcript on NVIDIA's financial reports page
+      - name: Install and launch the pinned Playwright Chromium
+        timeout-minutes: 5
         run: |
-          python -m pip install playwright==1.66.0
-          python -m playwright install chromium
-          python -m nightdesk.cli transcript-discover --ticker NVDA --fiscal-quarter 2027Q3 > out/nvidia-transcript-index.json
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          result = json.loads(Path("out/nvidia-transcript-index.json").read_bytes())
-          case = json.loads(Path("examples/nvda-fy27q3.json").read_bytes())
-          assert result["status"] == "listed", result
-          assert result["documents"][0]["source"] == case["sources"]["current_call"]["receipt"]["source"], result
-          print(result["publisher_index"], result["index_representation"], result["index_sha256"])
-          PY
+          if ! python -m playwright install chromium; then
+            echo "::warning::Chromium download failed. Retrying once."
+            sleep 5
+            python -m playwright install chromium
+          fi
+          smoke='from playwright.sync_api import sync_playwright
+          with sync_playwright() as playwright:
+              for channel in (None, "chromium"):
+                  playwright.chromium.launch(channel=channel).close()'
+          if ! python -c "$smoke"; then
+            echo "::warning::Chromium could not launch on the runner image. Installing system dependencies."
+            python -m playwright install-deps chromium
+            python -c "$smoke"
+          fi
       - name: Check mobile replay navigation and the EPS comparison
         run: python scripts/check_replay_accessibility.py out/judge-current
+      - name: Verify the review journey and capture both layouts
+        run: python scripts/check_review_journey.py out/judge-current --browser-zoom --visual-output out/review-screens
+      - name: Verify the retained brief and keyboard onboarding after a partial run
+        env:
+          NIGHTDESK_FESTIVE: '1'
+        run: |
+          python scripts/build_replays.py out/test-retained-brief --local --with-pinned-seals \
+            --nightly-state tests/fixtures/retained-nightly-brief.json
+          python scripts/check_review_journey.py out/test-retained-brief
+      - name: Save the verified review bundle
+        uses: actions/upload-artifact@v5
+        with:
+          name: night-desk-account-free-review-${{ github.run_attempt }}
+          path: out/judge-current
+          if-no-files-found: error
+          retention-days: 7
+      - name: Save the mobile and desktop review screenshots
+        uses: actions/upload-artifact@v5
+        with:
+          name: night-desk-review-screens-${{ github.run_attempt }}
+          path: out/review-screens
+          if-no-files-found: error
+          retention-days: 7
+      - name: Build and verify the Pages preflight from the account-free review
+        if: >-
+          github.event_name == 'workflow_dispatch' && inputs.verify_pages_preflight &&
+          github.repository == 'aleksarriola-max/night-desk' &&
+          github.ref == 'refs/heads/codex/night-desk-product'
+        env:
+          NIGHTDESK_FESTIVE: '1'
+        run: |
+          mkdir -p out/pages-preflight
+          cp -a out/judge-current out/pages-preflight/review
+          python -m scripts.carry_pages_nightly_state out/pages-preflight/review \
+            --seal-registry examples/upcoming/verified-seals.json
+          python -m scripts.write_pages_entry out/pages-preflight
+          python scripts/replay_bundle.py verify out/pages-preflight/review \
+            --seal-registry examples/upcoming/verified-seals.json --require-training
+          python scripts/check_review_journey.py out/pages-preflight/review --pages-entry
+      - name: Save the Pages preflight for review
+        if: >-
+          github.event_name == 'workflow_dispatch' && inputs.verify_pages_preflight &&
+          github.repository == 'aleksarriola-max/night-desk' &&
+          github.ref == 'refs/heads/codex/night-desk-product'
+        uses: actions/upload-artifact@v5
+        with:
+          name: night-desk-pages-preflight-${{ github.run_attempt }}
+          path: out/pages-preflight
+          if-no-files-found: error
+          retention-days: 7
   archil-replay:
-    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(fromJSON('["codex/nvidia-earnings-replay","codex/night-desk-visual-fidelity","codex/night-desk-living-cover"]'), github.head_ref)) || github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'aleksarriola-max/night-desk' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.verify_live_replay || inputs.publish_review)))
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:
@@ -47,8 +145,8 @@ jobs:
           fetch-depth: 3
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
-      - run: pip install -r requirements.txt
+          python-version: "3.12"
+      - run: python -m pip install -c requirements-ci.txt -r requirements.txt
       - name: Recover and verify the pinned replay in fresh Archil execs
         id: replay
         shell: bash
@@ -85,7 +183,7 @@ jobs:
       - name: Recheck official transcript page receipts
         if: steps.replay.outputs.checked == 'true'
         run: |
-          pip install pypdf==6.21.4
+          python -m pip install -c requirements-ci.txt pypdf==6.21.4
           python scripts/check_transcripts.py > out/replay/transcript-receipts.json
       - name: Round-trip transcript receipts through Archil research packets
         if: steps.replay.outputs.checked == 'true'
@@ -93,7 +191,7 @@ jobs:
       - name: Recompute returns from the captured market rows
         if: steps.replay.outputs.checked == 'true'
         run: |
-          pip install beautifulsoup4
+          python -m pip install -c requirements-ci.txt beautifulsoup4
           python scripts/check_market_closes.py --receipt examples/nvda-market-close-receipt.json > out/replay/market-close-receipt.json
       - name: Seal a synthetic future scenario on Archil
         if: steps.replay.outputs.checked == 'true'
@@ -116,9 +214,6 @@ jobs:
         id: publication-recovery
         if: steps.replay.outputs.checked == 'true'
         run: python scripts/check_publish_recovery.py > out/replay/publication-recovery-receipt.json
-      - name: Observe the published brief through a controlled interruption
-        if: steps.replay.outputs.checked == 'true' && github.ref == 'refs/heads/main'
-        run: python scripts/check_brief_reader_visibility.py out/replay/brief-reader-visibility.json
       - name: Verify pre-release EPS references
         if: steps.replay.outputs.checked == 'true'
         shell: bash
@@ -130,12 +225,6 @@ jobs:
           fi
           python scripts/check_consensus.py "${args[@]}" > out/replay/consensus-receipts.tmp
           mv out/replay/consensus-receipts.tmp out/replay/consensus-receipts.json
-      - name: Benchmark replay fan-out on the verified corpus
-        if: steps.replay.outputs.checked == 'true' && github.ref == 'refs/heads/main'
-        run: python scripts/measure_archil_replays.py out/replay/archil-replay-benchmark.json --disk nightdesk
-      - name: Measure unchanged and partial-update incremental replay
-        if: steps.replay.outputs.checked == 'true' && github.ref == 'refs/heads/main'
-        run: python scripts/measure_archil_incremental.py out/replay/archil-incremental-replay.json --disk nightdesk
       - name: Export the latest night shift from the Archil disk
         if: steps.replay.outputs.checked == 'true' && github.ref == 'refs/heads/main'
         continue-on-error: true
@@ -162,133 +251,10 @@ jobs:
           name: night-desk-publication-recovery-diagnostics
           path: out/replay/publication-recovery-receipt.json
 
-  archil-replay-benchmark:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/archil-replay-benchmark'
-    runs-on: ubuntu-latest
-    timeout-minutes: 6
-    permissions:
-      contents: read
-    env:
-      ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
-      ARCHIL_REGION: aws-us-east-1
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-      - run: pip install -r requirements.txt
-      - name: Measure mounted replay fan-out and verify the result in a fresh microVM
-        run: python scripts/measure_archil_replays.py out/benchmark/archil.json --disk nightdesk
-      - name: Recover and time a controlled interruption
-        run: python scripts/check_publish_recovery.py > out/benchmark/publication-recovery.json
-      - uses: actions/upload-artifact@v5
-        with:
-          name: night-desk-archil-replay-benchmark
-          path: out/benchmark/*.json
-          if-no-files-found: error
-
-  archil-checkpoint-experiment:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/archil-checkpoint-experiment'
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    permissions:
-      contents: read
-    env:
-      ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
-      ARCHIL_REGION: aws-us-east-1
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-      - run: pip install -r requirements.txt
-      - run: python scripts/check_archil_checkpoint_forks.py out/checkpoint-forks.json
-      - uses: actions/upload-artifact@v5
-        if: always()
-        with:
-          name: night-desk-checkpoint-forks
-          path: out/checkpoint-forks.json
-          if-no-files-found: error
-
-  archil-reader-visibility:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/archil-reader-visibility'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    env:
-      ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
-      ARCHIL_REGION: aws-us-east-1
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-      - run: pip install -r requirements.txt
-      - run: python scripts/check_brief_reader_visibility.py out/brief-reader-visibility.json
-      - uses: actions/upload-artifact@v5
-        with:
-          name: night-desk-reader-visibility
-          path: out/brief-reader-visibility.json
-          if-no-files-found: error
-
-  archil-incremental-replay:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/archil-incremental-replay'
-    runs-on: ubuntu-latest
-    timeout-minutes: 6
-    permissions:
-      contents: read
-    env:
-      ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
-      ARCHIL_REGION: aws-us-east-1
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-      - run: pip install -r requirements.txt
-      - run: python scripts/measure_archil_incremental.py out/archil-incremental-replay.json --disk nightdesk
-      - uses: actions/upload-artifact@v5
-        with:
-          name: night-desk-incremental-replay
-          path: out/archil-incremental-replay.json
-          if-no-files-found: error
-
-  archil-micron-scenario-forks:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/micron-scenario-forks'
-    runs-on: ubuntu-latest
-    timeout-minutes: 6
-    permissions:
-      contents: read
-    env:
-      ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
-      ARCHIL_REGION: aws-us-east-1
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-      - run: pip install -r requirements.txt
-      - run: python scripts/check_micron_scenario_forks.py out/micron-scenario-forks.json
-      - uses: actions/upload-artifact@v5
-        if: always()
-        with:
-          name: night-desk-micron-scenario-forks
-          path: out/micron-scenario-forks.json
-          if-no-files-found: error
-
   deploy-review:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'aleksarriola-max/night-desk' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && inputs.publish_review
     needs: [test, archil-replay]
     runs-on: ubuntu-24.04
     permissions:
@@ -305,27 +271,50 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: '3.11'
+          python-version: '3.12'
       - uses: actions/download-artifact@v5
         with:
           name: night-desk-verified-archil-replay
           path: out/public/review
       - name: Verify the exact site and set the public entry point
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          pip install -r requirements.txt
+          set -euo pipefail
+          jq -e --arg commit "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" \
+            '.workflow.tested_commit == $commit and .workflow.repository == $repo' \
+            out/public/review/bundle-manifest.json > /dev/null
+          [[ "$(gh api "/repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]]
+          python -m pip install -c requirements-ci.txt -r requirements.txt
           python scripts/replay_bundle.py verify out/public/review --seal-registry examples/upcoming/verified-seals.json --require-training
-          printf '%s\n' '<!doctype html><html lang="en"><meta charset="utf-8"><title>Night Desk</title><meta http-equiv="refresh" content="0; url=review/review.html"><a href="review/review.html">Open Night Desk</a></html>' > out/public/index.html
+          if [[ "$GITHUB_REPOSITORY" == aleksarriola-max/night-desk ]]; then
+            NIGHTDESK_FESTIVE=1 python -m scripts.carry_pages_nightly_state out/public/review --seal-registry examples/upcoming/verified-seals.json
+          fi
+          python -m scripts.write_pages_entry out/public
       - uses: actions/upload-pages-artifact@v3
         with:
           name: night-desk-pages-${{ github.run_attempt }}
           path: out/public
+      - name: Recheck main before deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$(gh api "/repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]]
+      - name: Record deployment request time
+        run: echo "NIGHTDESK_PAGES_REQUEST_EPOCH=$(date +%s.%N)" >> "$GITHUB_ENV"
       - uses: actions/deploy-pages@v4
         id: deploy
         with:
           artifact_name: night-desk-pages-${{ github.run_attempt }}
 
+      - name: Verify the exact review served by Pages
+        if: github.repository == 'aleksarriola-max/night-desk'
+        run: python -m scripts.check_nightly_pages out/public/review
+
   archil-night-cli:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(fromJSON('["codex/nvidia-earnings-replay","codex/night-desk-visual-fidelity","codex/night-desk-living-cover"]'), github.head_ref)
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.verify_live_cli &&
+      github.repository == 'aleksarriola-max/night-desk' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -338,8 +327,8 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
-      - run: pip install -r requirements.txt beautifulsoup4 pypdf==6.21.4 playwright==1.66.0
+          python-version: "3.12"
+      - run: python -m pip install -c requirements-ci.txt -r requirements.txt beautifulsoup4 pypdf==6.21.4 playwright==1.66.0
       - run: python -m playwright install chromium
       - name: Verify the live Night Desk command in an isolated Archil prefix
         if: env.ARCHIL_API_KEY != '' && env.SEC_CONTACT != ''
@@ -349,3 +338,122 @@ jobs:
         with:
           name: night-desk-live-cli-verification
           path: out/night-cli-verification
+
+  archil-nightly-export-smoke:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_archil_staging && github.repository == 'aleksarriola-max/night-desk' && github.ref == 'refs/heads/codex/night-desk-product'
+    needs: test
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    env:
+      ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
+      ARCHIL_REGION: aws-us-east-1
+      SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -c requirements-ci.txt -r requirements.txt playwright==1.66.0
+      - run: python -m playwright install chromium
+      - uses: actions/download-artifact@v5
+        with:
+          name: night-desk-account-free-review-${{ github.run_attempt }}
+          path: out/judge-current
+      - name: Reproduce an EDGAR shift and stage only the public projection
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out/nightly-smoke
+          python scripts/check_sec_shift.py --public-artifact out/nightly-smoke/public > out/nightly-smoke/sec-receipt.json
+          digest="$(sha256sum out/nightly-smoke/public/manifest.json | cut -d ' ' -f 1)"
+          python -m scripts.stage_nightly_review out/judge-current out/nightly-smoke/public out/nightly-smoke/review \
+            --seal-registry examples/upcoming/verified-seals.json --manifest-sha256 "$digest" \
+            --commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
+      - name: Exercise the staged Archil brief from the Pages entry
+        run: |
+          python -m scripts.write_pages_entry out/nightly-smoke
+          python scripts/check_review_journey.py out/nightly-smoke/review --pages-entry
+      - uses: actions/upload-artifact@v5
+        with:
+          name: night-desk-archil-nightly-smoke-${{ github.run_attempt }}
+          path: out/nightly-smoke
+          if-no-files-found: error
+
+  micron-fork-recovery:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_micron_fork_recovery && github.repository == 'aleksarriola-max/night-desk' && github.ref == 'refs/heads/codex/night-desk-product'
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -c requirements-ci.txt -r requirements.txt
+      - name: Stop one child and restore it from the common checkpoint
+        env:
+          ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
+          ARCHIL_REGION: aws-us-east-1
+        run: python scripts/check_micron_scenario_forks.py out/micron-fork-recovery.json --interrupt-child
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
+        with:
+          name: night-desk-micron-fork-recovery-${{ github.run_attempt }}
+          path: out/micron-fork-recovery.json
+          if-no-files-found: error
+
+  incremental-pilot:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_incremental_pilot && github.repository == 'aleksarriola-max/night-desk' && github.ref == 'refs/heads/codex/night-desk-product'
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -c requirements-ci.txt -r requirements.txt
+      - name: Run the one-pass workload sweep
+        env:
+          ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
+          ARCHIL_REGION: aws-us-east-1
+        run: |
+          python scripts/measure_archil_incremental.py out/incremental-pilot.json --temporary-pilot-disk --sweep --repetitions 1
+          python -c 'import json; from pathlib import Path; from scripts.replay_bundle import verify_incremental_sweep; r = json.loads(Path("out/incremental-pilot.json").read_bytes()); verify_incremental_sweep(r); assert r["temporary_disk_deleted"]'
+      - uses: actions/upload-artifact@v5
+        with:
+          name: night-desk-incremental-pilot-${{ github.run_attempt }}
+          path: out/incremental-pilot.json
+          if-no-files-found: error
+
+  reader-recovery:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_reader_recovery && github.repository == 'aleksarriola-max/night-desk' && github.ref == 'refs/heads/codex/night-desk-product'
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -c requirements-ci.txt -r requirements.txt
+      - name: Observe one interrupted publication and recovery
+        env:
+          ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
+          ARCHIL_REGION: aws-us-east-1
+        run: python scripts/check_brief_reader_visibility.py out/reader-recovery.json --temporary-pilot-disk
+      - uses: actions/upload-artifact@v5
+        with:
+          name: night-desk-reader-recovery-${{ github.run_attempt }}
+          path: out/reader-recovery.json
+          if-no-files-found: error
+
+
+  source-integration:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_source_integration && github.repository == 'aleksarriola-max/night-desk' && github.ref == 'refs/heads/codex/night-desk-product'
+    uses: ./.github/workflows/source-integration.yml
