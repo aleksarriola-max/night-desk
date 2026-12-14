@@ -64,12 +64,22 @@ def micron_lab(receipt, seal):
     for fork in receipt["forks"]:
         result = fork["result"]
         above = result["branch"] == "above"
-        presets.append(
-            f'<button type="button" data-fork="{result["branch"]}" '
-            f'data-eps="{escape(result["hypothetical_eps"])}">Use recorded {result["branch"]} scenario</button>'
-        )
         stock_range = result["historical_stock_range_pct"]
         directions = result["historical_stock_directions"]
+        observations = result["historical_observations"]
+        cohort = "above-guidance" if above else "at-or-below-guidance"
+        details = (
+            f'The sealed {cohort} cohort has {observations} comparable cases. '
+            f'The middle 50% of next-close returns ranged from {Decimal(stock_range[0]):+.2f}% '
+            f'to {Decimal(stock_range[1]):+.2f}%.'
+            if stock_range else
+            f'The sealed {cohort} cohort has insufficient history for a range ({observations} comparable cases).'
+        )
+        presets.append(
+            f'<button type="button" data-fork="{result["branch"]}" '
+            f'data-eps="{escape(result["hypothetical_eps"])}" data-cohort="{escape(details, quote=True)}">'
+            f'Use recorded {result["branch"]} scenario</button>'
+        )
         history = (
             f'<p><strong>{Decimal(stock_range[0]):+.2f}% to {Decimal(stock_range[1]):+.2f}%</strong>'
             f' · middle 50% of next-close returns. Median {Decimal(result["historical_stock_median_pct"]):+.2f}%.</p>'
@@ -103,7 +113,9 @@ def micron_lab(receipt, seal):
         '<a href="micron-scenario-forks.json">Download receipt</a></p>'
         + date + fork_diagram + '<div class="nd-grid nd-two">' + ''.join(cards) + '</div>'
         f'<form id="micron-explorer" data-reference="{int(reference * 100)}" hidden>'
-        '<h3>Explore locally</h3><label for="micron-eps">Hypothetical EPS (USD/share)</label> '
+        '<h3>Explore locally</h3><p>Your input selects one of the two original cohorts. '
+        'The range summarizes historical returns from that cohort.</p>'
+        '<label for="micron-eps">Hypothetical EPS (USD/share)</label> '
         f'<input id="micron-eps" inputmode="decimal" autocomplete="off" value="{reference:.2f}" '
         'aria-describedby="micron-explorer-result">'
         '<div>' + ' '.join(presets) + ' '
@@ -131,6 +143,7 @@ EXPLORER_SCRIPT = """
   const input = form.querySelector('input');
   const output = form.querySelector('output');
   const reference = Number(form.dataset.reference);
+  const presets = [...form.querySelectorAll('[data-fork]')];
   const render = () => {
     const match = input.value.trim().match(/^(-?)([0-9]{1,5})(?:[.,]([0-9]{1,2}))?$/);
     input.setAttribute('aria-invalid', String(!match));
@@ -142,9 +155,8 @@ EXPLORER_SCRIPT = """
       (Number(match[2]) * 100 + Number((match[3] || '').padEnd(2, '0')));
     const difference = ((cents - reference) * 100 / reference).toFixed(2);
     const relation = cents > reference ? 'above' : cents === reference ? 'at' : 'below';
-    const cohort = cents > reference
-      ? 'The same sealed beat cohort applies to every input above the reference.'
-      : 'The sealed meet-or-miss cohort has insufficient history for a range.';
+    const branch = cents > reference ? 'above' : 'below';
+    const cohort = presets.find(button => button.dataset.fork === branch)?.dataset.cohort || '';
     output.textContent = difference + '% relative to guidance (' + relation + '). ' + cohort;
   };
   input.addEventListener('input', render);
@@ -154,7 +166,7 @@ EXPLORER_SCRIPT = """
     input.value = input.defaultValue;
     render();
   });
-  for (const button of form.querySelectorAll('[data-fork]')) {
+  for (const button of presets) {
     button.addEventListener('click', () => {
       input.value = button.dataset.eps;
       render();
