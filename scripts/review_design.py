@@ -233,14 +233,30 @@ for(const node of document.querySelectorAll('[data-countdown]')){
                   + '</div>' + proof + checkpoints_link)
     (root / "proof.html").write_text(document("Proof on Archil", proof_body, "proof.html", festive=festive), encoding="utf-8")
     listing = []
+    with_current_call = with_qa = 0
     for case in reversed(cases):
         path = Path(case["replay"])
         data = read(root, case["replay"], [])[-1]
         link = "earnings.html#before" if path.parent == Path(".") and nvidia_featured else path.with_name("index.html").as_posix()
-        listing.append(f'<li><a href="{escape(link)}">{escape(data["ticker"])} · {escape(data["quarter"])}</a></li>')
+        sources = read(root, case["input"], {}).get("sources", {})
+        with_current_call += "current_call" in sources
+        with_qa += "call_qa" in sources
+        coverage = []
+        if "current_call" in sources:
+            coverage.append("Current call or prepared remarks")
+        if "call_qa" in sources:
+            coverage.append("Q&amp;A")
+        coverage_note = " · ".join(coverage) or "No call or Q&amp;A source in replay inputs"
+        listing.append(
+            f'<li><a href="{escape(link)}">{escape(data["ticker"])} · {escape(data["quarter"])}</a>'
+            f' <small>· {coverage_note}</small></li>'
+        )
     catalog = (hero("Research · " + f"{len(cases)} replays", "Earnings <em>replays</em>",
                     '<p>Every quarter replayed as of its cutoff: what was known, what was published, how the stock closed.</p>'
                     '<p><a href="compare.html#compare-coverage">See archive coverage and EPS eligibility</a></p>')
+               + '<section class="nd-card"><h2>Call source coverage</h2>'
+               + f'<p>{with_current_call} of {len(cases)} replay inputs cite the current call or prepared remarks. '
+               + f'{with_qa} cite Q&amp;A. See each case below for its coverage.</p></section>'
                + P.replay_strips(root, cases, study, featured_replay=nvidia_featured)
                + f'<details class="nd-card"><summary>All replays as a list</summary><ul>{"".join(listing)}</ul></details>')
     (root / "replays.html").write_text(document("Earnings replays", catalog, "replays.html", festive=festive), encoding="utf-8")
