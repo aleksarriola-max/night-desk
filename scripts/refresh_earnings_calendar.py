@@ -217,6 +217,22 @@ def discover(feed, *, checked_at, load=fetch, render_index=None):
     return updated, diagnostics
 
 
+def render_issuer_index(page, url, ticker):
+    from playwright.sync_api import Error, TimeoutError
+
+    try:
+        response = page.goto(url, wait_until="domcontentloaded", timeout=12_000)
+    except Error as exc:
+        raise ValueError("Issuer index could not be rendered") from exc
+    if response is None or not response.ok or urlsplit(page.url).netloc != urlsplit(url).netloc:
+        raise ValueError("Issuer index did not return a successful same-host page")
+    try:
+        page.locator(f'a[href*="{ANNOUNCEMENT_PATHS[ticker]}"]').first.wait_for(state="attached", timeout=5_000)
+    except TimeoutError:
+        pass
+    return page.content().encode("utf-8")
+
+
 def refresh_summary(diagnostics):
     """Give operators enough context to review a candidate without promoting it."""
     rows = ["### Earnings calendar candidate", "",
@@ -257,24 +273,13 @@ def main():
     now = datetime.now(UTC)
     result, diagnostics = refresh(feed, checked_at=now)
     if args.render_index:
-        from playwright.sync_api import Error, sync_playwright
+        from playwright.sync_api import sync_playwright
 
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(executable_path=args.chromium)
             page = browser.new_page()
-
-            def render_index(url, ticker):
-                try:
-                    page.goto(url, wait_until="domcontentloaded", timeout=12_000)
-                    page.locator(f'a[href*="{ANNOUNCEMENT_PATHS[ticker]}"]').first.wait_for(
-                        state="attached", timeout=5_000)
-                except Error:
-                    pass
-                if urlsplit(page.url).netloc != urlsplit(url).netloc:
-                    return b""
-                return page.content().encode("utf-8")
-
-            result, discovery = discover(result, checked_at=now, render_index=render_index)
+            result, discovery = discover(result, checked_at=now,
+                                         render_index=lambda url, ticker: render_issuer_index(page, url, ticker))
         diagnostics += discovery
     elif args.discover:
         result, discovery = discover(result, checked_at=now)
@@ -285,7 +290,7 @@ def main():
 
     calendar_events(result)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8", newline="\n")
     if summary_path := os.environ.get("GITHUB_STEP_SUMMARY"):
         with Path(summary_path).open("a", encoding="utf-8") as log:
             log.write(refresh_summary(diagnostics))

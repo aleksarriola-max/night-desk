@@ -121,3 +121,21 @@ def test_discovery_finds_issuer_schedule_link_with_generic_visible_label():
     assert list(announcement_links(DISCOVERY_INDEXES["ACN"], raw, "ACN")) == [
         ("https://newsroom.accenture.com" + path, "Read more")
     ]
+
+
+def test_failed_rendered_index_is_unavailable_and_retains_the_known_call():
+    from types import SimpleNamespace
+    from scripts.refresh_earnings_calendar import DISCOVERY_INDEXES, discover, render_issuer_index
+
+    feed = {"events": [{
+        "ticker": "MU", "issuer": "Micron", "period": "Q1 FY2027",
+        "source_url": "https://investors.micron.com/news/press-release/2026/known/default.aspx",
+    }]}
+    index = DISCOVERY_INDEXES["MU"]
+    page = SimpleNamespace(url=index, goto=lambda *_args, **_kwargs: SimpleNamespace(ok=False, status=403))
+    refreshed, report = discover(
+        feed, checked_at=datetime(2026, 12, 14, tzinfo=UTC), load=lambda _: b"<html></html>",
+        render_index=lambda url, ticker: render_issuer_index(page, url, ticker),
+    )
+    assert refreshed == feed
+    assert report == [{"ticker": "MU", "status": "index_unavailable"}]

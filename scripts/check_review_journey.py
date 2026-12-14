@@ -75,7 +75,7 @@ def verify_journey(page, base_url):
     discovery = page.request.get(base_url + "earnings-calendar.json").json()["discovery"]
     coverage_rows = coverage_details.locator("..").get_by_role("listitem")
     labels = {"index_checked": "Announcement links reviewed",
-              "no_parseable_links": "Announcement links could not be read",
+              "no_parseable_links": "No scheduling announcement links found",
               "index_unavailable": "Issuer index unavailable"}
     expect(coverage_rows).to_have_text(
         [f'{row["ticker"]} · {labels[row["status"]]}' for row in discovery["issuers"]])

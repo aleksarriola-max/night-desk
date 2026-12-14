@@ -25,7 +25,7 @@ def load_calendar(path=CALENDAR):
 
 DISCOVERY_LABELS = {
     "index_checked": "Announcement links reviewed",
-    "no_parseable_links": "Announcement links could not be read",
+    "no_parseable_links": "No scheduling announcement links found",
     "index_unavailable": "Issuer index unavailable",
 }
 
