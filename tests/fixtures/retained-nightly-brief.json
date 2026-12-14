@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "latest_run": {
+    "as_of": "2026-12-14T10:30:00+00:00",
+    "coverage": {"status": "partial", "confirmed_tickers": 1, "expected_tickers": 2},
+    "changes": {"status": "unknown", "verified_count": 0},
+    "brief_written": false
+  },
+  "latest_brief_run": {
+    "as_of": "2026-12-13T10:30:00+00:00",
+    "coverage": {"status": "complete", "confirmed_tickers": 2, "expected_tickers": 2},
+    "changes": {"status": "detected", "verified_count": 1},
+    "brief_written": true,
+    "filing_observations": [
+      {
+        "ticker": "MU",
+        "kind": "filing_high",
+        "accession": "0000000000-26-000001",
+        "form": "8-K",
+        "filed": "2026-12-12",
+        "source_url": "https://example.invalid/fixture-8k",
+        "line": 3,
+        "filing_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "line_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      }
+    ]
+  }
+}

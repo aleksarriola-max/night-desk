@@ -241,7 +241,14 @@ def verify_journey(page, base_url):
         if complete:
             identity = ":".join(str(complete.get(key) or "") for key in ("run_id", "run_attempt", "as_of"))
             expect(page.locator("[data-brief-visit]")).to_have_attribute("data-brief-run", identity)
-            expect(page.locator("#nightly-filings article")).to_have_count(len(complete["filing_observations"]))
+            observations = complete["filing_observations"]
+            page.get_by_label("Research type").select_option("")
+            filings = page.locator("#nightly-filings article")
+            expect(filings).to_have_count(len(observations))
+            for card, observation in zip(filings.all(), observations, strict=True):
+                expect(card).to_have_attribute("data-watch-row", observation["ticker"])
+                expect(card.get_by_role("heading")).to_have_text(f'New {observation["form"]} filing')
+                expect(card.locator("time")).to_have_attribute("datetime", observation["filed"])
         else:
             expect(page.locator("[data-brief-visit]")).to_contain_text("No complete nightly brief")
             expect(page.locator("#nightly-filings")).to_have_count(0)
