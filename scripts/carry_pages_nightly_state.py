@@ -8,6 +8,7 @@ from urllib.request import Request, urlopen
 
 from nightdesk.promote_nightly import snapshot_order
 from nightdesk.public_latest_night import public_latest_night
+from nightdesk.public_nightly import json_bytes
 from scripts.replay_bundle import MANIFEST, create_manifest, verify_manifest, write_review_page
 
 
@@ -57,6 +58,16 @@ def state_order(data):
     return latest
 
 
+def most_recent_snapshot(staged, published):
+    if staged is None or published is None:
+        return staged if published is None else published
+    staged_order = snapshot_order(staged)
+    published_order = snapshot_order(published)
+    if staged_order[1:] == published_order[1:] and staged != published:
+        raise ValueError("Conflicting nightly state for the same run")
+    return max((staged, published), key=snapshot_order)
+
+
 def carry_pages_state(root, *, seal_registry, fetch=fetch_public):
     verify_manifest(root, seal_registry=seal_registry, require_training=True)
     filename, public = read_public_state(fetch)
@@ -77,16 +88,22 @@ def carry_pages_state(root, *, seal_registry, fetch=fetch_public):
         retained = "retained published legacy nightly state"
     else:
         incoming_order = state_order(public)
+        retained = "retained published nightly state"
         if path.exists():
             current = path.read_bytes()
             current_order = state_order(current)
-            if current_order > incoming_order:
-                return "staged state is newer"
-            if current_order == incoming_order:
-                if json.loads(current) != json.loads(public):
-                    raise ValueError("Conflicting nightly state for the same run")
-                return "staged state already current"
-        retained = "retained published nightly state"
+            staged = json.loads(current)
+            published = json.loads(public)
+            combined = {
+                **(staged if current_order >= incoming_order else published),
+                "latest_run": most_recent_snapshot(staged["latest_run"], published["latest_run"]),
+                "latest_brief_run": most_recent_snapshot(staged["latest_brief_run"], published["latest_brief_run"]),
+            }
+            if combined == staged:
+                return "staged state is newer" if current_order > incoming_order else "staged state already current"
+            if combined != published:
+                public = json_bytes(combined)
+                retained = "combined staged and published nightly state"
     path.write_bytes(public)
     write_review_page(root)
     create_manifest(root)

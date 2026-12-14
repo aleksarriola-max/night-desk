@@ -229,6 +229,19 @@ def test_staged_browser_files_keep_previous_release_during_truncated_update(tmp_
             report["source_failures"]["filings"] = {"MU": "PRIVATE_SENTINEL"}
             report["tickers_confirmed_for_attempted_sources"] = 1
             artifact_c, _, identity_c = artifact_for("125", 15)
+            stale_baseline = tmp_path / "partial-from-old-baseline"
+            assert stage_review(first, artifact_c, stale_baseline, seal_registry=registry,
+                                **identity_c)[0] == "promoted"
+            before_carry = json.loads((stale_baseline / "nightly-state.json").read_bytes())
+            assert before_carry["latest_brief_run"]["run_id"] == "123"
+            assert carry_pages_state(stale_baseline, seal_registry=registry,
+                                     fetch=fetch) == "combined staged and published nightly state"
+            after_carry = json.loads((stale_baseline / "nightly-state.json").read_bytes())
+            assert after_carry["latest_run"] == before_carry["latest_run"]
+            assert after_carry["latest_brief_run"] == state["latest_brief_run"]
+            combined_html = (stale_baseline / "morning-brief.html").read_bytes()
+            assert b'data-nightly-run="125"' in combined_html
+            assert b'data-nightly-cutoff="2026-12-14T10:30:00+00:00"' in combined_html
             partial_review = tmp_path / "partial"
             assert stage_review(rollback, artifact_c, partial_review, seal_registry=registry,
                                 **identity_c)[0] == "promoted"
