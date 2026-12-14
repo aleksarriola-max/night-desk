@@ -287,6 +287,16 @@ def verify_journey(page, base_url):
     terminal = page.get_by_role("region", name="Night shift snapshot")
     if state:
         latest = state["latest_run"]
+        page.goto(base_url + "review.html")
+        pill = page.locator('.nd-status[href="#night-shift-status"]')
+        coverage = {"complete": "Complete coverage", "partial": "Partial coverage",
+                    "unavailable": "Coverage unavailable"}[latest["coverage"]["status"]]
+        expect(pill).to_contain_text(coverage)
+        if state["latest_brief_run"] and state["latest_brief_run"] != latest:
+            expect(pill).to_contain_text("Earlier complete brief available")
+        pill.press("Enter")
+        expect(page.locator("#night-shift-status")).to_be_focused()
+        page.goto(base_url + "hero.html")
         expect(terminal.locator("time")).to_have_attribute(
             "datetime", datetime.fromisoformat(latest["as_of"]).isoformat()
         )

@@ -90,6 +90,21 @@ def write_tonight(root, *, report, latest, nightly, nightly_state, calendar_feed
     status = (P.night_pill(latest) if latest and not nightly else
               f'<a class="nd-status" href="proof.html"><span aria-hidden="true">●</span> {report_state}'
               f'<small>{report_label} · Archil</small></a>')
+    run = (nightly_state or {}).get("latest_run")
+    if run and nightly:
+        outcome = {"complete": "Complete coverage", "partial": "Partial coverage",
+                   "unavailable": "Coverage unavailable"}[run["coverage"]["status"]]
+        brief_run = nightly_state["latest_brief_run"]
+        if brief_run and brief_run != run:
+            brief_label = "Earlier complete brief available"
+        elif brief_run:
+            brief_label = "Complete brief available"
+        else:
+            brief_label = "No complete nightly brief available"
+        status = (
+            f'<a class="nd-status" href="#night-shift-status"><span aria-hidden="true">●</span> {outcome}'
+            f'<small>{brief_label}</small></a>'
+        )
     if latest and not nightly:
         coverage = P.night_tiles(latest)
     if has_seal:

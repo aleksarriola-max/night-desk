@@ -96,7 +96,7 @@ def nightly_status(state):
         provenance = (f'<dt>GitHub run</dt><dd data-nightly-run="{run_id}" data-nightly-attempt="{run_attempt}">'
                       f'<a href="{escape(run["run_url"])}">Run {run_id} · attempt {run_attempt}</a></dd>')
     return (
-        '<section class="nd-card nd-nightly-status" aria-label="Verified nightly status">'
+        '<section class="nd-card nd-nightly-status" id="night-shift-status" tabindex="-1" aria-label="Verified nightly status">'
         '<h2>Night shift status</h2><dl>'
         f'<dt>Latest verified run</dt><dd>{timestamp(run)}</dd>{provenance}'
         f'<dt>Run freshness</dt><dd data-nightly-cutoff="{cutoff}" data-grace-hours="2">'
