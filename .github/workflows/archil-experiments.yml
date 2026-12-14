@@ -64,7 +64,7 @@ jobs:
               python scripts/check_archil_checkpoint_forks.py out/experiment/archil-checkpoint-forks.json
               ;;
             reader-visibility)
-              python scripts/check_brief_reader_visibility.py out/experiment/brief-reader-visibility.json
+              python scripts/check_brief_reader_visibility.py out/experiment/brief-reader-visibility.json --disk "$EXPERIMENT_DISK"
               ;;
             micron)
               python scripts/check_micron_scenario_forks.py out/experiment/micron-scenario-forks.json

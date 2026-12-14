@@ -42,10 +42,10 @@ This is one trial per configuration in a persistent sandbox. The startup times i
 
 ## What a reader sees during an interrupted publish
 
-The fixture writes a prior committed brief and interrupts the next publish after the run ledger was appended and before the publication journal is removed. Both readers use the same committed-archive resolver as the archived brief page. The resolver limits the claims and run ledgers to the byte counts recorded in the pending journal and checks recorded result hashes where available. The fixture uses synthetic filings in an isolated Archil prefix.
+The fixture writes a prior committed brief and interrupts the next publish after the run ledger was appended and before the publication journal is removed. Both readers use the same committed-archive resolver as the archived brief page. The resolver limits the claims and run ledgers to the byte counts recorded in the pending journal and checks recorded result hashes where available. The fixture uses synthetic filings in a unique prefix on the dedicated experiment disk.
 
 ```bash
-python scripts/check_brief_reader_visibility.py out/brief-reader-visibility.json
+python scripts/check_brief_reader_visibility.py out/brief-reader-visibility.json --disk <experiment-disk>
 ```
 
 The proof records both readers before the fault, after deliberate exit and before recovery, during recovery, and after a further retry. The prior brief and the recovered brief are included in the receipt with full hashes, byte counts and committed publication paths. It also records the staged version's hash and verifies that it was never returned by a probe.

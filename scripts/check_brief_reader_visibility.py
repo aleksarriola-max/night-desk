@@ -1,4 +1,5 @@
 """Measure what the Night Desk archive reader can display during recovery on Archil."""
+import argparse
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
@@ -135,8 +136,19 @@ def measure(disk):
     return evidence
 
 
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--disk", required=True, help="dedicated Archil experiment disk")
+    args = parser.parse_args()
+    disk_name = args.disk.strip()
+    if not disk_name or disk_name.casefold() == archil_io.DEFAULT_DISK.casefold():
+        parser.error("--disk must identify a dedicated experiment disk")
+
+    receipt = measure(archil_io.connect(disk_name, create=False))
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+
+
 if __name__ == "__main__":
-    target = Path(sys.argv[1])
-    receipt = measure(archil_io.connect(create=False))
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    main()
