@@ -3,6 +3,26 @@ import pytest
 from scripts.replay_bundle import create_manifest, verify_manifest
 
 
+def test_reader_visibility_rejects_interrupted_draft_as_a_committed_brief():
+    import json
+    from pathlib import Path
+
+    from scripts.replay_bundle import verify_reader_visibility
+
+    path = Path(__file__).resolve().parents[1] / "docs/evidence/brief-reader-visibility.json"
+    receipt = json.loads(path.read_bytes())
+    verify_reader_visibility(receipt)
+
+    mounted = receipt["readers"]["mounted"]
+    for observation in ("during_failure", "after_retry"):
+        receipt["staged_sha256"] = mounted[observation]["brief"]["sha256"]
+        with pytest.raises(ValueError, match="Interrupted draft matches a committed reader result"):
+            verify_reader_visibility(receipt)
+    receipt["staged_sha256"] = "z" * 64
+    with pytest.raises(ValueError, match="Invalid interrupted draft hash"):
+        verify_reader_visibility(receipt)
+
+
 def test_sealed_ranges_show_medians_only_when_the_sample_supports_an_interval():
     from decimal import Decimal
 
