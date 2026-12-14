@@ -223,6 +223,7 @@ for(const node of document.querySelectorAll('[data-countdown]')){
         scheduled_evidence = scheduled_night_evidence(json.loads(schedule_document), receipt_run(schedule_document))
         copyfile(scheduled_path, root / scheduled_path.name)
         questions.append(("#scheduled-night-evidence", "What did a scheduled night shift do?"))
+    questions.append(("#production-brief-recovery", "What did readers see during the production failure?"))
     if visibility.get("status") == "passed":
         questions.append(("#reader-visibility", "Did the reader see a broken brief?"))
     if visibility_repeat:
@@ -240,7 +241,28 @@ for(const node of document.querySelectorAll('[data-countdown]')){
     first_receipt_url = first_reader_receipt_source((root / "brief-reader-visibility.json").read_bytes()) if visibility else ""
     archil_experiments = experiment(recovery, benchmark, checkpoint, visibility, incremental,
                                     first_receipt_url=first_receipt_url, has_repeat=bool(visibility_repeat))
-    proof_body = (proof_intro + proof_index + scheduled_evidence + micron_forks + archil_experiments + visibility_repeat + sweep + sweep_repeat + diagram + P.without_with() + '<div class="nd-grid nd-two">'
+    production_recovery = (
+        '<section class="nd-card" id="production-brief-recovery" aria-labelledby="production-recovery-title" tabindex="-1">'
+        '<div class="nd-label">DEC 14, 2026 · GITHUB PAGES PRODUCTION</div>'
+        '<h2 id="production-recovery-title">The December 12 brief stayed available during the failure</h2>'
+        '<p>Archil checked 20 of 20 companies and recorded three verified changes. The first Pages '
+        'deployment could not find the uploaded package in its artifact listing. Morning Brief '
+        'continued to offer the archived December 12 edition while the new edition was recovered.</p>'
+        '<dl>'
+        '<dt>2:58 PM ET · deployment failed</dt><dd>The public site still served the December 12 brief.</dd>'
+        '<dt>3:07:47 PM ET · new edition verified on Pages</dt>'
+        '<dd>The recovered December 14 brief, as of 2:57 PM ET, matched the staged files. '
+        'The first verified response came 7.40 seconds after the recovery deployment was requested.</dd>'
+        '<dt>3:08:24 PM ET · confirmed in Chrome</dt>'
+        '<dd>Morning Brief showed the complete December 14 edition after refreshing without cached content.</dd>'
+        '</dl>'
+        '<p><a class="nd-stamp" href="https://github.com/aleksarriola-max/night-desk/actions/runs/49380754186">'
+        'Open the recovery receipt on GitHub</a> '
+        '<a href="https://github.com/aleksarriola-max/night-desk/actions/runs/49378686477">'
+        'Inspect the original failed deployment</a></p>'
+        '</section>'
+    )
+    proof_body = (proof_intro + proof_index + production_recovery + scheduled_evidence + micron_forks + archil_experiments + visibility_repeat + sweep + sweep_repeat + diagram + P.without_with() + '<div class="nd-grid nd-two">'
                   + card("Durable workspace", P.treat("cookies", 56) + " What the disk keeps",
                          '<ul><li>Earlier filings for paragraph-level diffs</li><li>Dated research snapshots</li>'
                          '<li>Pre-release seals and their archived inputs</li></ul>')
