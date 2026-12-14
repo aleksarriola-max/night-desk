@@ -750,6 +750,15 @@ def verify_brief_evidence_revision(page, base_url):
         expect(page).to_have_url(base_url + f"morning-brief.html?research=filing#filing-{target}")
         expect(page.locator(f"#filing-{target}")).to_be_focused()
         expect(page.locator("[data-brief-visit-summary]")).to_contain_text("1 filing is new")
+        page.evaluate("""() => localStorage.setItem('night-desk.brief-visit.v1',
+            JSON.stringify({id: '126:1:2026-12-16T10:30:00+00:00', versions: []}))""")
+        page.reload()
+        expect(page.locator("[data-brief-visit-summary]")).to_have_text(
+            "You already opened a newer complete brief on this device.")
+        expect(links).to_have_count(0)
+        assert page.evaluate("JSON.parse(localStorage.getItem('night-desk.brief-visit.v1')).id") == (
+            "126:1:2026-12-16T10:30:00+00:00"
+        )
 
 
 def verify_keyboard_drawer(page, base_url):

@@ -331,20 +331,30 @@ function saveFilters() {
 const visitPanel = workspace.querySelector('[data-brief-visit]');
 const visitKey = 'night-desk.brief-visit.v1';
 const visitBaselineKey = 'night-desk.brief-visit-tab.v1';
+const completeBriefTime = visitPanel?.dataset.briefAsOf;
+function lastSeenBrief() {
+  try { return JSON.parse(localStorage.getItem(visitKey) || 'null'); }
+  catch { return null; }
+}
+function seenNewerBrief(seen) {
+  const legacyTime = typeof seen?.id === 'string' ? seen.id.split(':').slice(2).join(':') : '';
+  return Date.parse(seen?.asOf || legacyTime) > Date.parse(completeBriefTime);
+}
 let previousBrief = null;
 if (visitPanel?.dataset.briefRun) {
   const versions = [...workspace.querySelectorAll('#nightly-filings [data-observation]')]
     .map(row => row.dataset.observation);
-  const current = {id: visitPanel.dataset.briefRun, versions};
-  try {
-    const local = JSON.parse(localStorage.getItem(visitKey) || 'null');
-    const tab = JSON.parse(sessionStorage.getItem(visitBaselineKey) || 'null');
-    previousBrief = tab?.current === current.id ? tab.previous : local;
-  } catch {}
-  try {
-    sessionStorage.setItem(visitBaselineKey, JSON.stringify({current: current.id, previous: previousBrief}));
-  } catch {}
-  try { localStorage.setItem(visitKey, JSON.stringify(current)); } catch {}
+  const current = {id: visitPanel.dataset.briefRun, asOf: completeBriefTime, versions};
+  const local = lastSeenBrief();
+  if (!seenNewerBrief(local)) {
+    previousBrief = local;
+    try {
+      const tab = JSON.parse(sessionStorage.getItem(visitBaselineKey) || 'null');
+      if (tab?.current === current.id) previousBrief = tab.previous;
+      sessionStorage.setItem(visitBaselineKey, JSON.stringify({current: current.id, previous: previousBrief}));
+    } catch {}
+    try { localStorage.setItem(visitKey, JSON.stringify(current)); } catch {}
+  }
 }
 const epsVisit = workspace.querySelector('[data-eps-visit]');
 const epsRows = rows.filter(row => row.dataset.observationKind === 'eps');
@@ -380,6 +390,13 @@ function renderEpsVisit() {
 function renderBriefVisit() {
   if (!visitPanel?.dataset.briefRun) return;
   const status = visitPanel.querySelector('[data-brief-visit-summary]');
+  const links = visitPanel.querySelector('[data-brief-visit-links]');
+  links.replaceChildren();
+  if (seenNewerBrief(lastSeenBrief())) {
+    status.textContent = 'You already opened a newer complete brief on this device.';
+    links.hidden = true;
+    return;
+  }
   const seen = new Set(Array.isArray(previousBrief?.versions) ? previousBrief.versions : []);
   const changes = [...workspace.querySelectorAll('#nightly-filings [data-observation]')].filter(row =>
     !seen.has(row.dataset.observation) && (!watchOnly || saved.has(row.dataset.watchRow)));
@@ -389,8 +406,6 @@ function renderBriefVisit() {
   status.textContent = previousBrief
     ? label + scope + (count === 1 ? ' is' : ' are') + ' new in the latest complete brief compared with your previous visit.'
     : label + scope + ' in the latest complete brief. This device has no earlier visit to compare.';
-  const links = visitPanel.querySelector('[data-brief-visit-links]');
-  links.replaceChildren();
   const filingsUrl = new URL(location.href);
   filingsUrl.searchParams.set('research', 'filing');
   filingsUrl.searchParams.delete('unread');
@@ -858,6 +873,7 @@ briefFilters?.addEventListener('change', event => {
   render(message);
 });
 window.addEventListener('popstate', () => { watchOnly = readFilters(); render(); });
+window.addEventListener('pageshow', event => { if (event.persisted) renderBriefVisit(); });
 if (briefFilters) briefFilters.hidden = false;
 panel.hidden = false;
 for (const button of workspace.querySelectorAll('[data-watch-toggle]')) button.hidden = false;
@@ -988,7 +1004,7 @@ def brief_visit_section(nightly_state):
         )
     identity = ":".join(str(run.get(key) or "") for key in ("run_id", "run_attempt", "as_of"))
     return (
-        f'<section class="nd-card" data-brief-visit data-brief-run="{escape(identity)}">'
+        f'<section class="nd-card" data-brief-visit data-brief-run="{escape(identity)}" data-brief-as-of="{escape(run["as_of"])}">'
         '<h2>Since your last visit</h2><p data-brief-visit-summary role="status">'
         'This review contains the most recent complete brief available in the publication.</p>'
         '<ul data-brief-visit-links aria-label="Filings to review" hidden></ul>'
