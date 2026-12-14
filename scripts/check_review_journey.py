@@ -653,6 +653,9 @@ def verify_cover_motion_controls(page, base_url):
     terminal = page.get_by_role("region", name="Night shift snapshot")
     evidence = terminal.get_by_role("link", name="Archived Archil run metadata")
     content = terminal.locator("li").all_text_contents()
+    assert all(row.evaluate("node => node.scrollWidth <= node.clientWidth") for row in terminal.locator("li").all())
+    for control in page.locator(".nd-scene-tools :is(a,button):visible").all():
+        assert control.bounding_box()["height"] >= 44
     expect(cover).to_have_attribute("data-typing", "")
     snow = cover.locator(".nd-flake-layer").first
     expect(snow).to_have_css("animation-play-state", "running")
@@ -817,7 +820,7 @@ def check_review_journey(root, *, chromium=None, visual_output=None, browser_zoo
                                          reduced_motion="reduce")
                 verify_proof_navigation(touch, base_url)
                 touch.context.close()
-                motion = browser.new_page(viewport={"width": 390, "height": 900})
+                motion = browser.new_page(viewport={"width": 320, "height": 740}, has_touch=True)
                 verify_cover_motion_controls(motion, base_url)
                 motion.context.close()
                 verify_review_layout(browser, base_url, visual_output)

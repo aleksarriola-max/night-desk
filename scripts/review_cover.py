@@ -36,6 +36,7 @@ STYLE = """
 .nd-terminal-cursor{display:inline-block;width:.55em;height:.85em;vertical-align:-.08em;background:#a9ddbc}
 .nd-scene-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.8rem;padding:.75rem}
 .nd-review .nd-scene-tools button{border:1px solid var(--line);border-radius:1rem;padding:.35rem .8rem;cursor:pointer;font:inherit}
+.nd-scene-tools :is(a,button):not([hidden]){display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box}
 .nd-scene-tools .nd-landing-back{padding:.35rem}
 @media(prefers-reduced-motion:no-preference){
 .nd-living-cover .nd-cat-tail{animation:nd-tail 6s ease-in-out infinite}
@@ -64,6 +65,8 @@ STYLE = """
 .nd-review .nd-terminal{position:relative;inset:auto;width:auto;height:auto;margin:.55rem .85rem 0;padding:.65rem .8rem;font-size:clamp(.74rem,2.4vw,.93rem);min-height:9.1rem}
 .nd-living-cover>img{clip-path:inset(0 0 10%);margin-bottom:-6.25cqi}
 .nd-terminal ol{margin:.45rem 0;gap:.22rem}
+.nd-terminal li{display:grid;grid-template-columns:8ch minmax(0,1fr);width:100%;white-space:normal}
+.nd-terminal li span{overflow-wrap:anywhere}
 .nd-scene{inset:0 0 auto;aspect-ratio:8/5}
 }
 @media(max-width:360px){.nd-terminal{font-size:.69rem}}
@@ -182,7 +185,7 @@ def cover_markup(report, night=None, *, nightly_run=None, featured_replay=True, 
                    else '<a href="replays.html">Browse earnings replays</a>')
     recovery_link = ('<a class="nd-landing-back" href="proof.html#reader-visibility">'
                      'See the Archil recovery demo</a>' if has_recovery_demo else "")
-    lines = "".join(f'<li style="--row:{index}"><b>{command}</b>{escape(value)}</li>'
+    lines = "".join(f'<li style="--row:{index}"><b>{command}</b><span>{escape(value)}</span></li>'
                     for index, (command, value) in enumerate(rows))
     return (
         '<figure class="nd-landing nd-living-cover"><img src="night-desk-hero.png" width="1440" height="900" '
