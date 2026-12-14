@@ -107,6 +107,16 @@ STYLE = """
 .nd-watch-list{display:flex;gap:.45rem;flex-wrap:wrap;width:100%}.nd-watch-list button{border-radius:2rem}
 .nd-watch-panel [data-watch-backup]{width:100%}.nd-watch-panel [data-watch-backup] input{width:min(100%,16rem)}
 .nd-watch-feedback{flex-basis:100%;margin:0;font-size:.87rem;color:var(--muted)}
+.nd-workspace [data-week-nav]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.5rem;margin-bottom:.9rem}
+.nd-workspace [data-week-nav] a{display:grid;align-content:center;min-height:44px;padding:.45rem .65rem;border:1px solid var(--line);border-radius:.55rem;background:var(--card);text-decoration:none;line-height:1.25}
+.nd-workspace [data-week-nav] a:hover{border-color:var(--gold)}
+.nd-workspace [data-week-nav] time{font-size:.82rem;color:var(--muted)}
+.nd-workspace [data-week-jump]{display:flex;flex-wrap:wrap;align-items:end;gap:.65rem 1rem}
+.nd-workspace [data-week-jump] label{display:grid;gap:.3rem;min-width:0;font-size:.9rem}
+.nd-workspace [data-week-jump] :is(input[type=date],select,button){box-sizing:border-box;min-height:44px;max-width:100%;padding:.42rem .6rem;border:1px solid #61473e;border-radius:.55rem;background:var(--card);color:var(--paper);font:inherit;color-scheme:dark}
+.nd-workspace [data-week-jump] label:has([data-device-times]){display:flex;align-items:center;min-height:44px;gap:.5rem}
+.nd-workspace [data-week-jump] input[type=checkbox]{width:1rem;height:1rem;accent-color:var(--gold)}
+.nd-workspace [data-week-nav] a:focus-visible,.nd-workspace [data-week-jump] :is(input,select):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .nd-agenda-day{margin:1.4rem 0}.nd-agenda-day h2{font-size:2rem}
 .nd-workspace .nd-agenda-event{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;align-items:center;gap:1rem;margin:.65rem 0;background:var(--card)}
 .nd-agenda-event h3{margin:.25rem 0;font-size:1.75rem}
@@ -957,12 +967,12 @@ def calendar_agenda(feed, *, micron_reference=None, micron_deadline=None):
 def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micron_deadline=None, festive=False, nightly="", observations_feed=None, nightly_state=None, night=None):
     from scripts import review_polish as P
 
-    def save_page(filename, title, label, body):
+    def save_page(filename, title, label, body, *, leading=""):
         reset_label = "Show all covered companies" if filename == "morning-brief.html" else "Show all"
         empty = ('<div class="nd-empty" data-watch-empty hidden><p>No entries match your current filters.</p>'
                  f'<button type="button" data-clear-filter>{reset_label}</button></div>')
         content = (f'<header class="nd-hero"><div><div class="nd-label">{label}</div><h1>{title}</h1></div></header>'
-                   f'<div class="nd-workspace">{watch_controls()}{body}{empty}</div>')
+                   f'<div class="nd-workspace">{leading}{watch_controls()}{body}{empty}</div>')
         page = document(title, content, filename, festive=festive, script=SCRIPT + P.DRAWER + FRESHNESS_SCRIPT)
         (root / filename).write_text(page.replace("</style>", STYLE + "</style>", 1), encoding="utf-8", newline="\n")
 
@@ -975,8 +985,8 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
     archive_week = archive_day - timedelta(days=archive_day.weekday()) if archive_day else ""
     navigation = (
         f'<nav aria-label="Earnings calendar weeks" data-week-nav data-archive-week="{archive_week}" hidden>'
-        '<a data-week="previous">Previous week <time></time></a> · <a data-week="current">Current calendar week <time></time></a> · '
-        '<a data-week="next">Next week <time></time></a> · <a data-week="archive">Latest archived week <time></time></a></nav>'
+        '<a data-week="previous">Previous week <time></time></a><a data-week="current">Current calendar week <time></time></a>'
+        '<a data-week="next">Next week <time></time></a><a data-week="archive">Latest archived week <time></time></a></nav>'
         '<form data-week-jump hidden><label>Choose a date <input type="date" name="date" '
         'min="1900-01-01" max="9999-12-31" required></label> '
         '<button type="submit">Open week</button> '
@@ -987,11 +997,12 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
         '<p id="calendar-week-status" data-week-status role="status" tabindex="-1">Showing all confirmed calls in the archive, in Eastern time.</p>'
     )
     save_page("earnings-week.html", "Earnings week", "Company-confirmed calls · Eastern time",
-              navigation + '<p class="nd-muted">This calendar covers selected companies. '
+              '<p class="nd-muted">This calendar covers selected companies. '
               'Check the company announcement if a call could not be reconfirmed. '
               '<a href="earnings-calendar.json">Download the source feed</a>.</p>'
               + calendar_discovery(calendar_feed) + (P.advent(events) if festive else "")
-              + calendar_agenda(calendar_feed, micron_reference=micron_reference, micron_deadline=micron_deadline))
+              + calendar_agenda(calendar_feed, micron_reference=micron_reference, micron_deadline=micron_deadline),
+              leading=navigation)
 
     brief = '<p class="nd-muted">This bundle has no verified night shift receipt.</p>'
     if report:

@@ -91,6 +91,13 @@ def verify_journey(page, base_url):
             if "index_url" in item:
                 assert href == item["index_url"]
     coverage_details.press("Enter")
+    week_nav = page.get_by_role("navigation", name="Earnings calendar weeks")
+    assert week_nav.bounding_box()["y"] < page.locator("[data-watch-panel]").bounding_box()["y"]
+    for week_link in week_nav.get_by_role("link").all():
+        assert week_link.bounding_box()["height"] >= 44
+    for control in (page.get_by_label("Choose a date"), page.get_by_label("Release timing"),
+                    page.get_by_role("button", name="Open week")):
+        assert control.bounding_box()["height"] >= 44
     expect(page.get_by_role("link", name="Current calendar week 2026-12-07")).to_be_visible()
     expect(page.get_by_role("link", name="Latest archived week 2026-12-14")).to_be_visible()
     page.get_by_role("link", name="Next week").press("Enter")
