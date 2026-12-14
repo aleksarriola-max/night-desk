@@ -52,6 +52,12 @@ The proof records both readers before the fault, after deliberate exit and befor
 
 Recovery timing starts just before the recovery call is dispatched from the orchestrator. The receipt reports the end of the first successful probe returning the new brief. The mounted probe starts a fresh microVM for each observation. The S3 adapter performs fresh GETs against the Archil API. Both times include probe work and transport, and timings from a single run cannot establish a performance advantage. The interval from fault observation includes an intentional diagnostic hold before recovery. No browser or CDN refresh is measured. [First mounted and S3 reader experiment](https://github.com/aleksarriola-max/night-desk/actions/runs/49163069443)
 
+### Reproduce the Proof walkthrough
+
+Build the review bundle with `python scripts/build_replays.py out/judge-current --local --with-pinned-seals` and open `proof.html#reader-visibility` from a local HTTP server. Open the previous brief under **Interrupt publication**, then open **Retry and recover** and the recovered brief. Use **Inspect each recovery probe** to check the reader and sample behind each observation.
+
+The walkthrough uses the [checked-in visibility receipt](evidence/brief-reader-visibility.json) from revision [8838a189](https://github.com/aleksarriola-max/night-desk/tree/8838a189db1fb0a51ef6de63e9777a06f019f3d9). Its SHA-256 is `760d1506cf5461b82109cb7f1b7cf272383f9a9695c7b7cc71c3513b0f0fb7c1`. The first Actions experiment linked above produced a separate receipt. Use the walkthrough's download to reproduce the displayed timings.
+
 ## Incremental replay with a warm cache
 
 The experiment stages two frozen snapshots of the same earnings cases and seeds the cache from the original snapshot once. The partial snapshot adds a synthetic $0.01 to the closing price in every seventh fixture, for eight revised inputs. These fixture revisions are for replay testing only and are never treated as market observations. Every timed trial starts from the same original cache. Results written by one trial cannot warm the next one.
