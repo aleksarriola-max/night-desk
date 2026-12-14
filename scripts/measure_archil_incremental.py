@@ -133,12 +133,12 @@ def benchmark(output, disk_name, repetitions, *, sweep=False):
 
 
 @contextmanager
-def temporary_pilot_disk():
+def temporary_pilot_disk(label="incremental"):
     """Create and delete only the scratch disk provisioned by the current pilot."""
     import archil
 
     archil.configure(api_key=os.environ["ARCHIL_API_KEY"], region=os.environ.get("ARCHIL_REGION", "aws-us-east-1"))
-    name = f"nd-incremental-pilot-{uuid4().hex[:12]}"
+    name = f"nd-{label}-pilot-{uuid4().hex[:12]}"
     disk = archil.create_disk(name=name).disk
     if disk.name != name:
         raise ValueError("Archil did not return the unique pilot disk")

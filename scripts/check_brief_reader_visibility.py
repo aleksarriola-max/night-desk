@@ -139,13 +139,25 @@ def measure(disk):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--disk", required=True, help="dedicated Archil experiment disk")
+    backend = parser.add_mutually_exclusive_group(required=True)
+    backend.add_argument("--disk", help="dedicated Archil experiment disk")
+    backend.add_argument("--temporary-pilot-disk", action="store_true",
+                         help="provision and remove an isolated disk for a single experiment")
     args = parser.parse_args()
-    disk_name = args.disk.strip()
-    if not disk_name or disk_name.casefold() == archil_io.DEFAULT_DISK.casefold():
-        parser.error("--disk must identify a dedicated experiment disk")
+    if args.temporary_pilot_disk:
+        from scripts.measure_archil_incremental import temporary_pilot_disk
 
-    receipt = measure(archil_io.connect(disk_name, create=False))
+        with temporary_pilot_disk("reader") as disk_name:
+            receipt = measure(archil_io.connect(disk_name, create=False))
+        receipt["temporary_disk_deleted"] = True
+    else:
+        disk_name = args.disk.strip()
+        if not disk_name or disk_name.casefold() == archil_io.DEFAULT_DISK.casefold():
+            parser.error("--disk must identify a dedicated experiment disk")
+        receipt = measure(archil_io.connect(disk_name, create=False))
+    from scripts.replay_bundle import verify_reader_visibility
+
+    verify_reader_visibility(receipt)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
 

@@ -25,6 +25,10 @@ on:
         description: Stop and recreate a Micron scenario fork on Archil
         type: boolean
         default: false
+      verify_reader_recovery:
+        description: Reproduce visibility during publication recovery on one temporary Archil disk
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -353,4 +357,27 @@ jobs:
         with:
           name: night-desk-incremental-pilot-${{ github.run_attempt }}
           path: out/incremental-pilot.json
+          if-no-files-found: error
+
+  reader-recovery:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_reader_recovery && github.repository == 'aleksarriola-max/night-desk' && github.ref == 'refs/heads/codex/night-desk-product'
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -c requirements-ci.txt -r requirements.txt
+      - name: Observe one interrupted publication and recovery
+        env:
+          ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
+          ARCHIL_REGION: aws-us-east-1
+        run: python scripts/check_brief_reader_visibility.py out/reader-recovery.json --temporary-pilot-disk
+      - uses: actions/upload-artifact@v5
+        with:
+          name: night-desk-reader-recovery-${{ github.run_attempt }}
+          path: out/reader-recovery.json
           if-no-files-found: error
