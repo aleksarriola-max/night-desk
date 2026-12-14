@@ -489,6 +489,31 @@ def verify_nested_links(page, base_url):
     assert not failures, failures
 
 
+def verify_catalog_coverage(page, base_url):
+    page.goto(base_url + "replays.html")
+    index = page.request.get(base_url + "replay-cases.json").json()
+    inventories = [page.request.get(base_url + row["input"]).json()["sources"] for row in index]
+    calls = sum("current_call" in sources for sources in inventories)
+    questions = sum("call_qa" in sources for sources in inventories)
+    coverage = page.get_by_role("heading", name="Call source coverage").locator("..")
+    expect(coverage).to_contain_text(f"{calls} of {len(index)} replay inputs")
+    expect(coverage).to_contain_text(f"{questions} cite Q&A")
+    disclosure = page.get_by_text("All replays as a list", exact=True)
+    disclosure.press("Enter")
+    rows = disclosure.locator("..").get_by_role("listitem")
+    expect(rows).to_have_count(len(index))
+    for row, sources in zip(rows.all(), reversed(inventories), strict=True):
+        expected = []
+        if "current_call" in sources:
+            expected.append("Current call or prepared remarks")
+        if "call_qa" in sources:
+            expected.append("Q&A")
+        expect(row.locator("small")).to_have_text(
+            "· " + (" · ".join(expected) or "No call or Q&A source in replay inputs"))
+    rows.first.get_by_role("link").click()
+    expect(page.get_by_role("heading", level=1)).to_be_visible()
+
+
 def verify_proof_navigation(page, base_url):
     page.goto(base_url + "proof.html")
     index = page.get_by_role("navigation", name="Proof questions")
@@ -580,6 +605,7 @@ def check_review_journey(root, *, chromium=None, visual_output=None, browser_zoo
                 compact.context.close()
                 nested = browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
                 verify_nested_links(nested, base_url)
+                verify_catalog_coverage(nested, base_url)
                 nested.context.close()
                 touch = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True,
                                          reduced_motion="reduce")
