@@ -2,6 +2,8 @@
 import argparse
 from pathlib import Path
 
+from nightdesk.review_theme import FAVICON
+
 
 def write_entry(root):
     review = root / "review"
@@ -9,9 +11,9 @@ def write_entry(root):
         raise ValueError("Pages root has no Tonight review")
     entry = "review/hero.html" if (review / "hero.html").is_file() else "review/review.html"
     (root / "index.html").write_text(
-        '<!doctype html><html lang="en"><meta charset="utf-8"><title>Night Desk</title>'
+        f'<!doctype html><html lang="en"><meta charset="utf-8"><title>Night Desk</title>{FAVICON}'
         f'<meta http-equiv="refresh" content="0; url={entry}"><a href="{entry}">Open Night Desk</a></html>\n',
-        encoding="utf-8",
+        encoding="utf-8", newline="\n",
     )
 
 

@@ -593,13 +593,20 @@ REVIEW_PREFIX = "/night-desk/review/"
 class ReviewHandler(SimpleHTTPRequestHandler):
     """Serve the review under the same path prefix used by GitHub Pages."""
 
+    def __init__(self, *args, pages_entry=None, **kwargs):
+        self.pages_entry = pages_entry
+        super().__init__(*args, **kwargs)
+
     def send_head(self):
-        if not urlsplit(self.path).path.startswith(REVIEW_PREFIX):
+        path = urlsplit(self.path).path
+        if not path.startswith(REVIEW_PREFIX) and not (self.pages_entry and path == REVIEW_PREFIX.removesuffix("review/")):
             self.send_error(404)
             return None
         return super().send_head()
 
     def translate_path(self, path):
+        if self.pages_entry and urlsplit(path).path == REVIEW_PREFIX.removesuffix("review/"):
+            return str(self.pages_entry)
         return super().translate_path(path.removeprefix(REVIEW_PREFIX))
 
 
@@ -823,8 +830,9 @@ def verify_browser_zoom(chromium_browser, base_url, *, executable=None):
     print("Verified eight routes at Chromium browser zoom 200%, including calendar-to-Micron by keyboard.")
 
 
-def check_review_journey(root, *, chromium=None, visual_output=None, browser_zoom=False):
-    handler = partial(ReviewHandler, directory=root)
+def check_review_journey(root, *, chromium=None, visual_output=None, browser_zoom=False, pages_entry=False):
+    entry = root.parent / "index.html" if pages_entry else None
+    handler = partial(ReviewHandler, directory=root, pages_entry=entry)
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
@@ -832,6 +840,16 @@ def check_review_journey(root, *, chromium=None, visual_output=None, browser_zoo
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch(executable_path=chromium)
                 base_url = f"http://127.0.0.1:{server.server_port}{REVIEW_PREFIX}"
+                if pages_entry:
+                    landing = browser.new_page(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+                    entry_url = base_url.removesuffix("review/")
+                    response = landing.request.get(entry_url)
+                    assert response.ok
+                    assert 'rel="icon"' in response.text()
+                    landing.goto(entry_url)
+                    expect(landing).to_have_url(base_url + "hero.html")
+                    expect(landing.get_by_role("region", name="Night shift snapshot")).to_be_visible()
+                    landing.context.close()
                 revision = browser.new_page(viewport={"width": 390, "height": 900}, reduced_motion="reduce")
                 verify_brief_evidence_revision(revision, base_url)
                 revision.context.close()
@@ -882,7 +900,8 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("--chromium")
     parser.add_argument("--visual-output", type=Path, help="save desktop and mobile screenshots")
+    parser.add_argument("--pages-entry", action="store_true", help="test the Pages index beside the review directory")
     parser.add_argument("--browser-zoom", action="store_true", help="also verify 2x browser magnification")
     args = parser.parse_args()
     check_review_journey(args.root, chromium=args.chromium, visual_output=args.visual_output,
-                         browser_zoom=args.browser_zoom)
+                         browser_zoom=args.browser_zoom, pages_entry=args.pages_entry)

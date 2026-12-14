@@ -109,7 +109,7 @@ jobs:
           python -m scripts.write_pages_entry out/pages-preflight
           python scripts/replay_bundle.py verify out/pages-preflight/review \
             --seal-registry examples/upcoming/verified-seals.json --require-training
-          python scripts/check_review_journey.py out/pages-preflight/review
+          python scripts/check_review_journey.py out/pages-preflight/review --pages-entry
       - name: Save the Pages preflight for review
         if: >-
           github.event_name == 'workflow_dispatch' && inputs.verify_pages_preflight &&
