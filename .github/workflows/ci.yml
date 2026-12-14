@@ -37,6 +37,10 @@ on:
         description: Verify issuer sources and build the calendar candidate without deploying
         type: boolean
         default: false
+      verify_pages_preflight:
+        description: Rehearse carrying the public brief into the PR review without deploying
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -88,6 +92,33 @@ jobs:
         with:
           name: night-desk-review-screens-${{ github.run_attempt }}
           path: out/review-screens
+          if-no-files-found: error
+          retention-days: 7
+      - name: Build and verify the Pages preflight from the account-free review
+        if: >-
+          github.event_name == 'workflow_dispatch' && inputs.verify_pages_preflight &&
+          github.repository == 'aleksarriola-max/night-desk' &&
+          github.ref == 'refs/heads/codex/night-desk-product'
+        env:
+          NIGHTDESK_FESTIVE: '1'
+        run: |
+          mkdir -p out/pages-preflight
+          cp -a out/judge-current out/pages-preflight/review
+          python -m scripts.carry_pages_nightly_state out/pages-preflight/review \
+            --seal-registry examples/upcoming/verified-seals.json
+          python -m scripts.write_pages_entry out/pages-preflight
+          python scripts/replay_bundle.py verify out/pages-preflight/review \
+            --seal-registry examples/upcoming/verified-seals.json --require-training
+          python scripts/check_review_journey.py out/pages-preflight/review
+      - name: Save the Pages preflight for review
+        if: >-
+          github.event_name == 'workflow_dispatch' && inputs.verify_pages_preflight &&
+          github.repository == 'aleksarriola-max/night-desk' &&
+          github.ref == 'refs/heads/codex/night-desk-product'
+        uses: actions/upload-artifact@v5
+        with:
+          name: night-desk-pages-preflight-${{ github.run_attempt }}
+          path: out/pages-preflight
           if-no-files-found: error
           retention-days: 7
   archil-replay:
