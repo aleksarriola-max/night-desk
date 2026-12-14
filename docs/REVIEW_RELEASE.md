@@ -14,6 +14,20 @@ python -m http.server 8000 --directory out/judge-current
 
 The browser journey serves the bundle locally under the Pages path `/night-desk/review/` and checks ten routes for links that escape that prefix, script errors, and failed document or asset requests. It also exercises tab-only favorites, Tokyo calendar grouping, the Micron calendar download and Proof link, local-only scenario controls, Replay Practice and shared Compare selections. A browser context with JavaScript disabled checks the archived agenda and links to the static replay evidence. The layout pass checks eight routes at 320, 390, 768, 1280 and 1440 CSS pixels and reports per-route gzip sizes for inline scripts. The optional visual output captures mobile and desktop with a fixed clock and reduced motion. PR CI exercises true browser zoom and retains captures from the festive presentation used in the public review. Add `--browser-zoom` to check Chrome's actual 200% page zoom in a temporary profile. This optional pass requires full Chromium or an explicit `--chromium` executable with English browser settings. Archived Archil receipts verify without rerunning the experiments.
 
+## Five-person usability review
+
+Pin the commit and serve its verified review bundle over HTTP. Use a fresh browser profile per participant so prior watchlists, scenario practice and read history do not affect the session. Include phone and desktop sessions, and record the device and input method. Start at the landing page.
+
+Give each participant these tasks without specifying where to click.
+
+1. Follow Micron. Find its next scheduled call in the calendar and identify the issuer source and time zone.
+2. Open Morning Brief. Find an EPS change and show the source that supports it.
+3. Open the Micron scenario lab. Explain what was sealed, what is practice, and which result is still pending.
+4. Compare two historical earnings events and explain what each axis measures.
+5. Find the Proof evidence showing which brief remained available during the failed publication.
+
+For each task record the participant code, commit, device, elapsed time, whether they completed it independently or with help, the action where they first got stuck, and their own explanation of the result. Record consent before any screen or audio recording. Keep participant notes out of the public repository. Capture reproducible steps for failures and rerun affected tasks after fixing them. Report the independent completion count for each task out of five, with any participant or task still missing stated explicitly. Automated browser runs supply functional evidence separately from these sessions.
+
 ## Nightly staging and publication
 
 Pull requests run the offline review checks. All workflow installations use the Python 3.12 Linux constraints in `requirements-ci.txt`. The offline CI job checks the resolved dependency graph before running the repository gate. The live replay and CLI checks can be selected explicitly when dispatching CI on `main`. A manual CI dispatch cannot deploy Pages. A push to `main` still builds and verifies the Archil-backed release artifact before publishing it. Nightly publication follows its separate promotion gate.
@@ -28,7 +42,7 @@ The test suite stages complete review bundles with pinned seals and exercises th
 
 ## Micron release and market follow-up
 
-Check the public announcement and planned regular-close window with `python scripts/advance_micron_review.py status --public --check-market`. The public status check neither opens the Archil disk nor certifies the seals.
+Check the public announcement and planned regular-close window with `python scripts/advance_micron_review.py status --public --check-market`. The public status check neither opens the Archil disk nor certifies the seals. If both Nasdaq URL variants are unavailable, save the official Nasdaq HTML and supply it with `--calendar-document <path>`.
 
 After EDGAR has published the qualifying exhibit and it is available in the verified archive, build the release review with `python scripts/advance_micron_review.py release out/micron-release --check-edgar`. With the correct closing rows available, use a different destination with `python scripts/advance_micron_review.py market out/micron-market --check-edgar`. Recheck each bundle with `python scripts/replay_bundle.py verify <destination> --seal-registry examples/upcoming/verified-seals.json --require-training`.
 
