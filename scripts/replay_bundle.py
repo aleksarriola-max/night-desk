@@ -2284,6 +2284,9 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
         if "archil-incremental-sweep.json" not in actual:
             raise ValueError("Incremental repetition requires the baseline pilot receipt")
         repeat_bytes = (root / "archil-incremental-sweep-repeat.json").read_bytes()
+        repeat_run_url = receipt_run(repeat_bytes)
+        if not repeat_run_url:
+            raise ValueError("Incremental repetition is missing pinned Archil run provenance")
         repeat_sweep = json.loads(repeat_bytes)
         verify_incremental_sweep(repeat_sweep)
         compared = ("inputs", "reference_sha256", "changed_cases_by_scenario", "engine_sha256")
@@ -2291,7 +2294,7 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
                 or repeat_sweep.get("temporary_disk_deleted") is not True
                 or any(repeat_sweep[key] != sweep[key] for key in compared)):
             raise ValueError("Incremental repetition differs from the pinned Archil pilot")
-        if incremental_sweep_repeat(repeat_sweep, receipt_run(repeat_bytes)) not in (root / "proof.html").read_text(encoding="utf-8"):
+        if incremental_sweep_repeat(repeat_sweep, repeat_run_url) not in (root / "proof.html").read_text(encoding="utf-8"):
             raise ValueError("Proof does not display the verified incremental repetition")
     verify_bundle_seals(root, seal_registry)
     from nightdesk.micron_forks import RECOVERY_FILE, SEAL_FILE, verify_fork_receipt

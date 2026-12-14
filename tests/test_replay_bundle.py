@@ -834,6 +834,8 @@ def test_micron_guidance_comparison_keeps_midpoint_and_band_separate():
 
 
 def test_tonight_links_latest_archived_replay_without_the_curated_case(tmp_path):
+    import json
+
     from scripts.build_replays import ROOT, build_collection
     from scripts.replay_bundle import create_manifest, verify_manifest, write_review_page
 
@@ -862,6 +864,15 @@ def test_tonight_links_latest_archived_replay_without_the_curated_case(tmp_path)
     week.write_text(html.replace("2026-12-17T16:30:00-05:00", "2026-12-17T17:30:00-05:00"), encoding="utf-8")
     create_manifest(review)
     with pytest.raises(ValueError, match="Earnings Week differs from the sourced calendar feed"):
+        verify_manifest(review)
+
+    week.write_text(html, encoding="utf-8", newline="\n")
+    repeat_path = review / "archil-incremental-sweep-repeat.json"
+    repeat = json.loads(repeat_path.read_bytes())
+    repeat["samples"][0]["total_seconds"] += 0.1
+    repeat_path.write_text(json.dumps(repeat), encoding="utf-8")
+    create_manifest(review)
+    with pytest.raises(ValueError, match="missing pinned Archil run provenance"):
         verify_manifest(review)
 
     html = (review / "review.html").read_text(encoding="utf-8")
