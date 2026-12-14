@@ -100,3 +100,21 @@ def test_carry_forward_retains_newer_legacy_run_with_the_same_archived_brief(tmp
     assert carried["runs"][0]["ts"] == newer and "disk" not in carried
     assert newer in (candidate / "hero.html").read_text(encoding="utf-8")
     assert carry_pages_state(candidate, seal_registry=registry, fetch=fetch) == "staged legacy nightly state is current"
+
+
+def test_carry_forward_uses_one_manifest_to_choose_the_nightly_format():
+    from scripts.carry_pages_nightly_state import LEGACY_FILE, STATE_FILE, read_public_state
+    from scripts.replay_bundle import MANIFEST
+
+    old = b'{"schema":1,"files":{"latest-night.json":{"bytes":6,"sha256":"unused"}}}'
+    promoted = b'{"schema":1,"files":{"nightly-state.json":{"bytes":6,"sha256":"unused"}}}'
+    responses = iter([(MANIFEST, old), (LEGACY_FILE, b"legacy"), (MANIFEST, promoted)])
+
+    def fetch(name):
+        expected_name, payload = next(responses)
+        assert name == expected_name
+        assert name != STATE_FILE
+        return payload
+
+    with pytest.raises(ValueError, match="Published release changed"):
+        read_public_state(fetch)
