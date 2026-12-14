@@ -47,3 +47,17 @@ def test_pages_retries_if_manifest_changes_during_the_probe(tmp_path):
 
     assert wait_for_release(tmp_path, attempts=2, fetch=racing_release, pause=lambda _: None) == 2
     assert manifest_reads == 4
+
+
+
+def test_carry_forward_cannot_use_a_manifest_superseded_during_the_read():
+    from scripts.carry_pages_nightly_state import read_public_state
+
+    reads = iter([b'{"schema":1,"files":{}}', b'{"schema":1,"files":{"nightly-state.json":{}}}'])
+
+    def fetch(name):
+        assert name == "bundle-manifest.json"
+        return next(reads)
+
+    with pytest.raises(ValueError, match="Published release changed"):
+        read_public_state(fetch)

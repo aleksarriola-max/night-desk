@@ -136,7 +136,10 @@ def test_staged_browser_files_keep_previous_release_during_truncated_update(tmp_
     import json
     from hashlib import sha256
 
+    from shutil import copytree
+
     from scripts.build_replays import ROOT, build_collection
+    from scripts.carry_pages_nightly_state import carry_pages_state
     from scripts.check_nightly_pages import wait_for_release
     from scripts.replay_bundle import create_manifest, write_review_page
     from scripts.stage_nightly_review import stage_review
@@ -205,6 +208,23 @@ def test_staged_browser_files_keep_previous_release_during_truncated_update(tmp_
             state = json.loads(fetch("nightly-state.json"))
             assert state["latest_brief_run"]["run_id"] == "124"
             assert wait_for_release(second, attempts=1, fetch=fetch) == 1
+
+            # The displayed brief survives when a different code artifact is restored.
+            (second / "release-marker.txt").write_text("asset present only in the newer release", encoding="utf-8")
+            create_manifest(second)
+            previous_manifest = (first / "bundle-manifest.json").read_bytes()
+            rollback = tmp_path / "rollback"
+            copytree(first, rollback)
+            assert carry_pages_state(rollback, seal_registry=registry, fetch=fetch) == "retained published nightly state"
+            assert not (rollback / "release-marker.txt").exists()
+            assert (first / "bundle-manifest.json").read_bytes() == previous_manifest
+            for name in json.loads(registry.read_bytes()):
+                if name.endswith("-pre-release-seal.json"):
+                    assert (rollback / name).read_bytes() == (first / name).read_bytes()
+            serving = rollback
+            assert wait_for_release(rollback, attempts=1, fetch=fetch) == 1
+            assert b'data-nightly-run="124"' in fetch("morning-brief.html")
+            assert json.loads(fetch("nightly-state.json")) == state
         finally:
             server.shutdown()
             server_thread.join()

@@ -26,14 +26,17 @@ def fetch_public(name):
 
 
 def read_public_state(fetch=fetch_public):
-    manifest = json.loads(fetch(MANIFEST))
+    first = fetch(MANIFEST)
+    manifest = json.loads(first)
     if manifest["schema"] != 1:
         raise ValueError("Unsupported Pages manifest")
     expected = manifest["files"].get(STATE_FILE)
-    if expected is None:
-        return None
-    data = fetch(STATE_FILE)
-    if expected != {"bytes": len(data), "sha256": sha256(data).hexdigest()}:
+    data = fetch(STATE_FILE) if expected is not None else None
+    if fetch(MANIFEST) != first:
+        raise ValueError("Published release changed while reading its nightly state")
+    if expected is not None and (
+        data is None or expected != {"bytes": len(data), "sha256": sha256(data).hexdigest()}
+    ):
         raise ValueError("Published nightly state differs from the Pages manifest")
     return data
 
