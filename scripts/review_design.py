@@ -12,7 +12,7 @@ from scripts.review_ask import write_ask_page
 from scripts.review_nightly import nightly_status
 from scripts.review_micron import EXPLORER_SCRIPT, micron_lab, micron_outcome
 from scripts.review_archil_experiment import (
-    experiment, incremental_sweep, micron_fork_comparison, micron_recovery,
+    experiment, incremental_sweep, incremental_sweep_repeat, micron_fork_comparison, micron_recovery,
     reader_visibility_repeat, receipt_run,
 )
 from scripts.review_workspaces import CALENDAR, calendar_events, load_calendar, write_workspaces
@@ -194,6 +194,7 @@ for(const node of document.querySelectorAll('[data-countdown]')){
         copyfile(recovery_path, root / RECOVERY_FILE)
     sweep_path = micron_path.with_name("archil-incremental-sweep.json")
     sweep = ""
+    sweep_repeat = ""
     if sweep_path.is_file():
         from scripts.replay_bundle import verify_incremental_sweep
 
@@ -204,6 +205,11 @@ for(const node of document.querySelectorAll('[data-countdown]')){
             raise ValueError("Proof requires an Archil workload sweep")
         sweep = incremental_sweep(sweep_receipt, receipt_run(sweep_document))
         copyfile(sweep_path, root / sweep_path.name)
+        repeat_path = sweep_path.with_name("archil-incremental-sweep-repeat.json")
+        if repeat_path.is_file():
+            repeat_bytes = repeat_path.read_bytes()
+            sweep_repeat = incremental_sweep_repeat(json.loads(repeat_bytes), receipt_run(repeat_bytes))
+            copyfile(repeat_path, root / repeat_path.name)
     checkpoints_link = (
         '<p><a href="research.html#research-checkpoints">Research checkpoints</a></p>'
         if 'id="research-checkpoints"' in (root / "research.html").read_text(encoding="utf-8") else ""
@@ -215,13 +221,15 @@ for(const node of document.querySelectorAll('[data-countdown]')){
         questions.append(("#reader-visibility-repeat", "What happened on a second run?"))
     if incremental.get("backend") == "archil":
         questions.append(("#incremental-replay", "How much work was reused?"))
+    if sweep_repeat:
+        questions.append(("#incremental-workload-repeat", "Did the incremental results reproduce?"))
     if micron_receipt:
         questions.append(("#micron-checkpoint-forks", "Can two scenarios stay isolated?"))
     questions.append(("#verification-receipts", "Can I reproduce a claim?"))
     proof_index = ('<nav class="nd-card nd-proof-index" aria-label="Proof questions"><ul>' + "".join(
         f'<li><a href="{link}">{label}<span aria-hidden="true">↓</span></a></li>' for link, label in questions
     ) + '</ul></nav>')
-    proof_body = (proof_intro + proof_index + micron_forks + experiment(recovery, benchmark, checkpoint, visibility, incremental) + visibility_repeat + sweep + diagram + P.without_with() + '<div class="nd-grid nd-two">'
+    proof_body = (proof_intro + proof_index + micron_forks + experiment(recovery, benchmark, checkpoint, visibility, incremental) + visibility_repeat + sweep + sweep_repeat + diagram + P.without_with() + '<div class="nd-grid nd-two">'
                   + card("Durable workspace", P.treat("cookies", 56) + " What the disk keeps",
                          '<ul><li>Earlier filings for paragraph-level diffs</li><li>Dated research snapshots</li>'
                          '<li>Pre-release seals and their archived inputs</li></ul>')

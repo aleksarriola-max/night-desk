@@ -79,6 +79,8 @@ El diagnóstico posterior confirmó que el turno omitió la consulta a AMD al ex
 
 En Chrome para Windows se abrió el paquete generado de 5771893 en una ventana de invitado. Windows UI Automation identificó el campo de EPS y los dos botones como controles, y expuso el resultado como estado con el nombre Scenario result. Al elegir el escenario superior, el árbol accesible mostró +2,62 %, 11 comparables y el intervalo histórico. Al elegir el inferior, mostró −2,62 % y el mensaje de historial insuficiente con cero casos. Esta observación comprueba lo que recibe la interfaz de accesibilidad de Windows. Queda pendiente validar el anuncio hablado y su orden con un lector de pantalla.
 
+La repetición en Archil se ejecutó en un segundo disco temporal con la revisión c0bdbbe. Sus 10 muestras reprodujeron las mismas huellas de insumo, motor y salida del piloto original. El workflow confirmó la eliminación del disco. Con ocho cambios, se reutilizaron 45 casos, se reprocesaron ocho y el total fue 0,973 s con uno y 0,932 s con cuatro workers. Proof conserva los dos recibos y presenta las mediciones como dos observaciones independientes. [Corrida](https://github.com/aleksarriola-max/night-desk/actions/runs/49284560718) · [Artefacto verificado](https://github.com/aleksarriola-max/night-desk/actions/runs/49284560718/artifacts/16749339956)
+
 ## Resultado
 
 Un analista puede abrir el brief de la mañana y reconstruir qué sabía Night Desk antes del reporte, qué publicó la compañía, qué dijo la dirección, qué hizo la acción y qué evidencia cambiaría la tesis. Un segundo analista puede repetir el flujo con los mismos insumos y comprobar cada afirmación material.

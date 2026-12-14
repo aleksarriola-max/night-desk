@@ -6,6 +6,7 @@ from statistics import median
 
 
 ARCHIL_RECEIPT_RUNS = {
+    "b74b7c73c48b11b4fff7f68aed137fb5d5687dd235751c081bf1bf73aaf780b9": 49284560718,
     "9b0103c343e68f308edca97c0b275b62eb33837a189b9def8f985d6a8b77226e": 49218427533,
     "913f1855b58ceb01808b0f48ff7e50718347d2d8bb18aeb83744760421715185": 49174360864,
     "29e6c627ffbaa2988dd3afcec147755ad455516acf40a99b3112a671ada96c4b": 49173989526,
@@ -232,6 +233,28 @@ def incremental_sweep(receipt, run_url=""):
         f'</tr></thead><tbody>{"".join(rows)}</tbody></table></div></details>'
         '<p><a href="archil-incremental-sweep.json" download>Download the workload receipt</a></p>'
         + provenance + '</section>'
+    )
+
+
+def incremental_sweep_repeat(receipt, run_url):
+    samples = {(row["scenario"], row["configured_workers"]): row for row in receipt["samples"]}
+    lines = []
+    for scenario, label in (("unchanged", "Unchanged"), ("partial", "Eight edits"), ("full", "All 53 changed")):
+        one, four = samples[scenario, 1], samples[scenario, 4]
+        lines.append(
+            f'<li><strong>{label}</strong> · {one["reused"]} reused, {one["reprocessed"]} replayed. '
+            f'{one["total_seconds"]:.3f} s with one configured worker and '
+            f'{four["total_seconds"]:.3f} s with four.</li>'
+        )
+    return (
+        '<section class="nd-card nd-proof" id="incremental-workload-repeat" tabindex="-1">'
+        '<h2>Incremental replay on a second Archil disk</h2>'
+        '<p>The input and output hashes matched the first pilot. Each configuration was measured once on this disk. '
+        'Archil confirmed the temporary disk was removed.</p>'
+        f'<ul>{"".join(lines)}</ul>'
+        '<p><a href="archil-incremental-sweep-repeat.json" download>Download the repeat workload receipt</a>'
+        + (f' · <a href="{escape(run_url)}">Open the repeat Archil run</a>' if run_url else "")
+        + '</p></section>'
     )
 
 

@@ -697,6 +697,7 @@ def verify_proof_navigation(page, base_url):
         ("Did the reader see a broken brief?", "reader-visibility"),
         ("What happened on a second run?", "reader-visibility-repeat"),
         ("How much work was reused?", "incremental-replay"),
+        ("Did the incremental results reproduce?", "incremental-workload-repeat"),
         ("Can two scenarios stay isolated?", "micron-checkpoint-forks"),
         ("Can I reproduce a claim?", "verification-receipts"),
     )
