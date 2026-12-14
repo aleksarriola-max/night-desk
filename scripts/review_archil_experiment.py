@@ -43,16 +43,30 @@ def scheduled_night_evidence(receipt, run_url):
     )
 
 
-def reader_visibility_repeat(repeat, run_url):
+def reader_visibility_repeat(repeat, run_url, original=None):
     mounted = repeat["readers"]["mounted"]
     api = repeat["readers"]["api"]
     run_link = f' · <a href="{escape(run_url)}">Open the original Archil run</a>' if run_url else ""
+    comparison = ""
+    if original:
+        rows = "".join(
+            f'<tr><th scope="row">{label}</th><td>{original["readers"][key]["first_new_ms"] / 1000:.3f} s</td>'
+            f'<td>{repeat["readers"][key]["first_new_ms"] / 1000:.3f} s</td></tr>'
+            for key, label in (("mounted", "Fresh microVM"), ("api", "Archil S3 API"))
+        )
+        comparison = (
+            '<div class="nd-table"><table><caption>First observed new brief after recovery dispatch</caption>'
+            '<thead><tr><th scope="col">Reader</th><th scope="col">First trial</th>'
+            '<th scope="col">Repeat trial</th></tr></thead>'
+            f'<tbody>{rows}</tbody></table></div>'
+            '<p>Each cell is one observed read. The samples include client polling and transport time.</p>'
+        )
     return (
         '<section class="nd-card nd-proof" id="reader-visibility-repeat" tabindex="-1"><h2>Repeat on a temporary Archil disk</h2>'
         f'<p>During the interruption both readers returned <code>{escape(mounted["during_failure"]["brief"]["path"])}</code>. '
         f'The first reads of <code>{escape(mounted["after_retry"]["brief"]["path"])}</code> after recovery dispatch were '
         f'<strong>{mounted["first_new_ms"] / 1000:.3f} s</strong> on a fresh microVM and '
-        f'<strong>{api["first_new_ms"] / 1000:.3f} s</strong> through the S3 API.</p>'
+        f'<strong>{api["first_new_ms"] / 1000:.3f} s</strong> through the S3 API.</p>' + comparison +
         '<p>Archil confirmed removal of the temporary disk after the trial. '
         f'<a href="brief-reader-visibility-repeat.json" download>Download the repeat receipt</a>{run_link}</p></section>'
     )

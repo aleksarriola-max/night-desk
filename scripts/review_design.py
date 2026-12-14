@@ -181,7 +181,7 @@ for(const node of document.querySelectorAll('[data-countdown]')){
         verify_reader_visibility(repeat)
         if repeat.get("temporary_disk_deleted") is not True:
             raise ValueError("Reader repetition requires verified temporary disk removal")
-        visibility_repeat = reader_visibility_repeat(repeat, receipt_run(document_bytes))
+        visibility_repeat = reader_visibility_repeat(repeat, receipt_run(document_bytes), visibility)
         copyfile(repeat_path, root / repeat_path.name)
     incremental = read(root, "archil-incremental-replay.json", {})
     micron_forks = micron_fork_comparison(micron_receipt) if micron_receipt else ""

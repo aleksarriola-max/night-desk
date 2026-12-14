@@ -2257,6 +2257,7 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
         scheduled_evidence = scheduled_night_evidence(json.loads(document), run_url)
         if "proof.html" not in actual or scheduled_evidence not in (root / "proof.html").read_text(encoding="utf-8"):
             raise ValueError("Proof does not display the verified scheduled night evidence")
+    visibility = None
     if "brief-reader-visibility.json" in actual:
         from scripts.review_archil_experiment import reader_visibility
 
@@ -2272,7 +2273,7 @@ def verify_manifest(root, *, seal_registry=None, require_training=False):
         verify_reader_visibility(repeat)
         if repeat.get("temporary_disk_deleted") is not True:
             raise ValueError("Reader repetition requires verified temporary disk removal")
-        expected_repeat = reader_visibility_repeat(repeat, receipt_run(repeat_bytes))
+        expected_repeat = reader_visibility_repeat(repeat, receipt_run(repeat_bytes), visibility)
         if "proof.html" not in actual or expected_repeat not in (root / "proof.html").read_text(encoding="utf-8"):
             raise ValueError("Proof does not display the verified reader visibility repetition")
     if "archil-incremental-replay.json" in actual:

@@ -729,6 +729,11 @@ def verify_nested_links(page, base_url):
     assert repeat["temporary_disk_deleted"] is True
     for reader in repeat["readers"].values():
         expect(repeat_panel).to_contain_text(f'{reader["first_new_ms"] / 1000:.3f} s')
+    comparison = repeat_panel.get_by_role("table", name="First observed new brief after recovery dispatch")
+    for key, label in (("mounted", "Fresh microVM"), ("api", "Archil S3 API")):
+        row = comparison.get_by_role("row").filter(has=page.get_by_role("rowheader", name=label, exact=True))
+        values = [f'{trial["readers"][key]["first_new_ms"] / 1000:.3f} s' for trial in (receipt, repeat)]
+        expect(row.get_by_role("cell")).to_have_text(values)
     expect(repeat_panel.get_by_role("link", name="Open the original Archil run")).to_have_attribute(
         "href", "https://github.com/aleksarriola-max/night-desk/actions/runs/49218427533")
     expect(receipts.get_by_role("link", name="Bundle manifest and file hashes")).to_have_attribute("href", "bundle-manifest.json")
