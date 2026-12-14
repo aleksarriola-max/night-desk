@@ -126,8 +126,8 @@ STYLE = """
 .nd-workspace [data-export-agenda]{min-height:44px}
 .nd-agenda-day{margin:1.4rem 0}.nd-agenda-day h2{font-size:2rem}
 .nd-agenda-day h2[id]{scroll-margin-top:8rem}
-.nd-workspace [data-filing-heading],.nd-workspace #nightly-filings{scroll-margin-top:8rem}
-.nd-workspace [data-brief-visit-links] a{display:inline-flex;align-items:center;min-height:44px}
+.nd-workspace [data-evidence-heading],.nd-workspace :is(#nightly-filings,#historical-eps){scroll-margin-top:8rem}
+.nd-workspace [data-visit-links] a{display:inline-flex;align-items:center;min-height:44px}
 .nd-workspace .nd-agenda-event{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;align-items:center;gap:1rem;margin:.65rem 0;background:var(--card)}
 .nd-agenda-event h3{margin:.25rem 0;font-size:1.75rem}
 .nd-agenda-event small{display:block}.nd-agenda-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
@@ -371,11 +371,37 @@ if (epsVisit && epsRows.length) {
   } catch {}
   try { localStorage.setItem(key, JSON.stringify(latest)); } catch {}
 }
+function renderObservationLinks(panel, changes, type) {
+  const list = panel.querySelector('[data-visit-links]');
+  list.replaceChildren();
+  list.hidden = !changes.length;
+  const url = new URL(location.href);
+  url.searchParams.set('research', type);
+  url.searchParams.delete('unread');
+  const add = (id, label) => {
+    const item = document.createElement('li');
+    const link = document.createElement('a');
+    url.hash = id;
+    link.href = url.href;
+    link.textContent = label;
+    item.append(link);
+    list.append(item);
+  };
+  for (const row of changes.slice(0, 3)) {
+    const heading = row.querySelector('[data-evidence-heading]');
+    add(heading.id, row.querySelector('.nd-label').textContent + ' · ' + heading.textContent);
+  }
+  if (changes.length > 3) {
+    if (type === 'eps') add('historical-eps', 'See all historical EPS observations');
+    else add('nightly-filings', 'See all filings in the brief');
+  }
+}
 function renderEpsVisit() {
   if (!epsVisit) return;
   const status = epsVisit.querySelector('[data-eps-visit-status]');
   if (!Array.isArray(priorEpsVersions)) {
     status.textContent = 'This device has no earlier EPS evidence snapshot to compare.';
+    renderObservationLinks(epsVisit, [], 'eps');
     return;
   }
   const seen = new Set(priorEpsVersions);
@@ -386,15 +412,14 @@ function renderEpsVisit() {
     ? changes.length + (changes.length === 1 ? ' new or updated EPS observation' : ' new or updated EPS observations')
       + scope + ' since your previous visit. ' + [...new Set(changes.map(row => row.dataset.watchRow))].join(', ') + '.'
     : 'No new or updated EPS observations' + scope + ' since your previous visit.';
+  renderObservationLinks(epsVisit, changes, 'eps');
 }
 function renderBriefVisit() {
   if (!visitPanel?.dataset.briefRun) return;
   const status = visitPanel.querySelector('[data-brief-visit-summary]');
-  const links = visitPanel.querySelector('[data-brief-visit-links]');
-  links.replaceChildren();
   if (seenNewerBrief(lastSeenBrief())) {
     status.textContent = 'You already opened a newer complete brief on this device.';
-    links.hidden = true;
+    renderObservationLinks(visitPanel, [], 'filing');
     return;
   }
   const seen = new Set(Array.isArray(previousBrief?.versions) ? previousBrief.versions : []);
@@ -406,29 +431,7 @@ function renderBriefVisit() {
   status.textContent = previousBrief
     ? label + scope + (count === 1 ? ' is' : ' are') + ' new in the latest complete brief compared with your previous visit.'
     : label + scope + ' in the latest complete brief. This device has no earlier visit to compare.';
-  const filingsUrl = new URL(location.href);
-  filingsUrl.searchParams.set('research', 'filing');
-  filingsUrl.searchParams.delete('unread');
-  for (const row of changes.slice(0, 3)) {
-    const heading = row.querySelector('[data-filing-heading]');
-    const item = document.createElement('li');
-    const link = document.createElement('a');
-    filingsUrl.hash = heading.id;
-    link.href = filingsUrl.href;
-    link.textContent = row.dataset.watchRow + ' · ' + heading.textContent;
-    item.append(link);
-    links.append(item);
-  }
-  if (changes.length > 3) {
-    const item = document.createElement('li');
-    const link = document.createElement('a');
-    filingsUrl.hash = 'nightly-filings';
-    link.href = filingsUrl.href;
-    link.textContent = 'See all filings in the brief';
-    item.append(link);
-    links.append(item);
-  }
-  links.hidden = !changes.length;
+  renderObservationLinks(visitPanel, changes, 'filing');
 }
 function renderDesk() {
   if (!desk) return;
@@ -1007,7 +1010,7 @@ def brief_visit_section(nightly_state):
         f'<section class="nd-card" data-brief-visit data-brief-run="{escape(identity)}" data-brief-as-of="{escape(run["as_of"])}">'
         '<h2>Since your last visit</h2><p data-brief-visit-summary role="status">'
         'This review contains the most recent complete brief available in the publication.</p>'
-        '<ul data-brief-visit-links aria-label="Filings to review" hidden></ul>'
+        '<ul data-visit-links aria-label="Filings to review" hidden></ul>'
         '<p>Visit history stays on this device. This comparison covers the available complete brief.</p></section>'
     )
 
@@ -1025,7 +1028,7 @@ def nightly_filing_section(state):
         rows.append(
             f'<article class="nd-card nd-agenda-event" data-watch-row="{ticker}" data-observation-kind="filing" data-observation="{version}">'
             f'<div><div class="nd-label">{ticker} · SEC filing</div>'
-            f'<h3 id="filing-{version}" data-filing-heading tabindex="-1">New {form} filing</h3></div>'
+            f'<h3 id="filing-{version}" data-evidence-heading tabindex="-1">New {form} filing</h3></div>'
             f'<div><time datetime="{filed}">{filed}</time><small>Archil verified the filing record</small></div>'
             f'<div class="nd-agenda-actions"><button type="button" data-watch-toggle="{ticker}" hidden>Follow {ticker}</button>'
             '<button type="button" data-read-toggle hidden>Mark read</button></div>'
@@ -1053,7 +1056,8 @@ def observation_section(feed):
         reference, reported = row["reference"], row["reported"]
         rows.append(
             f'<article class="nd-card nd-agenda-event" data-watch-row="{ticker}" data-observation-kind="eps" data-observation="{row["version"]}">'
-            f'<div><div class="nd-label">{ticker} · {escape(row["quarter"])}</div><h3>Adjusted diluted EPS</h3></div>'
+            f'<div><div class="nd-label">{ticker} · {escape(row["quarter"])}</div>'
+            f'<h3 id="eps-{row["version"]}" data-evidence-heading tabindex="-1">Adjusted diluted EPS</h3></div>'
             f'<div><strong>{escape(reference["value"])} → {escape(reported["value"])} USD/share</strong>'
             f'<small>{display_time(row["known_at"])} · Historical release</small></div>'
             f'<div class="nd-agenda-actions"><button type="button" data-watch-toggle="{ticker}" hidden>Follow {ticker}</button>'
@@ -1064,7 +1068,7 @@ def observation_section(feed):
         )
     if not rows:
         return ""
-    return ('<section><h2>Latest EPS observations in the replay archive</h2>'
+    return ('<section id="historical-eps" tabindex="-1"><h2>Latest EPS observations in the replay archive</h2>'
             '<p>Historical releases from the review bundle.</p>'
             '<p><a href="replay-observations.json">Download verified replay observations</a></p>'
             + "".join(rows) + '</section>')
@@ -1215,7 +1219,8 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
         '<span data-brief-count role="status"></span></section>'
     )
     eps_visit = ('<section class="nd-card" data-eps-visit><h2>Historical EPS updates</h2>'
-                 '<p role="status" data-eps-visit-status>Open the historical evidence below.</p></section>'
+                 '<p role="status" data-eps-visit-status>Open the historical evidence below.</p>'
+                 '<ul data-visit-links aria-label="Updated EPS to review" hidden></ul></section>'
                  if observations_feed and observations_feed["observations"] else "")
     archived_brief = P.brief_paper(night) if night else ""
     if nightly and archived_brief:
