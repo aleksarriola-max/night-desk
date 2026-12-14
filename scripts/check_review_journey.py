@@ -173,7 +173,10 @@ def verify_journey(page, base_url):
     page.on("request", collect_request)
     input_field = page.get_by_label("Hypothetical EPS (USD/share)")
     result = page.get_by_role("status", name="Scenario result")
-    expect(input_field).to_have_accessible_description("Use up to five whole digits and two decimal places.")
+    expect(input_field).to_have_accessible_description(
+        "Use up to five whole digits and two decimal places. A period or comma works as the decimal separator."
+    )
+    expect(input_field).to_have_attribute("aria-errormessage", "micron-explorer-result")
     expect(result).to_have_attribute("aria-atomic", "true")
     for value, label in (("38.14", "(below)"), ("38.15", "(at)"), ("38,16", "(above)"),
                          ("99999.99", "(above)"), ("100000.00", "Enter an EPS"),
@@ -188,8 +191,9 @@ def verify_journey(page, base_url):
     presets.get_by_role("button", name="Use recorded below scenario").click()
     expect(presets.get_by_role("button", name="Use recorded below scenario")).to_have_attribute("aria-pressed", "true")
     expect(result).to_contain_text("insufficient history")
+    expect(result).to_contain_text("−$1.00 per share (−2.62%)")
     page.get_by_role("button", name="Use recorded above scenario").click()
-    expect(result).to_contain_text("2.62%")
+    expect(result).to_contain_text("+$1.00 per share (+2.62%)")
     expect(result).to_contain_text("11 comparable cases")
     expect(result).to_contain_text("-5.45% to +12.17%")
     input_field.fill("40.00")

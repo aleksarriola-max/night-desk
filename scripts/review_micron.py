@@ -120,8 +120,8 @@ def micron_lab(receipt, seal):
         'The range summarizes historical returns from that cohort.</p>'
         '<label for="micron-eps">Hypothetical EPS (USD/share)</label> '
         f'<input id="micron-eps" inputmode="decimal" autocomplete="off" value="{reference:.2f}" '
-        'aria-describedby="micron-eps-hint">'
-        '<p id="micron-eps-hint">Use up to five whole digits and two decimal places.</p>'
+        'aria-describedby="micron-eps-hint" aria-errormessage="micron-explorer-result">'
+        '<p id="micron-eps-hint">Use up to five whole digits and two decimal places. A period or comma works as the decimal separator.</p>'
         '<div class="nd-micron-actions" role="group" aria-label="Example EPS values">' + ' '.join(presets) + ' '
         '<button type="reset">Restore reference</button></div>'
         '<output id="micron-explorer-result" for="micron-eps" aria-label="Scenario result" aria-live="polite" aria-atomic="true"></output></form></section>'
@@ -161,11 +161,14 @@ EXPLORER_SCRIPT = """
     }
     const cents = (match[1] ? -1 : 1) *
       (Number(match[2]) * 100 + Number((match[3] || '').padEnd(2, '0')));
-    const difference = ((cents - reference) * 100 / reference).toFixed(2);
+    const delta = cents - reference;
+    const sign = delta > 0 ? '+' : delta < 0 ? '−' : '';
+    const dollars = sign + '$' + (Math.abs(delta) / 100).toFixed(2);
+    const difference = sign + (Math.abs(delta) * 100 / reference).toFixed(2);
     const relation = cents > reference ? 'above' : cents === reference ? 'at' : 'below';
     const branch = cents > reference ? 'above' : 'below';
     const cohort = presets.find(button => button.dataset.fork === branch)?.dataset.cohort || '';
-    output.textContent = difference + '% relative to guidance (' + relation + '). ' + cohort;
+    output.textContent = dollars + ' per share (' + difference + '%) relative to guidance (' + relation + '). ' + cohort;
   };
   input.addEventListener('input', render);
   form.addEventListener('submit', event => { event.preventDefault(); render(); });
