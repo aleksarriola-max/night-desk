@@ -521,7 +521,8 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
               brief_visit_section(nightly_state, has_archived_brief=bool(archived_brief),
                                   has_recovery_receipt=(root / "brief-reader-visibility.json").is_file())
               + personal_desk(calendar_feed, heading="Your watchlist brief", nightly_state=nightly_state,
-                              observations_feed=observations_feed, show_upcoming=True, micron_reference=micron_reference)
+                              observations_feed=observations_feed, show_upcoming=True, starter_symbols=True,
+                              micron_reference=micron_reference)
               + coverage_gaps(nightly_state) + eps_visit + nightly + brief_filters + nightly_filing_section(nightly_state)
               + (archived_brief or (brief if not nightly else ""))
               + (observation_section(observations_feed) if observations_feed else "")
