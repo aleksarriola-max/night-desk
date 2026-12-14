@@ -249,6 +249,17 @@ def verify_journey(page, base_url):
     expect(page.get_by_label("EPS chart scale")).to_have_value("full")
     expect(table).to_contain_text("NVDA")
     expect(table).to_contain_text("MU")
+    market = table.get_by_role("link", name="Market evidence for NVDA", exact=False)
+    market_url = page.url
+    market_href = market.get_attribute("href")
+    market.press("Enter")
+    expect(page).to_have_url(base_url + market_href)
+    expect(page.get_by_role("heading", level=1)).to_be_visible()
+    page.go_back()
+    expect(page).to_have_url(market_url)
+    expect(table).to_contain_text("NVDA")
+    expect(table).to_contain_text("MU")
+    expect(page.locator("[data-return-chart=relative]")).to_be_visible()
 
     group = page.locator("#eps-comparison tr[data-export]").evaluate_all("""rows => {
       const keys = rows.map(({dataset: {issuer, year, quarter}}) => [issuer, year, quarter].join("|"));

@@ -1018,16 +1018,26 @@ function drawComparison() {
         ["Reference EPS", data => metric(data.reference_eps_usd_per_share, " USD/share")],
         ["Reported EPS", data => metric(data.reported_eps_usd_per_share, " USD/share")],
         ["EPS surprise", data => metric(data.eps_surprise_pct, "%")],
-        ["Next-close stock return", data => metric(data.stock_return_pct, "%")],
+        ["Next-close stock return", data => metric(data.stock_return_pct, "%"), "market_replay_path"],
         ["Return relative to benchmark", data => metric(data.benchmark_relative_pp, " pp") + " · " + data.benchmark],
     ];
-    for (const [label, getValue] of fields) {
+    for (const [label, getValue, evidence] of fields) {
         const row = body.insertRow();
         const heading = document.createElement("th");
         heading.scope = "row";
         heading.textContent = label;
         row.append(heading);
-        for (const record of records) row.insertCell().textContent = getValue(record);
+        for (const record of records) {
+            const cell = row.insertCell();
+            cell.textContent = getValue(record);
+            if (evidence && record.stock_return_pct != null) {
+                const link = document.createElement("a");
+                link.href = record[evidence];
+                link.textContent = "Market evidence";
+                link.setAttribute("aria-label", `Market evidence for ${eventLabel(record)}`);
+                cell.append(document.createElement("br"), link);
+            }
+        }
     }
 }
 function updateComparisonChoices() {
