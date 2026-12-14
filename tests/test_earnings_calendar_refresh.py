@@ -40,7 +40,7 @@ def test_calendar_revisions_and_failed_refresh_retains_known_call():
     assert status[0]["status"] == "retained"
     assert status[0]["last_confirmed_at"] == clock.isoformat()
     assert "retained. Last confirmed" in refresh_summary(status)
-    from scripts.review_workspaces import calendar_downloads, event_card, personal_desk
+    from scripts.review_workspaces import calendar_downloads, calendar_events, event_card, personal_desk
     event = ("MU", "Micron", "Q1 FY2027", row["call_at"], "After the close", source)
     html = event_card(event, None, retained["events"][0])
     assert "Latest source check could not reconfirm this time" in html
@@ -64,6 +64,11 @@ def test_calendar_revisions_and_failed_refresh_retains_known_call():
             assert replayed == current
             assert diagnostics[0]["status"] == "stale_check"
             assert last_check.isoformat() in refresh_summary(diagnostics)
+    assert calendar_events(retained)
+    for invalid_time in (clock, clock - timedelta(minutes=1)):
+        invalid = {**retained, "events": [{**retained["events"][0], "last_failed_check_at": invalid_time.isoformat()}]}
+        with pytest.raises(ValueError, match="failure must follow the last confirmation"):
+            calendar_events(invalid)
     assert "last_failed_check_at" not in recovered["events"][0]
     assert "Latest source check could not reconfirm this time" not in event_card(event, None, recovered["events"][0])
     assert "Open confirmed call" in personal_desk(recovered, heading="Your desk")

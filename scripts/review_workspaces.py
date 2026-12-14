@@ -86,9 +86,11 @@ def calendar_events(feed):
                 or identity in seen
                 or row.get("release_window", "") not in {"", "before-call", "before-open", "after-close"}):
             raise ValueError(f"Invalid or duplicate earnings call for {identity}")
-        for date_field in ("checked_at", "last_failed_check_at"):
-            if date_field in row and datetime.fromisoformat(row[date_field]).utcoffset() is None:
-                raise ValueError(f"Invalid calendar source check time for {identity}")
+        checks = {key: datetime.fromisoformat(row[key]) for key in ("checked_at", "last_failed_check_at") if key in row}
+        if any(value.utcoffset() is None for value in checks.values()):
+            raise ValueError(f"Invalid calendar source check time for {identity}")
+        if len(checks) == 2 and checks["last_failed_check_at"] <= checks["checked_at"]:
+            raise ValueError(f"Calendar failure must follow the last confirmation for {identity}")
         seen.add(identity)
         events.append((ticker, issuer, period, when, note, url))
     return sorted(events, key=lambda event: event[3])
