@@ -242,6 +242,7 @@ if (dateJump) {
     if (!nextWeek) return;
     const url = new URL(location.href);
     url.searchParams.set('week', nextWeek);
+    url.hash = 'calendar-week-status';
     location.assign(url);
   });
   deviceTimes.addEventListener('change', () => {
@@ -543,6 +544,7 @@ function render(message = '') {
       link.querySelector('time').textContent = destination || '';
       const url = new URL(location.href);
       url.searchParams.set('week', destination);
+      url.hash = 'calendar-week-status';
       link.href = url;
       link.hidden = link.dataset.week === 'archive' && !destinations.archive;
     }
@@ -952,7 +954,7 @@ def write_workspaces(root, report, *, calendar_feed, micron_reference=None, micr
         '<option value="after-close">After market close</option><option value="before-open">Before market open</option>'
         '<option value="before-call">Before the call</option></select></label> '
         '<label><input type="checkbox" data-device-times>Group by device time</label></form>'
-        '<p data-week-status role="status">Showing all confirmed calls in the archive, in Eastern time.</p>'
+        '<p id="calendar-week-status" data-week-status role="status" tabindex="-1">Showing all confirmed calls in the archive, in Eastern time.</p>'
     )
     save_page("earnings-week.html", "Earnings week", "Company-confirmed calls · Eastern time",
               navigation + calendar_discovery(calendar_feed) + (P.advent(events) if festive else "") + '<p class="nd-muted">Selected company-confirmed earnings calls. '
