@@ -2,7 +2,7 @@
 
 **An overnight earnings research desk powered by Archil.** Fresh workers mount the same disk, check SEC filings and earnings estimates, and verify the changes against archived sources. In the morning, follow the companies you care about, read the sourced brief, and prepare for their next earnings calls.
 
-**[Open Night Desk](https://aleksarriola-max.github.io/night-desk/)** · **[See Proof on Archil](https://aleksarriola-max.github.io/night-desk/review/proof.html)** · **[Run it locally](#reproduce-the-review-locally)**
+**[Open Night Desk](https://aleksarriola-max.github.io/night-desk/)** · **[Watch the final demo](https://youtu.be/1DMFyiuaKAo)** · **[See Proof on Archil](https://aleksarriola-max.github.io/night-desk/review/proof.html)** · **[Run it locally](#reproduce-the-review-locally)**
 
 Built for the Archil Holiday Hackathon · `#ArchilHolidayHack` `#Archil`
 
