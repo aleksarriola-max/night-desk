@@ -1,32 +1,28 @@
 # Night Desk
 
-![Night Desk: a computer works the night shift beside a sleeping analyst, a Christmas tree and falling snow](docs/img/hero.png)
+**An overnight earnings research desk powered by Archil.** Fresh workers mount the same disk, check SEC filings and earnings estimates, and verify the changes against archived sources. In the morning, follow the companies you care about, read the sourced brief, and prepare for their next earnings calls.
 
-**An overnight analyst agent whose memory is an Archil disk.** Each shift mounts the same disk in a fresh microVM, checks SEC filings and estimates, and writes a brief linked to its sources. The earnings replays show what was known before the release, at the release, at the next close, and at the call review.
-
-**[Open Night Desk](https://aleksarriola-max.github.io/night-desk/)** · **[Browse the source on main](https://github.com/aleksarriola-max/night-desk/tree/main)** · **[Download the source ZIP](https://codeload.github.com/aleksarriola-max/night-desk/zip/refs/heads/main)**
-
-The source ZIP includes the pinned research inputs. The published bundle manifest records the exact tested commit served by Pages. [Public bundle manifest](https://aleksarriola-max.github.io/night-desk/review/bundle-manifest.json) · [Demo guide](DEMO.md) · [Quality and acceptance criteria](NIGHT_DESK_GOAL.md#meta-de-nivel-maestro)
+**[Open Night Desk](https://aleksarriola-max.github.io/night-desk/)** · **[See Proof on Archil](https://aleksarriola-max.github.io/night-desk/review/proof.html)** · **[Run it locally](#reproduce-the-review-locally)**
 
 Built for the Archil Holiday Hackathon · `#ArchilHolidayHack` `#Archil`
 
-| Replay a release | Sealed before Micron reports |
-|---|---|
-| ![NVDA Q3 FY2027 replay](docs/img/replay.png) | ![Micron seal](docs/img/sealed.png) |
-| **Compare EPS surprises and stock returns** | **Proof on Archil** |
-| ![Compare 52 events](docs/img/compare.png) | ![Proof on Archil](docs/img/proof.png) |
+## Try the daily research flow
 
-[See the Tonight design](docs/img/tonight.png). These screenshots show the design handoff. The live review links to its run receipts.
+The public app opens without an account. Watchlists stay in the browser and can be exported as JSON.
 
-## What you can do
+1. **Follow Micron.** Choose **Set up my desk**, then **Follow Micron Technology**. Select **Open my Morning Brief** to see the view filtered to the companies you follow. [Open your desk](https://aleksarriola-max.github.io/night-desk/review/review.html#your-desk) · [Morning Brief](https://aleksarriola-max.github.io/night-desk/review/morning-brief.html)
+2. **Prepare for its earnings call.** In Earnings Week, open the issuer announcement, switch between Eastern and device time, or download the visible calls as a calendar file. Choose **Prepare for Micron** to try a hypothetical EPS around the sealed guidance reference. The lab shows the historical sample size and omits a range when there are too few comparable cases. [Earnings Week](https://aleksarriola-max.github.io/night-desk/review/earnings-week.html) · [Micron Scenario Lab](https://aleksarriola-max.github.io/night-desk/review/sealed.html#micron-lab)
+3. **See what happened after past earnings.** Compare EPS surprise with next-close returns, switch to Nasdaq-relative returns, and open a replay to see what was known at each point in time. [Compare events](https://aleksarriola-max.github.io/night-desk/review/compare.html)
 
-| Area | What to try |
+## What Archil proved
+
+| Check | Observed result |
 | --- | --- |
-| Tonight and Morning Brief | Follow issuers, open their overnight changes, and inspect source evidence. The watchlist panel shows whether changes are stored in this browser, this tab, or this page. Export a JSON backup to move the list. |
-| Earnings Week | Browse confirmed earnings calls in Eastern or device time, filter to your watchlist, open issuer sources, and download matching calls as one calendar file. |
-| Earnings replays and Compare | Step through the cutoff, release, next close and available call evidence. Compare EPS surprise and return against the Nasdaq Composite. |
-| Micron Scenario Lab | Explore a hypothetical EPS against the sealed guidance reference and share a link to that scenario. Inspect historical stock and Nasdaq-relative ranges when the cohort supports them. |
-| Proof on Archil | Inspect the reader recovery experiments and see which brief stayed visible during the real production deployment failure. |
+| Reader recovery on Archil | Two independent readers kept seeing the previous brief during an interrupted publication. A fresh microVM and the Archil S3 API observed the replacement after recovery. A second trial reproduced the result on a disposable disk. [Proof](https://aleksarriola-max.github.io/night-desk/review/proof.html#reader-visibility) · [Repeat run](https://github.com/aleksarriola-max/night-desk/actions/runs/49218427533) |
+| Production Pages recovery | The December 12 brief stayed available during the failed deployment. Pages verified the recovered December 14 brief 7.40 seconds after the recovery deployment request. This measures the first verified Pages response. [Proof](https://aleksarriola-max.github.io/night-desk/review/proof.html#production-brief-recovery) · [Recovery receipt](https://github.com/aleksarriola-max/night-desk/actions/runs/49380754186) |
+| Production turn with zero changes | A manually dispatched Night Shift published updated run status while keeping the same complete brief. The publication workflow distinguishes scheduled runs so their receipts can be identified directly. [Run receipt](https://github.com/aleksarriola-max/night-desk/actions/runs/49381024620) · [Published status](https://aleksarriola-max.github.io/night-desk/review/nightly-state.json) |
+| Incremental work | The same corpus was run with one and four workers, with and without changes. The receipt gives reuse, reprocessing, and phase timings for both configurations. [Incremental workload receipt](https://aleksarriola-max.github.io/night-desk/review/proof.html#incremental-workload-sweep) |
+| Micron checkpoint forks | Two separate Archil forks started from the same checkpoint and evaluated hypothetical EPS above and below the reference. The original pre-release seals remain pinned. [Checkpoint receipts](https://aleksarriola-max.github.io/night-desk/review/proof.html#micron-checkpoint-forks) |
 
 ## How it works with Archil
 
@@ -35,21 +31,24 @@ Built for the Archil Holiday Hackathon · `#ArchilHolidayHack` `#Archil`
 3. A publication journal gates the visible state. While an interrupted write remains staged, readers continue to resolve the previously committed brief. The retry completes recovery and makes the replacement visible.
 4. The static frontend renders the verified outputs. The review can be rebuilt from pinned public evidence without an Archil account, and CI checks the package and captures it in Chromium. Review, staging and public promotion have separate gates. [Operations and release verification](docs/REVIEW_RELEASE.md)
 
-## Try the daily research flow
+<details>
+<summary>Design references</summary>
 
-Open **Tonight** and follow an issuer. **Open my Morning Brief** and **Open my earnings calendar**
-carry your watchlist into the next screen. Follow Micron through Earnings Week into the sealed
-scenario lab to explore an EPS input and inspect the historical cohort.
+![Night Desk cover design](docs/img/hero.png)
 
-Then open **Proof on Archil** to see how the brief survives an interrupted
-publication. In a controlled trial, both
-readers kept seeing the previous committed brief. After the retry, a fresh
-microVM and the Archil S3 API each observed the replacement. A second trial
-reproduced the behavior on a temporary disk whose removal was verified.
-[Reproduce the walkthrough](docs/ARCHIL_BENCHMARK.md#reproduce-the-proof-walkthrough) ·
-[Open the second trial in GitHub Actions](https://github.com/aleksarriola-max/night-desk/actions/runs/49218427533)
+| Replay a release | Sealed before Micron reports |
+|---|---|
+| ![NVDA Q3 FY2027 replay design](docs/img/replay.png) | ![Micron seal design](docs/img/sealed.png) |
+| **Compare EPS surprises and returns** | **Proof on Archil** |
+| ![Compare events design](docs/img/compare.png) | ![Proof on Archil design](docs/img/proof.png) |
 
-During a later production deployment failure, the December 12 brief stayed available. Pages verified the recovered December 14 edition 7.40 seconds after the recovery deployment was requested. [See the live Proof entry](https://aleksarriola-max.github.io/night-desk/review/proof.html#production-brief-recovery) · [Open the production recovery receipt](https://github.com/aleksarriola-max/night-desk/actions/runs/49380754186)
+[Tonight design](docs/img/tonight.png)
+
+</details>
+
+## Reproduce the review locally
+
+The source ZIP contains the pinned research inputs. Pages records its exact tested revision in the public bundle manifest. [Source on main](https://github.com/aleksarriola-max/night-desk/tree/main) · [Source ZIP](https://codeload.github.com/aleksarriola-max/night-desk/zip/refs/heads/main) · [Public bundle manifest](https://aleksarriola-max.github.io/night-desk/review/bundle-manifest.json)
 
 The local build below serves the same routes and includes both recovery receipts,
 the historical comparison and the pinned Micron seals.
