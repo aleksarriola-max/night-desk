@@ -7,7 +7,8 @@ The 75-second English recording shows which brief remained visible during an int
 - [Exact source ZIP for the recording](https://codeload.github.com/aleksarriola-max/night-desk/zip/66c65fce25241dcdd4a9c1b9788ecc54cee28918)
 - [GitHub Actions verification for the recorded revision](https://github.com/aleksarriola-max/night-desk/actions/runs/49220674918)
 - [Archil reader-recovery receipt](https://github.com/aleksarriola-max/night-desk/actions/runs/49218427533)
-- [Current review branch and build instructions](https://github.com/aleksarriola-max/night-desk/tree/codex/night-desk-product)
+- [Current source and build instructions](https://github.com/aleksarriola-max/night-desk/tree/main)
+- [Live production recovery and its receipt](https://aleksarriola-max.github.io/night-desk/review/proof.html#production-brief-recovery)
 
 The local H.264 video with AAC narration is `out/night-desk-proof-first-75s-narrated.mp4`. Its SHA-256 is `b05cd37d885ae73e8b1976e09a6424b0e05ee6e2675a8be1dc37aed9bd3aa747`. The caption track and prepared YouTube and X copy are in `out/night-desk-hackathon-review-66c65fc.zip`. That ZIP has SHA-256 `e51a8293a343c03f636a726785d7a324088cda79b3f5556231f2359c6b5bb98c`. Upload and public playback are pending authorization.
 
@@ -71,7 +72,7 @@ byte for byte.
 
 ### Reproduce the current review without an account
 
-In the [current review branch](https://github.com/aleksarriola-max/night-desk/tree/codex/night-desk-product),
+In the [current source on main](https://github.com/aleksarriola-max/night-desk/tree/main),
 run `python scripts/build_replays.py out/judge-current --local --with-pinned-seals` after
 installing the requirements. Open `out/judge-current/review.html` for 53 cases and
 both pinned Micron seal receipts. This source build verifies the seals against
